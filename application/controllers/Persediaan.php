@@ -775,8 +775,12 @@ class Persediaan extends CI_Controller
 			'url_excel_draft_bulan_referensi' => site_url('Persediaan/excel_draft_bulan_referensi'),
 			'url_compare_tabel_list' => site_url('Persediaan/ajax_compare_tabel_list'),
 			'url_compare_tabel_run' => site_url('Persediaan/ajax_compare_tabel_run'),
+			'url_compare_penjualan_save' => site_url('Persediaan/ajax_compare_penjualan_save'),
 			'url_compare_history_load' => site_url('Persediaan/ajax_compare_history_load'),
 			'url_compare_history_excel' => site_url('Persediaan/excel_compare_history'),
+			'url_compare_sales_unit_options' => site_url('Persediaan/ajax_compare_sales_unit_options'),
+			'url_compare_sales_unit_load' => site_url('Persediaan/ajax_compare_sales_unit_load'),
+			'url_compare_sales_unit_excel' => site_url('Persediaan/excel_compare_sales_unit'),
 			'url_compare_tabel_excel' => site_url('Persediaan/excel_compare_tabel'),
 			'url_compare_tabel_excel_all' => site_url('Persediaan/excel_compare_tabel_all'),
 			'url_compare_import_csv' => site_url('Persediaan/ajax_compare_import_csv'),
@@ -7829,36 +7833,77 @@ class Persediaan extends CI_Controller
 		}
 
 		$history_table_ready = persediaan_compare_history_ensure_table($this);
-		$sales_table_ready = persediaan_compare_sales_ensure_table($this);
+		$sales_table_ready = persediaan_compare_penjualan_ensure_table($this);
 		$result = persediaan_compare_run($this, $bulan, $table);
 		if (!empty($result['ok'])) {
 			$history = $history_table_ready
 				? persediaan_compare_history_save($this, $result)
 				: array('ok' => false, 'message' => 'Tabel history compare tidak dapat dibuat atau diakses.');
 			$result['history_saved'] = !empty($history['ok']);
+			$result['history_id'] = !empty($history['id']) ? (int) $history['id'] : 0;
 			if (empty($history['ok'])) {
 				$result['history_message'] = isset($history['message'])
 					? $history['message']
 					: 'History compare gagal disimpan.';
 			}
 
-			$sales = $sales_table_ready
-				? persediaan_compare_sales_history_save(
-					$this,
-					$result,
-					!empty($history['id']) ? $history['id'] : null
-				)
-				: array('ok' => false, 'message' => 'Tabel persediaan_penjualan tidak dapat dibuat atau diakses.');
-			$result['sales_saved'] = !empty($sales['ok']);
-			$result['sales_saved_rows'] = isset($sales['saved_rows']) ? (int) $sales['saved_rows'] : 0;
-			if (empty($sales['ok'])) {
-				$result['sales_message'] = isset($sales['message'])
-					? $sales['message']
-					: 'Data penjualan per unit gagal disimpan.';
+			if ($this->input->post('defer_sales', TRUE) === '1' && !empty($history['id']) && $sales_table_ready) {
+				$result['sales_pending'] = true;
+			} else {
+				$sales = $sales_table_ready
+					? persediaan_compare_penjualan_save(
+						$this,
+						$result,
+						!empty($history['id']) ? $history['id'] : null
+					)
+					: array('ok' => false, 'message' => 'Tabel compare_penjualan tidak dapat dibuat atau diakses.');
+				$result['sales_saved'] = !empty($sales['ok']);
+				$result['sales_saved_rows'] = isset($sales['saved_rows']) ? (int) $sales['saved_rows'] : 0;
+				if (empty($sales['ok'])) {
+					$result['sales_message'] = isset($sales['message'])
+						? $sales['message']
+						: 'Data compare penjualan gagal disimpan.';
+				}
 			}
 		}
 
 		persediaan_ajax_json_output($this, $result);
+	}
+
+	public function ajax_compare_penjualan_save()
+	{
+		$this->load->helper('pembelian_persediaan');
+		if (!$this->persediaan_user_can_compare()) {
+			persediaan_ajax_json_output($this, array(
+				'ok' => false,
+				'message' => strip_tags($this->persediaan_restricted_access_message('Compare Penjualan')),
+			));
+			return;
+		}
+
+		$history_id = (int) $this->input->post('history_id', TRUE);
+		$history = persediaan_compare_history_load_by_id($this, $history_id);
+		if (empty($history['ok']) || empty($history['found'])) {
+			persediaan_ajax_json_output($this, array(
+				'ok' => false,
+				'message' => isset($history['message']) ? $history['message'] : 'History persediaan tidak ditemukan untuk compare penjualan.',
+			));
+			return;
+		}
+		if (!persediaan_compare_penjualan_ensure_table($this)) {
+			persediaan_ajax_json_output($this, array(
+				'ok' => false,
+				'message' => 'Tabel compare_penjualan tidak dapat dibuat atau diakses.',
+			));
+			return;
+		}
+
+		$sales = persediaan_compare_penjualan_save($this, $history, $history_id);
+		persediaan_ajax_json_output($this, array(
+			'ok' => !empty($sales['ok']),
+			'saved_rows' => isset($sales['saved_rows']) ? (int) $sales['saved_rows'] : 0,
+			'message' => isset($sales['message']) ? $sales['message'] : '',
+		));
 	}
 
 	/**
@@ -7886,6 +7931,92 @@ class Persediaan extends CI_Controller
 		}
 
 		persediaan_ajax_json_output($this, persediaan_compare_history_load($this, $bulan));
+	}
+
+	public function ajax_compare_sales_unit_options()
+	{
+		$this->load->helper('pembelian_persediaan');
+		if (!$this->persediaan_user_can_compare()) {
+			persediaan_ajax_json_output($this, array(
+				'ok' => false,
+				'message' => strip_tags($this->persediaan_restricted_access_message('Rekap Compare Penjualan per Unit')),
+			));
+			return;
+		}
+
+		$bulan = trim((string) $this->input->post('bulan', TRUE));
+		$consumer = trim((string) $this->input->post('konsumen_nama', TRUE));
+		if (!preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $bulan)) {
+			persediaan_ajax_json_output($this, array(
+				'ok' => false,
+				'message' => 'Pilih bulan dan tahun yang valid.',
+			));
+			return;
+		}
+		persediaan_ajax_json_output($this, persediaan_compare_sales_unit_options($this, $bulan, $consumer));
+	}
+
+	public function ajax_compare_sales_unit_load()
+	{
+		$this->load->helper('pembelian_persediaan');
+		if (!$this->persediaan_user_can_compare()) {
+			persediaan_ajax_json_output($this, array(
+				'ok' => false,
+				'message' => strip_tags($this->persediaan_restricted_access_message('Rekap Compare Penjualan per Unit')),
+			));
+			return;
+		}
+
+		$bulan = trim((string) $this->input->post('bulan', TRUE));
+		$uuid = trim((string) $this->input->post('uuid_unit', TRUE));
+		$consumer = trim((string) $this->input->post('konsumen_nama', TRUE));
+		if (!preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $bulan)) {
+			persediaan_ajax_json_output($this, array(
+				'ok' => false,
+				'message' => 'Pilih bulan dan tahun yang valid.',
+			));
+			return;
+		}
+
+		persediaan_ajax_json_output($this, persediaan_compare_sales_unit_load($this, $bulan, $uuid, $consumer));
+	}
+
+	public function excel_compare_sales_unit()
+	{
+		$this->load->helper(array('exportexcel', 'pembelian_persediaan', 'persediaan_display'));
+		if (!$this->persediaan_user_can_compare()) {
+			show_error(strip_tags($this->persediaan_restricted_access_message('Export Excel Compare Penjualan per Unit')), 403);
+			return;
+		}
+
+		$bulan = trim((string) $this->input->post('bulan', TRUE));
+		$uuid = trim((string) $this->input->post('uuid_unit', TRUE));
+		$consumer = trim((string) $this->input->post('konsumen_nama', TRUE));
+		if (!preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $bulan)) {
+			show_error('Pilih bulan dan tahun yang valid.', 400);
+			return;
+		}
+
+		$result = persediaan_compare_sales_unit_load($this, $bulan, $uuid, $consumer);
+		if (empty($result['ok'])) {
+			show_error(isset($result['message']) ? $result['message'] : 'Data compare penjualan gagal dibaca.', 500);
+			return;
+		}
+		if (empty($result['found'])) {
+			show_error('Belum ada hasil compare tersimpan untuk bulan ' . $bulan . '.', 404);
+			return;
+		}
+		if (empty($result['rows'])) {
+			show_error('Tidak ada data penjualan untuk diekspor pada pilihan ini.', 404);
+			return;
+		}
+
+		$safe_unit = preg_replace('/[^A-Za-z0-9_-]/', '_', $result['unit']['nama']);
+		$safe_consumer = $consumer !== '' ? '_' . preg_replace('/[^A-Za-z0-9_-]/', '_', $consumer) : '';
+		$filename = 'Cek_Data_Penjualan_' . $bulan . '_' . $safe_unit . $safe_consumer . '_' . date('Y-m-d_H-i-s') . '.xls';
+		excel_prepare_download($filename);
+		persediaan_compare_sales_unit_export_excel_output($this, $result);
+		exit();
 	}
 
 	/**

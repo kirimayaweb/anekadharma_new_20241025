@@ -2215,6 +2215,16 @@
                                 Pilih bulan, tahun, dan tabel — lalu klik <strong>Compare</strong>.
                             </div>
 
+                            <?php
+                            $compare_unit_sales_view_columns = array(
+                                'sekret' => 'Sekret', 'cetak' => 'Cetak', 'grafikita' => 'Grafikita',
+                                'dinas_umum' => 'Dinas Umum', 'atk_rsud' => 'ATK RSUD', 'ppbmp_kbs' => 'PPBMP KBS',
+                                'kbs' => 'KBS', 'ppbmp' => 'PPBMP', 'medis' => 'Medis',
+                                'siiplah_bosda' => 'Siiplah BOSDA', 'sembako' => 'Sembako', 'fc_gose' => 'FC Gose',
+                                'fc_manding' => 'FC Manding', 'fc_psamya' => 'FC Psamya', 'kop_mp' => 'Kop MP',
+                                'pu_outsor' => 'PU Outsor', 'pu_buku' => 'PU Buku',
+                            );
+                            ?>
                             <h6 class="d-flex align-items-center flex-wrap mt-3">
                                 <span>Hasil Compare Manual &amp; Persediaan <span id="compare-badge-detail" class="badge badge-primary">0</span></span>
                                 <button type="button" class="btn btn-xs btn-outline-primary btn-compare-excel ml-2 mb-1" data-jenis="detail"><i class="fas fa-file-excel"></i> Excel Hasil Compare</button>
@@ -2225,12 +2235,16 @@
                             <div class="compare-dt-wrap mb-4">
                                 <table id="table-compare-detail" class="table table-bordered table-striped table-sm compare-dt" style="width:100%;font-size:13px;">
                                     <thead><tr>
-                                        <th>No</th><th>Status</th><th>Field Berbeda</th><th>ID Manual</th><th>Nama Manual</th><th>Satuan Manual</th><th>HPP Manual</th><th>SPOP Manual</th><th>SA Manual</th><th>Beli Manual</th><th>TUJ Manual</th><th>Total_10 Manual</th><th>Nilai Manual</th>
-                                        <th>ID Persediaan</th><th>Nama Persediaan</th><th>Satuan Persediaan</th><th>HPP Persediaan</th><th>SPOP Persediaan</th><th>SA Persediaan</th><th>Beli Persediaan</th><th>TUJ Persediaan</th><th>Total_10 Persediaan</th><th>Nilai Persediaan</th>
+                                        <th>No</th><th>Status</th><th>Field Berbeda</th><th>ID Manual</th><th>Nama Manual</th><th>Satuan Manual</th><th>HPP Manual</th><th>SPOP Manual</th><th>SA Manual</th><th>Beli Manual</th><th>TUJ Manual</th>
+                                        <?php foreach ($compare_unit_sales_view_columns as $compare_unit_sales_label) { ?><th><?php echo html_escape($compare_unit_sales_label); ?> Manual</th><?php } ?>
+                                        <th>Total_10 Manual</th><th>Nilai Manual</th>
+                                        <th>ID Persediaan</th><th>Nama Persediaan</th><th>Satuan Persediaan</th><th>HPP Persediaan</th><th>SPOP Persediaan</th><th>SA Persediaan</th><th>Beli Persediaan</th><th>TUJ Persediaan</th>
+                                        <?php foreach ($compare_unit_sales_view_columns as $compare_unit_sales_label) { ?><th><?php echo html_escape($compare_unit_sales_label); ?> Persediaan</th><?php } ?>
+                                        <th>Total_10 Persediaan</th><th>Nilai Persediaan</th>
                                         <th>Urutan Status</th><th>Urutan Nama</th>
                                     </tr></thead>
                                     <tbody></tbody>
-                                    <tfoot><tr><?php for ($compare_detail_col = 0; $compare_detail_col < 25; $compare_detail_col++) { ?><th></th><?php } ?></tr></tfoot>
+                                    <tfoot><tr><?php for ($compare_detail_col = 0; $compare_detail_col < 59; $compare_detail_col++) { ?><th></th><?php } ?></tr></tfoot>
                                 </table>
                             </div>
 
@@ -2238,20 +2252,25 @@
                                 <span>Perbandingan Penjualan Per Unit <span id="compare-badge-detail-unit-sales" class="badge badge-primary">0</span></span>
                                 <button type="button" class="btn btn-xs btn-outline-primary btn-compare-excel ml-2 mb-1" data-jenis="detail_per_unit"><i class="fas fa-file-excel"></i> Excel Penjualan Per Unit</button>
                             </h6>
+                            <div class="form-group row align-items-center mb-2">
+                                <label for="compare_detail_unit_sales_filter" class="col-auto col-form-label col-form-label-sm">Unit</label>
+                                <div class="col-auto">
+                                    <select id="compare_detail_unit_sales_filter" class="form-control form-control-sm">
+                                        <option value="">Semua unit</option>
+                                        <?php foreach ($compare_unit_sales_view_columns as $compare_unit_sales_key => $compare_unit_sales_label) { ?>
+                                            <option value="<?php echo html_escape($compare_unit_sales_key); ?>"><?php echo html_escape($compare_unit_sales_label); ?></option>
+                                        <?php } ?>
+                                    </select>
+                                </div>
+                            </div>
                             <p class="text-muted small mb-2">
-                                Jumlah dan nominal per unit dibandingkan antara tabel manual dan persediaan. Nominal dihitung dari jumlah unit × HPP; nilai yang berbeda diberi warna.
+                                Pilih unit untuk menampilkan nilai unit tersebut. Kolom Konsumen merangkum konsumen unik dari transaksi untuk barang dan unit terpilih; “Semua unit” menampilkan semua nilai unit.
                             </p>
                             <div class="compare-dt-wrap mb-4">
                                 <table id="table-compare-detail-unit-sales" class="table table-bordered table-striped table-sm compare-dt" style="width:100%;font-size:13px;">
                                     <thead><tr>
-                                        <th>Nama Barang</th>
-                                        <?php
-                                        $compare_unit_sales_view_columns = array(
-                                            'Sekret', 'Cetak', 'Grafikita', 'Dinas Umum', 'ATK RSUD', 'PPBMP KBS',
-                                            'KBS', 'PPBMP', 'Medis', 'Siiplah BOSDA', 'Sembako', 'FC Gose',
-                                            'FC Manding', 'FC Psamya', 'Kop MP', 'PU Outsor', 'PU Buku',
-                                        );
-                                        foreach ($compare_unit_sales_view_columns as $compare_unit_sales_label) {
+                                        <th>No</th><th>Unit</th><th>Konsumen</th><th>Nama Barang</th>
+                                        <?php foreach ($compare_unit_sales_view_columns as $compare_unit_sales_label) {
                                             echo '<th>' . $compare_unit_sales_label . ' Manual</th>';
                                             echo '<th>' . $compare_unit_sales_label . ' Persediaan</th>';
                                             echo '<th>' . $compare_unit_sales_label . ' Nominal Manual</th>';
@@ -2260,7 +2279,33 @@
                                         ?>
                                     </tr></thead>
                                     <tbody></tbody>
-                                    <tfoot><tr><?php for ($compare_unit_col = 0; $compare_unit_col < 69; $compare_unit_col++) { ?><th></th><?php } ?></tr></tfoot>
+                                    <tfoot><tr><?php for ($compare_unit_col = 0; $compare_unit_col < 72; $compare_unit_col++) { ?><th></th><?php } ?></tr></tfoot>
+                                </table>
+                            </div>
+                            <h6 class="d-flex align-items-center flex-wrap mt-3">
+                                <span>Perbandingan Transaksi Penjualan <span id="compare-badge-sales-detail" class="badge badge-primary">0</span></span>
+                                <button type="button" id="btn-compare-sales-excel" class="btn btn-xs btn-outline-primary ml-2 mb-1" disabled>
+                                    <i class="fas fa-file-excel"></i> Excel Compare Penjualan
+                                </button>
+                            </h6>
+                            <p class="text-muted small mb-2">
+                                Data transaksi penjualan dibandingkan dengan nilai manual dan persediaan. Perbedaan nama unit, nama konsumen, dan nilai diberi warna.
+                            </p>
+                            <div id="compare-sales-status" class="alert alert-info py-2" role="status">
+                                Jalankan Compare untuk menampilkan snapshot transaksi penjualan.
+                            </div>
+                            <div class="compare-dt-wrap mb-4">
+                                <table id="table-compare-sales-detail" class="table table-bordered table-striped table-sm compare-dt" style="width:100%;font-size:13px;">
+                                    <thead><tr>
+                                        <th>No</th><th>Status</th><th>Nama Unit</th><th>Unit Master</th><th>Nama Konsumen</th><th>Konsumen Master</th>
+                                        <th>Nama Barang Transaksi</th><th>Nama Barang Manual</th><th>Nama Barang Persediaan</th>
+                                        <th>HPP Transaksi</th><th>HPP Manual</th><th>HPP Persediaan</th>
+                                        <th>Satuan Transaksi</th><th>Satuan Manual</th><th>Satuan Persediaan</th>
+                                        <th>SPOP</th><th>Tanggal Jual</th><th>Nomor Kirim</th>
+                                        <th>Jumlah Transaksi</th><th>Harga Jual</th><th>Total Transaksi</th><th>Jumlah Transaksi per Barang</th><th>Jumlah Manual</th><th>Jumlah Persediaan</th><th>Field Berbeda</th>
+                                    </tr></thead>
+                                    <tbody></tbody>
+                                    <tfoot><tr><?php for ($compare_sales_col = 0; $compare_sales_col < 25; $compare_sales_col++) { ?><th></th><?php } ?></tr></tfoot>
                                 </table>
                             </div>
 
@@ -2488,6 +2533,83 @@
                                     </tr></thead>
                                     <tbody></tbody>
                                     <tfoot><tr><?php for ($cekdata_detail_col = 0; $cekdata_detail_col < 25; $cekdata_detail_col++) { ?><th></th><?php } ?></tr></tfoot>
+                                </table>
+                            </div>
+                            <h5 class="mb-2">Perbandingan Penjualan Per Unit <span id="cekdata-badge-detail-unit-sales" class="badge badge-primary">0</span></h5>
+                            <div class="form-group row align-items-center mb-2">
+                                <label for="cekdata_detail_unit_sales_filter" class="col-auto col-form-label col-form-label-sm">Unit</label>
+                                <div class="col-auto">
+                                    <select id="cekdata_detail_unit_sales_filter" class="form-control form-control-sm">
+                                        <option value="">Semua unit</option>
+                                        <?php foreach ($compare_unit_sales_view_columns as $compare_unit_sales_key => $compare_unit_sales_label) { ?>
+                                            <option value="<?php echo html_escape($compare_unit_sales_key); ?>"><?php echo html_escape($compare_unit_sales_label); ?></option>
+                                        <?php } ?>
+                                    </select>
+                                </div>
+                            </div>
+                            <div id="cekdata-unit-sales-status" class="alert alert-info py-2" role="status">
+                                Hasil compare penjualan akan dimuat berdasarkan bulan dan tahun yang dipilih.
+                            </div>
+                            <p class="text-muted small mb-2">
+                                Nilai per unit diambil dari history compare. Kolom Konsumen merangkum konsumen unik dari snapshot transaksi pada barang dan unit terkait.
+                            </p>
+                            <div class="compare-dt-wrap mb-4">
+                                <table id="table-cekdata-detail-unit-sales" class="table table-bordered table-striped table-sm compare-dt" style="width:100%;font-size:13px;">
+                                    <thead><tr>
+                                        <th>No</th><th>Unit</th><th>Konsumen</th><th>Nama Barang</th>
+                                        <?php foreach ($compare_unit_sales_view_columns as $compare_unit_sales_label) {
+                                            echo '<th>' . html_escape($compare_unit_sales_label) . ' Manual</th>';
+                                            echo '<th>' . html_escape($compare_unit_sales_label) . ' Persediaan</th>';
+                                            echo '<th>' . html_escape($compare_unit_sales_label) . ' Nominal Manual</th>';
+                                            echo '<th>' . html_escape($compare_unit_sales_label) . ' Nominal Persediaan</th>';
+                                        } ?>
+                                    </tr></thead>
+                                    <tbody></tbody>
+                                    <tfoot><tr><?php for ($cekdata_unit_col = 0; $cekdata_unit_col < 72; $cekdata_unit_col++) { ?><th></th><?php } ?></tr></tfoot>
+                                </table>
+                            </div>
+                            <hr class="my-4">
+                            <div class="row align-items-end mb-2">
+                                <div class="col-md-8">
+                                    <h5 class="mb-1">Compare Penjualan dari tbl_penjualan</h5>
+                                    <p class="text-muted small mb-2">
+                                        Snapshot membandingkan transaksi tbl_penjualan dengan kolom unit pada tabel manual dan persediaan.
+                                        Filter perusahaan konsumen dan unit penjual dapat digunakan sendiri-sendiri atau bersamaan.
+                                    </p>
+                                </div>
+                                <div class="col-auto mb-2">
+                                    <label for="cekdata_sales_consumer" class="small mb-1">Perusahaan Konsumen</label>
+                                    <select id="cekdata_sales_consumer" class="form-control form-control-sm compare-toolbar-control" disabled>
+                                        <option value="">— Memuat daftar perusahaan —</option>
+                                    </select>
+                                </div>
+                                <div class="col-auto mb-2">
+                                    <label for="cekdata_sales_unit" class="small mb-1">Unit Penjual</label>
+                                    <select id="cekdata_sales_unit" class="form-control form-control-sm compare-toolbar-control" disabled>
+                                        <option value="">— Memuat daftar unit —</option>
+                                    </select>
+                                </div>
+                                <div class="col-auto mb-2">
+                                    <button type="button" id="btn-cekdata-sales-excel" class="btn btn-success btn-sm" disabled>
+                                        <i class="fas fa-file-excel"></i> Cetak Excel Compare Penjualan
+                                    </button>
+                                </div>
+                            </div>
+                            <div id="cekdata-sales-compare-status" class="alert alert-info py-2" role="status">
+                                Hasil compare penjualan tersimpan akan dimuat untuk semua perusahaan dan unit.
+                            </div>
+                            <div class="compare-dt-wrap mb-4">
+                                <table id="table-cekdata-sales-detail" class="table table-bordered table-striped table-sm compare-dt" style="width:100%;font-size:13px;">
+                                    <thead><tr>
+                                        <th>No</th><th>Status</th><th>Nama Unit</th><th>Unit Master</th><th>Nama Konsumen</th><th>Konsumen Master</th>
+                                        <th>Nama Barang Transaksi</th><th>Nama Barang Manual</th><th>Nama Barang Persediaan</th>
+                                        <th>HPP Transaksi</th><th>HPP Manual</th><th>HPP Persediaan</th>
+                                        <th>Satuan Transaksi</th><th>Satuan Manual</th><th>Satuan Persediaan</th>
+                                        <th>SPOP</th><th>Tanggal Jual</th><th>Nomor Kirim</th>
+                                        <th>Jumlah Transaksi</th><th>Harga Jual</th><th>Total Transaksi</th><th>Jumlah Transaksi per Barang</th><th>Jumlah Manual</th><th>Jumlah Persediaan</th><th>Field Berbeda</th>
+                                    </tr></thead>
+                                    <tbody></tbody>
+                                    <tfoot><tr><?php for ($cekdata_sales_col = 0; $cekdata_sales_col < 25; $cekdata_sales_col++) { ?><th></th><?php } ?></tr></tfoot>
                                 </table>
                             </div>
                         </div>
@@ -2900,11 +3022,35 @@
         overflow: hidden;
         margin: 0;
     }
-    #table-compare-detail tbody td.compare-cell-mismatch,
     #table-cekdata-compare-detail tbody td.compare-cell-mismatch {
         background-color: #7FBFCF !important;
         color: #7F0000 !important;
         font-weight: 700;
+    }
+    #table-compare-detail tbody td.compare-cell-mismatch {
+        background-color: #B9E3F0 !important;
+        color: #FFFF00 !important;
+        font-weight: 700;
+        transition: background-color 0.2s ease, color 0.2s ease;
+    }
+    #table-compare-detail-unit-sales tbody td.compare-cell-mismatch {
+        background-color: #F0FAFF !important;
+        color: #806000 !important;
+        font-weight: 700;
+        transition: background-color 0.2s ease, color 0.2s ease;
+    }
+    #table-cekdata-detail-unit-sales tbody td.compare-cell-mismatch {
+        background-color: #F0FAFF !important;
+        color: #806000 !important;
+        font-weight: 700;
+        transition: background-color 0.2s ease, color 0.2s ease;
+    }
+    #table-cekdata-sales-detail tbody td.compare-cell-mismatch,
+    #table-compare-sales-detail tbody td.compare-cell-mismatch {
+        background-color: #7FBFCF !important;
+        color: #FFFF00 !important;
+        font-weight: 700;
+        transition: background-color 0.2s ease, color 0.2s ease;
     }
     #panel-compare-manual .compare-dt-wrap .dataTables_scroll,
     #panel-cek-data .compare-dt-wrap .dataTables_scroll,
@@ -3763,8 +3909,12 @@ window.addEventListener('load', function() {
     var urlExcelDraftBulanReferensi = <?php echo json_encode(isset($url_excel_draft_bulan_referensi) ? $url_excel_draft_bulan_referensi : site_url('Persediaan/excel_draft_bulan_referensi')); ?>;
     var urlCompareTabelList = <?php echo json_encode(isset($url_compare_tabel_list) ? $url_compare_tabel_list : site_url('Persediaan/ajax_compare_tabel_list')); ?>;
     var urlCompareTabelRun = <?php echo json_encode(isset($url_compare_tabel_run) ? $url_compare_tabel_run : site_url('Persediaan/ajax_compare_tabel_run')); ?>;
+    var urlComparePenjualanSave = <?php echo json_encode(isset($url_compare_penjualan_save) ? $url_compare_penjualan_save : site_url('Persediaan/ajax_compare_penjualan_save')); ?>;
     var urlCompareHistoryLoad = <?php echo json_encode(isset($url_compare_history_load) ? $url_compare_history_load : site_url('Persediaan/ajax_compare_history_load')); ?>;
     var urlCompareHistoryExcel = <?php echo json_encode(isset($url_compare_history_excel) ? $url_compare_history_excel : site_url('Persediaan/excel_compare_history')); ?>;
+    var urlCompareSalesUnitOptions = <?php echo json_encode(isset($url_compare_sales_unit_options) ? $url_compare_sales_unit_options : site_url('Persediaan/ajax_compare_sales_unit_options')); ?>;
+    var urlCompareSalesUnitLoad = <?php echo json_encode(isset($url_compare_sales_unit_load) ? $url_compare_sales_unit_load : site_url('Persediaan/ajax_compare_sales_unit_load')); ?>;
+    var urlCompareSalesUnitExcel = <?php echo json_encode(isset($url_compare_sales_unit_excel) ? $url_compare_sales_unit_excel : site_url('Persediaan/excel_compare_sales_unit')); ?>;
     var urlCompareTabelExcel = <?php echo json_encode(isset($url_compare_tabel_excel) ? $url_compare_tabel_excel : site_url('Persediaan/excel_compare_tabel')); ?>;
     var urlCompareTabelExcelAll = <?php echo json_encode(isset($url_compare_tabel_excel_all) ? $url_compare_tabel_excel_all : site_url('Persediaan/excel_compare_tabel_all')); ?>;
     var urlCompareImportCsv = <?php echo json_encode(isset($url_compare_import_csv) ? $url_compare_import_csv : site_url('Persediaan/ajax_compare_import_csv')); ?>;
@@ -12475,6 +12625,9 @@ window.addEventListener('load', function() {
     var compareDtStore = {};
     var compareTablesLoaded = false;
     var compareLastResult = null;
+    var compareUnitSalesConsumersByProduct = {};
+    var cekDataUnitSalesConsumersByProduct = {};
+    var cekDataUnitSalesItems = [];
     var compareCsvLastUpload = null;
     var compareCsvPreviewDt = null;
     var compareDtLang = {
@@ -12491,8 +12644,12 @@ window.addEventListener('load', function() {
         '#table-compare-tidak': [5, 6, 7, 12, 13, 14],
         '#table-compare-hanya': [6, 7, 8, 13, 14, 15],
         '#table-compare-cocok': [5, 6, 7, 12, 13, 14],
-        '#table-compare-detail': [8, 9, 10, 11, 12, 18, 19, 20, 21, 22],
+        '#table-compare-detail': [8, 9, 10, 28, 29, 35, 36, 37, 55, 56],
         '#table-cekdata-compare-detail': [8, 9, 10, 11, 12, 18, 19, 20, 21, 22],
+        '#table-compare-detail-unit-sales': [],
+        '#table-cekdata-detail-unit-sales': [],
+        '#table-cekdata-sales-detail': [18, 20, 21, 22, 23],
+        '#table-compare-sales-detail': [18, 20, 21, 22, 23],
         '#table-compare-pembelian-tidak': [6],
         '#table-compare-penjualan-tidak': [6],
         '#table-compare-produksi-tidak': [5],
@@ -12518,8 +12675,13 @@ window.addEventListener('load', function() {
         { key: 'pu_buku', label: 'PU Buku' }
     ];
     compareDtFooterSumCols['#table-compare-detail-unit-sales'] = [];
-    for (var compareUnitSumCol = 1; compareUnitSumCol < 69; compareUnitSumCol++) {
+    for (var compareUnitSumCol = 4; compareUnitSumCol < 72; compareUnitSumCol++) {
         compareDtFooterSumCols['#table-compare-detail-unit-sales'].push(compareUnitSumCol);
+    }
+    compareDtFooterSumCols['#table-cekdata-detail-unit-sales'] = compareDtFooterSumCols['#table-compare-detail-unit-sales'].slice();
+    for (var compareDetailUnitSumCol = 11; compareDetailUnitSumCol <= 27; compareDetailUnitSumCol++) {
+        compareDtFooterSumCols['#table-compare-detail'].push(compareDetailUnitSumCol);
+        compareDtFooterSumCols['#table-compare-detail'].push(compareDetailUnitSumCol + 27);
     }
     var compareCsvPreviewFooterSumCols = [];
 
@@ -13436,7 +13598,27 @@ window.addEventListener('load', function() {
         return number.toLocaleString('id-ID', { maximumFractionDigits: 2 });
     }
 
-    function buildCompareRows(jenis, items) {
+    function normalizeCompareUnitSalesName(value) {
+        return String(value || '').trim().toLowerCase().replace(/\s+/g, ' ');
+    }
+
+    function getCompareUnitSalesProductKeys(item) {
+        var manual = item.manual || {};
+        var app = item.app || {};
+        var id = app.id || '';
+        var name = app.namabarang || manual.namabarang || '';
+        var keys = [];
+        if (id !== '') {
+            keys.push('id:' + String(id));
+        }
+        var normalizedName = normalizeCompareUnitSalesName(name);
+        if (normalizedName !== '') {
+            keys.push('name:' + normalizedName);
+        }
+        return keys;
+    }
+
+    function buildCompareRows(jenis, items, selectedUnitKey, unitSalesConsumersByProduct) {
         items = items || [];
         if (jenis === 'total10_kosong') {
             return items.map(function(it, i) {
@@ -13452,14 +13634,26 @@ window.addEventListener('load', function() {
                 ];
             });
         }
-        if (jenis === 'detail') {
+        if (jenis === 'detail' || jenis === 'detail_with_units') {
+            var includeUnitSales = jenis === 'detail_with_units';
             return items.map(function(it, i) {
                 var manual = it.manual || {};
                 var app = it.app || {};
+                var manualUnits = manual.unit_sales || {};
+                var appUnits = app.unit_sales || {};
+                var unitMismatches = it.unit_sales_mismatch_fields || [];
+                var fieldMismatches = (it.mismatch_fields || []).slice();
+                if (includeUnitSales) {
+                    compareUnitSalesFields.forEach(function(field) {
+                        if (unitMismatches.indexOf(field.key) >= 0) {
+                            fieldMismatches.push(field.label + ' penjualan');
+                        }
+                    });
+                }
                 var row = [
                     i + 1,
                     it.status || '',
-                    (it.mismatch_fields || []).join(', '),
+                    fieldMismatches.join(', '),
                     manual.id || '',
                     manual.namabarang || '',
                     manual.satuan || '',
@@ -13467,7 +13661,14 @@ window.addEventListener('load', function() {
                     manual.spop || '',
                     formatCompareDetailNumber(manual.sa),
                     formatCompareDetailNumber(manual.beli),
-                    formatCompareDetailNumber(manual.tuj),
+                    formatCompareDetailNumber(manual.tuj)
+                ];
+                if (includeUnitSales) {
+                    compareUnitSalesFields.forEach(function(field) {
+                        row.push(formatCompareDetailNumber(manualUnits[field.key]));
+                    });
+                }
+                row.push(
                     formatCompareDetailNumber(manual.total_10),
                     formatCompareDetailNumber(manual.nilai_persediaan),
                     app.id || '',
@@ -13477,16 +13678,29 @@ window.addEventListener('load', function() {
                     app.spop || '',
                     formatCompareDetailNumber(app.sa),
                     formatCompareDetailNumber(app.beli),
-                    formatCompareDetailNumber(app.tuj),
-                    formatCompareDetailNumber(app.total_10),
-                    formatCompareDetailNumber(app.nilai_persediaan)
-                ];
+                    formatCompareDetailNumber(app.tuj)
+                );
+                if (includeUnitSales) {
+                    compareUnitSalesFields.forEach(function(field) {
+                        row.push(formatCompareDetailNumber(appUnits[field.key]));
+                    });
+                }
+                row.push(formatCompareDetailNumber(app.total_10), formatCompareDetailNumber(app.nilai_persediaan));
                 var nameForSort = String(manual.namabarang || app.namabarang || '').trim();
                 var nameSortGroup = nameForSort === ''
                     ? 2
                     : (it.status === 'Tidak ada pasangan' ? 1 : 0);
                 row.push(nameSortGroup, nameForSort.toLowerCase());
-                var mismatchColumnsByField = {
+                var mismatchColumnsByField = includeUnitSales ? {
+                    'Satuan': [5, 32],
+                    'HPP': [6, 33],
+                    'SPOP': [7, 34],
+                    'SA': [8, 35],
+                    'Beli': [9, 36],
+                    'TUJ': [10, 37],
+                    'Total_10': [28, 55],
+                    'Nilai Persediaan': [29, 56]
+                } : {
                     'Satuan': [5, 15],
                     'HPP': [6, 16],
                     'SPOP': [7, 17],
@@ -13498,7 +13712,7 @@ window.addEventListener('load', function() {
                 };
                 row._compareMismatchColumns = [];
                 if (it.status === 'Tidak ada pasangan') {
-                    for (var col = 3; col <= 22; col++) {
+                    for (var col = 3; col <= (includeUnitSales ? 56 : 22); col++) {
                         row._compareMismatchColumns.push(col);
                     }
                 } else {
@@ -13507,18 +13721,55 @@ window.addEventListener('load', function() {
                             row._compareMismatchColumns.push(col);
                         });
                     });
+                    if (includeUnitSales) {
+                        compareUnitSalesFields.forEach(function(field, fieldIndex) {
+                            if (unitMismatches.indexOf(field.key) >= 0) {
+                                row._compareMismatchColumns.push(11 + fieldIndex, 38 + fieldIndex);
+                            }
+                        });
+                    }
                 }
                 return row;
             });
         }
         if (jenis === 'detail_per_unit') {
-            return items.map(function(it) {
+            var selectedField = null;
+            compareUnitSalesFields.forEach(function(field) {
+                if (field.key === selectedUnitKey) {
+                    selectedField = field;
+                }
+            });
+            var unitLabel = selectedField ? selectedField.label : 'Semua unit';
+            var filteredItems = items.filter(function(it) {
+                if (!selectedField) {
+                    return true;
+                }
+                var manualUnits = (it.manual || {}).unit_sales || {};
+                var appUnits = (it.app || {}).unit_sales || {};
+                return parseCompareFooterNum(manualUnits[selectedField.key]) !== 0
+                    || parseCompareFooterNum(appUnits[selectedField.key]) !== 0;
+            });
+            return filteredItems.map(function(it, index) {
                 var manual = it.manual || {};
                 var app = it.app || {};
                 var manualUnits = manual.unit_sales || {};
                 var appUnits = app.unit_sales || {};
                 var name = manual.namabarang || app.namabarang || '';
-                var row = [name];
+                var consumers = [];
+                var consumerMapByProduct = unitSalesConsumersByProduct || compareUnitSalesConsumersByProduct;
+                getCompareUnitSalesProductKeys(it).forEach(function(productKey) {
+                    var consumerMap = consumerMapByProduct[productKey] || {};
+                    var unitKeys = selectedField ? [selectedField.key] : Object.keys(consumerMap);
+                    unitKeys.forEach(function(unitKey) {
+                        (consumerMap[unitKey] || []).forEach(function(consumer) {
+                            if (consumers.indexOf(consumer) < 0) {
+                                consumers.push(consumer);
+                            }
+                        });
+                    });
+                });
+                consumers.sort(function(a, b) { return a.localeCompare(b); });
+                var row = [index + 1, unitLabel, escapeHtmlCompare(consumers.join(', ')), name];
                 var mismatches = it.unit_sales_mismatch_fields || [];
 
                 compareUnitSalesFields.forEach(function(field, fieldIndex) {
@@ -13526,7 +13777,7 @@ window.addEventListener('load', function() {
                     row.push(formatCompareDetailNumber(appUnits[field.key]));
                     row.push(formatCompareDetailNumber(manualUnits[field.key + '_nominal']));
                     row.push(formatCompareDetailNumber(appUnits[field.key + '_nominal']));
-                    var baseCol = 1 + (fieldIndex * 4);
+                    var baseCol = 4 + (fieldIndex * 4);
                     if (mismatches.indexOf(field.key) >= 0) {
                         row._compareMismatchColumns = row._compareMismatchColumns || [];
                         row._compareMismatchColumns.push(baseCol, baseCol + 1);
@@ -13553,6 +13804,7 @@ window.addEventListener('load', function() {
                 ];
             });
         }
+
         if (jenis === 'pembelian_manual_tidak_persediaan') {
             return items.map(function(it, i) {
                 var token = escapeHtmlCompare(it.purchase_row_token || '');
@@ -13677,15 +13929,89 @@ window.addEventListener('load', function() {
         });
     }
 
+    function buildCompareUnitSalesConsumerMap(rows) {
+        var consumersByProduct = {};
+        (rows || []).forEach(function(item) {
+            var consumer = String(item.konsumen_nama || '').trim();
+            if (!consumer) {
+                return;
+            }
+            var unitKey = String(item.unit_key || '');
+            var productKeys = [];
+            var id = String(item.id_persediaan_barang || '');
+            var normalizedName = normalizeCompareUnitSalesName(item.namabarang || '');
+            if (id !== '') {
+                productKeys.push('id:' + id);
+            }
+            if (normalizedName !== '') {
+                productKeys.push('name:' + normalizedName);
+            }
+            productKeys.forEach(function(productKey) {
+                if (!consumersByProduct[productKey]) {
+                    consumersByProduct[productKey] = {};
+                }
+                if (!consumersByProduct[productKey][unitKey]) {
+                    consumersByProduct[productKey][unitKey] = [];
+                }
+                if (consumersByProduct[productKey][unitKey].indexOf(consumer) < 0) {
+                    consumersByProduct[productKey][unitKey].push(consumer);
+                }
+            });
+        });
+        return consumersByProduct;
+    }
+
+    function setCompareUnitSalesConsumerData(rows) {
+        compareUnitSalesConsumersByProduct = buildCompareUnitSalesConsumerMap(rows);
+    }
+
+    function renderUnitSalesComparison(selector, badgeSelector, filterSelector, items, consumersByProduct) {
+        var selectedUnitKey = $(filterSelector).val() || '';
+        var rows = buildCompareRows('detail_per_unit', items || [], selectedUnitKey, consumersByProduct);
+        var dt = upsertCompareDataTable(selector, rows, 0);
+        compareUnitSalesFields.forEach(function(field, fieldIndex) {
+            var visible = !selectedUnitKey || field.key === selectedUnitKey;
+            for (var offset = 0; offset < 4; offset++) {
+                dt.column(4 + (fieldIndex * 4) + offset).visible(visible, false);
+            }
+        });
+        dt.columns.adjust().draw(false);
+        $(badgeSelector).text(rows.length);
+    }
+
+    function renderCompareDetailUnitSales() {
+        if (!compareLastResult) {
+            return;
+        }
+        renderUnitSalesComparison(
+            '#table-compare-detail-unit-sales',
+            '#compare-badge-detail-unit-sales',
+            '#compare_detail_unit_sales_filter',
+            compareLastResult.items_detail || [],
+            compareUnitSalesConsumersByProduct
+        );
+    }
+
+    function renderCekDataUnitSales() {
+        renderUnitSalesComparison(
+            '#table-cekdata-detail-unit-sales',
+            '#cekdata-badge-detail-unit-sales',
+            '#cekdata_detail_unit_sales_filter',
+            cekDataUnitSalesItems,
+            cekDataUnitSalesConsumersByProduct
+        );
+    }
+
     function upsertCompareDataTable(selector, rows, orderCol) {
         var $sel = $(selector);
         var isDetailCompareTable = selector === '#table-compare-detail'
             || selector === '#table-cekdata-compare-detail';
+        var detailSortColumns = selector === '#table-compare-detail' ? [57, 58] : [23, 24];
         ensureCompareTableTfoot($sel);
         var footerCb = buildCompareFooterCallback(selector);
         var columnDefs = [{ targets: 0, orderable: false }];
         if (isDetailCompareTable) {
-            columnDefs.push({ targets: [23, 24], visible: false, searchable: false });
+            columnDefs.push({ targets: detailSortColumns, visible: false, searchable: false });
         }
         if ($.fn.DataTable.isDataTable(selector)) {
             var dt = $sel.DataTable();
@@ -13709,7 +14035,7 @@ window.addEventListener('load', function() {
             paging: true,
             pageLength: 10,
             order: orderCol !== undefined ? [[orderCol, 'asc']] : [],
-            orderFixed: isDetailCompareTable ? { pre: [[23, 'asc']] } : undefined,
+            orderFixed: isDetailCompareTable ? { pre: [[detailSortColumns[0], 'asc']] } : undefined,
             columnDefs: columnDefs,
             rowCallback: function(row, data) {
                 $(row).children('td').removeClass('compare-cell-mismatch');
@@ -13733,12 +14059,8 @@ window.addEventListener('load', function() {
         upsertCompareDataTable('#table-compare-tidak', buildCompareRows('tidak_di_tabel', res.items_tidak_di_tabel || []), 1);
         upsertCompareDataTable('#table-compare-hanya', buildCompareRows('hanya_tabel', res.items_hanya_tabel || []), 9);
         upsertCompareDataTable('#table-compare-cocok', buildCompareRows('cocok', res.items_cocok || []), 1);
-        upsertCompareDataTable('#table-compare-detail', buildCompareRows('detail', res.items_detail || []), 24);
-        upsertCompareDataTable(
-            '#table-compare-detail-unit-sales',
-            buildCompareRows('detail_per_unit', res.items_detail || []),
-            0
-        );
+        upsertCompareDataTable('#table-compare-detail', buildCompareRows('detail_with_units', res.items_detail || []), 57);
+        renderCompareDetailUnitSales();
         upsertCompareDataTable('#table-compare-pembelian-tidak', buildCompareRows('pembelian_tidak_manual', res.items_pembelian_tidak_manual || []), 2);
         upsertCompareDataTable(
             '#table-compare-pembelian-manual-tidak-persediaan',
@@ -13770,6 +14092,9 @@ window.addEventListener('load', function() {
 
     var cekDataHistorySeq = 0;
     var cekDataHistoryPendingKey = '';
+    var cekDataUnitSalesConsumerSeq = 0;
+    var cekDataSalesSeq = 0;
+    var cekDataSalesOptionsSeq = 0;
 
     function setCekDataCompareStatus(type, message) {
         var $status = $('#cekdata-compare-status');
@@ -13782,8 +14107,382 @@ window.addEventListener('load', function() {
         $status.text(message);
     }
 
+    function setCekDataUnitSalesStatus(type, message) {
+        var $status = $('#cekdata-unit-sales-status');
+        $status.removeClass('alert-info alert-success alert-danger alert-warning');
+        $status.addClass(
+            type === 'success' ? 'alert-success'
+                : (type === 'danger' ? 'alert-danger'
+                    : (type === 'warning' ? 'alert-warning' : 'alert-info'))
+        );
+        $status.text(message);
+    }
+
     function loadCekDataCompareTab() {
         loadCekDataHistory();
+        loadCekDataSalesUnits();
+    }
+
+    function setCekDataSalesStatus(type, message) {
+        var $status = $('#cekdata-sales-compare-status');
+        $status.removeClass('alert-info alert-success alert-danger alert-warning');
+        $status.addClass(
+            type === 'success' ? 'alert-success'
+                : (type === 'danger' ? 'alert-danger'
+                    : (type === 'warning' ? 'alert-warning' : 'alert-info'))
+        );
+        $status.text(message);
+    }
+
+    function clearCekDataUnitSales(message, type) {
+        cekDataUnitSalesConsumerSeq++;
+        cekDataUnitSalesItems = [];
+        cekDataUnitSalesConsumersByProduct = {};
+        var existingDt = compareDtStore['#table-cekdata-detail-unit-sales'];
+        if (existingDt) {
+            existingDt.clear().draw();
+        }
+        $('#cekdata-badge-detail-unit-sales').text('0');
+        setCekDataUnitSalesStatus(type || 'info', message);
+    }
+
+    function loadCekDataUnitSalesConsumers(bulanKey) {
+        var requestSeq = ++cekDataUnitSalesConsumerSeq;
+        $.ajax({
+            url: urlCompareSalesUnitLoad,
+            type: 'POST',
+            dataType: 'json',
+            data: { bulan: bulanKey, uuid_unit: '', konsumen_nama: '' }
+        }).done(function(res) {
+            if (requestSeq !== cekDataUnitSalesConsumerSeq || bulanKey !== getBulanKeyCekData()) {
+                return;
+            }
+            if (!res || !res.ok) {
+                setCekDataUnitSalesStatus(
+                    'danger',
+                    (res && res.message) ? res.message : 'Data konsumen perbandingan penjualan gagal dimuat.'
+                );
+                return;
+            }
+            if (!res.found || !res.rows || !res.rows.length) {
+                cekDataUnitSalesConsumersByProduct = {};
+                renderCekDataUnitSales();
+                setCekDataUnitSalesStatus(
+                    'warning',
+                    'Nilai penjualan dimuat dari history bulan ' + bulanKey
+                        + ', tetapi snapshot transaksi konsumen tidak tersedia.'
+                );
+                return;
+            }
+            cekDataUnitSalesConsumersByProduct = buildCompareUnitSalesConsumerMap(res.rows);
+            renderCekDataUnitSales();
+            setCekDataUnitSalesStatus(
+                'success',
+                'History perbandingan penjualan bulan ' + bulanKey + ': '
+                    + cekDataUnitSalesItems.length + ' barang; konsumen dimuat dari snapshot compare.'
+            );
+        }).fail(function(xhr) {
+            if (requestSeq !== cekDataUnitSalesConsumerSeq || bulanKey !== getBulanKeyCekData()) {
+                return;
+            }
+            var message = xhr && xhr.responseJSON && xhr.responseJSON.message
+                ? xhr.responseJSON.message
+                : 'Tidak dapat memuat snapshot konsumen perbandingan penjualan.';
+            setCekDataUnitSalesStatus('danger', message);
+        });
+    }
+
+    function buildCekDataSalesRows(items) {
+        return (items || []).map(function(item, index) {
+            var row = [
+                index + 1,
+                escapeHtmlCompare(item.status || ''),
+                escapeHtmlCompare(item.unit || ''),
+                escapeHtmlCompare(item.unit_master_nama || ''),
+                escapeHtmlCompare(item.konsumen_nama || ''),
+                escapeHtmlCompare(item.konsumen_master_nama || ''),
+                escapeHtmlCompare(item.namabarang || ''),
+                escapeHtmlCompare(item.nama_manual || ''),
+                escapeHtmlCompare(item.nama_persediaan || ''),
+                item.hpp_transaksi === '' ? '' : formatCompareDetailNumber(item.hpp_transaksi),
+                item.hpp_manual === '' ? '' : formatCompareDetailNumber(item.hpp_manual),
+                item.hpp_persediaan === '' ? '' : formatCompareDetailNumber(item.hpp_persediaan),
+                escapeHtmlCompare(item.satuan_transaksi || ''),
+                escapeHtmlCompare(item.satuan_manual || ''),
+                escapeHtmlCompare(item.satuan_persediaan || ''),
+                escapeHtmlCompare(item.spop || ''),
+                escapeHtmlCompare(item.tanggal_jual || ''),
+                escapeHtmlCompare(item.nomor_kirim || ''),
+                item.jumlah === '' ? '' : formatCompareDetailNumber(item.jumlah),
+                item.harga_satuan === '' ? '' : formatCompareDetailNumber(item.harga_satuan),
+                item.total_transaksi === '' ? '' : formatCompareDetailNumber(item.total_transaksi),
+                item.jumlah_per_barang === '' ? '' : formatCompareDetailNumber(item.jumlah_per_barang),
+                item.jumlah_manual === '' ? '' : formatCompareDetailNumber(item.jumlah_manual),
+                item.jumlah_persediaan === '' ? '' : formatCompareDetailNumber(item.jumlah_persediaan),
+                escapeHtmlCompare(item.field_berbeda || '')
+            ];
+            row._compareMismatchColumns = [];
+            var fields = item.mismatch_fields || [];
+            if (item.status === 'Tidak ada pasangan') {
+                row._compareMismatchColumns = [21, 22, 23];
+            } else {
+                fields.forEach(function(field) {
+                    if (field.indexOf('transaksi vs manual') >= 0) {
+                        row._compareMismatchColumns.push(21, 22);
+                    }
+                    if (field.indexOf('transaksi vs persediaan') >= 0) {
+                        row._compareMismatchColumns.push(21, 23);
+                    }
+                    if (field.indexOf('Nama unit') >= 0) {
+                        row._compareMismatchColumns.push(2, 3);
+                    }
+                    if (field.indexOf('Nama konsumen') >= 0) {
+                        row._compareMismatchColumns.push(4, 5);
+                    }
+                    if (field.indexOf('Nama barang') >= 0) {
+                        row._compareMismatchColumns.push(6, 7, 8);
+                    }
+                    if (field.indexOf('HPP') >= 0) {
+                        row._compareMismatchColumns.push(9, 10, 11);
+                    }
+                    if (field.indexOf('Satuan') >= 0) {
+                        row._compareMismatchColumns.push(12, 13, 14);
+                    }
+                });
+            }
+            if (item.jumlah_manual !== '' && item.jumlah_persediaan !== ''
+                && parseCompareFooterNum(item.jumlah_manual) !== parseCompareFooterNum(item.jumlah_persediaan)) {
+                row._compareMismatchColumns.push(22, 23);
+            }
+            return row;
+        });
+    }
+
+    function setCompareSalesStatus(type, message) {
+        $('#compare-sales-status')
+            .removeClass('alert-info alert-success alert-warning alert-danger')
+            .addClass(type === 'success' ? 'alert-success'
+                : (type === 'danger' ? 'alert-danger'
+                    : (type === 'warning' ? 'alert-warning' : 'alert-info')))
+            .text(message);
+    }
+
+    function loadCompareSalesHistory(bulanKey) {
+        var $table = $('#table-compare-sales-detail');
+        var existingDt = compareDtStore['#table-compare-sales-detail'];
+        $('#btn-compare-sales-excel').prop('disabled', true);
+        if (!userCanComparePersediaan || !bulanKey) {
+            if (existingDt) {
+                existingDt.clear().draw();
+            }
+            return;
+        }
+        if (existingDt) {
+            existingDt.clear().draw();
+        }
+        setCompareSalesStatus('info', 'Memuat hasil compare transaksi penjualan bulan ' + bulanKey + '...');
+        $.ajax({
+            url: urlCompareSalesUnitLoad,
+            type: 'POST',
+            dataType: 'json',
+            data: { bulan: bulanKey, uuid_unit: '', konsumen_nama: '' }
+        }).done(function(res) {
+            if (!res || !res.ok) {
+                setCompareSalesStatus('danger', (res && res.message) ? res.message : 'Gagal memuat compare penjualan.');
+                return;
+            }
+            if (!res.found) {
+                setCompareSalesStatus('warning', 'Belum ada hasil compare penjualan tersimpan untuk bulan ' + bulanKey + '.');
+                return;
+            }
+            setCompareUnitSalesConsumerData(res.rows || []);
+            renderCompareDetailUnitSales();
+            var rows = buildCekDataSalesRows(res.rows || []);
+            var dt = upsertCompareDataTable('#table-compare-sales-detail', rows, 2);
+            $('#compare-badge-sales-detail').text(rows.length);
+            $('#btn-compare-sales-excel').prop('disabled', rows.length === 0);
+            var mismatchCount = 0;
+            (res.rows || []).forEach(function(item) {
+                if (item.status !== 'Cocok') {
+                    mismatchCount++;
+                }
+            });
+            setCompareSalesStatus(
+                rows.length ? 'success' : 'warning',
+                'Snapshot compare penjualan bulan ' + bulanKey + ': ' + rows.length
+                    + ' record, ' + mismatchCount + ' tidak cocok/tidak ada pasangan. Tabel penyimpanan: compare_penjualan.'
+            );
+            setTimeout(function() {
+                layoutCompareDataTableBox($table);
+                applyScrollYToDataTable(dt, $table, 130);
+            }, 100);
+        }).fail(function(xhr) {
+            var message = xhr && xhr.responseJSON && xhr.responseJSON.message
+                ? xhr.responseJSON.message
+                : 'Tidak dapat memuat snapshot compare penjualan.';
+            setCompareSalesStatus('danger', message);
+        });
+    }
+
+    function loadCekDataSalesUnits() {
+        var $unitSelect = $('#cekdata_sales_unit');
+        var $consumerSelect = $('#cekdata_sales_consumer');
+        var currentUnit = $unitSelect.val() || '';
+        var currentConsumer = $consumerSelect.val() || '';
+        var bulanKey = getBulanKeyCekData();
+        var requestSeq = ++cekDataSalesOptionsSeq;
+        cekDataSalesSeq++;
+        $('#btn-cekdata-sales-excel').prop('disabled', true);
+        var existingDt = compareDtStore['#table-cekdata-sales-detail'];
+        if (existingDt) {
+            existingDt.clear().draw();
+        }
+        if (!userCanComparePersediaan) {
+            $unitSelect.prop('disabled', true).html('<option value="">Akses tidak tersedia</option>');
+            $consumerSelect.prop('disabled', true).html('<option value="">Akses tidak tersedia</option>');
+            $('#btn-cekdata-sales-excel').prop('disabled', true);
+            return;
+        }
+        if (!bulanKey) {
+            $unitSelect.prop('disabled', true).html('<option value="">Pilih bulan dan tahun</option>');
+            $consumerSelect.prop('disabled', true).html('<option value="">Pilih bulan dan tahun</option>');
+            $('#btn-cekdata-sales-excel').prop('disabled', true);
+            return;
+        }
+        $.ajax({
+            url: urlCompareSalesUnitOptions,
+            type: 'POST',
+            dataType: 'json',
+            data: { bulan: bulanKey, konsumen_nama: currentConsumer }
+        }).done(function(res) {
+            if (requestSeq !== cekDataSalesOptionsSeq) {
+                return;
+            }
+            if (!res || !res.ok) {
+                $unitSelect.prop('disabled', true).html('<option value="">Gagal memuat unit</option>');
+                $consumerSelect.prop('disabled', true).html('<option value="">Gagal memuat perusahaan</option>');
+                setCekDataSalesStatus('danger', (res && res.message) ? res.message : 'Daftar filter compare penjualan gagal dimuat.');
+                return;
+            }
+            $consumerSelect.empty().append($('<option>', { value: '', text: '— Semua perusahaan konsumen —' }));
+            (res.consumers || []).forEach(function(consumer) {
+                $consumerSelect.append($('<option>', { value: consumer, text: consumer }));
+            });
+            var consumerExists = currentConsumer
+                && $consumerSelect.find('option').filter(function() { return this.value === currentConsumer; }).length;
+            if (consumerExists) {
+                $consumerSelect.val(currentConsumer);
+            } else {
+                $consumerSelect.val('');
+            }
+            $consumerSelect.prop('disabled', !res.consumers || res.consumers.length === 0);
+            if (currentConsumer && !consumerExists) {
+                loadCekDataSalesUnits();
+                return;
+            }
+
+            $unitSelect.empty().append($('<option>', { value: '', text: '— Semua unit —' }));
+            (res.units || []).forEach(function(unit) {
+                $unitSelect.append($('<option>', { value: unit.uuid, text: unit.nama }));
+            });
+            if (currentUnit && $unitSelect.find('option').filter(function() { return this.value === currentUnit; }).length) {
+                $unitSelect.val(currentUnit);
+            } else {
+                $unitSelect.val('');
+            }
+            $unitSelect.prop('disabled', !res.units || res.units.length === 0);
+            if (!res.found) {
+                setCekDataSalesStatus('warning', 'Belum ada hasil compare tersimpan untuk bulan ' + bulanKey + '. Jalankan Compare di tab Compare Data Manual - Online.');
+            } else if ((!res.units || res.units.length === 0) && (!res.consumers || res.consumers.length === 0)) {
+                setCekDataSalesStatus('warning', 'Belum ada rincian compare_penjualan pada snapshot ini. Jalankan Compare lagi atau pastikan ada transaksi penjualan pada bulan tersebut.');
+            }
+            loadCekDataSalesHistory();
+        }).fail(function() {
+            if (requestSeq !== cekDataSalesOptionsSeq) {
+                return;
+            }
+            $unitSelect.prop('disabled', true).html('<option value="">Gagal memuat unit</option>');
+            $consumerSelect.prop('disabled', true).html('<option value="">Gagal memuat perusahaan</option>');
+            setCekDataSalesStatus('danger', 'Tidak dapat menghubungi server untuk memuat filter compare penjualan.');
+        });
+    }
+
+    function loadCekDataSalesHistory() {
+        var bulanKey = getBulanKeyCekData();
+        var uuid = $('#cekdata_sales_unit').val() || '';
+        var consumer = $('#cekdata_sales_consumer').val() || '';
+        var existingDt = compareDtStore['#table-cekdata-sales-detail'];
+        $('#btn-cekdata-sales-excel').prop('disabled', true);
+        if (!userCanComparePersediaan || !bulanKey) {
+            cekDataSalesSeq++;
+            if (existingDt) {
+                existingDt.clear().draw();
+            }
+            return;
+        }
+
+        var requestSeq = ++cekDataSalesSeq;
+        if (existingDt) {
+            existingDt.clear().draw();
+        }
+        setCekDataSalesStatus('info', 'Memuat compare penjualan untuk ' + bulanKey + '...');
+        $.ajax({
+            url: urlCompareSalesUnitLoad,
+            type: 'POST',
+            dataType: 'json',
+            data: { bulan: bulanKey, uuid_unit: uuid, konsumen_nama: consumer }
+        }).done(function(res) {
+            if (requestSeq !== cekDataSalesSeq) {
+                return;
+            }
+            if (!res || !res.ok) {
+                setCekDataSalesStatus('danger', (res && res.message) ? res.message : 'Gagal memuat compare penjualan.');
+                return;
+            }
+            if (!res.found) {
+                setCekDataSalesStatus('warning', 'Belum ada hasil compare tersimpan untuk bulan ' + bulanKey + '. Jalankan Compare di tab Compare Data Manual - Online.');
+                return;
+            }
+
+            var rows = buildCekDataSalesRows(res.rows || []);
+            var dt = upsertCompareDataTable('#table-cekdata-sales-detail', rows, 4);
+            $('#btn-cekdata-sales-excel').prop('disabled', rows.length === 0);
+            var cocok = 0;
+            var tidakCocok = 0;
+            var tanpaPasangan = 0;
+            (res.rows || []).forEach(function(item) {
+                if (item.status === 'Cocok') cocok++;
+                else if (item.status === 'Tidak cocok') tidakCocok++;
+                else tanpaPasangan++;
+            });
+            var filterMessage = [];
+            if (consumer) filterMessage.push('perusahaan ' + consumer);
+            if (uuid && res.unit && res.unit.nama) filterMessage.push('unit ' + res.unit.nama);
+            var message = 'Tabel manual ' + res.table + ', diproses ' + res.compared_at
+                + (filterMessage.length ? ' — filter ' + filterMessage.join(', ') : ' — semua perusahaan dan unit')
+                + '. Data dari compare_penjualan: ' + rows.length + ' baris; cocok ' + cocok
+                + ', tidak cocok ' + tidakCocok + ', tidak ada pasangan ' + tanpaPasangan + '.';
+            message += ' Total transaksi ditampilkan terpisah dari nominal HPP.';
+            if (res.detail_snapshot_available === false) {
+                message += ' Snapshot ini dibuat sebelum detail nama, HPP, dan satuan tersedia; jalankan Compare ulang untuk memperbaruinya.';
+            }
+            setCekDataSalesStatus(
+                rows.length && res.detail_snapshot_available !== false ? 'success' : 'warning',
+                message
+            );
+            setTimeout(function() {
+                layoutCompareDataTableBox($('#table-cekdata-sales-detail'));
+                applyScrollYToDataTable(dt, $('#table-cekdata-sales-detail'), 130);
+            }, 100);
+        }).fail(function(xhr) {
+            if (requestSeq !== cekDataSalesSeq) {
+                return;
+            }
+            var message = xhr && xhr.responseJSON && xhr.responseJSON.message
+                ? xhr.responseJSON.message
+                : 'Tidak dapat menghubungi server untuk memuat compare penjualan.';
+            setCekDataSalesStatus('danger', message);
+        });
     }
 
     function loadCekDataHistory() {
@@ -13794,6 +14493,7 @@ window.addEventListener('load', function() {
         if (!userCanComparePersediaan) {
             cekDataHistorySeq++;
             cekDataHistoryPendingKey = '';
+            clearCekDataUnitSales('Akun Anda tidak memiliki akses untuk melihat history compare.', 'warning');
             if (existingDt) {
                 existingDt.clear().draw();
             }
@@ -13803,6 +14503,7 @@ window.addEventListener('load', function() {
         if (!bulanKey) {
             cekDataHistorySeq++;
             cekDataHistoryPendingKey = '';
+            clearCekDataUnitSales('Pilih bulan dan tahun yang valid.', 'warning');
             if (existingDt) {
                 existingDt.clear().draw();
             }
@@ -13812,6 +14513,7 @@ window.addEventListener('load', function() {
         if (cekDataHistoryPendingKey === bulanKey) {
             return;
         }
+        clearCekDataUnitSales('Memuat history perbandingan penjualan bulan ' + bulanKey + '...', 'info');
         if (existingDt) {
             existingDt.clear().draw();
         }
@@ -13830,10 +14532,12 @@ window.addEventListener('load', function() {
             }
             cekDataHistoryPendingKey = '';
             if (!res || !res.ok) {
+                var historyError = (res && res.message) ? res.message : 'Gagal memuat history compare.';
                 setCekDataCompareStatus(
                     'danger',
-                    (res && res.message) ? res.message : 'Gagal memuat history compare.'
+                    historyError
                 );
+                setCekDataUnitSalesStatus('danger', historyError);
                 return;
             }
             if (!res.found) {
@@ -13842,9 +14546,22 @@ window.addEventListener('load', function() {
                     'Belum ada hasil compare tersimpan untuk bulan ' + bulanKey
                         + '. Jalankan Compare di tab Compare Data Manual - Online terlebih dahulu.'
                 );
+                setCekDataUnitSalesStatus(
+                    'warning',
+                    'Belum ada history perbandingan penjualan tersimpan untuk bulan ' + bulanKey + '.'
+                );
+                loadCekDataSalesHistory();
                 return;
             }
 
+            cekDataUnitSalesItems = res.items_detail || [];
+            renderCekDataUnitSales();
+            setCekDataUnitSalesStatus(
+                'info',
+                'History nilai perbandingan penjualan bulan ' + bulanKey
+                    + ' dimuat; mengambil detail konsumen...'
+            );
+            loadCekDataUnitSalesConsumers(bulanKey);
             var rows = buildCompareRows('detail', res.items_detail || []);
             var dt = upsertCompareDataTable(
                 '#table-cekdata-compare-detail',
@@ -13862,12 +14579,14 @@ window.addEventListener('load', function() {
                 layoutCompareDataTableBox($('#table-cekdata-compare-detail'));
                 applyScrollYToDataTable(dt, $('#table-cekdata-compare-detail'), 130);
             }, 100);
+            loadCekDataSalesHistory();
         }).fail(function() {
             if (requestSeq !== cekDataHistorySeq) {
                 return;
             }
             cekDataHistoryPendingKey = '';
             setCekDataCompareStatus('danger', 'Tidak dapat menghubungi server untuk memuat history compare.');
+            setCekDataUnitSalesStatus('danger', 'History perbandingan penjualan gagal dimuat.');
         });
     }
 
@@ -13885,30 +14604,34 @@ window.addEventListener('load', function() {
     }
 
     var compareProgressTimer = null;
+    var compareProgressPercent = 8;
+    var compareProgressMaximum = 55;
 
     function showCompareProgress(table) {
         Swal.fire({
             title: 'Memproses perbandingan',
-            html: '<p style="margin:0 0 10px;font-size:14px;">Membandingkan persediaan dengan tabel <strong>'
+            html: '<p id="swal-compare-phase" style="margin:0 0 6px;font-size:14px;font-weight:bold;">Tahap 1/2: Membandingkan persediaan</p>'
+                + '<p id="swal-compare-detail" style="margin:0 0 10px;font-size:13px;">Tabel manual <strong>'
                 + escapeHtmlCompare(table)
-                + '</strong>... mohon tunggu.</p>'
+                + '</strong> dengan persediaan dan menyimpan hasil.</p>'
                 + '<div style="height:12px;background:#e9ecef;border-radius:6px;overflow:hidden;">'
                 + '<div id="swal-compare-progress" style="height:100%;width:8%;background:#17a2b8;transition:width .25s ease;"></div></div>',
             allowOutsideClick: false,
             allowEscapeKey: false,
             showConfirmButton: false,
             didOpen: function() {
-                var bar = document.getElementById('swal-compare-progress');
-                var pct = 8;
                 if (compareProgressTimer) {
                     clearInterval(compareProgressTimer);
                 }
+                compareProgressPercent = 8;
+                compareProgressMaximum = 55;
                 compareProgressTimer = setInterval(function() {
-                    pct = Math.min(92, pct + 4);
+                    compareProgressPercent = Math.min(compareProgressMaximum, compareProgressPercent + 1);
+                    var bar = document.getElementById('swal-compare-progress');
                     if (bar) {
-                        bar.style.width = pct + '%';
+                        bar.style.width = compareProgressPercent + '%';
                     }
-                }, 250);
+                }, 900);
             },
             willClose: function() {
                 if (compareProgressTimer) {
@@ -13917,6 +14640,23 @@ window.addEventListener('load', function() {
                 }
             }
         });
+    }
+
+    function updateCompareProgress(phase, detail, percent) {
+        compareProgressMaximum = 94;
+        compareProgressPercent = Math.max(compareProgressPercent, percent || 60);
+        var $phase = $('#swal-compare-phase');
+        var $detail = $('#swal-compare-detail');
+        var $bar = $('#swal-compare-progress');
+        if ($phase.length) {
+            $phase.text(phase);
+        }
+        if ($detail.length) {
+            $detail.text(detail);
+        }
+        if ($bar.length) {
+            $bar.css('width', compareProgressPercent + '%');
+        }
     }
 
     function finishCompareProgress() {
@@ -13929,6 +14669,54 @@ window.addEventListener('load', function() {
             compareProgressTimer = null;
         }
         Swal.close();
+    }
+
+    function completeCompareTabelResult(res, bulanKey, silent) {
+        compareLastResult = res;
+        compareUnitSalesConsumersByProduct = {};
+        renderCompareAllTables(res);
+        updateCompareInfoRingkas(res);
+        var s = res.stats || {};
+        var compareStatusHtml = 'Compare selesai — Total_10 kosong: <strong>' + (s.total10_kosong || 0) + '</strong>, '
+            + 'Tidak di tabel manual: <strong>' + (s.tidak_di_tabel || 0) + '</strong>, '
+            + 'Tidak di persediaan: <strong>' + (s.hanya_tabel || 0) + '</strong>, '
+            + 'Cocok: <strong>' + (s.cocok || 0) + '</strong>, '
+            + 'Detail: cocok <strong>' + (s.detail_cocok || 0) + '</strong>, data berbeda <strong>' + (s.detail_berbeda || 0) + '</strong>, manual tanpa pasangan <strong>' + (s.detail_manual_tidak_ada_di_persediaan || 0) + '</strong>, persediaan tanpa pasangan <strong>' + (s.detail_persediaan_tidak_ada_di_manual || 0) + '</strong>. '
+            + 'Pembelian tidak di manual: <strong>' + (s.pembelian_tidak_manual || 0) + '</strong>, '
+            + 'Pembelian manual tidak di persediaan: <strong>' + (s.pembelian_manual_tidak_persediaan || 0) + '</strong>, '
+            + 'Penjualan manual tidak di persediaan: <strong>' + (s.penjualan_manual_tidak_persediaan || 0) + '</strong>, '
+            + 'Produksi manual tidak di persediaan: <strong>' + (s.produksi_manual_tidak_persediaan || 0) + '</strong>, '
+            + 'Pecah satuan manual tidak di persediaan: <strong>' + (s.pecah_satuan_manual_tidak_persediaan || 0) + '</strong>, '
+            + 'Penjualan tidak di manual: <strong>' + (s.penjualan_tidak_manual || 0) + '</strong>, '
+            + 'Produksi tidak di manual: <strong>' + (s.produksi_tidak_manual || 0) + '</strong>, '
+            + 'Pecah satuan tidak di manual: <strong>' + (s.pecah_tidak_manual || 0) + '</strong>.';
+        var historySaveFailed = res.history_saved === false;
+        var salesSaveFailed = res.sales_saved === false;
+        var compareSaveFailed = historySaveFailed || salesSaveFailed;
+        compareStatusHtml += historySaveFailed
+            ? '<br><strong>History tidak tersimpan:</strong> ' + escapeHtmlCompare(res.history_message || 'Gagal menyimpan snapshot.')
+            : '<br>Snapshot hasil compare berhasil disimpan.';
+        compareStatusHtml += salesSaveFailed
+            ? '<br><strong>Data compare penjualan tidak tersimpan:</strong> ' + escapeHtmlCompare(res.sales_message || 'Gagal menyimpan data compare penjualan.')
+            : '<br>Snapshot compare_penjualan tersimpan: <strong>' + (res.sales_saved_rows || 0) + '</strong> baris.';
+        setCompareStatus(compareSaveFailed ? 'warning' : 'success', compareStatusHtml);
+        loadCompareSalesHistory(bulanKey);
+        if (getBulanKeyCekData() === bulanKey) {
+            loadCekDataHistory();
+            loadCekDataSalesUnits();
+        }
+        if (!silent) {
+            finishCompareProgress();
+            Swal.fire({
+                icon: compareSaveFailed ? 'warning' : 'success',
+                title: compareSaveFailed ? 'Compare selesai dengan peringatan' : 'Compare selesai',
+                text: compareSaveFailed
+                    ? [res.history_message, res.sales_message].filter(Boolean).join(' ')
+                    : 'Hasil persediaan dan penjualan berhasil dibandingkan dan disimpan.',
+                timer: 1800,
+                showConfirmButton: false
+            });
+        }
     }
 
     function runCompareTabel(silent) {
@@ -13958,11 +14746,12 @@ window.addEventListener('load', function() {
             showCompareProgress(tabel);
         }
 
+        var compareSalesSaveInProgress = false;
         $.ajax({
             url: urlCompareTabelRun,
             type: 'POST',
             dataType: 'json',
-            data: { bulan: bulanKey, tabel: tabel }
+            data: { bulan: bulanKey, tabel: tabel, defer_sales: 1 }
         }).done(function(res) {
             if (!res || !res.ok) {
                 if (!silent) {
@@ -13972,45 +14761,42 @@ window.addEventListener('load', function() {
                 Swal.fire({ icon: 'error', title: 'Compare gagal', text: (res && res.message) ? res.message : 'Gagal compare.' });
                 return;
             }
-            compareLastResult = res;
-            renderCompareAllTables(res);
-            updateCompareInfoRingkas(res);
-            var s = res.stats || {};
-            var compareStatusHtml = 'Compare selesai — Total_10 kosong: <strong>' + (s.total10_kosong || 0) + '</strong>, '
-                + 'Tidak di tabel manual: <strong>' + (s.tidak_di_tabel || 0) + '</strong>, '
-                + 'Tidak di persediaan: <strong>' + (s.hanya_tabel || 0) + '</strong>, '
-                + 'Cocok: <strong>' + (s.cocok || 0) + '</strong>, '
-                + 'Detail: cocok <strong>' + (s.detail_cocok || 0) + '</strong>, data berbeda <strong>' + (s.detail_berbeda || 0) + '</strong>, manual tanpa pasangan <strong>' + (s.detail_manual_tidak_ada_di_persediaan || 0) + '</strong>, persediaan tanpa pasangan <strong>' + (s.detail_persediaan_tidak_ada_di_manual || 0) + '</strong>. '
-                + 'Pembelian tidak di manual: <strong>' + (s.pembelian_tidak_manual || 0) + '</strong>, '
-                + 'Pembelian manual tidak di persediaan: <strong>' + (s.pembelian_manual_tidak_persediaan || 0) + '</strong>, '
-                + 'Penjualan manual tidak di persediaan: <strong>' + (s.penjualan_manual_tidak_persediaan || 0) + '</strong>, '
-                + 'Produksi manual tidak di persediaan: <strong>' + (s.produksi_manual_tidak_persediaan || 0) + '</strong>, '
-                + 'Pecah satuan manual tidak di persediaan: <strong>' + (s.pecah_satuan_manual_tidak_persediaan || 0) + '</strong>, '
-                + 'Penjualan tidak di manual: <strong>' + (s.penjualan_tidak_manual || 0) + '</strong>, '
-                + 'Produksi tidak di manual: <strong>' + (s.produksi_tidak_manual || 0) + '</strong>, '
-                + 'Pecah satuan tidak di manual: <strong>' + (s.pecah_tidak_manual || 0) + '</strong>.';
-            var historySaveFailed = res.history_saved === false;
-            var salesSaveFailed = res.sales_saved === false;
-            var compareSaveFailed = historySaveFailed || salesSaveFailed;
-            compareStatusHtml += historySaveFailed
-                ? '<br><strong>History tidak tersimpan:</strong> ' + escapeHtmlCompare(res.history_message || 'Gagal menyimpan snapshot.')
-                : '<br>Snapshot hasil compare berhasil disimpan.';
-            compareStatusHtml += salesSaveFailed
-                ? '<br><strong>Data penjualan per unit tidak tersimpan:</strong> ' + escapeHtmlCompare(res.sales_message || 'Gagal menyimpan data penjualan.')
-                : '<br>Data penjualan per unit tersimpan: <strong>' + (res.sales_saved_rows || 0) + '</strong> baris.';
-            setCompareStatus(compareSaveFailed ? 'warning' : 'success', compareStatusHtml);
-            if (!silent) {
-                finishCompareProgress();
-                Swal.fire({
-                    icon: compareSaveFailed ? 'warning' : 'success',
-                    title: compareSaveFailed ? 'Compare selesai dengan peringatan' : 'Compare selesai',
-                    text: compareSaveFailed
-                        ? [res.history_message, res.sales_message].filter(Boolean).join(' ')
-                        : 'Hasil perbandingan berhasil ditampilkan dan tersimpan.',
-                    timer: 1800,
-                    showConfirmButton: false
+            if (res.sales_pending && res.history_id) {
+                compareSalesSaveInProgress = true;
+                updateCompareProgress(
+                    'Tahap 2/2: Membandingkan transaksi penjualan',
+                    'Menyimpan dan membandingkan transaksi tbl_penjualan dengan snapshot persediaan/manual.',
+                    60
+                );
+                setCompareSalesStatus('info', 'Menyimpan dan memproses snapshot transaksi penjualan...');
+                $.ajax({
+                    url: urlComparePenjualanSave,
+                    type: 'POST',
+                    dataType: 'json',
+                    data: { history_id: res.history_id }
+                }).done(function(salesResult) {
+                    compareSalesSaveInProgress = false;
+                    $compareButton.prop('disabled', false);
+                    res.sales_saved = !!(salesResult && salesResult.ok);
+                    res.sales_saved_rows = salesResult && salesResult.saved_rows ? salesResult.saved_rows : 0;
+                    if (!res.sales_saved) {
+                        res.sales_message = salesResult && salesResult.message
+                            ? salesResult.message
+                            : 'Compare transaksi penjualan gagal disimpan.';
+                    }
+                    completeCompareTabelResult(res, bulanKey, silent);
+                }).fail(function(xhr) {
+                    compareSalesSaveInProgress = false;
+                    $compareButton.prop('disabled', false);
+                    res.sales_saved = false;
+                    res.sales_message = xhr && xhr.responseJSON && xhr.responseJSON.message
+                        ? xhr.responseJSON.message
+                        : 'Server gagal menyimpan compare transaksi penjualan.';
+                    completeCompareTabelResult(res, bulanKey, silent);
                 });
+                return;
             }
+            completeCompareTabelResult(res, bulanKey, silent);
         }).fail(function(xhr) {
             if (!silent) {
                 finishCompareProgress();
@@ -14021,7 +14807,9 @@ window.addEventListener('load', function() {
             setCompareStatus('danger', errorMessage);
             Swal.fire({ icon: 'error', title: 'Gagal', text: errorMessage });
         }).always(function() {
-            $compareButton.prop('disabled', false);
+            if (!compareSalesSaveInProgress) {
+                $compareButton.prop('disabled', false);
+            }
         });
     }
 
@@ -14072,6 +14860,56 @@ window.addEventListener('load', function() {
                 icon: 'error',
                 title: 'Gagal',
                 text: err && err.message ? err.message : 'Export Excel history compare gagal.'
+            });
+        });
+    }
+
+    function exportCekDataSalesExcel(bulanOverride, exportAllUnits) {
+        if (!userCanComparePersediaan) {
+            Swal.fire({ icon: 'warning', title: 'Akses ditolak', text: 'Export compare penjualan tidak tersedia untuk akun ini.' });
+            return;
+        }
+        var bulanKey = bulanOverride || getBulanKeyCekData();
+        var uuid = exportAllUnits ? '' : ($('#cekdata_sales_unit').val() || '');
+        var consumer = exportAllUnits ? '' : ($('#cekdata_sales_consumer').val() || '');
+        if (!bulanKey) {
+            Swal.fire({ icon: 'warning', title: 'Perhatian', text: 'Pilih bulan dan tahun terlebih dahulu.' });
+            return;
+        }
+
+        var formData = new FormData();
+        formData.append('bulan', bulanKey);
+        formData.append('uuid_unit', uuid);
+        formData.append('konsumen_nama', consumer);
+        tampilkanSwalExcelProgress();
+        fetch(urlCompareSalesUnitExcel, {
+            method: 'POST',
+            body: formData,
+            credentials: 'same-origin',
+            headers: { 'X-Requested-With': 'XMLHttpRequest' }
+        })
+        .then(unduhExcelDariResponse)
+        .then(function(result) {
+            triggerDownloadBlob(result);
+            selesaiSwalExcelProgress();
+            Swal.fire({
+                icon: 'success',
+                title: 'Selesai',
+                text: 'File Excel compare penjualan berhasil diunduh.',
+                timer: 1800,
+                showConfirmButton: false
+            });
+        })
+        .catch(function(err) {
+            if (excelProgressTimer) {
+                clearInterval(excelProgressTimer);
+                excelProgressTimer = null;
+            }
+            Swal.close();
+            Swal.fire({
+                icon: 'error',
+                title: 'Gagal',
+                text: err && err.message ? err.message : 'Export compare penjualan gagal.'
             });
         });
     }
@@ -14231,10 +15069,35 @@ window.addEventListener('load', function() {
 
     $('#cekdata_bulan_persediaan, #cekdata_tahun_persediaan').on('change', function() {
         loadCekDataHistory();
+        loadCekDataSalesUnits();
     });
 
     $('#btn-cekdata-excel').on('click', function() {
         exportCekDataHistoryExcel();
+    });
+
+    $('#cekdata_sales_unit').on('change', function() {
+        loadCekDataSalesHistory();
+    });
+
+    $('#cekdata_detail_unit_sales_filter').on('change', function() {
+        renderCekDataUnitSales();
+    });
+
+    $('#compare_detail_unit_sales_filter').on('change', function() {
+        renderCompareDetailUnitSales();
+    });
+
+    $('#cekdata_sales_consumer').on('change', function() {
+        loadCekDataSalesUnits();
+    });
+
+    $('#btn-cekdata-sales-excel').on('click', function() {
+        exportCekDataSalesExcel();
+    });
+
+    $('#btn-compare-sales-excel').on('click', function() {
+        exportCekDataSalesExcel(getBulanKeyCompare(), true);
     });
 
     $('#btn-compare-tabel').on('click', function() {

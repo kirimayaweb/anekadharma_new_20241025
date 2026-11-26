@@ -22147,6 +22147,24 @@ function persediaan_compare_jenis_definitions()
 		$unit_sales_headers[] = $definition['label'] . ' Nominal Manual';
 		$unit_sales_headers[] = $definition['label'] . ' Nominal Persediaan';
 	}
+	$detail_headers = array(
+		'No', 'Status Pasangan', 'Field Berbeda', 'Manual ID', 'Manual Nama', 'Manual Satuan',
+		'Manual HPP', 'Manual SPOP', 'Manual SA', 'Manual Beli', 'Manual TUJ',
+	);
+	foreach (persediaan_compare_unit_sales_definitions() as $definition) {
+		$detail_headers[] = 'Manual ' . $definition['label'];
+	}
+	$detail_headers[] = 'Manual Total_10';
+	$detail_headers[] = 'Manual Nilai';
+	$detail_headers = array_merge($detail_headers, array(
+		'Persediaan ID', 'Persediaan Nama', 'Persediaan Satuan', 'Persediaan HPP', 'Persediaan SPOP',
+		'Persediaan SA', 'Persediaan Beli', 'Persediaan TUJ',
+	));
+	foreach (persediaan_compare_unit_sales_definitions() as $definition) {
+		$detail_headers[] = 'Persediaan ' . $definition['label'];
+	}
+	$detail_headers[] = 'Persediaan Total_10';
+	$detail_headers[] = 'Persediaan Nilai';
 
 	return array(
 		'total10_kosong' => array(
@@ -22171,7 +22189,7 @@ function persediaan_compare_jenis_definitions()
 		),
 		'detail' => array(
 			'title' => 'Detail Compare Manual vs Persediaan',
-			'headers' => array('No', 'Status Pasangan', 'Field Berbeda', 'Manual ID', 'Manual Nama', 'Manual Satuan', 'Manual HPP', 'Manual SPOP', 'Manual SA', 'Manual Beli', 'Manual TUJ', 'Manual Total_10', 'Manual Nilai', 'Persediaan ID', 'Persediaan Nama', 'Persediaan Satuan', 'Persediaan HPP', 'Persediaan SPOP', 'Persediaan SA', 'Persediaan Beli', 'Persediaan TUJ', 'Persediaan Total_10', 'Persediaan Nilai'),
+			'headers' => $detail_headers,
 			'file_suffix' => 'Detail_Compare',
 		),
 		'detail_per_unit' => array(
@@ -22259,31 +22277,57 @@ function persediaan_compare_item_to_row_cells($jenis, $item, $nomor)
 				isset($item['c_total_10']) ? $item['c_total_10'] : '',
 			);
 		case 'detail':
-			return array(
+			$manual = isset($item['manual']) && is_array($item['manual']) ? $item['manual'] : array();
+			$app = isset($item['app']) && is_array($item['app']) ? $item['app'] : array();
+			$manual_units = isset($manual['unit_sales']) && is_array($manual['unit_sales']) ? $manual['unit_sales'] : array();
+			$app_units = isset($app['unit_sales']) && is_array($app['unit_sales']) ? $app['unit_sales'] : array();
+			$mismatch_fields = isset($item['mismatch_fields']) && is_array($item['mismatch_fields'])
+				? $item['mismatch_fields']
+				: array();
+			$unit_mismatches = isset($item['unit_sales_mismatch_fields']) && is_array($item['unit_sales_mismatch_fields'])
+				? $item['unit_sales_mismatch_fields']
+				: array();
+			foreach (persediaan_compare_unit_sales_definitions() as $key => $definition) {
+				if (in_array($key, $unit_mismatches, true)) {
+					$mismatch_fields[] = $definition['label'] . ' penjualan';
+				}
+			}
+			$cells = array(
 				$nomor,
 				isset($item['status']) ? $item['status'] : '',
-				isset($item['mismatch_fields']) ? implode('|', $item['mismatch_fields']) : '',
-				isset($item['manual']['id']) ? $item['manual']['id'] : '',
-				isset($item['manual']['namabarang']) ? $item['manual']['namabarang'] : '',
-				isset($item['manual']['satuan']) ? $item['manual']['satuan'] : '',
-				isset($item['manual']['hpp']) ? $item['manual']['hpp'] : '',
-				isset($item['manual']['spop']) ? $item['manual']['spop'] : '',
-				isset($item['manual']['sa']) ? persediaan_format_angka_tampil($item['manual']['sa']) : '',
-				isset($item['manual']['beli']) ? persediaan_format_angka_tampil($item['manual']['beli']) : '',
-				isset($item['manual']['tuj']) ? persediaan_format_angka_tampil($item['manual']['tuj']) : '',
-				isset($item['manual']['total_10']) ? persediaan_format_angka_tampil($item['manual']['total_10']) : '',
-				isset($item['manual']['nilai_persediaan']) ? persediaan_format_angka_tampil($item['manual']['nilai_persediaan']) : '',
-				isset($item['app']['id']) ? $item['app']['id'] : '',
-				isset($item['app']['namabarang']) ? $item['app']['namabarang'] : '',
-				isset($item['app']['satuan']) ? $item['app']['satuan'] : '',
-				isset($item['app']['hpp']) ? $item['app']['hpp'] : '',
-				isset($item['app']['spop']) ? $item['app']['spop'] : '',
-				isset($item['app']['sa']) ? persediaan_format_angka_tampil($item['app']['sa']) : '',
-				isset($item['app']['beli']) ? persediaan_format_angka_tampil($item['app']['beli']) : '',
-				isset($item['app']['tuj']) ? persediaan_format_angka_tampil($item['app']['tuj']) : '',
-				isset($item['app']['total_10']) ? persediaan_format_angka_tampil($item['app']['total_10']) : '',
-				isset($item['app']['nilai_persediaan']) ? persediaan_format_angka_tampil($item['app']['nilai_persediaan']) : '',
+				implode('|', $mismatch_fields),
+				isset($manual['id']) ? $manual['id'] : '',
+				isset($manual['namabarang']) ? $manual['namabarang'] : '',
+				isset($manual['satuan']) ? $manual['satuan'] : '',
+				isset($manual['hpp']) ? $manual['hpp'] : '',
+				isset($manual['spop']) ? $manual['spop'] : '',
+				isset($manual['sa']) ? persediaan_format_angka_tampil($manual['sa']) : '',
+				isset($manual['beli']) ? persediaan_format_angka_tampil($manual['beli']) : '',
+				isset($manual['tuj']) ? persediaan_format_angka_tampil($manual['tuj']) : '',
 			);
+			foreach (persediaan_compare_unit_sales_definitions() as $key => $definition) {
+				$value = isset($manual_units[$key]) ? $manual_units[$key] : '';
+				$cells[] = $value === '' ? '' : persediaan_format_angka_tampil($value);
+			}
+			$cells[] = isset($manual['total_10']) ? persediaan_format_angka_tampil($manual['total_10']) : '';
+			$cells[] = isset($manual['nilai_persediaan']) ? persediaan_format_angka_tampil($manual['nilai_persediaan']) : '';
+			$cells = array_merge($cells, array(
+				isset($app['id']) ? $app['id'] : '',
+				isset($app['namabarang']) ? $app['namabarang'] : '',
+				isset($app['satuan']) ? $app['satuan'] : '',
+				isset($app['hpp']) ? $app['hpp'] : '',
+				isset($app['spop']) ? $app['spop'] : '',
+				isset($app['sa']) ? persediaan_format_angka_tampil($app['sa']) : '',
+				isset($app['beli']) ? persediaan_format_angka_tampil($app['beli']) : '',
+				isset($app['tuj']) ? persediaan_format_angka_tampil($app['tuj']) : '',
+			));
+			foreach (persediaan_compare_unit_sales_definitions() as $key => $definition) {
+				$value = isset($app_units[$key]) ? $app_units[$key] : '';
+				$cells[] = $value === '' ? '' : persediaan_format_angka_tampil($value);
+			}
+			$cells[] = isset($app['total_10']) ? persediaan_format_angka_tampil($app['total_10']) : '';
+			$cells[] = isset($app['nilai_persediaan']) ? persediaan_format_angka_tampil($app['nilai_persediaan']) : '';
+			return $cells;
 		case 'detail_per_unit':
 			$manual_units = isset($item['manual']['unit_sales']) ? $item['manual']['unit_sales'] : array();
 			$app_units = isset($item['app']['unit_sales']) ? $item['app']['unit_sales'] : array();
@@ -22804,6 +22848,25 @@ function persediaan_compare_detail_mismatch_fields($manual, $app)
 
 function persediaan_compare_unit_sales_mismatch_fields($manual, $app)
 {
+	if (empty($manual) || empty($app)) {
+		return array();
+	}
+
+	$manual_name = persediaan_recalculate_normalize_nama(isset($manual['namabarang']) ? $manual['namabarang'] : '');
+	$app_name = persediaan_recalculate_normalize_nama(isset($app['namabarang']) ? $app['namabarang'] : '');
+	$manual_hpp = trim((string) (isset($manual['hpp']) ? $manual['hpp'] : ''));
+	$app_hpp = trim((string) (isset($app['hpp']) ? $app['hpp'] : ''));
+	$manual_satuan = trim((string) (isset($manual['satuan']) ? $manual['satuan'] : ''));
+	$app_satuan = trim((string) (isset($app['satuan']) ? $app['satuan'] : ''));
+	if ($manual_name === '' || $manual_name !== $app_name
+		|| $manual_hpp === '' || $app_hpp === ''
+		|| persediaan_parse_angka($manual_hpp) !== persediaan_parse_angka($app_hpp)
+		|| $manual_satuan === '' || $app_satuan === ''
+		|| strtolower(persediaan_recalculate_sanitize_satuan_persediaan($manual_satuan))
+			!== strtolower(persediaan_recalculate_sanitize_satuan_persediaan($app_satuan))) {
+		return array();
+	}
+
 	$manual_units = isset($manual['unit_sales']) && is_array($manual['unit_sales']) ? $manual['unit_sales'] : array();
 	$app_units = isset($app['unit_sales']) && is_array($app['unit_sales']) ? $app['unit_sales'] : array();
 	$diff = array();
@@ -23407,6 +23470,28 @@ function persediaan_compare_history_load($CI, $bulan)
 		return array('ok' => true, 'found' => false, 'bulan' => $bulan);
 	}
 
+	return persediaan_compare_history_decode_row($row);
+}
+
+function persediaan_compare_history_load_by_id($CI, $history_id)
+{
+	$history_id = (int) $history_id;
+	if ($history_id < 1 || !persediaan_compare_history_ensure_table($CI)) {
+		return array('ok' => false, 'message' => 'ID atau tabel history compare tidak valid.');
+	}
+	$row = $CI->db
+		->where('id', $history_id)
+		->limit(1)
+		->get('persediaan_compare_history')
+		->row_array();
+	if (!$row) {
+		return array('ok' => true, 'found' => false);
+	}
+	return persediaan_compare_history_decode_row($row);
+}
+
+function persediaan_compare_history_decode_row(array $row)
+{
 	$items_json = $row['items_detail_json'];
 	if (strpos($items_json, 'gz64:') === 0) {
 		$compressed = base64_decode(substr($items_json, 5), true);
@@ -23432,6 +23517,996 @@ function persediaan_compare_history_load($CI, $bulan)
 		'stats' => $stats,
 		'items_detail' => $items,
 	);
+}
+
+function persediaan_compare_penjualan_ensure_table($CI)
+{
+	$table = 'compare_penjualan';
+	$columns = array(
+		'compare_history_id' => 'BIGINT(20) UNSIGNED NULL',
+		'bulan' => 'VARCHAR(7) NULL',
+		'source_table' => 'VARCHAR(64) NULL',
+		'compared_at' => 'DATETIME NULL',
+		'uuid_unit' => 'VARCHAR(100) NULL',
+		'unit' => 'VARCHAR(255) NULL',
+		'unit_master_nama' => 'TEXT NULL',
+		'uuid_konsumen' => 'VARCHAR(100) NULL',
+		'konsumen_nama' => 'TEXT NULL',
+		'konsumen_master_nama' => 'TEXT NULL',
+		'manual_id' => 'VARCHAR(100) NULL',
+		'persediaan_id' => 'VARCHAR(100) NULL',
+		'id_persediaan_barang' => 'VARCHAR(100) NULL',
+		'nama_barang' => 'TEXT NULL',
+		'nama_manual' => 'TEXT NULL',
+		'nama_persediaan' => 'TEXT NULL',
+		'hpp_transaksi' => 'VARCHAR(100) NULL',
+		'hpp_manual' => 'VARCHAR(100) NULL',
+		'hpp_persediaan' => 'VARCHAR(100) NULL',
+		'satuan_transaksi' => 'TEXT NULL',
+		'satuan_manual' => 'TEXT NULL',
+		'satuan_persediaan' => 'TEXT NULL',
+		'spop' => 'VARCHAR(100) NULL',
+		'tgl_jual' => 'VARCHAR(32) NULL',
+		'nmrkirim' => 'TEXT NULL',
+		'jumlah_transaksi' => 'VARCHAR(100) NULL',
+		'harga_satuan' => 'VARCHAR(100) NULL',
+		'total_transaksi' => 'VARCHAR(100) NULL',
+		'jumlah_per_barang' => 'VARCHAR(100) NULL',
+		'jumlah_manual' => 'VARCHAR(100) NULL',
+		'jumlah_persediaan' => 'VARCHAR(100) NULL',
+		'manual_qty_snapshot' => 'VARCHAR(100) NULL',
+		'app_qty_snapshot' => 'VARCHAR(100) NULL',
+		'unit_key' => 'VARCHAR(64) NULL',
+		'status' => 'VARCHAR(32) NULL',
+		'mismatch_fields' => 'TEXT NULL',
+		'no_transaction' => 'TINYINT(1) NOT NULL DEFAULT 0',
+	);
+	$exists = persediaan_compare_table_exists_in_schema($CI, $table);
+	if ($exists === null) {
+		return false;
+	}
+	if ($exists === false) {
+		$definitions = array('`id` BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT');
+		foreach ($columns as $name => $type) {
+			$definitions[] = '`' . $name . '` ' . $type;
+		}
+		$definitions[] = 'PRIMARY KEY (`id`)';
+		$definitions[] = 'KEY `idx_compare_penjualan_history` (`compare_history_id`)';
+		$definitions[] = 'KEY `idx_compare_penjualan_filter` (`bulan`, `uuid_unit`)';
+		$sql = 'CREATE TABLE IF NOT EXISTS `' . $table . '` ('
+			. implode(', ', $definitions)
+			. ') ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci';
+		$created = persediaan_compare_db_without_debug($CI, function () use ($CI, $sql) {
+			return $CI->db->query($sql);
+		});
+		if ($created === false) {
+			$error = $CI->db->error();
+			log_message(
+				'error',
+				'persediaan_compare_penjualan_ensure_table gagal membuat tabel: '
+					. (isset($error['message']) ? $error['message'] : 'query CREATE TABLE gagal')
+			);
+			return false;
+		}
+	}
+
+	foreach ($columns as $name => $type) {
+		if ($CI->db->field_exists($name, $table)) {
+			continue;
+		}
+		$sql = 'ALTER TABLE `' . $table . '` ADD COLUMN `' . $name . '` ' . $type;
+		$altered = persediaan_compare_db_without_debug($CI, function () use ($CI, $sql) {
+			return $CI->db->query($sql);
+		});
+		if ($altered === false) {
+			$error = $CI->db->error();
+			log_message(
+				'error',
+				'persediaan_compare_penjualan_ensure_table gagal menambah kolom ' . $name . ': '
+					. (isset($error['message']) ? $error['message'] : 'query ALTER TABLE gagal')
+			);
+			return false;
+		}
+	}
+	return true;
+}
+
+function persediaan_compare_sales_unit_resolve_key($CI, $uuid, $unit_name)
+{
+	$unit_key = '';
+	if ($CI->db->table_exists('sys_unit')) {
+		$unit_column = penjualan_resolve_kolom_persediaan_unit($CI, $uuid, false);
+		$unit_key = persediaan_compare_sales_unit_key_from_column($unit_column);
+	}
+	if ($unit_key === '') {
+		$unit_name_key = persediaan_recalculate_normalize_nama($unit_name);
+		foreach (persediaan_compare_unit_sales_definitions() as $key => $definition) {
+			if ($unit_name_key !== '' && $unit_name_key === persediaan_recalculate_normalize_nama($definition['label'])) {
+				$unit_key = $key;
+				break;
+			}
+		}
+	}
+	return $unit_key;
+}
+
+function persediaan_compare_penjualan_save($CI, array $result, $history_id)
+{
+	if (empty($result['ok']) || empty($history_id) || empty($result['bulan']) || empty($result['table'])) {
+		return array('ok' => false, 'message' => 'Snapshot compare penjualan tidak lengkap.');
+	}
+	if (!persediaan_compare_penjualan_ensure_table($CI)) {
+		return array('ok' => false, 'message' => 'Tabel compare_penjualan tidak tersedia.');
+	}
+	if (!$CI->db->table_exists('tbl_penjualan') || !$CI->db->table_exists('persediaan')) {
+		return array('ok' => false, 'message' => 'Tabel tbl_penjualan atau persediaan tidak tersedia.');
+	}
+	foreach (array('uuid_unit', 'unit', 'tgl_jual', 'id_persediaan_barang', 'nama_barang', 'nmrkirim', 'jumlah', 'harga_satuan', 'konsumen_nama', 'satuan') as $field) {
+		if (!$CI->db->field_exists($field, 'tbl_penjualan')) {
+			return array('ok' => false, 'message' => 'Kolom ' . $field . ' tidak tersedia pada tbl_penjualan.');
+		}
+	}
+	if (!$CI->db->field_exists('spop', 'persediaan')) {
+		return array('ok' => false, 'message' => 'Kolom SPOP pada persediaan tidak tersedia.');
+	}
+	if (!$CI->db->table_exists('sys_unit')
+		|| !$CI->db->field_exists('uuid_unit', 'sys_unit')
+		|| !$CI->db->field_exists('nama_unit', 'sys_unit')
+		|| !$CI->db->table_exists('sys_konsumen')
+		|| !$CI->db->field_exists('uuid_konsumen', 'sys_konsumen')
+		|| !$CI->db->field_exists('nama_konsumen', 'sys_konsumen')) {
+		return array('ok' => false, 'message' => 'Master nama unit atau konsumen tidak tersedia untuk validasi compare.');
+	}
+
+	$month_start = $result['bulan'] . '-01';
+	$month_end = date('Y-m-d', strtotime('+1 month', strtotime($month_start)));
+	$uuid_konsumen_select = $CI->db->field_exists('uuid_konsumen', 'tbl_penjualan')
+		? ', tbl_penjualan.uuid_konsumen'
+		: ', \'\' AS uuid_konsumen';
+	$hpp_transaksi_select = $CI->db->field_exists('hpp_refered_manual', 'tbl_penjualan')
+		? ', tbl_penjualan.hpp_refered_manual AS hpp_transaksi'
+		: ', \'\' AS hpp_transaksi';
+	$query = $CI->db->query(
+		"SELECT tbl_penjualan.uuid_unit, tbl_penjualan.unit AS unit_penjual,
+			tbl_penjualan.id_persediaan_barang, tbl_penjualan.tgl_jual, tbl_penjualan.nmrkirim,
+			tbl_penjualan.konsumen_nama AS tujuan, tbl_penjualan.nama_barang, tbl_penjualan.satuan,
+			tbl_penjualan.jumlah, tbl_penjualan.harga_satuan, persediaan.spop,
+			sys_unit.nama_unit AS unit_master_nama, sys_konsumen.nama_konsumen AS konsumen_master_nama"
+			. $uuid_konsumen_select . $hpp_transaksi_select . "
+		 FROM tbl_penjualan
+		 LEFT JOIN persediaan ON persediaan.id = tbl_penjualan.id_persediaan_barang
+		 LEFT JOIN sys_unit ON sys_unit.uuid_unit = tbl_penjualan.uuid_unit
+		 LEFT JOIN sys_konsumen ON sys_konsumen.uuid_konsumen = tbl_penjualan.uuid_konsumen
+		 WHERE tbl_penjualan.tgl_jual >= ? AND tbl_penjualan.tgl_jual < ?
+		 ORDER BY tbl_penjualan.uuid_unit ASC, tbl_penjualan.nama_barang ASC, tbl_penjualan.tgl_jual ASC",
+		array($month_start, $month_end)
+	);
+	if ($query === false) {
+		$error = $CI->db->error();
+		log_message(
+			'error',
+			'persediaan_compare_penjualan_save gagal membaca tbl_penjualan bulan=' . $result['bulan']
+				. ': ' . (isset($error['message']) ? $error['message'] : 'query gagal')
+		);
+		return array('ok' => false, 'message' => 'Data tbl_penjualan gagal dibaca untuk disimpan.');
+	}
+
+	$groups = array();
+	foreach ($query->result() as $transaction) {
+		$uuid = trim((string) $transaction->uuid_unit);
+		$key = $uuid !== '' ? 'uuid:' . $uuid : 'unit:' . trim((string) $transaction->unit_penjual);
+		if (!isset($groups[$key])) {
+			$groups[$key] = array(
+				'uuid' => $uuid,
+				'name' => (string) $transaction->unit_penjual,
+				'transactions' => array(),
+			);
+		}
+		$groups[$key]['transactions'][] = $transaction;
+	}
+
+	$rows = array();
+	$items = isset($result['items_detail']) && is_array($result['items_detail']) ? $result['items_detail'] : array();
+	$compared_at = date('Y-m-d H:i:s');
+	foreach ($groups as $group) {
+		$unit_key = persediaan_compare_sales_unit_resolve_key($CI, $group['uuid'], $group['name']);
+		$unit_rows = persediaan_compare_sales_unit_build_rows(
+			$group['name'],
+			$unit_key,
+			$group['transactions'],
+			$items
+		);
+		foreach ($unit_rows as $row) {
+			$rows[] = array(
+				'compare_history_id' => (int) $history_id,
+				'bulan' => $result['bulan'],
+				'source_table' => $result['table'],
+				'compared_at' => $compared_at,
+				'uuid_unit' => $group['uuid'] !== '' ? $group['uuid'] : null,
+				'unit' => isset($row['unit']) ? (string) $row['unit'] : $group['name'],
+				'unit_master_nama' => isset($row['unit_master_nama']) ? (string) $row['unit_master_nama'] : '',
+				'uuid_konsumen' => isset($row['uuid_konsumen']) && $row['uuid_konsumen'] !== '' ? (string) $row['uuid_konsumen'] : null,
+				'konsumen_nama' => isset($row['konsumen_nama']) ? (string) $row['konsumen_nama'] : '',
+				'konsumen_master_nama' => isset($row['konsumen_master_nama']) ? (string) $row['konsumen_master_nama'] : '',
+				'manual_id' => isset($row['manual_item']['id']) ? (string) $row['manual_item']['id'] : null,
+				'persediaan_id' => isset($row['app_item']['id']) ? (string) $row['app_item']['id'] : null,
+				'id_persediaan_barang' => isset($row['id_persediaan_barang']) && $row['id_persediaan_barang'] !== '' ? (string) $row['id_persediaan_barang'] : null,
+				'nama_barang' => isset($row['namabarang']) ? (string) $row['namabarang'] : '',
+				'nama_manual' => isset($row['nama_manual']) ? (string) $row['nama_manual'] : '',
+				'nama_persediaan' => isset($row['nama_persediaan']) ? (string) $row['nama_persediaan'] : '',
+				'hpp_transaksi' => isset($row['hpp_transaksi']) ? (string) $row['hpp_transaksi'] : null,
+				'hpp_manual' => isset($row['hpp_manual']) ? (string) $row['hpp_manual'] : null,
+				'hpp_persediaan' => isset($row['hpp_persediaan']) ? (string) $row['hpp_persediaan'] : null,
+				'satuan_transaksi' => isset($row['satuan_transaksi']) ? (string) $row['satuan_transaksi'] : '',
+				'satuan_manual' => isset($row['satuan_manual']) ? (string) $row['satuan_manual'] : '',
+				'satuan_persediaan' => isset($row['satuan_persediaan']) ? (string) $row['satuan_persediaan'] : '',
+				'spop' => isset($row['spop']) ? (string) $row['spop'] : '',
+				'tgl_jual' => isset($row['tanggal_jual']) ? (string) $row['tanggal_jual'] : '',
+				'nmrkirim' => isset($row['nomor_kirim']) ? (string) $row['nomor_kirim'] : '',
+				'jumlah_transaksi' => isset($row['jumlah']) && $row['jumlah'] !== '' ? (string) $row['jumlah'] : null,
+				'harga_satuan' => isset($row['harga_satuan']) && $row['harga_satuan'] !== '' ? (string) $row['harga_satuan'] : null,
+				'total_transaksi' => isset($row['total_transaksi']) && $row['total_transaksi'] !== '' ? (string) $row['total_transaksi'] : null,
+				'jumlah_per_barang' => isset($row['jumlah_per_barang']) && $row['jumlah_per_barang'] !== '' ? (string) $row['jumlah_per_barang'] : null,
+				'jumlah_manual' => isset($row['jumlah_manual']) && $row['jumlah_manual'] !== '' ? (string) $row['jumlah_manual'] : null,
+				'jumlah_persediaan' => isset($row['jumlah_persediaan']) && $row['jumlah_persediaan'] !== '' ? (string) $row['jumlah_persediaan'] : null,
+				'manual_qty_snapshot' => isset($row['manual_qty_snapshot']) ? (string) $row['manual_qty_snapshot'] : null,
+				'app_qty_snapshot' => isset($row['app_qty_snapshot']) ? (string) $row['app_qty_snapshot'] : null,
+				'unit_key' => isset($row['unit_key']) ? (string) $row['unit_key'] : '',
+				'status' => isset($row['status']) ? (string) $row['status'] : '',
+				'mismatch_fields' => isset($row['field_berbeda']) ? (string) $row['field_berbeda'] : '',
+				'no_transaction' => !empty($row['no_transaction']) ? 1 : 0,
+			);
+		}
+	}
+
+	$saved = persediaan_compare_db_without_debug($CI, function () use ($CI, $rows, $history_id) {
+		$CI->db->trans_begin();
+		$CI->db->where('compare_history_id', (int) $history_id)->delete('compare_penjualan');
+		foreach (array_chunk($rows, 50) as $batch) {
+			if ($CI->db->insert_batch('compare_penjualan', $batch) === false) {
+				$CI->db->trans_rollback();
+				return false;
+			}
+		}
+		if ($CI->db->trans_status() === false) {
+			$CI->db->trans_rollback();
+			return false;
+		}
+		$CI->db->trans_commit();
+		return true;
+	});
+	if (!$saved) {
+		$error = $CI->db->error();
+		log_message(
+			'error',
+			'persediaan_compare_penjualan_save gagal menyimpan history_id=' . (int) $history_id
+				. ': ' . (isset($error['message']) ? $error['message'] : 'insert gagal')
+		);
+		return array('ok' => false, 'message' => 'Hasil compare penjualan gagal disimpan ke compare_penjualan.');
+	}
+	return array('ok' => true, 'saved_rows' => count($rows));
+}
+
+function persediaan_compare_sales_unit_options($CI, $bulan, $consumer = '')
+{
+	$history = persediaan_compare_history_load($CI, $bulan);
+	if (empty($history['ok'])) {
+		return $history;
+	}
+	if (empty($history['found'])) {
+		return array('ok' => true, 'found' => false, 'units' => array(), 'consumers' => array());
+	}
+	if (!persediaan_compare_penjualan_ensure_table($CI)) {
+		return array('ok' => false, 'message' => 'Tabel compare_penjualan tidak tersedia.');
+	}
+
+	$consumer = trim((string) $consumer);
+	$consumer_filter = '';
+	$consumer_params = array((int) $history['id']);
+	$unit_params = array((int) $history['id']);
+	if ($consumer !== '') {
+		$consumer_filter = ' AND `konsumen_nama` = ?';
+		$unit_params[] = $consumer;
+	}
+	$consumer_result = $CI->db->query(
+		"SELECT DISTINCT `konsumen_nama` FROM `compare_penjualan`
+		 WHERE `compare_history_id` = ? AND TRIM(`konsumen_nama`) <> ''
+		 ORDER BY `konsumen_nama` ASC",
+		$consumer_params
+	);
+	$unit_result = $CI->db->query(
+		"SELECT `uuid_unit`, MAX(`unit`) AS `unit` FROM `compare_penjualan`
+		 WHERE `compare_history_id` = ? AND `uuid_unit` IS NOT NULL" . $consumer_filter
+			. " GROUP BY `uuid_unit` ORDER BY `unit` ASC",
+		$unit_params
+	);
+	if ($consumer_result === false || $unit_result === false) {
+		$error = $CI->db->error();
+		log_message('error', 'persediaan_compare_sales_unit_options gagal: ' . (isset($error['message']) ? $error['message'] : 'query gagal'));
+		return array('ok' => false, 'message' => 'Daftar konsumen dan unit compare penjualan gagal dimuat.');
+	}
+
+	$units = array();
+	foreach ($unit_result->result_array() as $row) {
+		$units[] = array(
+			'uuid' => (string) $row['uuid_unit'],
+			'nama' => (string) $row['unit'],
+		);
+	}
+	$consumers = array();
+	foreach ($consumer_result->result_array() as $row) {
+		$consumers[] = (string) $row['konsumen_nama'];
+	}
+	return array('ok' => true, 'found' => true, 'units' => $units, 'consumers' => $consumers);
+}
+
+function persediaan_compare_sales_unit_item_key($name, $spop)
+{
+	$name_key = persediaan_recalculate_normalize_nama($name);
+	$spop_key = persediaan_recalculate_spop_key_for_sync($spop);
+	if ($name_key === '' && $spop_key === '') {
+		return '';
+	}
+	return $name_key . '|' . $spop_key;
+}
+
+function persediaan_compare_sales_unit_key_from_column($column)
+{
+	$column_key = penjualan_normalize_unit_key($column);
+	if ($column_key === '') {
+		return '';
+	}
+	foreach (persediaan_compare_unit_sales_definitions() as $key => $definition) {
+		$candidates = array_merge(array($key), $definition['manual'], $definition['app']);
+		foreach ($candidates as $candidate) {
+			if ($column_key === penjualan_normalize_unit_key($candidate)) {
+				return $key;
+			}
+		}
+	}
+	return '';
+}
+
+function persediaan_compare_sales_unit_detail($transaction, array $compare)
+{
+	$manual = isset($compare['manual_item']) && is_array($compare['manual_item']) ? $compare['manual_item'] : array();
+	$app = isset($compare['app_item']) && is_array($compare['app_item']) ? $compare['app_item'] : array();
+	$unit_name = trim((string) (isset($transaction->unit_penjual) ? $transaction->unit_penjual : ''));
+	$unit_master_name = trim((string) (isset($transaction->unit_master_nama) ? $transaction->unit_master_nama : ''));
+	$consumer_name = trim((string) (isset($transaction->tujuan) ? $transaction->tujuan : ''));
+	$consumer_master_name = trim((string) (isset($transaction->konsumen_master_nama) ? $transaction->konsumen_master_nama : ''));
+	$item_name = trim((string) (isset($transaction->nama_barang) ? $transaction->nama_barang : ''));
+	$manual_name = trim((string) (isset($manual['namabarang']) ? $manual['namabarang'] : ''));
+	$app_name = trim((string) (isset($app['namabarang']) ? $app['namabarang'] : ''));
+	$hpp_transaction = trim((string) (isset($transaction->hpp_transaksi) ? $transaction->hpp_transaksi : ''));
+	$hpp_manual = trim((string) (isset($manual['hpp']) ? $manual['hpp'] : ''));
+	$hpp_app = trim((string) (isset($app['hpp']) ? $app['hpp'] : ''));
+	$satuan_transaction = trim((string) (isset($transaction->satuan) ? $transaction->satuan : ''));
+	$satuan_manual = trim((string) (isset($manual['satuan']) ? $manual['satuan'] : ''));
+	$satuan_app = trim((string) (isset($app['satuan']) ? $app['satuan'] : ''));
+	$fields = isset($compare['mismatch_fields']) && is_array($compare['mismatch_fields'])
+		? $compare['mismatch_fields']
+		: array();
+
+	if ($unit_master_name === '') {
+		$fields[] = 'Nama unit master tidak ditemukan';
+	} elseif (persediaan_recalculate_normalize_nama($unit_name) !== persediaan_recalculate_normalize_nama($unit_master_name)) {
+		$fields[] = 'Nama unit berbeda dengan master';
+	}
+	if ($consumer_master_name === '') {
+		$fields[] = 'Nama konsumen master tidak ditemukan';
+	} elseif (persediaan_recalculate_normalize_nama($consumer_name) !== persediaan_recalculate_normalize_nama($consumer_master_name)) {
+		$fields[] = 'Nama konsumen berbeda dengan master';
+	}
+	if ($manual_name !== '' && persediaan_recalculate_normalize_nama($item_name) !== persediaan_recalculate_normalize_nama($manual_name)) {
+		$fields[] = 'Nama barang berbeda dengan manual';
+	}
+	if ($app_name !== '' && persediaan_recalculate_normalize_nama($item_name) !== persediaan_recalculate_normalize_nama($app_name)) {
+		$fields[] = 'Nama barang berbeda dengan persediaan';
+	}
+	if ($hpp_transaction !== '') {
+		if ($hpp_manual !== '' && round(persediaan_parse_angka($hpp_transaction), 4) !== round(persediaan_parse_angka($hpp_manual), 4)) {
+			$fields[] = 'HPP transaksi berbeda dengan manual';
+		}
+		if ($hpp_app !== '' && round(persediaan_parse_angka($hpp_transaction), 4) !== round(persediaan_parse_angka($hpp_app), 4)) {
+			$fields[] = 'HPP transaksi berbeda dengan persediaan';
+		}
+	} elseif ($hpp_manual !== '' && $hpp_app !== ''
+		&& round(persediaan_parse_angka($hpp_manual), 4) !== round(persediaan_parse_angka($hpp_app), 4)) {
+		$fields[] = 'HPP manual berbeda dengan persediaan';
+	}
+	if ($satuan_transaction !== '') {
+		if ($satuan_manual !== '' && strtolower(persediaan_recalculate_sanitize_satuan_persediaan($satuan_transaction)) !== strtolower(persediaan_recalculate_sanitize_satuan_persediaan($satuan_manual))) {
+			$fields[] = 'Satuan transaksi berbeda dengan manual';
+		}
+		if ($satuan_app !== '' && strtolower(persediaan_recalculate_sanitize_satuan_persediaan($satuan_transaction)) !== strtolower(persediaan_recalculate_sanitize_satuan_persediaan($satuan_app))) {
+			$fields[] = 'Satuan transaksi berbeda dengan persediaan';
+		}
+	} elseif ($satuan_manual !== '' && $satuan_app !== ''
+		&& strtolower(persediaan_recalculate_sanitize_satuan_persediaan($satuan_manual)) !== strtolower(persediaan_recalculate_sanitize_satuan_persediaan($satuan_app))) {
+		$fields[] = 'Satuan manual berbeda dengan persediaan';
+	}
+
+	$fields = array_values(array_unique($fields));
+	$status = isset($compare['status']) && $compare['status'] === 'Tidak ada pasangan'
+		? 'Tidak ada pasangan'
+		: (empty($fields) ? 'Cocok' : 'Tidak cocok');
+	return array(
+		'status' => $status,
+		'mismatch_fields' => $fields,
+		'unit_master_nama' => $unit_master_name,
+		'konsumen_master_nama' => $consumer_master_name,
+		'nama_manual' => $manual_name,
+		'nama_persediaan' => $app_name,
+		'hpp_transaksi' => $hpp_transaction,
+		'hpp_manual' => $hpp_manual,
+		'hpp_persediaan' => $hpp_app,
+		'satuan_transaksi' => $satuan_transaction,
+		'satuan_manual' => $satuan_manual,
+		'satuan_persediaan' => $satuan_app,
+	);
+}
+
+function persediaan_compare_sales_unit_build_rows($unit_name, $unit_key, array $transactions, array $items)
+{
+	$definitions = persediaan_compare_unit_sales_definitions();
+	$has_unit = $unit_key !== '' && isset($definitions[$unit_key]);
+	$history_by_id = array();
+	$history_by_product = array();
+	foreach ($items as $item_index => $item) {
+		$app = isset($item['app']) && is_array($item['app']) ? $item['app'] : array();
+		$manual = isset($item['manual']) && is_array($item['manual']) ? $item['manual'] : array();
+		$name = !empty($app['namabarang']) ? $app['namabarang'] : (isset($manual['namabarang']) ? $manual['namabarang'] : '');
+		$spop = !empty($app['spop']) ? $app['spop'] : (isset($manual['spop']) ? $manual['spop'] : '');
+		if (!empty($app['id'])) {
+			$history_by_id[(string) $app['id']] = $item_index;
+		}
+		$key = persediaan_compare_sales_unit_item_key($name, $spop);
+		if ($key !== '') {
+			if (!isset($history_by_product[$key])) {
+				$history_by_product[$key] = array();
+			}
+			$history_by_product[$key][] = $item_index;
+		}
+	}
+
+	$transaction_groups = array();
+	foreach ($transactions as $transaction) {
+		$id = isset($transaction->id_persediaan_barang) ? trim((string) $transaction->id_persediaan_barang) : '';
+		$key = $id !== ''
+			? 'id:' . $id
+			: 'product:' . persediaan_compare_sales_unit_item_key(
+				isset($transaction->nama_barang) ? $transaction->nama_barang : '',
+				isset($transaction->spop) ? $transaction->spop : ''
+			);
+		if (!isset($transaction_groups[$key])) {
+			$transaction_groups[$key] = array('rows' => array(), 'history_index' => null, 'quantity' => 0);
+			if ($id !== '' && isset($history_by_id[$id])) {
+				$transaction_groups[$key]['history_index'] = $history_by_id[$id];
+			}
+			if ($transaction_groups[$key]['history_index'] === null) {
+				$product_key = persediaan_compare_sales_unit_item_key(
+					isset($transaction->nama_barang) ? $transaction->nama_barang : '',
+					isset($transaction->spop) ? $transaction->spop : ''
+				);
+				if ($product_key !== '' && isset($history_by_product[$product_key]) && count($history_by_product[$product_key]) === 1) {
+					$transaction_groups[$key]['history_index'] = $history_by_product[$product_key][0];
+				}
+			}
+		}
+		$transaction_groups[$key]['rows'][] = $transaction;
+		$transaction_groups[$key]['quantity'] += persediaan_parse_angka(isset($transaction->jumlah) ? $transaction->jumlah : 0);
+	}
+
+	$matched_history = array();
+	$rows = array();
+	$make_compare = function ($history_index, $group) use (&$items, $has_unit, $unit_key) {
+		$item = $history_index !== null && isset($items[$history_index]) ? $items[$history_index] : array();
+		$manual = isset($item['manual']) && is_array($item['manual']) ? $item['manual'] : array();
+		$app = isset($item['app']) && is_array($item['app']) ? $item['app'] : array();
+		$manual_units = isset($manual['unit_sales']) && is_array($manual['unit_sales']) ? $manual['unit_sales'] : array();
+		$app_units = isset($app['unit_sales']) && is_array($app['unit_sales']) ? $app['unit_sales'] : array();
+		$manual_qty_raw = $has_unit && isset($manual_units[$unit_key]) ? trim((string) $manual_units[$unit_key]) : '';
+		$app_qty_raw = $has_unit && isset($app_units[$unit_key]) ? trim((string) $app_units[$unit_key]) : '';
+		$has_manual = !empty($manual);
+		$has_app = !empty($app);
+		$has_transactions = !empty($group['rows']);
+		$fields = array();
+
+		if (!$has_unit || !$has_manual || !$has_app || !$has_transactions) {
+			$status = 'Tidak ada pasangan';
+			if (!$has_unit) {
+				$fields[] = 'Kolom unit tidak ditemukan';
+			} elseif (!$has_transactions) {
+				$fields[] = 'Transaksi tidak ditemukan';
+			} else {
+				$fields[] = 'Manual atau persediaan tidak ditemukan';
+			}
+		} else {
+			$tx_qty = (float) $group['quantity'];
+			$manual_qty = persediaan_parse_angka($manual_qty_raw);
+			$app_qty = persediaan_parse_angka($app_qty_raw);
+			if (round($tx_qty, 4) !== round($manual_qty, 4)) {
+				$fields[] = 'Jumlah transaksi vs manual';
+			}
+			if (round($tx_qty, 4) !== round($app_qty, 4)) {
+				$fields[] = 'Jumlah transaksi vs persediaan';
+			}
+			$status = empty($fields) ? 'Cocok' : 'Tidak cocok';
+		}
+
+		return array(
+			'status' => $status,
+			'mismatch_fields' => $fields,
+			'manual_qty' => $manual_qty_raw,
+			'app_qty' => $app_qty_raw,
+			'item_tx_qty' => $has_transactions ? $group['quantity'] : '',
+			'unit_key' => $unit_key,
+			'manual_item' => $manual,
+			'app_item' => $app,
+		);
+	};
+
+	foreach ($transaction_groups as $group_key => $group) {
+		$history_index = $has_unit ? $group['history_index'] : null;
+		if ($history_index !== null) {
+			$matched_history[$history_index] = true;
+		}
+		$compare = $make_compare($history_index, $group);
+		foreach ($group['rows'] as $row_index => $transaction) {
+			$detail = persediaan_compare_sales_unit_detail($transaction, $compare);
+			$rows[] = array(
+				'status' => $detail['status'],
+				'unit' => isset($transaction->unit_penjual) ? (string) $transaction->unit_penjual : (string) $unit_name,
+				'unit_master_nama' => $detail['unit_master_nama'],
+				'unit_key' => $unit_key,
+				'uuid_konsumen' => isset($transaction->uuid_konsumen) ? (string) $transaction->uuid_konsumen : '',
+				'konsumen_nama' => isset($transaction->tujuan) ? (string) $transaction->tujuan : '',
+				'konsumen_master_nama' => $detail['konsumen_master_nama'],
+				'id_persediaan_barang' => isset($transaction->id_persediaan_barang) ? (string) $transaction->id_persediaan_barang : '',
+				'namabarang' => isset($transaction->nama_barang) ? (string) $transaction->nama_barang : '',
+				'nama_manual' => $detail['nama_manual'],
+				'nama_persediaan' => $detail['nama_persediaan'],
+				'hpp_transaksi' => $detail['hpp_transaksi'],
+				'hpp_manual' => $detail['hpp_manual'],
+				'hpp_persediaan' => $detail['hpp_persediaan'],
+				'satuan_transaksi' => $detail['satuan_transaksi'],
+				'satuan_manual' => $detail['satuan_manual'],
+				'satuan_persediaan' => $detail['satuan_persediaan'],
+				'spop' => isset($transaction->spop) ? (string) $transaction->spop : '',
+				'tanggal_jual' => isset($transaction->tgl_jual) ? (string) $transaction->tgl_jual : '',
+				'nomor_kirim' => isset($transaction->nmrkirim) ? (string) $transaction->nmrkirim : '',
+				'tujuan' => isset($transaction->tujuan) ? (string) $transaction->tujuan : '',
+				'jumlah' => isset($transaction->jumlah) ? persediaan_parse_angka($transaction->jumlah) : 0,
+				'harga_satuan' => isset($transaction->harga_satuan) ? persediaan_parse_angka($transaction->harga_satuan) : 0,
+				'total_transaksi' => isset($transaction->jumlah) && isset($transaction->harga_satuan)
+					? persediaan_parse_angka($transaction->jumlah) * persediaan_parse_angka($transaction->harga_satuan)
+					: 0,
+				'jumlah_per_barang' => $row_index === 0 ? $compare['item_tx_qty'] : '',
+				'jumlah_manual' => $row_index === 0 ? $compare['manual_qty'] : '',
+				'jumlah_persediaan' => $row_index === 0 ? $compare['app_qty'] : '',
+				'manual_qty_snapshot' => $compare['manual_qty'],
+				'app_qty_snapshot' => $compare['app_qty'],
+				'field_berbeda' => implode(', ', $detail['mismatch_fields']),
+				'mismatch_fields' => $detail['mismatch_fields'],
+				'no_transaction' => false,
+			);
+		}
+	}
+
+	if ($has_unit) {
+		foreach ($items as $item_index => $item) {
+			if (isset($matched_history[$item_index])) {
+				continue;
+			}
+			$manual = isset($item['manual']) && is_array($item['manual']) ? $item['manual'] : array();
+			$app = isset($item['app']) && is_array($item['app']) ? $item['app'] : array();
+			$manual_units = isset($manual['unit_sales']) && is_array($manual['unit_sales']) ? $manual['unit_sales'] : array();
+			$app_units = isset($app['unit_sales']) && is_array($app['unit_sales']) ? $app['unit_sales'] : array();
+			$manual_qty = isset($manual_units[$unit_key]) ? trim((string) $manual_units[$unit_key]) : '';
+			$app_qty = isset($app_units[$unit_key]) ? trim((string) $app_units[$unit_key]) : '';
+			if (persediaan_parse_angka($manual_qty) == 0 && persediaan_parse_angka($app_qty) == 0) {
+				continue;
+			}
+			$compare = $make_compare($item_index, array('rows' => array(), 'quantity' => 0));
+			$name = !empty($app['namabarang']) ? $app['namabarang'] : (isset($manual['namabarang']) ? $manual['namabarang'] : '');
+			$spop = !empty($app['spop']) ? $app['spop'] : (isset($manual['spop']) ? $manual['spop'] : '');
+			$rows[] = array(
+				'status' => $compare['status'],
+				'unit' => (string) $unit_name,
+				'unit_key' => $unit_key,
+				'uuid_konsumen' => '',
+				'konsumen_nama' => '',
+				'unit_master_nama' => '',
+				'konsumen_master_nama' => '',
+				'id_persediaan_barang' => '',
+				'namabarang' => (string) $name,
+				'nama_manual' => isset($manual['namabarang']) ? (string) $manual['namabarang'] : '',
+				'nama_persediaan' => isset($app['namabarang']) ? (string) $app['namabarang'] : '',
+				'hpp_transaksi' => '',
+				'hpp_manual' => isset($manual['hpp']) ? (string) $manual['hpp'] : '',
+				'hpp_persediaan' => isset($app['hpp']) ? (string) $app['hpp'] : '',
+				'satuan_transaksi' => '',
+				'satuan_manual' => isset($manual['satuan']) ? (string) $manual['satuan'] : '',
+				'satuan_persediaan' => isset($app['satuan']) ? (string) $app['satuan'] : '',
+				'spop' => (string) $spop,
+				'tanggal_jual' => '',
+				'nomor_kirim' => '',
+				'tujuan' => '',
+				'jumlah' => '',
+				'harga_satuan' => '',
+				'total_transaksi' => '',
+				'jumlah_per_barang' => '',
+				'jumlah_manual' => $compare['manual_qty'],
+				'jumlah_persediaan' => $compare['app_qty'],
+				'manual_qty_snapshot' => $compare['manual_qty'],
+				'app_qty_snapshot' => $compare['app_qty'],
+				'field_berbeda' => implode(', ', $compare['mismatch_fields']),
+				'mismatch_fields' => $compare['mismatch_fields'],
+				'no_transaction' => true,
+			);
+		}
+	}
+
+	usort($rows, function ($a, $b) {
+		$name = strnatcasecmp((string) $a['namabarang'], (string) $b['namabarang']);
+		if ($name !== 0) {
+			return $name;
+		}
+		return strcmp((string) $a['tanggal_jual'], (string) $b['tanggal_jual']);
+	});
+
+	return $rows;
+}
+
+function persediaan_compare_sales_unit_load($CI, $bulan, $uuid = '', $consumer = '')
+{
+	$CI->load->helper('persediaan_display');
+	if (!preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', trim((string) $bulan))) {
+		return array('ok' => false, 'message' => 'Format bulan tidak valid (YYYY-MM).');
+	}
+	$history = persediaan_compare_history_load($CI, $bulan);
+	if (empty($history['ok'])) {
+		return $history;
+	}
+	if (empty($history['found'])) {
+		return array(
+			'ok' => true,
+			'found' => false,
+			'units' => array(),
+			'bulan' => $bulan,
+			'rows' => array(),
+		);
+	}
+	if (!persediaan_compare_penjualan_ensure_table($CI)) {
+		return array('ok' => false, 'message' => 'Tabel compare_penjualan tidak tersedia.');
+	}
+
+	$options = persediaan_compare_sales_unit_options($CI, $bulan, $consumer);
+	if (empty($options['ok'])) {
+		return $options;
+	}
+	$uuid = trim((string) $uuid);
+	$consumer = trim((string) $consumer);
+	$unit = array('uuid' => $uuid, 'nama' => $uuid === '' ? 'Semua unit' : '');
+	foreach ($options['units'] as $option) {
+		if ((string) $option['uuid'] === $uuid) {
+			$unit = $option;
+			break;
+		}
+	}
+	if ($uuid !== '' && $unit['nama'] === '') {
+		return array('ok' => false, 'message' => 'Unit tidak ditemukan pada snapshot compare yang dipilih.');
+	}
+
+	$query_builder = $CI->db
+		->from('compare_penjualan')
+		->where('compare_history_id', (int) $history['id']);
+	if ($uuid !== '') {
+		$query_builder->where('uuid_unit', $uuid);
+	}
+	if ($consumer !== '') {
+		$query_builder->where('konsumen_nama', $consumer);
+	}
+	$query = $query_builder
+		->order_by('unit', 'ASC')
+		->order_by('nama_barang', 'ASC')
+		->order_by('tgl_jual', 'ASC')
+		->order_by('nmrkirim', 'ASC')
+		->get();
+	if ($query === false) {
+		$error = $CI->db->error();
+		log_message('error', 'persediaan_compare_sales_unit_load gagal bulan=' . $bulan . ' err=' . (isset($error['message']) ? $error['message'] : 'query gagal'));
+		return array('ok' => false, 'message' => 'Snapshot compare_penjualan gagal dibaca.');
+	}
+
+	$records = $query->result_array();
+	$detail_snapshot_available = false;
+	foreach ($records as $record) {
+		if (trim((string) $record['unit_master_nama']) !== ''
+			|| trim((string) $record['konsumen_master_nama']) !== ''
+			|| trim((string) $record['nama_manual']) !== ''
+			|| trim((string) $record['nama_persediaan']) !== ''
+			|| trim((string) $record['hpp_transaksi']) !== ''
+			|| trim((string) $record['satuan_transaksi']) !== ''
+			|| strpos((string) $record['mismatch_fields'], 'Nama unit') !== false
+			|| strpos((string) $record['mismatch_fields'], 'Nama konsumen') !== false
+			|| strpos((string) $record['mismatch_fields'], 'HPP transaksi') !== false
+			|| strpos((string) $record['mismatch_fields'], 'Satuan transaksi') !== false) {
+			$detail_snapshot_available = true;
+			break;
+		}
+	}
+	$groups = array();
+	$rows = array();
+	foreach ($records as $record) {
+		if (!empty($record['no_transaction'])) {
+			$rows[] = array(
+				'status' => (string) $record['status'],
+				'unit' => (string) $record['unit'],
+				'unit_key' => (string) $record['unit_key'],
+				'unit_master_nama' => (string) $record['unit_master_nama'],
+				'konsumen_nama' => '',
+				'konsumen_master_nama' => '',
+				'id_persediaan_barang' => (string) $record['id_persediaan_barang'],
+				'namabarang' => (string) $record['nama_barang'],
+				'nama_manual' => (string) $record['nama_manual'],
+				'nama_persediaan' => (string) $record['nama_persediaan'],
+				'hpp_transaksi' => '',
+				'hpp_manual' => (string) $record['hpp_manual'],
+				'hpp_persediaan' => (string) $record['hpp_persediaan'],
+				'satuan_transaksi' => '',
+				'satuan_manual' => (string) $record['satuan_manual'],
+				'satuan_persediaan' => (string) $record['satuan_persediaan'],
+				'spop' => (string) $record['spop'],
+				'tanggal_jual' => '',
+				'nomor_kirim' => '',
+				'jumlah' => '',
+				'harga_satuan' => '',
+				'total_transaksi' => '',
+				'jumlah_per_barang' => '',
+				'jumlah_manual' => isset($record['jumlah_manual']) && trim((string) $record['jumlah_manual']) !== ''
+					? persediaan_parse_angka($record['jumlah_manual'])
+					: '',
+				'jumlah_persediaan' => isset($record['jumlah_persediaan']) && trim((string) $record['jumlah_persediaan']) !== ''
+					? persediaan_parse_angka($record['jumlah_persediaan'])
+					: '',
+				'field_berbeda' => (string) $record['mismatch_fields'],
+				'mismatch_fields' => $record['mismatch_fields'] !== '' ? explode(', ', $record['mismatch_fields']) : array(),
+				'no_transaction' => true,
+			);
+			continue;
+		}
+		$item_id = trim((string) $record['id_persediaan_barang']);
+		$product_key = $item_id !== ''
+			? 'id:' . $item_id
+			: 'product:' . persediaan_compare_sales_unit_item_key($record['nama_barang'], $record['spop']);
+		$unit_identity = trim((string) $record['uuid_unit']) !== ''
+			? (string) $record['uuid_unit']
+			: (string) $record['unit'];
+		$group_key = $unit_identity . '|' . $product_key;
+		if (!isset($groups[$group_key])) {
+			$groups[$group_key] = array(
+				'rows' => array(),
+				'quantity' => 0,
+				'unit_key' => (string) $record['unit_key'],
+				'manual_qty' => isset($record['manual_qty_snapshot']) ? (string) $record['manual_qty_snapshot'] : '',
+				'app_qty' => isset($record['app_qty_snapshot']) ? (string) $record['app_qty_snapshot'] : '',
+				'manual_id' => (string) $record['manual_id'],
+				'app_id' => (string) $record['persediaan_id'],
+				'stored_fields' => array(),
+				'stored_status' => (string) $record['status'],
+			);
+		}
+		$groups[$group_key]['rows'][] = $record;
+		$groups[$group_key]['quantity'] += persediaan_parse_angka($record['jumlah_transaksi']);
+		if (!empty($record['mismatch_fields'])) {
+			$groups[$group_key]['stored_fields'] = array_merge(
+				$groups[$group_key]['stored_fields'],
+				explode(', ', (string) $record['mismatch_fields'])
+			);
+		}
+	}
+
+	foreach ($groups as $group) {
+		$fields = array_values(array_unique($group['stored_fields']));
+		if ($consumer !== '') {
+			$status = $group['stored_status'];
+		} elseif ($group['unit_key'] === '') {
+			$fields[] = 'Kolom unit tidak ditemukan';
+			$status = 'Tidak ada pasangan';
+		} elseif ($group['manual_id'] === '' || $group['app_id'] === '') {
+			$fields[] = 'Manual atau persediaan tidak ditemukan';
+			$status = 'Tidak ada pasangan';
+		} else {
+			if (round($group['quantity'], 4) !== round(persediaan_parse_angka($group['manual_qty']), 4)) {
+				$fields[] = 'Jumlah transaksi vs manual';
+			}
+			if (round($group['quantity'], 4) !== round(persediaan_parse_angka($group['app_qty']), 4)) {
+				$fields[] = 'Jumlah transaksi vs persediaan';
+			}
+			$status = empty($fields) ? 'Cocok' : 'Tidak cocok';
+		}
+		foreach ($group['rows'] as $index => $record) {
+			$qty = persediaan_parse_angka($record['jumlah_transaksi']);
+			$price = persediaan_parse_angka($record['harga_satuan']);
+			$rows[] = array(
+				'status' => $status,
+				'unit' => (string) $record['unit'],
+				'unit_key' => (string) $record['unit_key'],
+				'unit_master_nama' => (string) $record['unit_master_nama'],
+				'konsumen_nama' => (string) $record['konsumen_nama'],
+				'konsumen_master_nama' => (string) $record['konsumen_master_nama'],
+				'id_persediaan_barang' => (string) $record['id_persediaan_barang'],
+				'namabarang' => (string) $record['nama_barang'],
+				'nama_manual' => (string) $record['nama_manual'],
+				'nama_persediaan' => (string) $record['nama_persediaan'],
+				'hpp_transaksi' => (string) $record['hpp_transaksi'],
+				'hpp_manual' => (string) $record['hpp_manual'],
+				'hpp_persediaan' => (string) $record['hpp_persediaan'],
+				'satuan_transaksi' => (string) $record['satuan_transaksi'],
+				'satuan_manual' => (string) $record['satuan_manual'],
+				'satuan_persediaan' => (string) $record['satuan_persediaan'],
+				'spop' => (string) $record['spop'],
+				'tanggal_jual' => (string) $record['tgl_jual'],
+				'nomor_kirim' => (string) $record['nmrkirim'],
+				'jumlah' => $qty,
+				'harga_satuan' => $price,
+				'total_transaksi' => $qty * $price,
+				'jumlah_per_barang' => $index === 0 ? $group['quantity'] : '',
+				'jumlah_manual' => $index === 0 && trim((string) $group['manual_qty']) !== ''
+					? persediaan_parse_angka($group['manual_qty'])
+					: '',
+				'jumlah_persediaan' => $index === 0 && trim((string) $group['app_qty']) !== ''
+					? persediaan_parse_angka($group['app_qty'])
+					: '',
+				'field_berbeda' => implode(', ', $fields),
+				'mismatch_fields' => $fields,
+				'no_transaction' => false,
+			);
+		}
+	}
+
+	usort($rows, function ($a, $b) {
+		$unit = strnatcasecmp((string) $a['unit'], (string) $b['unit']);
+		if ($unit !== 0) {
+			return $unit;
+		}
+		$name = strnatcasecmp((string) $a['namabarang'], (string) $b['namabarang']);
+		if ($name !== 0) {
+			return $name;
+		}
+		return strcmp((string) $a['tanggal_jual'], (string) $b['tanggal_jual']);
+	});
+
+	$unit_keys = array();
+	foreach ($records as $record) {
+		if (!empty($record['unit_key'])) {
+			$unit_keys[$record['unit_key']] = true;
+		}
+	}
+	return array(
+		'ok' => true,
+		'found' => true,
+		'bulan' => $bulan,
+		'bulan_label' => $history['bulan_label'],
+		'table' => $history['table'],
+		'compared_at' => $history['compared_at'],
+		'unit' => $unit,
+		'unit_key' => count($unit_keys) === 1 ? key($unit_keys) : '',
+		'consumer' => $consumer,
+		'detail_snapshot_available' => $detail_snapshot_available,
+		'rows' => $rows,
+	);
+}
+
+function persediaan_compare_sales_unit_excel_mismatch_columns(array $item)
+{
+	$columns = array();
+	$fields = isset($item['mismatch_fields']) && is_array($item['mismatch_fields'])
+		? $item['mismatch_fields']
+		: array();
+	foreach ($fields as $field) {
+		if (strpos($field, 'Nama unit') !== false) {
+			$columns = array_merge($columns, array(2, 3));
+		}
+		if (strpos($field, 'Nama konsumen') !== false) {
+			$columns = array_merge($columns, array(4, 5));
+		}
+		if (strpos($field, 'Nama barang') !== false) {
+			$columns = array_merge($columns, array(6, 7, 8));
+		}
+		if (strpos($field, 'HPP') !== false) {
+			$columns = array_merge($columns, array(9, 10, 11));
+		}
+		if (strpos($field, 'Satuan') !== false) {
+			$columns = array_merge($columns, array(12, 13, 14));
+		}
+		if (strpos($field, 'Jumlah transaksi vs manual') !== false) {
+			$columns = array_merge($columns, array(21, 22));
+		}
+		if (strpos($field, 'Jumlah transaksi vs persediaan') !== false) {
+			$columns = array_merge($columns, array(21, 23));
+		}
+	}
+
+	if (isset($item['jumlah_manual'], $item['jumlah_persediaan'])
+		&& $item['jumlah_manual'] !== '' && $item['jumlah_persediaan'] !== ''
+		&& round(persediaan_parse_angka($item['jumlah_manual']), 4)
+			!== round(persediaan_parse_angka($item['jumlah_persediaan']), 4)) {
+		$columns = array_merge($columns, array(22, 23));
+	}
+	if (!empty($item['unit_master_nama'])
+		&& persediaan_recalculate_normalize_nama($item['unit']) !== persediaan_recalculate_normalize_nama($item['unit_master_nama'])) {
+		$columns = array_merge($columns, array(2, 3));
+	}
+	if (!empty($item['konsumen_master_nama'])
+		&& persediaan_recalculate_normalize_nama($item['konsumen_nama']) !== persediaan_recalculate_normalize_nama($item['konsumen_master_nama'])) {
+		$columns = array_merge($columns, array(4, 5));
+	}
+	return array_values(array_unique($columns));
+}
+
+function persediaan_compare_sales_unit_export_excel_output($CI, array $result)
+{
+	$headers = array(
+		'No', 'Status', 'Nama Unit', 'Unit Master', 'Nama Konsumen', 'Konsumen Master',
+		'Nama Barang Transaksi', 'Nama Barang Manual', 'Nama Barang Persediaan',
+		'HPP Transaksi', 'HPP Manual', 'HPP Persediaan',
+		'Satuan Transaksi', 'Satuan Manual', 'Satuan Persediaan', 'SPOP', 'Tanggal Jual', 'Nomor Kirim',
+		'Jumlah Transaksi', 'Harga Jual', 'Total Transaksi', 'Jumlah Transaksi per Barang', 'Jumlah Manual', 'Jumlah Persediaan', 'Field Berbeda',
+	);
+	$keys = array(
+		'no', 'status', 'unit', 'unit_master_nama', 'konsumen_nama', 'konsumen_master_nama',
+		'namabarang', 'nama_manual', 'nama_persediaan',
+		'hpp_transaksi', 'hpp_manual', 'hpp_persediaan',
+		'satuan_transaksi', 'satuan_manual', 'satuan_persediaan', 'spop', 'tanggal_jual', 'nomor_kirim',
+		'jumlah', 'harga_satuan', 'total_transaksi', 'jumlah_per_barang', 'jumlah_manual',
+		'jumlah_persediaan', 'field_berbeda',
+	);
+	xlsBOF();
+	$consumer_label = !empty($result['consumer']) ? $result['consumer'] : 'Semua perusahaan konsumen';
+	xlsWriteLabelBold14(0, 0, 'Rekap Compare Penjualan — ' . $consumer_label . ' — ' . $result['unit']['nama'] . ' — ' . $result['bulan_label']);
+	xlsWriteLabel(1, 0, 'Tabel manual: ' . $result['table'] . ' | Dicetak: ' . date('d/m/Y H:i:s'));
+	xlsWriteLabel(2, 0, 'Jumlah transaksi dibandingkan dengan jumlah manual dan persediaan. Total transaksi ditampilkan terpisah dari nominal HPP.');
+	foreach ($headers as $column => $header) {
+		xlsWriteLabel(4, $column, $header);
+	}
+
+	$sum_columns = array(18, 20, 21, 22, 23);
+	$numeric_columns = array(9, 10, 11, 18, 19, 20, 21, 22, 23);
+	$totals = array_fill(0, count($headers), 0);
+	$row_number = 5;
+	foreach ($result['rows'] as $index => $item) {
+		$values = array();
+		$mismatch_columns = persediaan_compare_sales_unit_excel_mismatch_columns($item);
+		foreach ($keys as $key) {
+			$values[] = $key === 'no' ? $index + 1 : (isset($item[$key]) ? $item[$key] : '');
+		}
+		foreach ($values as $column => $value) {
+			if (in_array($column, $numeric_columns, true) && $value !== '') {
+				$number = persediaan_parse_angka($value);
+				if (in_array($column, $sum_columns, true)) {
+					$totals[$column] += $number;
+				}
+				if (in_array($column, $mismatch_columns, true)) {
+					xlsWriteCellStyle($row_number, $column, persediaan_format_angka_tampil($number), 28);
+				} else {
+					xlsWriteNumber($row_number, $column, $number);
+				}
+			} elseif (in_array($column, $mismatch_columns, true)) {
+				xlsWriteCellStyle($row_number, $column, $value, 28);
+			} else {
+				xlsWriteLabel($row_number, $column, $value);
+			}
+		}
+		$row_number++;
+	}
+	xlsWriteCellStyle($row_number, 0, 'Total', 29);
+	foreach ($sum_columns as $column) {
+		xlsWriteCellStyle($row_number, $column, persediaan_format_angka_tampil($totals[$column]), 29);
+	}
+	xlsEOF();
 }
 
 function persediaan_compare_run($CI, $bulan, $table)
@@ -23588,7 +24663,13 @@ function persediaan_compare_export_total_columns($jenis, $column_count)
 		'tidak_di_tabel' => array(5, 6, 7, 12, 13, 14),
 		'hanya_tabel' => array(6, 7, 8, 13, 14, 15),
 		'cocok' => array(5, 6, 7, 12, 13, 14),
-		'detail' => array(8, 9, 10, 11, 12, 18, 19, 20, 21, 22),
+		'detail' => array_merge(
+			array(8, 9, 10),
+			range(11, 27),
+			array(28, 29, 35, 36, 37),
+			range(38, 54),
+			array(55, 56)
+		),
 		'pembelian_tidak_manual' => array(6),
 		'penjualan_tidak_manual' => array(6),
 		'produksi_tidak_manual' => array(5),
@@ -23667,21 +24748,28 @@ function persediaan_compare_export_excel_output($CI, $bulan, $table, $jenis = 'c
 		$mismatch_columns = array();
 		if ($jenis === 'detail') {
 			if (isset($item['status']) && $item['status'] === 'Tidak ada pasangan') {
-				$mismatch_columns = range(3, 22);
+				$mismatch_columns = range(3, 56);
 			} else {
 				$mismatch_columns_by_field = array(
-					'Satuan' => array(5, 15),
-					'HPP' => array(6, 16),
-					'SPOP' => array(7, 17),
-					'SA' => array(8, 18),
-					'Beli' => array(9, 19),
-					'TUJ' => array(10, 20),
-					'Total_10' => array(11, 21),
-					'Nilai Persediaan' => array(12, 22),
+					'Satuan' => array(5, 32),
+					'HPP' => array(6, 33),
+					'SPOP' => array(7, 34),
+					'SA' => array(8, 35),
+					'Beli' => array(9, 36),
+					'TUJ' => array(10, 37),
+					'Total_10' => array(28, 55),
+					'Nilai Persediaan' => array(29, 56),
 				);
 				foreach (isset($item['mismatch_fields']) && is_array($item['mismatch_fields']) ? $item['mismatch_fields'] : array() as $field) {
 					if (isset($mismatch_columns_by_field[$field])) {
 						$mismatch_columns = array_merge($mismatch_columns, $mismatch_columns_by_field[$field]);
+					}
+				}
+				foreach (persediaan_compare_unit_sales_definitions() as $index => $definition) {
+					if (in_array($index, isset($item['unit_sales_mismatch_fields']) ? $item['unit_sales_mismatch_fields'] : array(), true)) {
+						$unit_index = array_search($index, array_keys(persediaan_compare_unit_sales_definitions()), true);
+						$mismatch_columns[] = 11 + $unit_index;
+						$mismatch_columns[] = 38 + $unit_index;
 					}
 				}
 			}
@@ -23704,7 +24792,7 @@ function persediaan_compare_export_excel_output($CI, $bulan, $table, $jenis = 'c
 		$col = 0;
 		foreach ($cells as $cell) {
 			if (in_array($col, $mismatch_columns, true)) {
-				xlsWriteCellStyle($row, $col, $cell, 27);
+				xlsWriteCellStyle($row, $col, $cell, 30);
 			} else {
 				xlsWriteLabel($row, $col, $cell);
 			}
