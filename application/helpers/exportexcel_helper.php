@@ -395,13 +395,14 @@ function excel_get_styles_xml()
 {
 	return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
 		. '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
-		. '<fonts count="6">'
+		. '<fonts count="7">'
 		. '<font><sz val="11"/><name val="Calibri"/></font>'
 		. '<font><b/><sz val="14"/><name val="Calibri"/></font>'
 		. '<font><b/><sz val="11"/><name val="Calibri"/></font>'
 		. '<font><i/><sz val="11"/><name val="Calibri"/></font>'
 		. '<font><b/><color rgb="FF7F0000"/><sz val="11"/><name val="Calibri"/></font>'
 		. '<font><b/><color rgb="FFFFFF00"/><sz val="11"/><name val="Calibri"/></font>'
+		. '<font><b/><color rgb="FF000000"/><sz val="12"/><name val="Calibri"/></font>'
 		. '</fonts>'
 		. '<fills count="10">'
 		. '<fill><patternFill patternType="none"/></fill>'
@@ -456,7 +457,7 @@ function excel_get_styles_xml()
 		. '<xf numFmtId="0" fontId="4" fillId="8" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
 		. '<xf numFmtId="0" fontId="5" fillId="8" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
 		. '<xf numFmtId="0" fontId="2" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center"/></xf>'
-		. '<xf numFmtId="0" fontId="5" fillId="9" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
+		. '<xf numFmtId="0" fontId="6" fillId="9" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
 		. '</cellXfs>'
 		. '</styleSheet>';
 }

@@ -3029,15 +3029,17 @@
     }
     #table-compare-detail tbody td.compare-cell-mismatch {
         background-color: #B9E3F0 !important;
-        color: #FFFF00 !important;
+        color: #000000 !important;
         font-weight: 700;
-        transition: background-color 0.2s ease, color 0.2s ease;
+        font-size: 14px;
+        transition: background-color 0.2s ease;
     }
     #table-compare-detail-unit-sales tbody td.compare-cell-mismatch {
         background-color: #F0FAFF !important;
-        color: #806000 !important;
+        color: #000000 !important;
         font-weight: 700;
-        transition: background-color 0.2s ease, color 0.2s ease;
+        font-size: 14px;
+        transition: background-color 0.2s ease;
     }
     #table-cekdata-detail-unit-sales tbody td.compare-cell-mismatch {
         background-color: #F0FAFF !important;
