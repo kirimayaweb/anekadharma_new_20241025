@@ -1031,10 +1031,11 @@ class Persediaan extends CI_Controller
 			return;
 		}
 
-		$this->load->helper(array('persediaan_display', 'persediaan_stock_bulanan'));
+		$this->load->helper(array('persediaan_display', 'persediaan_stock_bulanan', 'pembelian_persediaan'));
 		$db_debug = $this->db->db_debug;
 		$this->db->db_debug = false;
 		try {
+			persediaan_generate_ensure_transaction_audit_columns($this);
 			if ($bulan === '2026-01') {
 				$this->load->helper('persediaan_live_stock');
 				$live_result = persediaan_live_stock_rebuild_2026($this, function ($progress) use ($emit) {
@@ -1112,6 +1113,12 @@ class Persediaan extends CI_Controller
 					. $render_issues('Bahan produksi belum terverifikasi', isset($live_result['material_unverified']) ? $live_result['material_unverified'] : array(), array('id' => 'ID', 'tanggal' => 'Tanggal', 'nama' => 'Bahan', 'jumlah' => 'Jumlah', 'uuid' => 'UUID', 'keterangan' => 'Alasan'))
 					. $render_issues('Produk jadi belum terpetakan', isset($live_result['product_unmatched']) ? $live_result['product_unmatched'] : array(), array('id' => 'ID', 'tanggal' => 'Tanggal', 'nama' => 'Produk', 'jumlah' => 'Jumlah', 'uuid' => 'UUID', 'keterangan' => 'Alasan'))
 					. $render_issues('Penjualan belum terverifikasi', isset($live_result['sale_unverified']) ? $live_result['sale_unverified'] : array(), array('id' => 'ID', 'tanggal' => 'Tanggal', 'nama' => 'Barang', 'jumlah' => 'Jumlah', 'uuid' => 'UUID', 'keterangan' => 'Alasan'));
+
+				$tracking_report = persediaan_generate_tracking_report_load($this, $bulan);
+				$html .= $this->load->view('anekadharma/persediaan/_generate_tracking_summary', array(
+					'tracking_report' => $tracking_report,
+					'tracking_month_label' => date('m/Y', strtotime($bulan . '-01')),
+				), true);
 
 				$this->db->db_debug = $db_debug;
 				$emit(array(
@@ -1306,6 +1313,11 @@ class Persediaan extends CI_Controller
 				$result,
 				true
 			);
+			$tracking_report = persediaan_generate_tracking_report_load($this, $bulan);
+			$result['html'] .= $this->load->view('anekadharma/persediaan/_generate_tracking_summary', array(
+				'tracking_report' => $tracking_report,
+				'tracking_month_label' => date('m/Y', strtotime($bulan . '-01')),
+			), true);
 			$this->db->db_debug = $db_debug;
 			$emit(array(
 				'type' => 'result',
@@ -1377,19 +1389,21 @@ class Persediaan extends CI_Controller
 	 */
 	private function analisa_generate_persediaan_bulan($ctx)
 	{
+		$this->load->helper('pembelian_persediaan');
 		$tanggal_beli_target = $ctx['tanggal_beli_target'];
 		$tanggal_beli_sumber = $ctx['tanggal_beli_sumber'];
 
 		$total_sumber = (int) $ctx['total_sumber'];
-		$total_target = $this->persediaan_count_by_tanggal_beli($tanggal_beli_target);
+		$total_target = $this->persediaan_count_barang_by_tanggal_beli($tanggal_beli_target);
 
 		$row_dup_uuid = $this->db->query(
-			"SELECT TRIM(COALESCE(`uuid_barang`, '')) AS uuid_barang,
+			"SELECT TRIM(COALESCE(p.`uuid_barang`, '')) AS uuid_barang,
 				COUNT(*) AS jumlah
-			FROM `persediaan`
-			WHERE `tanggal_beli` = ?
-			AND TRIM(COALESCE(`uuid_barang`, '')) <> ''
-			GROUP BY TRIM(COALESCE(`uuid_barang`, ''))
+			FROM `persediaan` AS p
+			WHERE p.`tanggal_beli` = ?"
+				. persediaan_generate_sql_filter_barang($this, 'p') . "
+			AND TRIM(COALESCE(p.`uuid_barang`, '')) <> ''
+			GROUP BY TRIM(COALESCE(p.`uuid_barang`, ''))
 			HAVING COUNT(*) > 1
 			ORDER BY jumlah DESC, uuid_barang ASC",
 			array($tanggal_beli_sumber)
@@ -1411,12 +1425,13 @@ class Persediaan extends CI_Controller
 		}
 
 		$row_dup_uuid_target = $this->db->query(
-			"SELECT TRIM(COALESCE(`uuid_barang`, '')) AS uuid_barang,
+			"SELECT TRIM(COALESCE(p.`uuid_barang`, '')) AS uuid_barang,
 				COUNT(*) AS jumlah
-			FROM `persediaan`
-			WHERE `tanggal_beli` = ?
-			AND TRIM(COALESCE(`uuid_barang`, '')) <> ''
-			GROUP BY TRIM(COALESCE(`uuid_barang`, ''))
+			FROM `persediaan` AS p
+			WHERE p.`tanggal_beli` = ?"
+				. persediaan_generate_sql_filter_barang($this, 'p') . "
+			AND TRIM(COALESCE(p.`uuid_barang`, '')) <> ''
+			GROUP BY TRIM(COALESCE(p.`uuid_barang`, ''))
 			HAVING COUNT(*) > 1
 			ORDER BY jumlah DESC",
 			array($tanggal_beli_target)
@@ -1429,7 +1444,8 @@ class Persediaan extends CI_Controller
 		}
 
 		$rows_sumber = $this->db->query(
-			"SELECT * FROM `persediaan` WHERE `tanggal_beli`=? ORDER BY `id` ASC",
+			"SELECT * FROM `persediaan` AS p WHERE p.`tanggal_beli`=?"
+				. persediaan_generate_sql_filter_barang($this, 'p') . " ORDER BY p.`id` ASC",
 			array($tanggal_beli_sumber)
 		)->result();
 
@@ -1859,6 +1875,65 @@ class Persediaan extends CI_Controller
 			persediaan_ajax_json_output($this, array('ok' => false, 'message' => 'Gagal memuat rekap: ' . $e->getMessage()));
 		} catch (Throwable $e) {
 			persediaan_ajax_json_output($this, array('ok' => false, 'message' => 'Gagal memuat rekap: ' . $e->getMessage()));
+		}
+	}
+
+	/**
+	 * AJAX: baca rekap penjualan barang per unit yang disimpan saat Generate.
+	 */
+	public function ajax_rekap_penjualan_per_unit()
+	{
+		$this->load->helper(array('persediaan_display', 'pembelian_persediaan'));
+		try {
+			$parsed = $this->parse_bulan_rekap_input();
+			if (!$parsed['ok']) {
+				persediaan_ajax_json_output($this, $parsed);
+				return;
+			}
+
+			$bulan = $parsed['bulan'];
+			if (!$this->db->table_exists('tbl_penjualan_per_unit')) {
+				persediaan_ajax_json_output($this, array(
+					'ok' => true,
+					'bulan' => $bulan,
+					'rows' => array(),
+					'grand_total' => 0,
+					'grand_total_tampil' => '0,00',
+					'message' => 'Belum ada rekap penjualan per unit. Jalankan Generate Persediaan terlebih dahulu.',
+				));
+				return;
+			}
+
+			$rows = $this->db
+				->select('unit, kolom_persediaan, total_penjualan')
+				->where('bulan', $bulan)
+				->order_by('unit', 'ASC')
+				->get('tbl_penjualan_per_unit')
+				->result();
+			$items = array();
+			$grand_total = 0.0;
+			foreach ($rows as $row) {
+				$total = (float) $row->total_penjualan;
+				$grand_total += $total;
+				$items[] = array(
+					'unit' => $row->unit,
+					'kolom_persediaan' => $row->kolom_persediaan,
+					'total_penjualan' => $total,
+					'total_penjualan_tampil' => number_format($total, 2, ',', '.'),
+				);
+			}
+
+			persediaan_ajax_json_output($this, array(
+				'ok' => true,
+				'bulan' => $bulan,
+				'rows' => $items,
+				'grand_total' => round($grand_total, 2),
+				'grand_total_tampil' => number_format($grand_total, 2, ',', '.'),
+			));
+		} catch (Exception $e) {
+			persediaan_ajax_json_output($this, array('ok' => false, 'message' => 'Gagal memuat rekap penjualan per unit: ' . $e->getMessage()));
+		} catch (Throwable $e) {
+			persediaan_ajax_json_output($this, array('ok' => false, 'message' => 'Gagal memuat rekap penjualan per unit: ' . $e->getMessage()));
 		}
 	}
 
@@ -7558,21 +7633,31 @@ class Persediaan extends CI_Controller
 
 		$original_name = trim((string) $_FILES['csv_file']['name']);
 		$ext = strtolower(pathinfo($original_name, PATHINFO_EXTENSION));
-		if ($ext !== 'csv') {
+		if (!in_array($ext, array('csv', 'xlsx'), true)) {
 			persediaan_ajax_json_output($this, array(
 				'ok' => false,
-				'message' => 'File harus berformat .csv',
+				'message' => 'File harus berformat .csv atau .xlsx',
 			));
 			return;
 		}
 
 		$bulan = $this->_compare_tabel_bulan_from_post();
-		$result = persediaan_compare_import_csv_to_db(
-			$this,
-			$_FILES['csv_file']['tmp_name'],
-			$original_name,
-			$bulan
-		);
+		$temp_csv = '';
+		$import_path = $_FILES['csv_file']['tmp_name'];
+		if ($ext === 'xlsx') {
+			$converted = persediaan_compare_convert_xlsx_to_csv($_FILES['csv_file']['tmp_name'], $original_name);
+			if (empty($converted['ok'])) {
+				persediaan_ajax_json_output($this, $converted);
+				return;
+			}
+			$temp_csv = $converted['filepath'];
+			$import_path = $temp_csv;
+		}
+
+		$result = persediaan_compare_import_csv_to_db($this, $import_path, $original_name, $bulan);
+		if ($temp_csv !== '' && is_file($temp_csv)) {
+			@unlink($temp_csv);
+		}
 
 		persediaan_ajax_json_output($this, $result);
 	}
@@ -8331,14 +8416,14 @@ class Persediaan extends CI_Controller
 		$tanggal_beli_sumber = date('Y-m-01', strtotime('-1 month', $ts_target));
 		$tanggal_tampilan_target = date('d/m/Y', $ts_target);
 
-		$total_sumber_all = $this->persediaan_count_by_tanggal_beli($tanggal_beli_sumber);
+		$total_sumber_all = $this->persediaan_count_barang_by_tanggal_beli($tanggal_beli_sumber);
 		$total_sumber = $this->persediaan_count_sumber_layak_generate($tanggal_beli_sumber);
 		$total_target = $this->persediaan_count_by_tanggal_beli($tanggal_beli_target);
 
 		if ($total_sumber_all === 0) {
 			return array(
 				'ok' => false,
-				'message' => 'Tidak ada data sumber dengan tanggal_beli = ' . $tanggal_beli_sumber,
+				'message' => 'Tidak ada data barang sumber untuk tanggal_beli = ' . $tanggal_beli_sumber,
 			);
 		}
 
@@ -8412,7 +8497,8 @@ class Persediaan extends CI_Controller
 		}
 
 		$this->load->helper('pembelian_persediaan');
-		$sql_batch = "SELECT * FROM `persediaan` WHERE `tanggal_beli`=?"
+		$sql_batch = "SELECT * FROM `persediaan` AS p WHERE p.`tanggal_beli`=?"
+			. persediaan_generate_sql_filter_barang($this, 'p')
 			. " ORDER BY `id` ASC LIMIT " . (int) $limit . " OFFSET " . (int) $offset;
 		$list_batch = $this->db->query($sql_batch, array($tanggal_beli_sumber))->result();
 
@@ -8617,17 +8703,19 @@ class Persediaan extends CI_Controller
 	 */
 	private function generate_perbaiki_duplikat_uuid_barang_sumber($ctx)
 	{
+		$this->load->helper('pembelian_persediaan');
 		$tanggal_beli_sumber = $ctx['tanggal_beli_sumber'];
 		$tgl_awal = $ctx['tanggal_beli_sumber'];
 		$tgl_akhir_sumber = date('Y-m-t', strtotime($tanggal_beli_sumber));
 		$tgl_akhir = isset($ctx['tgl_po_akhir']) ? $ctx['tgl_po_akhir'] : $tgl_akhir_sumber;
 
 		$grup_rows = $this->db->query(
-			"SELECT TRIM(COALESCE(`uuid_barang`, '')) AS uuid_barang
-			FROM `persediaan`
-			WHERE `tanggal_beli` = ?
-			AND TRIM(COALESCE(`uuid_barang`, '')) <> ''
-			GROUP BY TRIM(COALESCE(`uuid_barang`, ''))
+			"SELECT TRIM(COALESCE(p.`uuid_barang`, '')) AS uuid_barang
+			FROM `persediaan` AS p
+			WHERE p.`tanggal_beli` = ?"
+				. persediaan_generate_sql_filter_barang($this, 'p') . "
+			AND TRIM(COALESCE(p.`uuid_barang`, '')) <> ''
+			GROUP BY TRIM(COALESCE(p.`uuid_barang`, ''))
 			HAVING COUNT(*) > 1",
 			array($tanggal_beli_sumber)
 		)->result();
@@ -8642,9 +8730,10 @@ class Persediaan extends CI_Controller
 		foreach ($grup_rows as $g) {
 			$uuid_barang_lama = trim((string) $g->uuid_barang);
 			$list = $this->db->query(
-				"SELECT * FROM `persediaan`
-				WHERE `tanggal_beli` = ?
-				AND TRIM(COALESCE(`uuid_barang`, '')) = ?
+				"SELECT * FROM `persediaan` AS p
+				WHERE p.`tanggal_beli` = ?"
+					. persediaan_generate_sql_filter_barang($this, 'p') . "
+				AND TRIM(COALESCE(p.`uuid_barang`, '')) = ?
 				ORDER BY `id` ASC",
 				array($tanggal_beli_sumber, $uuid_barang_lama)
 			)->result();
@@ -8704,13 +8793,15 @@ class Persediaan extends CI_Controller
 	 */
 	private function analisa_uuid_barang_kosong_generate($ctx)
 	{
+		$this->load->helper('pembelian_persediaan');
 		$tanggal_beli_sumber = $ctx['tanggal_beli_sumber'];
 		$rows = $this->db->query(
-			"SELECT `id`,`namabarang`,`satuan`,`hpp`,`kode_barang`,`kode`,`uuid_persediaan`
-			FROM `persediaan`
-			WHERE `tanggal_beli` = ?
-			AND TRIM(COALESCE(`uuid_barang`, '')) = ''
-			ORDER BY `id` ASC",
+			"SELECT p.`id`,p.`namabarang`,p.`satuan`,p.`hpp`,p.`kode_barang`,p.`kode`,p.`uuid_persediaan`
+			FROM `persediaan` AS p
+			WHERE p.`tanggal_beli` = ?"
+				. persediaan_generate_sql_filter_barang($this, 'p') . "
+			AND TRIM(COALESCE(p.`uuid_barang`, '')) = ''
+			ORDER BY p.`id` ASC",
 			array($tanggal_beli_sumber)
 		)->result();
 
@@ -8903,12 +8994,14 @@ class Persediaan extends CI_Controller
 	 */
 	private function generate_perbaiki_uuid_barang_kosong_sumber($ctx)
 	{
+		$this->load->helper('pembelian_persediaan');
 		$tanggal_beli_sumber = $ctx['tanggal_beli_sumber'];
 		$rows = $this->db->query(
-			"SELECT `id`,`namabarang`,`satuan`,`hpp`,`kode_barang`,`kode`,`uuid_persediaan`
-			FROM `persediaan`
-			WHERE `tanggal_beli` = ?
-			AND TRIM(COALESCE(`uuid_barang`, '')) = ''
+			"SELECT p.`id`,p.`namabarang`,p.`satuan`,p.`hpp`,p.`kode_barang`,p.`kode`,p.`uuid_persediaan`
+			FROM `persediaan` AS p
+			WHERE p.`tanggal_beli` = ?"
+				. persediaan_generate_sql_filter_barang($this, 'p') . "
+			AND TRIM(COALESCE(p.`uuid_barang`, '')) = ''
 			ORDER BY `id` ASC",
 			array($tanggal_beli_sumber)
 		)->result();
@@ -8983,10 +9076,15 @@ class Persediaan extends CI_Controller
 	 */
 	private function generate_kosongkan_bulan_target($tanggal_beli_target)
 	{
-		$count = $this->persediaan_count_by_tanggal_beli($tanggal_beli_target);
+		$this->load->helper('pembelian_persediaan');
+		$count = $this->persediaan_count_barang_by_tanggal_beli($tanggal_beli_target);
 		if ($count > 0) {
-			$this->db->where('tanggal_beli', $tanggal_beli_target);
-			$this->db->delete('persediaan');
+			$this->db->query(
+				"DELETE p FROM `persediaan` AS p
+				WHERE p.`tanggal_beli` = ?"
+					. persediaan_generate_sql_filter_barang($this, 'p'),
+				array($tanggal_beli_target)
+			);
 		}
 
 		return (int) $count;
@@ -9376,9 +9474,22 @@ class Persediaan extends CI_Controller
 	{
 		$this->load->helper('pembelian_persediaan');
 		$row_cnt = $this->db->query(
-			"SELECT COUNT(*) AS jml FROM `persediaan` WHERE `tanggal_beli` = ?"
+			"SELECT COUNT(*) AS jml FROM `persediaan` AS p WHERE p.`tanggal_beli` = ?"
+				. persediaan_generate_sql_filter_barang($this, 'p')
 				. persediaan_generate_recalculate_sql_filter_total10_positif(),
 			array($tanggal_beli_sumber)
+		)->row();
+
+		return $row_cnt ? (int) $row_cnt->jml : 0;
+	}
+
+	private function persediaan_count_barang_by_tanggal_beli($tanggal_beli)
+	{
+		$this->load->helper('pembelian_persediaan');
+		$row_cnt = $this->db->query(
+			"SELECT COUNT(*) AS jml FROM `persediaan` AS p WHERE p.`tanggal_beli` = ?"
+				. persediaan_generate_sql_filter_barang($this, 'p'),
+			array($tanggal_beli)
 		)->row();
 
 		return $row_cnt ? (int) $row_cnt->jml : 0;

@@ -3699,7 +3699,568 @@ function persediaan_gen_proses_excel_jenis_definitions()
 			'type' => 'penjualan',
 			'penjualan_kategori' => 'manual',
 		),
+		'generate_persediaan_updated' => array(
+			'title' => 'Rekap Generate — Persediaan Di-update',
+			'type' => 'generate_tracking',
+			'report_key' => 'updated',
+		),
+		'generate_persediaan_untouched' => array(
+			'title' => 'Rekap Generate — Persediaan Tidak Di-update',
+			'type' => 'generate_tracking',
+			'report_key' => 'untouched',
+		),
+		'generate_persediaan_inserted' => array(
+			'title' => 'Rekap Generate — Persediaan Insert',
+			'type' => 'generate_tracking',
+			'report_key' => 'inserted',
+		),
+		'generate_pembelian_comparison' => array(
+			'title' => 'Rekap Generate — Perbandingan Beli Persediaan dan Pembelian',
+			'type' => 'generate_tracking',
+			'report_key' => 'purchase_comparison',
+		),
+		'generate_source_transactions' => array(
+			'title' => 'Rekap Generate — Tracking Transaksi Pembelian dan Penjualan',
+			'type' => 'generate_tracking',
+			'report_key' => 'source_transactions',
+		),
 	);
+}
+
+function persediaan_generate_tracking_identity_key($nama, $hpp, $satuan)
+{
+	if (function_exists('persediaan_generate_identity_key')) {
+		return persediaan_generate_identity_key($nama, $hpp, $satuan);
+	}
+
+	$hpp_raw = trim((string) $hpp);
+	$hpp_key = 'missing';
+	if ($hpp_raw !== '' && $hpp_raw !== '-') {
+		$hpp_numeric = str_replace(',', '', $hpp_raw);
+		$hpp_numeric = preg_replace('/[^0-9.eE+\-]/', '', $hpp_numeric);
+		$hpp_key = is_string($hpp_numeric)
+			&& preg_match('/^[+\-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+\-]?\d+)?$/', $hpp_numeric)
+			? 'number:' . sprintf('%.17g', (float) $hpp_numeric)
+			: 'invalid:' . $hpp_raw;
+	}
+
+	return hash('sha256', serialize(array(
+		(string) $nama,
+		$hpp_key,
+		(string) $satuan,
+	)));
+}
+
+function persediaan_generate_tracking_source_reports($CI, $start, $end, $inventory_rows, $tracking_fields)
+{
+	$source_headers = array(
+		'No', 'Sumber', 'ID Transaksi', 'Tanggal Transaksi', 'Nama Barang', 'HPP Sumber',
+		'Satuan Sumber', 'Jumlah', 'Status Generate', 'Tanggal Generate', 'ID Persediaan',
+		'UUID Persediaan', 'Nama Persediaan', 'HPP Persediaan', 'Satuan Persediaan',
+		'Beli Persediaan', 'Relasi Nama/HPP/Satuan', 'Keterangan',
+	);
+	$purchase_headers = array(
+		'No', 'Nama Barang', 'HPP', 'Satuan', 'Jumlah Record tbl_pembelian',
+		'Total Jumlah tbl_pembelian', 'Beli Persediaan', 'Selisih Persediaan - Pembelian',
+		'ID Persediaan', 'ID tbl_pembelian tertaut', 'Semua ID tbl_pembelian sesuai identitas',
+		'Status Perbandingan',
+	);
+
+	$inventory_by_id = array();
+	$inventory_by_uuid = array();
+	$inventory_by_identity = array();
+	$linked_source_ids = array('tbl_pembelian' => array(), 'tbl_penjualan' => array());
+	$inventory_groups = array();
+	foreach ($inventory_rows as $row) {
+		$stock_id = (int) $row->id;
+		$inventory_by_id[$stock_id] = $row;
+		$uuid = strtolower(trim((string) (isset($row->uuid_persediaan) ? $row->uuid_persediaan : '')));
+		if ($uuid !== '') {
+			if (!isset($inventory_by_uuid[$uuid])) {
+				$inventory_by_uuid[$uuid] = array();
+			}
+			$inventory_by_uuid[$uuid][] = $row;
+		}
+
+		$key = persediaan_generate_tracking_identity_key(
+			isset($row->namabarang) ? $row->namabarang : '',
+			isset($row->hpp) ? $row->hpp : 0,
+			isset($row->satuan) ? $row->satuan : ''
+		);
+		if (!isset($inventory_by_identity[$key])) {
+			$inventory_by_identity[$key] = array();
+		}
+		$inventory_by_identity[$key][$stock_id] = $row;
+		if (!isset($inventory_groups[$key])) {
+			$inventory_groups[$key] = array(
+				'nama' => isset($row->namabarang) ? (string) $row->namabarang : '',
+				'hpp' => isset($row->hpp) ? $row->hpp : 0,
+				'satuan' => isset($row->satuan) ? (string) $row->satuan : '',
+				'beli' => 0,
+				'stock_ids' => array(),
+				'linked_purchase_ids' => array(),
+			);
+		}
+		$inventory_groups[$key]['beli'] += (int) floor(persediaan_parse_angka(isset($row->beli) ? $row->beli : 0));
+		$inventory_groups[$key]['stock_ids'][$stock_id] = $stock_id;
+		foreach ($tracking_fields['tbl_pembelian'] as $field) {
+			$transaction_id = isset($row->{$field}) ? (int) $row->{$field} : 0;
+			if ($transaction_id > 0) {
+				$linked_source_ids['tbl_pembelian'][$transaction_id] = $stock_id;
+				$inventory_groups[$key]['linked_purchase_ids'][$transaction_id] = $transaction_id;
+			}
+		}
+		foreach ($tracking_fields['tbl_penjualan'] as $field) {
+			$transaction_id = isset($row->{$field}) ? (int) $row->{$field} : 0;
+			if ($transaction_id > 0) {
+				$linked_source_ids['tbl_penjualan'][$transaction_id] = $stock_id;
+			}
+		}
+	}
+
+	$source_rows = array();
+	$purchase_groups = array();
+	$source_number = 0;
+	foreach (array(
+		'tbl_pembelian' => array('date' => 'tgl_po', 'name' => 'uraian'),
+		'tbl_penjualan' => array('date' => 'tgl_jual', 'name' => 'nama_barang'),
+	) as $table => $config) {
+		if (!$CI->db->table_exists($table) || !$CI->db->field_exists($config['date'], $table)
+			|| !$CI->db->field_exists($config['name'], $table)) {
+			continue;
+		}
+		$date_column = '`' . $config['date'] . '`';
+		if ($table === 'tbl_penjualan') {
+			$date_column = 'DATE(' . $date_column . ')';
+		}
+		$rows = $CI->db->query(
+			"SELECT * FROM `{$table}`
+			WHERE {$date_column} >= ? AND {$date_column} < ?
+			ORDER BY `{$config['date']}` ASC, `id` ASC",
+			array($start, $end)
+		)->result();
+		foreach ($rows as $source) {
+			$source_number++;
+			$transaction_id = isset($source->id) ? (int) $source->id : 0;
+			$name = isset($source->{$config['name']}) ? (string) $source->{$config['name']} : '';
+			$unit = isset($source->satuan) ? (string) $source->satuan : '';
+			$hpp = isset($source->harga_satuan) ? $source->harga_satuan : 0;
+			$quantity = (int) floor(persediaan_parse_angka(isset($source->jumlah) ? $source->jumlah : 0));
+			$key = persediaan_generate_tracking_identity_key($name, $hpp, $unit);
+			if ($table === 'tbl_pembelian') {
+				if (!isset($purchase_groups[$key])) {
+					$purchase_groups[$key] = array(
+						'nama' => $name,
+						'hpp' => $hpp,
+						'satuan' => $unit,
+						'jumlah' => 0,
+						'count' => 0,
+						'ids' => array(),
+					);
+				}
+				$purchase_groups[$key]['jumlah'] += $quantity;
+				$purchase_groups[$key]['count']++;
+				if ($transaction_id > 0) {
+					$purchase_groups[$key]['ids'][$transaction_id] = $transaction_id;
+				}
+			}
+
+			$stock_id = isset($linked_source_ids[$table][$transaction_id])
+				? (int) $linked_source_ids[$table][$transaction_id]
+				: 0;
+			$link_type = $stock_id > 0 ? 'ID tracking' : '';
+			if ($stock_id <= 0 && isset($source->id_persediaan_barang)) {
+				$candidate_id = (int) $source->id_persediaan_barang;
+				if ($candidate_id > 0 && isset($inventory_by_id[$candidate_id])) {
+					$stock_id = $candidate_id;
+					$link_type = 'ID persediaan sumber';
+				}
+			}
+			$uuid = strtolower(trim((string) (isset($source->uuid_persediaan) ? $source->uuid_persediaan : '')));
+			if ($stock_id <= 0 && $uuid !== '' && !empty($inventory_by_uuid[$uuid])
+				&& count($inventory_by_uuid[$uuid]) === 1) {
+				$stock_id = (int) $inventory_by_uuid[$uuid][0]->id;
+				$link_type = 'UUID';
+			}
+			if ($stock_id <= 0 && !empty($inventory_by_identity[$key])) {
+				$candidate_ids = array_keys($inventory_by_identity[$key]);
+				if (count($candidate_ids) === 1) {
+					$stock_id = (int) $candidate_ids[0];
+					$link_type = 'Kandidat identitas';
+				} else {
+					$link_type = 'Identitas cocok ke beberapa persediaan';
+				}
+			}
+
+			$stock = ($stock_id > 0 && isset($inventory_by_id[$stock_id])) ? $inventory_by_id[$stock_id] : null;
+			$identity_match = $stock
+				? (persediaan_generate_tracking_identity_key(
+					isset($stock->namabarang) ? $stock->namabarang : '',
+					isset($stock->hpp) ? $stock->hpp : 0,
+					isset($stock->satuan) ? $stock->satuan : ''
+				) === $key)
+				: false;
+			$generation_status = isset($source->status_generate) ? trim((string) $source->status_generate) : '';
+			$known_processed = in_array(strtolower($generation_status), array('terproses update', 'terproses insert'), true);
+			if ($generation_status === '') {
+				$generation_status = 'BELUM TERCATAT';
+			}
+			$description = $stock
+				? ($identity_match ? 'Identitas nama, HPP, dan satuan sesuai; relasi: ' . $link_type . '.'
+					: 'Transaksi tertaut, tetapi nama/HPP/satuan berbeda.')
+				: ($link_type !== '' ? $link_type : 'Tidak ada persediaan target yang cocok.');
+			if ($known_processed && !$stock) {
+				$description .= ' Status terproses tersimpan, tetapi tautan persediaan bulan ini tidak ditemukan.';
+			}
+			$source_rows[] = array(
+				(string) $source_number,
+				$table,
+				(string) $transaction_id,
+				isset($source->{$config['date']}) ? (string) $source->{$config['date']} : '',
+				$name,
+				persediaan_format_rupiah_tampil($hpp),
+				$unit,
+				(string) $quantity,
+				$generation_status,
+				isset($source->tanggal_generate) ? (string) $source->tanggal_generate : '',
+				$stock ? (string) (int) $stock->id : '',
+				isset($source->uuid_persediaan) ? (string) $source->uuid_persediaan : ($stock && isset($stock->uuid_persediaan) ? (string) $stock->uuid_persediaan : ''),
+				$stock && isset($stock->namabarang) ? (string) $stock->namabarang : '',
+				$stock ? persediaan_format_rupiah_tampil(isset($stock->hpp) ? $stock->hpp : 0) : '',
+				$stock && isset($stock->satuan) ? (string) $stock->satuan : '',
+				$stock ? persediaan_format_angka_tampil(isset($stock->beli) ? $stock->beli : 0) : '',
+				$stock ? ($identity_match ? 'SESUAI' : 'BERBEDA') : 'TIDAK ADA',
+				$description,
+			);
+		}
+	}
+
+	$comparison_rows = array();
+	$comparison_keys = array_unique(array_merge(array_keys($inventory_groups), array_keys($purchase_groups)));
+	foreach ($comparison_keys as $key) {
+		$stock_group = isset($inventory_groups[$key]) ? $inventory_groups[$key] : array(
+			'nama' => '',
+			'hpp' => 0,
+			'satuan' => '',
+			'beli' => 0,
+			'stock_ids' => array(),
+			'linked_purchase_ids' => array(),
+		);
+		$source_group = isset($purchase_groups[$key]) ? $purchase_groups[$key] : array(
+			'nama' => $stock_group['nama'],
+			'hpp' => $stock_group['hpp'],
+			'satuan' => $stock_group['satuan'],
+			'jumlah' => 0,
+			'count' => 0,
+			'ids' => array(),
+		);
+		$diff = (int) $stock_group['beli'] - (int) $source_group['jumlah'];
+		$comparison_rows[] = array(
+			(string) (count($comparison_rows) + 1),
+			$stock_group['nama'] !== '' ? $stock_group['nama'] : $source_group['nama'],
+			persediaan_format_rupiah_tampil($stock_group['nama'] !== '' ? $stock_group['hpp'] : $source_group['hpp']),
+			$stock_group['nama'] !== '' ? $stock_group['satuan'] : $source_group['satuan'],
+			(string) (int) $source_group['count'],
+			(string) (int) $source_group['jumlah'],
+			(string) (int) $stock_group['beli'],
+			(string) $diff,
+			empty($stock_group['stock_ids']) ? '' : implode(', ', array_values($stock_group['stock_ids'])),
+			empty($stock_group['linked_purchase_ids']) ? '' : implode(', ', array_values($stock_group['linked_purchase_ids'])),
+			empty($source_group['ids']) ? '' : implode(', ', array_values($source_group['ids'])),
+			$diff === 0 ? 'SESUAI' : 'SELISIH',
+		);
+	}
+
+	return array(
+		'purchase_headers' => $purchase_headers,
+		'purchase_comparison' => $comparison_rows,
+		'source_headers' => $source_headers,
+		'source_transactions' => $source_rows,
+	);
+}
+
+function persediaan_generate_tracking_report_load($CI, $bulan_target)
+{
+	$bulan_target = trim((string) $bulan_target);
+	if (!preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $bulan_target)) {
+		throw new InvalidArgumentException('Format bulan rekap generate tidak valid.');
+	}
+	if (!$CI->db->table_exists('persediaan')) {
+		throw new RuntimeException('Tabel persediaan tidak ditemukan untuk rekap generate.');
+	}
+	$CI->load->helper('pembelian_persediaan');
+
+	$tracking_prefixes = array(
+		'tbl_pembelian' => 'field_id_tbl_pembelian_',
+		'tbl_penjualan' => 'field_id_tbl_penjualan_',
+	);
+	$tracking_fields = array('tbl_pembelian' => array(), 'tbl_penjualan' => array());
+	foreach ($CI->db->list_fields('persediaan') as $field) {
+		foreach ($tracking_prefixes as $table => $prefix) {
+			if (preg_match('/^' . preg_quote($prefix, '/') . '([1-9][0-9]*)$/', $field, $match)) {
+				$tracking_fields[$table][(int) $match[1]] = $field;
+			}
+		}
+	}
+	foreach ($tracking_fields as $table => $fields) {
+		ksort($tracking_fields[$table]);
+	}
+
+	$start = $bulan_target . '-01';
+	$end = date('Y-m-d', strtotime($start . ' +1 month'));
+	$inventory_rows = $CI->db->query(
+		"SELECT * FROM `persediaan` AS p
+		 WHERE p.`tanggal_beli` >= ? AND p.`tanggal_beli` < ?"
+			. persediaan_generate_sql_filter_barang($CI, 'p') . "
+		 ORDER BY `id` ASC",
+		array($start, $end)
+	)->result();
+	$inventory_by_id = array();
+	$inventory_by_uuid = array();
+	foreach ($inventory_rows as $row) {
+		$inventory_by_id[(int) $row->id] = $row;
+		$uuid = strtolower(trim((string) (isset($row->uuid_persediaan) ? $row->uuid_persediaan : '')));
+		if ($uuid !== '') {
+			if (!isset($inventory_by_uuid[$uuid])) {
+				$inventory_by_uuid[$uuid] = array();
+			}
+			$inventory_by_uuid[$uuid][] = $row;
+		}
+	}
+
+	$already_linked = array('tbl_pembelian' => array(), 'tbl_penjualan' => array());
+	foreach ($inventory_rows as $row) {
+		foreach ($tracking_fields as $table => $fields) {
+			foreach ($fields as $field) {
+				$id = isset($row->{$field}) ? (int) $row->{$field} : 0;
+				if ($id > 0) {
+					$already_linked[$table][$id] = true;
+				}
+			}
+		}
+	}
+	foreach (array('tbl_pembelian' => 'tgl_po', 'tbl_penjualan' => 'tgl_jual') as $table => $date_field) {
+		if (!$CI->db->table_exists($table) || !$CI->db->field_exists('status_generate', $table)
+			|| !$CI->db->field_exists($date_field, $table)) {
+			continue;
+		}
+		$has_stock_id = $CI->db->field_exists('id_persediaan_barang', $table);
+		$has_uuid = $CI->db->field_exists('uuid_persediaan', $table);
+		$select = '`id`, `status_generate`'
+			. ($has_stock_id ? ', `id_persediaan_barang`' : '')
+			. ($has_uuid ? ', `uuid_persediaan`' : '');
+		$transactions = $CI->db->query(
+			"SELECT {$select} FROM `{$table}`
+			 WHERE `{$date_field}` >= ? AND `{$date_field}` < ?
+			 AND LOWER(TRIM(COALESCE(`status_generate`, ''))) IN ('terproses update', 'terproses insert')",
+			array($start, $end)
+		)->result();
+		foreach ($transactions as $transaction) {
+			if (isset($already_linked[$table][(int) $transaction->id])) {
+				continue;
+			}
+			$stock_id = $has_stock_id && isset($transaction->id_persediaan_barang)
+				? (int) $transaction->id_persediaan_barang
+				: 0;
+			if ($stock_id <= 0 || !isset($inventory_by_id[$stock_id])) {
+				$uuid = $has_uuid && isset($transaction->uuid_persediaan)
+					? strtolower(trim((string) $transaction->uuid_persediaan))
+					: '';
+				if ($uuid === '' || empty($inventory_by_uuid[$uuid]) || count($inventory_by_uuid[$uuid]) !== 1) {
+					continue;
+				}
+				$stock_id = (int) $inventory_by_uuid[$uuid][0]->id;
+			}
+			persediaan_generate_link_transaction_id($CI, $table, (int) $transaction->id, $stock_id);
+			$already_linked[$table][(int) $transaction->id] = true;
+		}
+	}
+
+	$tracking_fields = array('tbl_pembelian' => array(), 'tbl_penjualan' => array());
+	foreach ($CI->db->list_fields('persediaan') as $field) {
+		foreach ($tracking_prefixes as $table => $prefix) {
+			if (preg_match('/^' . preg_quote($prefix, '/') . '([1-9][0-9]*)$/', $field, $match)) {
+				$tracking_fields[$table][(int) $match[1]] = $field;
+			}
+		}
+	}
+	foreach ($tracking_fields as $table => $fields) {
+		ksort($tracking_fields[$table]);
+	}
+	$inventory_rows = $CI->db->query(
+		"SELECT * FROM `persediaan` AS p
+		 WHERE p.`tanggal_beli` >= ? AND p.`tanggal_beli` < ?"
+			. persediaan_generate_sql_filter_barang($CI, 'p') . "
+		 ORDER BY `id` ASC",
+		array($start, $end)
+	)->result();
+
+	$transaction_status = array('tbl_pembelian' => array(), 'tbl_penjualan' => array());
+	$transaction_ids = array('tbl_pembelian' => array(), 'tbl_penjualan' => array());
+	foreach ($inventory_rows as $row) {
+		foreach ($tracking_fields as $table => $fields) {
+			foreach ($fields as $field) {
+				$id = isset($row->{$field}) ? (int) $row->{$field} : 0;
+				if ($id > 0) {
+					$transaction_ids[$table][$id] = $id;
+				}
+			}
+		}
+	}
+	foreach ($transaction_ids as $table => $ids) {
+		if (empty($ids) || !$CI->db->table_exists($table)
+			|| !$CI->db->field_exists('status_generate', $table)) {
+			continue;
+		}
+		foreach (array_chunk(array_values($ids), 500) as $id_chunk) {
+			$placeholders = implode(',', array_fill(0, count($id_chunk), '?'));
+			$rows = $CI->db->query(
+				"SELECT `id`, `status_generate` FROM `{$table}` WHERE `id` IN ({$placeholders})",
+				$id_chunk
+			)->result();
+			foreach ($rows as $transaction) {
+				$transaction_status[$table][(int) $transaction->id] = strtolower(trim((string) $transaction->status_generate));
+			}
+		}
+	}
+
+	$headers = array(
+		'No', 'ID Persediaan', 'UUID Persediaan', 'Tanggal Beli', 'Nama Barang', 'Satuan',
+		'HPP', 'SA', 'Beli', 'Penjualan', 'Total 10',
+	);
+	foreach ($tracking_fields as $fields) {
+		foreach ($fields as $field) {
+			$headers[] = $field;
+		}
+	}
+	$headers[] = 'Keterangan';
+
+	$report = array('headers' => $headers, 'updated' => array(), 'untouched' => array(), 'inserted' => array());
+	foreach ($inventory_rows as $row) {
+		$linked_ids = array('tbl_pembelian' => array(), 'tbl_penjualan' => array());
+		$has_insert_source = false;
+		$insert_sources = array();
+		foreach ($tracking_fields as $table => $fields) {
+			foreach ($fields as $field) {
+				$id = isset($row->{$field}) ? (int) $row->{$field} : 0;
+				if ($id <= 0) {
+					continue;
+				}
+				$linked_ids[$table][] = $id;
+				if (isset($transaction_status[$table][$id])
+					&& $transaction_status[$table][$id] === 'terproses insert') {
+					$has_insert_source = true;
+					$insert_sources[$table] = true;
+				}
+			}
+		}
+
+		$has_transactions = !empty($linked_ids['tbl_pembelian']) || !empty($linked_ids['tbl_penjualan']);
+		$description = 'Tidak ada pembelian/penjualan yang memproses record ini.';
+		$group = 'untouched';
+		if ($has_insert_source) {
+			$group = 'inserted';
+			$source_names = array();
+			foreach ($insert_sources as $table => $unused) {
+				$source_names[] = $table;
+			}
+			$description = 'INSERT dari ' . implode(' dan ', $source_names) . '.';
+		} elseif ($has_transactions) {
+			$group = 'updated';
+			$source_names = array();
+			foreach ($linked_ids as $table => $ids) {
+				if (!empty($ids)) {
+					$source_names[] = $table;
+				}
+			}
+			$description = 'UPDATE oleh ' . implode(' dan ', $source_names) . '.';
+		}
+
+		$cells = array(
+			(string) (count($report[$group]) + 1),
+			(string) (int) $row->id,
+			isset($row->uuid_persediaan) ? (string) $row->uuid_persediaan : '',
+			isset($row->tanggal_beli) ? (string) $row->tanggal_beli : '',
+			isset($row->namabarang) ? (string) $row->namabarang : '',
+			isset($row->satuan) ? (string) $row->satuan : '',
+			persediaan_format_rupiah_tampil(isset($row->hpp) ? $row->hpp : 0),
+			persediaan_format_angka_tampil(isset($row->sa) ? $row->sa : 0),
+			persediaan_format_angka_tampil(isset($row->beli) ? $row->beli : 0),
+			persediaan_format_angka_tampil(isset($row->penjualan) ? $row->penjualan : 0),
+			persediaan_format_angka_tampil(isset($row->total_10) ? $row->total_10 : 0),
+		);
+		foreach ($tracking_fields as $fields) {
+			foreach ($fields as $field) {
+				$id = isset($row->{$field}) ? trim((string) $row->{$field}) : '';
+				$cells[] = $id !== '' && $id !== '0' ? $id : '—';
+			}
+		}
+		$cells[] = $description;
+		$report[$group][] = $cells;
+	}
+
+	$manual_compare_summary = array(
+		'table' => '',
+		'available' => false,
+		'total_manual' => array('sa' => 0, 'beli' => 0, 'total_10' => 0, 'nilai_persediaan' => 0),
+		'total_app' => array('sa' => 0, 'beli' => 0, 'total_10' => 0, 'nilai_persediaan' => 0),
+		'total_diff' => array('sa' => 0, 'beli' => 0, 'total_10' => 0, 'nilai_persediaan' => 0),
+		'mismatch_records' => array('sa' => 0, 'beli' => 0, 'total_10' => 0, 'nilai_persediaan' => 0),
+		'total_mismatch_records' => 0,
+	);
+
+	$CI->load->helper('pembelian_persediaan');
+	if (function_exists('persediaan_compare_history_load') && function_exists('persediaan_compare_run')) {
+		$history = persediaan_compare_history_load($CI, $bulan_target);
+		if (!empty($history['ok']) && !empty($history['found']) && !empty($history['table'])) {
+			$manual_compare_summary['table'] = (string) $history['table'];
+			$compare = persediaan_compare_run($CI, $bulan_target, $history['table']);
+			if (!empty($compare['ok'])) {
+				$manual_compare_summary['available'] = true;
+				if (!empty($compare['total_summary']) && is_array($compare['total_summary'])) {
+					foreach (array('manual', 'app') as $side) {
+						$key = $side === 'manual' ? 'total_manual' : 'total_app';
+						foreach (array('sa', 'beli', 'total_10', 'nilai_persediaan') as $field) {
+							$manual_compare_summary[$key][$field] = isset($compare['total_summary'][$side][$field])
+								? (float) $compare['total_summary'][$side][$field]
+								: 0.0;
+						}
+					}
+					foreach (array('sa', 'beli', 'total_10', 'nilai_persediaan') as $field) {
+						$manual_compare_summary['total_diff'][$field] =
+							$manual_compare_summary['total_manual'][$field] - $manual_compare_summary['total_app'][$field];
+					}
+				}
+
+				$field_map = array(
+					'SA' => 'sa',
+					'Beli' => 'beli',
+					'Total_10' => 'total_10',
+					'Nilai Persediaan' => 'nilai_persediaan',
+				);
+				foreach (isset($compare['items_detail']) && is_array($compare['items_detail']) ? $compare['items_detail'] : array() as $item) {
+					$mismatches = isset($item['mismatch_fields']) && is_array($item['mismatch_fields'])
+						? $item['mismatch_fields']
+						: array();
+					$record_matched_mismatch = false;
+					foreach ($mismatches as $label) {
+						if (isset($field_map[$label])) {
+							$manual_compare_summary['mismatch_records'][$field_map[$label]]++;
+							$record_matched_mismatch = true;
+						}
+					}
+					if ($record_matched_mismatch) {
+						$manual_compare_summary['total_mismatch_records']++;
+					}
+				}
+			}
+		}
+	}
+
+	$source_reports = persediaan_generate_tracking_source_reports($CI, $start, $end, $inventory_rows, $tracking_fields);
+	$source_reports['manual_compare_summary'] = $manual_compare_summary;
+
+	return array_merge($report, $source_reports);
 }
 
 function persediaan_gen_proses_excel_load_rows($CI, $bulan_target, $jenis, $def)
@@ -3711,6 +4272,12 @@ function persediaan_gen_proses_excel_load_rows($CI, $bulan_target, $jenis, $def)
 	$tgl_awal = date('Y-m-01', $ts);
 	$tgl_akhir = date('Y-m-t', $ts);
 	$type = isset($def['type']) ? $def['type'] : '';
+
+	if ($type === 'generate_tracking') {
+		$report = persediaan_generate_tracking_report_load($CI, $bulan_target);
+		$key = isset($def['report_key']) ? $def['report_key'] : '';
+		return isset($report[$key]) ? $report[$key] : array();
+	}
 
 	if ($type === 'persediaan') {
 		$bulan_data = $bulan_target;
@@ -4324,11 +4891,24 @@ function persediaan_gen_proses_export_excel_output($CI, $bulan_target, $jenis)
 	}
 
 	$def = $defs[$jenis];
-	$rows = persediaan_gen_proses_excel_load_rows($CI, $bulan_target, $jenis, $def);
 	$bulan_label = persediaan_gen_proses_excel_bulan_label($bulan_target);
 	$title = isset($def['title']) ? $def['title'] : $jenis;
 	$type = isset($def['type']) ? $def['type'] : '';
 	$ts = strtotime($bulan_target . '-01');
+
+	if ($type === 'generate_tracking') {
+		$report = persediaan_generate_tracking_report_load($CI, $bulan_target);
+		$key = isset($def['report_key']) ? $def['report_key'] : '';
+		persediaan_gen_proses_excel_write_tracking_rows(
+			isset($report['headers']) ? $report['headers'] : array(),
+			isset($report[$key]) ? $report[$key] : array(),
+			$title,
+			$bulan_label
+		);
+		return;
+	}
+
+	$rows = persediaan_gen_proses_excel_load_rows($CI, $bulan_target, $jenis, $def);
 
 	if ($type === 'persediaan' || $type === 'persediaan_copy') {
 		$kategori = isset($def['kategori']) ? $def['kategori'] : 'barang';
@@ -4381,5 +4961,23 @@ function persediaan_gen_proses_export_excel_output($CI, $bulan_target, $jenis)
 
 	xlsBOF();
 	xlsWriteLabel(0, 0, 'Tipe export tidak dikenali.');
+	xlsEOF();
+}
+
+function persediaan_gen_proses_excel_write_tracking_rows($headers, $rows, $title, $bulan_label)
+{
+	xlsBOF();
+	xlsWriteLabelBold14(0, 0, $title . ' — ' . $bulan_label);
+	xlsWriteLabel(1, 0, 'Dicetak: ' . date('d/m/Y H:i:s') . ' | Total baris: ' . count($rows));
+	persediaan_excel_write_headers(3, $headers);
+
+	$row_num = 4;
+	foreach ($rows as $row) {
+		foreach ($headers as $column => $unused) {
+			$value = isset($row[$column]) ? (string) $row[$column] : '';
+			xlsWriteCellStyle($row_num, $column, $value, ($row_num % 2 === 0) ? 18 : 7);
+		}
+		$row_num++;
+	}
 	xlsEOF();
 }
