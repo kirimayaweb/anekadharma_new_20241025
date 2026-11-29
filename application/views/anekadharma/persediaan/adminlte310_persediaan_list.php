@@ -15386,7 +15386,7 @@ window.addEventListener('load', function() {
             + '<Style ss:ID="Mismatch"><Font ss:Bold="1" ss:Size="11" ss:Color="#000000"/><Interior ss:Color="#B9E3F0" ss:Pattern="Solid"/><Alignment ss:Vertical="Center"/><Borders/></Style>'
             + '<Style ss:ID="Normal"><Font ss:Size="10"/><Borders/></Style>'
             + '</Styles>';
-        var xml = '<?xml version="1.0"?>' + '<?mso-application progid="Excel.Sheet"?>'
+        var xml = '<' + '?xml version="1.0"?>' + '<' + '?mso-application progid="Excel.Sheet"?>'
             + '<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">'
             + styles
             + '<Worksheet ss:Name="' + escXml(sheetName || 'Pembanding') + '"><Table>';
