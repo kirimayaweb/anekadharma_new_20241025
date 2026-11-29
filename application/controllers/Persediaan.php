@@ -619,7 +619,10 @@ class Persediaan extends CI_Controller
 			while (ob_get_level() > $buffer_level) {
 				ob_end_clean();
 			}
-			log_message('error', 'Persediaan page render gagal untuk bulan ' . $bulan . ': ' . $e->getMessage());
+			log_message(
+				'error',
+				'Persediaan page render gagal untuk bulan ' . $bulan . ' di ' . $e->getFile() . ':' . $e->getLine() . ': ' . $e->getMessage()
+			);
 			$checkpoint('Proses D/E - GAGAL', 'Gagal di ' . basename($e->getFile()) . ':' . $e->getLine() . '; detail ada di application/logs');
 			$this->output->set_status_header(200);
 			echo '<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">';
