@@ -409,6 +409,9 @@
                                     <a class="nav-link active" id="rekap-subtab-data" data-toggle="pill" href="#rekap-panel-data" role="tab" aria-selected="true">Data</a>
                                 </li>
                                 <li class="nav-item">
+                                    <a class="nav-link" id="rekap-subtab-penjualan-per-unit" data-toggle="pill" href="#rekap-panel-penjualan-per-unit" role="tab" aria-selected="false">Penjualan per Unit</a>
+                                </li>
+                                <li class="nav-item">
                                     <a class="nav-link" id="rekap-subtab-produksi" data-toggle="pill" href="#rekap-panel-produksi" role="tab" aria-selected="false">Detail Produksi</a>
                                 </li>
                                 <li class="nav-item">
@@ -456,6 +459,32 @@
                                             </tr>
                                         </tfoot>
                                     </table>
+                                    </div>
+                                </div>
+
+                                <div class="tab-pane fade" id="rekap-panel-penjualan-per-unit" role="tabpanel" aria-labelledby="rekap-subtab-penjualan-per-unit">
+                                    <div class="d-flex align-items-center flex-wrap mb-2">
+                                        <span id="rekap-penjualan-per-unit-status" class="text-muted small mr-auto"></span>
+                                    </div>
+                                    <div class="table-responsive">
+                                        <table id="table-rekap-penjualan-per-unit" class="table table-bordered table-striped table-sm mb-0" style="width:100%">
+                                            <thead>
+                                                <tr>
+                                                    <th>Unit</th>
+                                                    <th>Kolom Persediaan</th>
+                                                    <th class="text-right">Total Penjualan Barang</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                <tr><td colspan="3" class="text-center text-muted">Pilih tab untuk memuat data</td></tr>
+                                            </tbody>
+                                            <tfoot>
+                                                <tr class="font-weight-bold bg-light">
+                                                    <td colspan="2" class="text-right">Total Penjualan Barang</td>
+                                                    <td id="rekap-penjualan-per-unit-grand-total" class="text-right">0,00</td>
+                                                </tr>
+                                            </tfoot>
+                                        </table>
                                     </div>
                                 </div>
 
@@ -2135,16 +2164,16 @@
                                 <div class="col-md-12">
                                     <small class="text-muted d-block mb-1">Minimal kolom: nama barang, satuan, hpp/harga_satuan, spop</small>
                                     <small class="text-muted d-block mb-2">
-                                        Rekomendasi: beri nama file CSV yang jelas dan mudah dikenali,
-                                        contoh: <code>persediaan_manual_2025_01.csv</code> atau <code>persediaan_manual_2025.csv</code>.
-                                        Tabel database dibuat dari <strong>nama file CSV</strong> (tanpa .csv).
+                                        Rekomendasi: beri nama file yang jelas dan mudah dikenali,
+                                        contoh: <code>persediaan_manual_2025_01.xlsx</code> atau <code>persediaan_manual_2025.csv</code>.
+                                        Tabel database dibuat dari <strong>nama file</strong> (tanpa .csv/.xlsx).
                                         Jika nama tabel sudah ada, sistem menambahkan urutan di belakang: <code>_1</code>, <code>_2</code>, dan seterusnya.
                                     </small>
-                                    <label for="compare_csv_file" class="mb-1">Pilih file CSV ( untuk di upload ke database sistem / aplikasi menjadi tabel data )</label>
+                                    <label for="compare_csv_file" class="mb-1">Pilih file CSV atau Excel XLSX (untuk di-upload menjadi tabel data)</label>
                                     <div class="d-flex flex-wrap align-items-end compare-csv-upload-row">
                                         <div class="custom-file custom-file-sm mb-0 compare-csv-file-wrap">
-                                            <input type="file" class="custom-file-input" id="compare_csv_file" accept=".csv,text/csv"<?php echo empty($can_compare_persediaan) ? ' disabled' : ''; ?>>
-                                            <label class="custom-file-label" for="compare_csv_file" data-browse="Pilih">Cari / pilih file CSV...</label>
+                                            <input type="file" class="custom-file-input" id="compare_csv_file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"<?php echo empty($can_compare_persediaan) ? ' disabled' : ''; ?>>
+                                            <label class="custom-file-label" for="compare_csv_file" data-browse="Pilih">Cari / pilih file CSV atau XLSX...</label>
                                         </div>
                                         <div id="compare-csv-upload-info" class="compare-csv-upload-info d-none ml-3 mb-1">
                                             <div class="small mb-1">
@@ -2214,6 +2243,25 @@
                             <div class="alert alert-info py-2 mb-3" id="compare-status">
                                 Pilih bulan, tahun, dan tabel — lalu klik <strong>Compare</strong>.
                             </div>
+                            <div class="card card-outline card-primary d-none mb-3" id="compare-total-summary-card">
+                                <div class="card-header py-2">
+                                    <h6 class="card-title mb-0">
+                                        <i class="fas fa-calculator mr-1"></i>Ringkasan Total Manual vs Aplikasi
+                                    </h6>
+                                </div>
+                                <div class="card-body py-2">
+                                    <div class="table-responsive mb-0">
+                                        <table class="table table-bordered table-sm mb-0" style="font-size:13px">
+                                            <thead class="thead-light">
+                                                <tr><th>Kolom</th><th class="text-right">Manual Excel/CSV</th><th class="text-right">Aplikasi</th><th class="text-right">Selisih</th><th>Hasil</th></tr>
+                                            </thead>
+                                            <tbody id="compare-total-summary-body">
+                                                <tr><td colspan="5" class="text-muted">Belum ada hasil compare.</td></tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
 
                             <?php
                             $compare_unit_sales_view_columns = array(
@@ -2280,6 +2328,26 @@
                                     </tr></thead>
                                     <tbody></tbody>
                                     <tfoot><tr><?php for ($compare_unit_col = 0; $compare_unit_col < 72; $compare_unit_col++) { ?><th></th><?php } ?></tr></tfoot>
+                                </table>
+                            </div>
+                            <h6 class="d-flex align-items-center flex-wrap mt-3">
+                                <span>Hasil Pembanding Penjualan Per Unit: Excel vs tbl_penjualan vs Persediaan <span id="compare-badge-sales-unit-summary" class="badge badge-primary">0</span></span>
+                                <button type="button" id="btn-compare-sales-unit-summary-excel" class="btn btn-xs btn-outline-primary ml-2 mb-1" disabled>
+                                    <i class="fas fa-file-excel"></i> Cetak Excel Ringkasan Unit
+                                </button>
+                            </h6>
+                            <p class="text-muted small mb-2">
+                                Ringkasan per unit dan nama barang. Nilai Excel/Manual, nilai transaksi <code>tbl_penjualan</code>, dan nilai persediaan ditampilkan berdampingan. Selisih diberi warna biru muda dengan font hitam tebal.
+                            </p>
+                            <div class="compare-dt-wrap mb-4">
+                                <table id="table-compare-sales-unit-summary" class="table table-bordered table-striped table-sm compare-dt" style="width:100%;font-size:13px;">
+                                    <thead><tr>
+                                        <th>No</th><th>Status</th><th>Nama Unit</th><th>Nama Barang</th><th>Satuan</th><th>HPP</th>
+                                        <th>Jumlah Excel/Manual</th><th>Jumlah tbl_penjualan</th><th>Jumlah Persediaan</th>
+                                        <th>Selisih Excel - tbl_penjualan</th><th>Selisih tbl_penjualan - Persediaan</th><th>Field Berbeda</th>
+                                    </tr></thead>
+                                    <tbody></tbody>
+                                    <tfoot><tr><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th></tr></tfoot>
                                 </table>
                             </div>
                             <h6 class="d-flex align-items-center flex-wrap mt-3">
@@ -2535,7 +2603,12 @@
                                     <tfoot><tr><?php for ($cekdata_detail_col = 0; $cekdata_detail_col < 25; $cekdata_detail_col++) { ?><th></th><?php } ?></tr></tfoot>
                                 </table>
                             </div>
-                            <h5 class="mb-2">Perbandingan Penjualan Per Unit <span id="cekdata-badge-detail-unit-sales" class="badge badge-primary">0</span></h5>
+                            <h5 class="mb-2 d-flex align-items-center flex-wrap">
+                                <span>Perbandingan Penjualan Per Unit <span id="cekdata-badge-detail-unit-sales" class="badge badge-primary">0</span></span>
+                                <button type="button" id="btn-cekdata-detail-unit-sales-excel" class="btn btn-xs btn-outline-primary ml-2 mb-1" disabled>
+                                    <i class="fas fa-file-excel"></i> Cetak Excel Per Unit
+                                </button>
+                            </h5>
                             <div class="form-group row align-items-center mb-2">
                                 <label for="cekdata_detail_unit_sales_filter" class="col-auto col-form-label col-form-label-sm">Unit</label>
                                 <div class="col-auto">
@@ -3035,24 +3108,40 @@
         transition: background-color 0.2s ease;
     }
     #table-compare-detail-unit-sales tbody td.compare-cell-mismatch {
-        background-color: #F0FAFF !important;
+        background-color: #B9E3F0 !important;
         color: #000000 !important;
         font-weight: 700;
         font-size: 14px;
         transition: background-color 0.2s ease;
     }
     #table-cekdata-detail-unit-sales tbody td.compare-cell-mismatch {
-        background-color: #F0FAFF !important;
-        color: #806000 !important;
+        background-color: #B9E3F0 !important;
+        color: #000000 !important;
         font-weight: 700;
+        font-size: 14px;
         transition: background-color 0.2s ease, color 0.2s ease;
     }
     #table-cekdata-sales-detail tbody td.compare-cell-mismatch,
     #table-compare-sales-detail tbody td.compare-cell-mismatch {
-        background-color: #7FBFCF !important;
-        color: #FFFF00 !important;
+        background-color: #B9E3F0 !important;
+        color: #000000 !important;
         font-weight: 700;
+        font-size: 14px;
         transition: background-color 0.2s ease, color 0.2s ease;
+    }
+    #table-compare-sales-unit-summary tbody td.compare-cell-mismatch,
+    #table-cekdata-sales-unit-summary tbody td.compare-cell-mismatch {
+        background-color: #B9E3F0 !important;
+        color: #000000 !important;
+        font-weight: 700;
+        font-size: 14px;
+        transition: background-color 0.2s ease;
+    }
+    #table-gen-manual-compare-summary tbody td.compare-cell-mismatch {
+        background-color: #B9E3F0 !important;
+        color: #000000 !important;
+        font-weight: 700;
+        font-size: 14px;
     }
     #panel-compare-manual .compare-dt-wrap .dataTables_scroll,
     #panel-cek-data .compare-dt-wrap .dataTables_scroll,
@@ -10008,7 +10097,13 @@ window.addEventListener('load', function() {
         '#table-stock-bulanan-pembelian-update',
         '#table-stock-bulanan-pembelian-baru',
         '#table-stock-bulanan-bahan-proses',
-        '#table-stock-bulanan-bahan-tidak-terproses'
+        '#table-stock-bulanan-bahan-tidak-terproses',
+        '#table-gen-tracking-updated',
+        '#table-gen-tracking-untouched',
+        '#table-gen-tracking-inserted',
+        '#table-gen-tracking-purchase-comparison',
+        '#table-gen-tracking-source-transactions',
+        '#table-gen-manual-compare-summary'
     ];
 
     function destroyGenerateProsesPersediaanTables() {
@@ -11712,6 +11807,11 @@ window.addEventListener('load', function() {
         var isGenerateOnly = !!ctx.isGenerateOnly;
         var isPembelianOnly = !!ctx.isPembelianOnly;
         var summaryHtml = ctx.summaryHtml || '';
+        if (data.rekap_penjualan_per_unit) {
+            summaryHtml += '<br/><small class="text-muted">Rekap penjualan barang per unit diperbarui ('
+                + escapeHtmlGen(String(data.rekap_penjualan_per_unit.jumlah_unit || 0))
+                + ' unit).</small>';
+        }
 
         if (isV2Ready) {
             saveGenRecalcResultToStorage(bulanKey);
@@ -11735,6 +11835,12 @@ window.addEventListener('load', function() {
         if (!isV2Ready) {
             saveGenRecalcResultToStorage(bulanKey);
             setStatusGeneratePersediaan('success', summaryHtml);
+        }
+        if (bulanKey === getBulanRekapAktif()) {
+            rekapPenjualanUnitLoaded = false;
+            if ($('#rekap-panel-penjualan-per-unit').hasClass('active')) {
+                loadRekapPenjualanPerUnit(true);
+            }
         }
 
         if (!isV2Ready && !isGenerateOnly) {
@@ -12565,9 +12671,13 @@ window.addEventListener('load', function() {
                     pendingStreamLine = '';
                 }
                 if (!resultReceived) {
-                    var message = progressXhr.status >= 200 && progressXhr.status < 300
-                        ? 'Server menutup koneksi tanpa mengirim hasil generate.'
-                        : 'Tidak dapat menghubungi server untuk generate persediaan (HTTP ' + progressXhr.status + ').';
+                    var responseUrl = progressXhr.responseURL || '';
+                    var redirectedToLogin = /\/Anekadharmamasuk(?:\/|[?#]|$)/i.test(responseUrl);
+                    var message = redirectedToLogin
+                        ? 'Sesi login Anda sudah berakhir. Silakan login kembali, lalu ulangi Generate Persediaan.'
+                        : (progressXhr.status >= 200 && progressXhr.status < 300
+                            ? 'Server menutup koneksi tanpa mengirim hasil generate.'
+                            : 'Tidak dapat menghubungi server untuk generate persediaan (HTTP ' + progressXhr.status + ').');
                     handleGenerateFailure(message);
                 }
             };
@@ -12652,6 +12762,7 @@ window.addEventListener('load', function() {
         '#table-cekdata-detail-unit-sales': [],
         '#table-cekdata-sales-detail': [18, 20, 21, 22, 23],
         '#table-compare-sales-detail': [18, 20, 21, 22, 23],
+        '#table-compare-sales-unit-summary': [6, 7, 8, 9, 10],
         '#table-compare-pembelian-tidak': [6],
         '#table-compare-penjualan-tidak': [6],
         '#table-compare-produksi-tidak': [5],
@@ -12983,6 +13094,40 @@ window.addEventListener('load', function() {
     function updateCompareInfoRingkas(res) {
         res = res || compareLastResult || {};
         var stats = res.stats || {};
+        var summary = res.total_summary || null;
+        if (summary) {
+            var labels = {
+                beli: 'Beli',
+                sa: 'SA',
+                total_10: 'Total_10',
+                nilai_persediaan: 'Nilai Persediaan'
+            };
+            var rows = [];
+            Object.keys(labels).forEach(function(field) {
+                var manual = summary.manual || {};
+                var app = summary.app || {};
+                var diff = summary.diff || {};
+                var ok = summary.ok || {};
+                var valid = ok[field] === true;
+                rows.push(
+                    '<tr>' +
+                    '<td><strong>' + labels[field] + '</strong></td>' +
+                    '<td class="text-right">' + escapeHtmlCompare(manual[field + '_fmt'] || '0') + '</td>' +
+                    '<td class="text-right">' + escapeHtmlCompare(app[field + '_fmt'] || '0') + '</td>' +
+                    '<td class="text-right ' + (valid ? 'text-success' : 'text-danger') + '">' +
+                        escapeHtmlCompare(diff[field + '_fmt'] || '0') +
+                    '</td>' +
+                    '<td><span class="badge ' + (valid ? 'badge-success' : 'badge-danger') + '">' +
+                        (valid ? 'SESUAI' : 'TIDAK SESUAI') +
+                    '</span></td>' +
+                    '</tr>'
+                );
+            });
+            $('#compare-total-summary-body').html(rows.join(''));
+            $('#compare-total-summary-card').removeClass('d-none');
+        } else {
+            $('#compare-total-summary-card').addClass('d-none');
+        }
         $('#compare-label-bulan').text(res.bulan_label || getBulanKeyCompare() || '—');
         $('#compare-label-tabel').text(res.table || $('#compare_tabel_pilihan').val() || '—');
         $('#compare-count-total10').text(typeof stats.total10_kosong !== 'undefined' ? stats.total10_kosong : '—');
@@ -13314,14 +13459,14 @@ window.addEventListener('load', function() {
             Swal.fire({
                 icon: 'warning',
                 title: 'Akses ditolak',
-                text: 'Import CSV hanya untuk iwanesia.id@gmail.com.'
+                text: 'Import CSV/XLSX hanya untuk iwanesia.id@gmail.com.'
             });
             return;
         }
 
         var ext = (file.name || '').split('.').pop().toLowerCase();
-        if (ext !== 'csv') {
-            Swal.fire({ icon: 'warning', title: 'Perhatian', text: 'File harus berformat .csv' });
+        if (ext !== 'csv' && ext !== 'xlsx') {
+            Swal.fire({ icon: 'warning', title: 'Perhatian', text: 'File harus berformat .csv atau .xlsx' });
             return;
         }
 
@@ -13331,8 +13476,8 @@ window.addEventListener('load', function() {
         formData.append('tahun', $('#compare_tahun_persediaan').val() || '');
 
         Swal.fire({
-            title: 'Memproses CSV...',
-            html: 'Membuat tabel baru, menyesuaikan kolom, dan meng-upload data.',
+            title: 'Memproses CSV/XLSX...',
+            html: 'Membaca file, membuat tabel baru, menyesuaikan kolom, dan meng-upload data.',
             allowOutsideClick: false,
             showConfirmButton: false,
             didOpen: function() { Swal.showLoading(); }
@@ -13348,7 +13493,7 @@ window.addEventListener('load', function() {
         .then(function(res) {
             Swal.close();
             if (!res || !res.ok) {
-                showCompareCsvAlertMessage(res, 'error', 'Import CSV gagal');
+                showCompareCsvAlertMessage(res, 'error', 'Import CSV/XLSX gagal');
                 return;
             }
 
@@ -13362,15 +13507,15 @@ window.addEventListener('load', function() {
             });
             setCompareStatus('success', escapeHtmlCompare(res.message || 'CSV berhasil disimpan.'));
 
-            showCompareCsvAlertMessage(res, 'success', 'Import CSV berhasil');
+            showCompareCsvAlertMessage(res, 'success', 'Import CSV/XLSX berhasil');
 
-            $('#compare_csv_file').val('').next('.custom-file-label').text('Cari / pilih file CSV...');
+            $('#compare_csv_file').val('').next('.custom-file-label').text('Cari / pilih file CSV atau XLSX...');
         })
         .catch(function(err) {
             Swal.close();
             showCompareCsvAlertMessage({
-                message: err && err.message ? err.message : 'Import CSV gagal. Periksa koneksi atau refresh halaman.'
-            }, 'error', 'Import CSV gagal');
+                message: err && err.message ? err.message : 'Import CSV/XLSX gagal. Periksa koneksi atau refresh halaman.'
+            }, 'error', 'Import CSV/XLSX gagal');
         });
     }
 
@@ -13979,6 +14124,9 @@ window.addEventListener('load', function() {
         });
         dt.columns.adjust().draw(false);
         $(badgeSelector).text(rows.length);
+        if (selector === '#table-cekdata-detail-unit-sales') {
+            $('#btn-cekdata-detail-unit-sales-excel').prop('disabled', rows.length === 0);
+        }
     }
 
     function renderCompareDetailUnitSales() {
@@ -14269,6 +14417,88 @@ window.addEventListener('load', function() {
             .text(message);
     }
 
+    function buildCompareSalesUnitSummary(rows) {
+        var grouped = {};
+        (rows || []).forEach(function(item) {
+            var unit = (item.unit || 'Semua unit').trim();
+            var name = (item.namabarang || item.nama_barang || '').trim();
+            var satuan = (item.satuan_persediaan || item.satuan_manual || item.satuan_transaksi || '').trim();
+            var hpp = item.hpp_persediaan || item.hpp_manual || item.hpp_transaksi || '';
+            var key = unit + '|' + name + '|' + satuan + '|' + hpp;
+            if (!grouped[key]) {
+                grouped[key] = {
+                    unit: unit,
+                    name: name,
+                    satuan: satuan,
+                    hpp: hpp,
+                    manual: '',
+                    app: '',
+                    transaction: 0
+                };
+            }
+            if (item.jumlah_manual !== undefined && item.jumlah_manual !== '' && item.jumlah_manual !== null) {
+                grouped[key].manual = item.jumlah_manual;
+            }
+            if (item.jumlah_persediaan !== undefined && item.jumlah_persediaan !== '' && item.jumlah_persediaan !== null) {
+                grouped[key].app = item.jumlah_persediaan;
+            }
+            if (item.jumlah_per_barang !== undefined && item.jumlah_per_barang !== '' && item.jumlah_per_barang !== null) {
+                grouped[key].transaction = parseCompareFooterNum(item.jumlah_per_barang);
+            } else if (item.jumlah !== undefined && item.jumlah !== '' && item.jumlah !== null) {
+                grouped[key].transaction += parseCompareFooterNum(item.jumlah);
+            }
+        });
+
+        var output = [];
+        Object.keys(grouped).forEach(function(key) {
+            var g = grouped[key];
+            var manual = g.manual === '' ? 0 : parseCompareFooterNum(g.manual);
+            var app = g.app === '' ? 0 : parseCompareFooterNum(g.app);
+            var transaction = parseCompareFooterNum(g.transaction);
+            var diffExcelTx = manual - transaction;
+            var diffTxApp = transaction - app;
+            var mismatches = [];
+            if (Math.abs(diffExcelTx) >= 0.0001) mismatches.push(9);
+            if (Math.abs(diffTxApp) >= 0.0001) mismatches.push(10);
+            if (Math.abs(manual - app) >= 0.0001) mismatches.push(6, 8);
+            var fields = [];
+            if (Math.abs(diffExcelTx) >= 0.0001) fields.push('Excel/Manual vs tbl_penjualan');
+            if (Math.abs(diffTxApp) >= 0.0001) fields.push('tbl_penjualan vs Persediaan');
+            if (!fields.length) fields.push('Sesuai');
+            var row = [
+                output.length + 1,
+                fields.length === 1 && fields[0] === 'Sesuai' ? 'Cocok' : 'Tidak cocok',
+                g.unit,
+                g.name,
+                g.satuan,
+                formatCompareDetailNumber(g.hpp),
+                formatCompareDetailNumber(manual),
+                formatCompareDetailNumber(transaction),
+                formatCompareDetailNumber(app),
+                formatCompareDetailNumber(diffExcelTx),
+                formatCompareDetailNumber(diffTxApp),
+                fields.join(', ')
+            ];
+            row._compareMismatchColumns = mismatches;
+            output.push(row);
+        });
+        output.sort(function(a, b) {
+            var unit = String(a[2]).localeCompare(String(b[2]));
+            if (unit !== 0) return unit;
+            return String(a[3]).localeCompare(String(b[3]));
+        });
+        output.forEach(function(row, index) { row[0] = index + 1; });
+        return output;
+    }
+
+    function renderCompareSalesUnitSummary(rows) {
+        var summaryRows = buildCompareSalesUnitSummary(rows);
+        var dt = upsertCompareDataTable('#table-compare-sales-unit-summary', summaryRows, 2);
+        $('#compare-badge-sales-unit-summary').text(summaryRows.length);
+        $('#btn-compare-sales-unit-summary-excel').prop('disabled', summaryRows.length === 0);
+        return dt;
+    }
+
     function loadCompareSalesHistory(bulanKey) {
         var $table = $('#table-compare-sales-detail');
         var existingDt = compareDtStore['#table-compare-sales-detail'];
@@ -14301,6 +14531,7 @@ window.addEventListener('load', function() {
             renderCompareDetailUnitSales();
             var rows = buildCekDataSalesRows(res.rows || []);
             var dt = upsertCompareDataTable('#table-compare-sales-detail', rows, 2);
+            renderCompareSalesUnitSummary(res.rows || []);
             $('#compare-badge-sales-detail').text(rows.length);
             $('#btn-compare-sales-excel').prop('disabled', rows.length === 0);
             var mismatchCount = 0;
@@ -15026,7 +15257,7 @@ window.addEventListener('load', function() {
 
     $('#compare_csv_file').on('change', function() {
         var file = (this.files && this.files[0]) ? this.files[0] : null;
-        var label = file ? file.name : 'Cari / pilih file CSV...';
+        var label = file ? file.name : 'Cari / pilih file CSV atau XLSX...';
         $(this).next('.custom-file-label').text(label);
         if (file) {
             importCompareCsvFile(file);
@@ -15115,6 +15346,91 @@ window.addEventListener('load', function() {
 
     $(document).on('click', '.btn-compare-insert-pembelian-row', function() {
         insertComparePembelianRowToPersediaan($(this));
+    });
+
+    function exportCompareVisibleDataTableExcel(selector, fileName, sheetName) {
+        var $table = $(selector);
+        if (!$table.length) return;
+        var dt = $.fn.DataTable.isDataTable(selector) ? $table.DataTable() : null;
+        var headers = [];
+        $table.find('thead tr:first th').each(function(index) {
+            if (!dt || dt.column(index).visible()) {
+                headers.push($(this).text().trim());
+            }
+        });
+        var rows = [];
+        if (dt) {
+            dt.rows({ search: 'applied' }).every(function() {
+                var node = this.node();
+                var data = this.data();
+                if (!node) return;
+                var row = [];
+                $(node).find('td').each(function(index) {
+                    if (dt.column(index).visible()) {
+                        row.push({
+                            text: $(this).text().replace(/\s+/g, ' ').trim(),
+                            mismatch: $(this).hasClass('compare-cell-mismatch')
+                        });
+                    }
+                });
+                rows.push(row);
+            });
+        }
+        function escXml(s) {
+            return String(s == null ? '' : s)
+                .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+        var styles = '<Styles>'
+            + '<Style ss:ID="Header"><Font ss:Bold="1"/><Interior ss:Color="#D9EAF7" ss:Pattern="Solid"/><Alignment ss:Vertical="Center"/><Borders/></Style>'
+            + '<Style ss:ID="Mismatch"><Font ss:Bold="1" ss:Size="11" ss:Color="#000000"/><Interior ss:Color="#B9E3F0" ss:Pattern="Solid"/><Alignment ss:Vertical="Center"/><Borders/></Style>'
+            + '<Style ss:ID="Normal"><Font ss:Size="10"/><Borders/></Style>'
+            + '</Styles>';
+        var xml = '<?xml version="1.0"?>' + '<?mso-application progid="Excel.Sheet"?>'
+            + '<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">'
+            + styles
+            + '<Worksheet ss:Name="' + escXml(sheetName || 'Pembanding') + '"><Table>';
+        xml += '<Row>'; headers.forEach(function(h) {
+            xml += '<Cell ss:StyleID="Header"><Data ss:Type="String">' + escXml(h) + '</Data></Cell>';
+        }); xml += '</Row>';
+        rows.forEach(function(row) {
+            xml += '<Row>';
+            row.forEach(function(cell) {
+                xml += '<Cell ss:StyleID="' + (cell.mismatch ? 'Mismatch' : 'Normal') + '"><Data ss:Type="String">' + escXml(cell.text) + '</Data></Cell>';
+            });
+            xml += '</Row>';
+        });
+        xml += '</Table></Worksheet></Workbook>';
+        var blob = new Blob([xml], { type: 'application/vnd.ms-excel;charset=utf-8' });
+        var link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = (fileName || 'Pembanding_Persediaan') + '_' + ($('#compare_bulan_persediaan').val() || '') + '_' + ($('#compare_tahun_persediaan').val() || '') + '.xls';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        setTimeout(function() { URL.revokeObjectURL(link.href); }, 1000);
+    }
+
+    $(document).on('click', '#btn-compare-sales-unit-summary-excel', function() {
+        exportCompareVisibleDataTableExcel(
+            '#table-compare-sales-unit-summary',
+            'Pembanding_Penjualan_PerUnit_Excel_tbl_penjualan_Persediaan',
+            'Perbandingan Unit'
+        );
+    });
+    $(document).on('click', '#btn-cekdata-detail-unit-sales-excel', function() {
+        exportCompareVisibleDataTableExcel(
+            '#table-cekdata-detail-unit-sales',
+            'Pembanding_Penjualan_PerUnit_CekData',
+            'Perbandingan Per Unit'
+        );
+    });
+    $(document).on('click', '#btn-export-manual-compare-summary', function() {
+        exportCompareVisibleDataTableExcel(
+            '#table-gen-manual-compare-summary',
+            'Ringkasan_Perbedaan_Excel_vs_Persediaan',
+            'Perbedaan SA Beli Total10 Nilai'
+        );
     });
 
     $(document).on('click', '.btn-compare-excel', function() {
@@ -15402,7 +15718,8 @@ window.addEventListener('load', function() {
                 info: 'Menampilkan _START_–_END_ dari _TOTAL_ baris',
                 infoEmpty: 'Tidak ada data',
                 infoFiltered: '(difilter dari _MAX_ total baris)',
-                zeroRecords: 'Tidak ada data persediaan untuk bulan ini'
+                emptyTable: $sel.attr('data-empty-msg') || 'Tidak ada data persediaan untuk bulan ini',
+                zeroRecords: $sel.attr('data-empty-msg') || 'Tidak ada data persediaan untuk bulan ini'
             }
         };
         if ($sel.attr('data-stock-table') === '1') {
@@ -15502,6 +15819,7 @@ window.addEventListener('load', function() {
 
     var urlRekapAjax = <?php echo json_encode(isset($url_rekap_ajax) ? $url_rekap_ajax : site_url('Persediaan/ajax_rekap_bulan')); ?>;
     var urlRekapAjaxServerside = <?php echo json_encode(isset($url_rekap_ajax_serverside) ? $url_rekap_ajax_serverside : site_url('Persediaan/ajax_rekap_bulan_serverside')); ?>;
+    var urlRekapPenjualanPerUnit = <?php echo json_encode(site_url('Persediaan/ajax_rekap_penjualan_per_unit')); ?>;
     var urlRekapSyncStep = <?php echo json_encode(isset($url_rekap_sync_step) ? $url_rekap_sync_step : site_url('Persediaan/ajax_rekap_sync_step')); ?>;
     var urlRekapExcel = <?php echo json_encode(isset($url_rekap_excel) ? $url_rekap_excel : site_url('Persediaan/excel_rekap')); ?>;
     var urlRekapDetailProduksi = <?php echo json_encode(isset($url_rekap_detail_produksi) ? $url_rekap_detail_produksi : site_url('Persediaan/ajax_rekap_detail_produksi')); ?>;
@@ -15525,6 +15843,10 @@ window.addEventListener('load', function() {
     var rekapTotalSteps = <?php echo (int) (isset($rekap_total_steps) ? $rekap_total_steps : 21); ?>;
     var rekapLoading = false;
     var rekapRecalcRunning = false;
+    var rekapPenjualanUnitLoaded = false;
+    var rekapPenjualanUnitLoading = false;
+    var rekapPenjualanUnitLoadedBulan = '';
+    var rekapPenjualanUnitReloadPending = false;
     /** Cegah load ganda saat rekalkulasi selesai lalu tab Rekap di-show programmatically. */
     var rekapSkipNextPanelLoad = false;
 
@@ -15539,6 +15861,82 @@ window.addEventListener('load', function() {
 
     function getBulanRekapAktif() {
         return $('#bulan_rekap').val() || '';
+    }
+
+    function loadRekapPenjualanPerUnit(force) {
+        var bulan = getBulanRekapAktif();
+        if (!bulan) {
+            return;
+        }
+        if (rekapPenjualanUnitLoading) {
+            if (force) {
+                rekapPenjualanUnitReloadPending = true;
+            }
+            return;
+        }
+        if (!force && rekapPenjualanUnitLoaded && rekapPenjualanUnitLoadedBulan === bulan) {
+            return;
+        }
+
+        rekapPenjualanUnitLoading = true;
+        var $tbody = $('#table-rekap-penjualan-per-unit tbody');
+        $('#rekap-penjualan-per-unit-status').text('Memuat data...');
+        $tbody.html('<tr><td colspan="3" class="text-center"><i class="fas fa-spinner fa-spin"></i> Memuat...</td></tr>');
+
+        var fd = new FormData();
+        fd.append('bulan_persediaan', bulan);
+        fetch(urlRekapPenjualanPerUnit, {
+            method: 'POST',
+            body: fd,
+            credentials: 'same-origin',
+            headers: { 'X-Requested-With': 'XMLHttpRequest' }
+        })
+        .then(function(r) { return parseJsonFetchResponse(r); })
+        .then(function(res) {
+            if (bulan !== getBulanRekapAktif()) {
+                return;
+            }
+            if (!res.ok) {
+                throw new Error(res.message || 'Gagal memuat rekap penjualan per unit');
+            }
+            var html = '';
+            if (res.rows && res.rows.length) {
+                res.rows.forEach(function(row) {
+                    html += '<tr>'
+                        + '<td>' + escapeHtmlRekap(row.unit) + '</td>'
+                        + '<td>' + escapeHtmlRekap(row.kolom_persediaan) + '</td>'
+                        + '<td class="text-right">' + escapeHtmlRekap(row.total_penjualan_tampil) + '</td>'
+                        + '</tr>';
+                });
+            } else {
+                html = '<tr><td colspan="3" class="text-center text-muted">'
+                    + escapeHtmlRekap(res.message || 'Tidak ada data rekap untuk bulan ini')
+                    + '</td></tr>';
+            }
+            $tbody.html(html);
+            $('#rekap-penjualan-per-unit-grand-total').text(res.grand_total_tampil || '0,00');
+            $('#rekap-penjualan-per-unit-status').text('Bulan: ' + bulan + ' — ' + (res.rows ? res.rows.length : 0) + ' unit');
+            rekapPenjualanUnitLoaded = true;
+            rekapPenjualanUnitLoadedBulan = bulan;
+        })
+        .catch(function(err) {
+            if (bulan === getBulanRekapAktif()) {
+                $tbody.html('<tr><td colspan="3" class="text-center text-danger">'
+                    + escapeHtmlRekap(err && err.message ? err.message : 'Gagal memuat data')
+                    + '</td></tr>');
+                $('#rekap-penjualan-per-unit-status').text('');
+                rekapPenjualanUnitLoaded = false;
+            }
+        })
+        .finally(function() {
+            rekapPenjualanUnitLoading = false;
+            if (rekapPenjualanUnitReloadPending) {
+                rekapPenjualanUnitReloadPending = false;
+                loadRekapPenjualanPerUnit(true);
+            } else if (bulan !== getBulanRekapAktif() && $('#rekap-panel-penjualan-per-unit').hasClass('active')) {
+                loadRekapPenjualanPerUnit(true);
+            }
+        });
     }
 
     /**
@@ -16248,6 +16646,10 @@ window.addEventListener('load', function() {
 
     $('#rekap-subtabs a[data-toggle="pill"]').on('shown.bs.tab', function(e) {
         var href = $(e.target).attr('href') || '';
+        if (href === '#rekap-panel-penjualan-per-unit') {
+            loadRekapPenjualanPerUnit(false);
+            return;
+        }
         var map = {
             '#rekap-panel-produksi': 'produksi',
             '#rekap-panel-pecah-satuan': 'pecah-satuan',
@@ -16911,10 +17313,18 @@ window.addEventListener('load', function() {
     // Tab Rekap: ubah bulan hanya memengaruhi rekap (tidak mengubah datepicker tab Persediaan)
     $('#bulan_rekap').on('change', function() {
         savePersediaanBulanRekap($(this).val());
-        if (!$(this).val() || rekapRecalcRunning) {
+        if (!$(this).val()) {
             return;
         }
         resetRekapDetailState();
+        rekapPenjualanUnitLoaded = false;
+        rekapPenjualanUnitLoadedBulan = '';
+        if ($('#rekap-panel-penjualan-per-unit').hasClass('active')) {
+            loadRekapPenjualanPerUnit(true);
+        }
+        if (rekapRecalcRunning) {
+            return;
+        }
         destroyRekapDataTable($('#table-rekap-pembelian-jasa'));
         destroyRekapDataTable($('#table-rekap-penjualan-barang'));
         destroyRekapDataTable($('#table-rekap-penjualan-jasa'));
@@ -16932,6 +17342,9 @@ window.addEventListener('load', function() {
         if (href === '#panel-rekap') {
             if (!rekapRecalcRunning && !rekapLoading && !rekapSkipNextPanelLoad) {
                 loadRekapDataOnly();
+            }
+            if ($('#rekap-panel-penjualan-per-unit').hasClass('active')) {
+                loadRekapPenjualanPerUnit(false);
             }
             var activeDetailType = getActiveRekapSubTabType();
             if (activeDetailType && !rekapDetailLoaded[activeDetailType]) {
