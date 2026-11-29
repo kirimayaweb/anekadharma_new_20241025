@@ -6,24 +6,27 @@ if (!defined('BASEPATH')) {
 $tracking_report = isset($tracking_report) && is_array($tracking_report) ? $tracking_report : array();
 $tracking_headers = isset($tracking_report['headers']) && is_array($tracking_report['headers']) ? $tracking_report['headers'] : array();
 $tracking_month_label = isset($tracking_month_label) ? (string) $tracking_month_label : '';
+$total_sales_all_units = isset($tracking_report['total_penjualan_all_units']) && is_array($tracking_report['total_penjualan_all_units'])
+	? $tracking_report['total_penjualan_all_units']
+	: array();
 $tracking_tables = array(
 	array(
 		'id' => 'table-gen-tracking-updated',
-		'title' => '7. Persediaan yang di-update pembelian / penjualan',
+		'title' => '1. Persediaan yang di-update pembelian / penjualan',
 		'key' => 'updated',
 		'export' => 'generate_persediaan_updated',
 		'empty' => 'Belum ada record persediaan yang di-update oleh tbl_pembelian atau tbl_penjualan.',
 	),
 	array(
 		'id' => 'table-gen-tracking-untouched',
-		'title' => '8. Persediaan yang tidak di-update pembelian / penjualan',
+		'title' => '2. Persediaan yang tidak di-update pembelian / penjualan',
 		'key' => 'untouched',
 		'export' => 'generate_persediaan_untouched',
 		'empty' => 'Semua record persediaan bulan ini sudah diproses pembelian atau penjualan.',
 	),
 	array(
 		'id' => 'table-gen-tracking-inserted',
-		'title' => '9. Persediaan baru hasil insert pembelian / penjualan',
+		'title' => '3. Persediaan baru hasil insert pembelian / penjualan',
 		'key' => 'inserted',
 		'export' => 'generate_persediaan_inserted',
 		'headers_key' => 'headers',
@@ -31,7 +34,7 @@ $tracking_tables = array(
 	),
 	array(
 		'id' => 'table-gen-tracking-purchase-comparison',
-		'title' => '10. Perbandingan Beli Persediaan dengan tbl_pembelian',
+		'title' => '4. Perbandingan Beli Persediaan dengan tbl_pembelian',
 		'key' => 'purchase_comparison',
 		'export' => 'generate_pembelian_comparison',
 		'headers_key' => 'purchase_headers',
@@ -39,7 +42,7 @@ $tracking_tables = array(
 	),
 	array(
 		'id' => 'table-gen-tracking-source-transactions',
-		'title' => '11. Tracking seluruh record tbl_pembelian dan tbl_penjualan',
+		'title' => '5. Tracking seluruh record tbl_pembelian dan tbl_penjualan',
 		'key' => 'source_transactions',
 		'export' => 'generate_source_transactions',
 		'headers_key' => 'source_headers',
@@ -105,7 +108,7 @@ $tracking_tables = array(
 				'sa' => 'SA',
 				'beli' => 'Beli',
 				'total_10' => 'Total_10',
-				'nilai_persediaan' => 'Nilai Persediaan',
+				'nilai_persediaan' => 'Saldo Akhir (Nilai Persediaan)',
 			);
 		?>
 		<section class="mb-4" id="section-manual-compare-summary">
@@ -137,6 +140,7 @@ $tracking_tables = array(
 						<th>Selisih Total</th>
 						<th>Jumlah Record Berbeda</th>
 						<th>Status</th>
+						<th>Total Penjualan Semua Unit (Rp)</th>
 					</tr></thead>
 					<tbody>
 						<?php foreach ($summary_fields as $field => $label) {
@@ -153,8 +157,25 @@ $tracking_tables = array(
 							<td <?php echo $is_mismatch ? 'class="compare-cell-mismatch"' : ''; ?>><?php echo number_format($diff_value, $field === 'nilai_persediaan' ? 2 : 4, ',', '.'); ?></td>
 							<td <?php echo $mismatch_count > 0 ? 'class="compare-cell-mismatch"' : ''; ?>><?php echo $mismatch_count; ?> record</td>
 							<td><span class="badge <?php echo $is_mismatch ? 'badge-warning' : 'badge-success'; ?>"><?php echo $is_mismatch ? 'ADA PERBEDAAN' : 'SESUAI'; ?></span></td>
+							<td>—</td>
 						</tr>
 						<?php } ?>
+						<tr class="table-info">
+							<td><strong>Total Penjualan Semua Unit</strong></td>
+							<td>—</td>
+							<td>—</td>
+							<td>—</td>
+							<td>—</td>
+							<td><span class="badge badge-info">TOTAL BULAN</span></td>
+							<td class="text-right">
+								<?php if (!empty($total_sales_all_units['available'])) { ?>
+									<strong><?php echo number_format((float) (isset($total_sales_all_units['total']) ? $total_sales_all_units['total'] : 0), 2, ',', '.'); ?></strong>
+									<br><small><?php echo (int) (isset($total_sales_all_units['records']) ? $total_sales_all_units['records'] : 0); ?> transaksi</small>
+								<?php } else { ?>
+									<span class="text-muted">Data tidak tersedia</span>
+								<?php } ?>
+							</td>
+						</tr>
 					</tbody>
 				</table>
 			</div>

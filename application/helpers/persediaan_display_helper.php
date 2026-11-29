@@ -4258,6 +4258,29 @@ function persediaan_generate_tracking_report_load($CI, $bulan_target)
 	}
 
 	$source_reports = persediaan_generate_tracking_source_reports($CI, $start, $end, $inventory_rows, $tracking_fields);
+	$total_sales_all_units = array(
+		'available' => false,
+		'total' => 0.0,
+		'records' => 0,
+	);
+	if ($CI->db->table_exists('tbl_penjualan')
+		&& $CI->db->field_exists('tgl_jual', 'tbl_penjualan')
+		&& $CI->db->field_exists('jumlah', 'tbl_penjualan')
+		&& $CI->db->field_exists('harga_satuan', 'tbl_penjualan')) {
+		$sales_total_row = $CI->db->query(
+			"SELECT COUNT(*) AS jumlah_transaksi,
+				COALESCE(SUM(COALESCE(`jumlah`, 0) * COALESCE(`harga_satuan`, 0)), 0) AS total_penjualan
+			FROM `tbl_penjualan`
+			WHERE `tgl_jual` >= ? AND `tgl_jual` < ?",
+			array($start, $end)
+		)->row();
+		$total_sales_all_units = array(
+			'available' => true,
+			'total' => $sales_total_row ? (float) $sales_total_row->total_penjualan : 0.0,
+			'records' => $sales_total_row ? (int) $sales_total_row->jumlah_transaksi : 0,
+		);
+	}
+	$source_reports['total_penjualan_all_units'] = $total_sales_all_units;
 	$source_reports['manual_compare_summary'] = $manual_compare_summary;
 
 	return array_merge($report, $source_reports);
