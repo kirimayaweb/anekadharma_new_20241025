@@ -16600,6 +16600,102 @@ function persediaan_gen_v2_reset_pembelian_target_month($CI, $tgl_awal, $tgl_akh
 	return array('ok' => true, 'updated' => count($updates), 'message' => 'Beli target direset sebelum dihitung ulang dari tbl_pembelian.');
 }
 
+function persediaan_gen_v2_reset_produksi_sa($CI, $bulan)
+{
+	if (!$CI->db->table_exists('persediaan_generate_source_ledger')) {
+		return array('ok' => true, 'updated' => 0, 'message' => '');
+	}
+
+	$ledger_rows = $CI->db->query(
+		"SELECT `id_persediaan`, SUM(`jumlah`) AS `jumlah`
+		FROM `persediaan_generate_source_ledger`
+		WHERE `bulan` = ? AND `sumber_tabel` = 'sys_unit_produk_sa'
+		GROUP BY `id_persediaan`",
+		array((string) $bulan)
+	);
+	if ($ledger_rows === false) {
+		$error = $CI->db->error();
+		return array(
+			'ok' => false,
+			'updated' => 0,
+			'message' => !empty($error['message']) ? $error['message'] : 'Gagal membaca ledger hasil produksi.',
+		);
+	}
+
+	$CI->db->trans_begin();
+	$updated = 0;
+	foreach ($ledger_rows->result() as $ledger_row) {
+		$id = (int) $ledger_row->id_persediaan;
+		$qty = persediaan_parse_angka($ledger_row->jumlah);
+		$stock = $CI->db->select('sa, total_10, hpp')
+			->where('id', $id)
+			->limit(1)
+			->get('persediaan')
+			->row();
+		if (!$stock || $qty <= 0) {
+			continue;
+		}
+
+		$sa = persediaan_parse_angka($stock->sa);
+		if ($sa + 0.0001 < $qty) {
+			$CI->db->trans_rollback();
+			return array(
+				'ok' => false,
+				'updated' => 0,
+				'message' => 'Saldo awal persediaan id=' . $id . ' lebih kecil daripada hasil produksi sebelumnya; generate dihentikan agar data tidak dikurangi keliru.',
+			);
+		}
+
+		$sa_baru = $sa - $qty;
+		$total_baru = persediaan_parse_angka($stock->total_10) - $qty;
+		$update = array(
+			'sa' => (string) $sa_baru,
+			'total_10' => (string) $total_baru,
+		);
+		if ($CI->db->field_exists('nilai_persediaan', 'persediaan')) {
+			$update['nilai_persediaan'] = (string) (int) floor($total_baru * persediaan_parse_angka($stock->hpp));
+		}
+		if ($CI->db->field_exists('tuj', 'persediaan')) {
+			$update['tuj'] = (string) $total_baru;
+		}
+		if (!$CI->db->where('id', $id)->update('persediaan', $update)) {
+			$CI->db->trans_rollback();
+			$error = $CI->db->error();
+			return array(
+				'ok' => false,
+				'updated' => 0,
+				'message' => !empty($error['message']) ? $error['message'] : 'Gagal membatalkan hasil produksi sebelumnya.',
+			);
+		}
+		$updated++;
+	}
+
+	if (!$CI->db->where('bulan', (string) $bulan)
+		->where('sumber_tabel', 'sys_unit_produk_sa')
+		->delete('persediaan_generate_source_ledger')) {
+		$CI->db->trans_rollback();
+		$error = $CI->db->error();
+		return array(
+			'ok' => false,
+			'updated' => 0,
+			'message' => !empty($error['message']) ? $error['message'] : 'Gagal membersihkan ledger hasil produksi.',
+		);
+	}
+
+	if ($CI->db->trans_status() === false) {
+		$CI->db->trans_rollback();
+		$error = $CI->db->error();
+		return array(
+			'ok' => false,
+			'updated' => 0,
+			'message' => !empty($error['message']) ? $error['message'] : 'Gagal menyimpan reset hasil produksi.',
+		);
+	}
+	$CI->db->trans_commit();
+
+	return array('ok' => true, 'updated' => $updated, 'message' => '');
+}
+
 function persediaan_generate_recalculate_prefetch_table_rows($CI, $table, $ids)
 {
 	$ids = array_values(array_unique(array_filter(array_map('intval', (array) $ids))));
@@ -16965,7 +17061,7 @@ function persediaan_generate_recalculate_batch_legacy($CI, $bulan, $offset, $lim
 
 	$state_key = 'gen_recalc_state_' . $bulan;
 	$state_probe = $CI->session->userdata($state_key);
-	$use_cached_counts = is_array($state_probe) && !empty($state_probe['ctx_counts']) && is_array($state_probe['ctx_counts']);
+	$use_cached_counts = !$start && is_array($state_probe) && !empty($state_probe['ctx_counts']) && is_array($state_probe['ctx_counts']);
 
 	if ($use_cached_counts) {
 		$count_sumber = (int) (isset($state_probe['ctx_counts']['count_sumber']) ? $state_probe['ctx_counts']['count_sumber'] : 0);
@@ -17139,7 +17235,7 @@ function persediaan_generate_recalculate_batch_legacy($CI, $bulan, $offset, $lim
 
 		if ($start) {
 			persediaan_generate_schema_ensure_all($CI);
-			$hist_gen_id = persediaan_history_generate_start($CI, $ctx, $state['tanggal_klik_generate'], $state);
+			$hist_gen_id = persediaan_history_generate_start($CI, $ctx, $state['tanggal_klik_generate'], $state, false);
 			if ($hist_gen_id > 0) {
 				$state['history_generate_id'] = $hist_gen_id;
 			} else {
@@ -18056,9 +18152,9 @@ function persediaan_history_generate_rekap_jenis_definitions()
 /**
  * Pastikan semua tabel history + generate_* siap (lokal & server).
  */
-function persediaan_generate_schema_ensure_all($CI)
+function persediaan_generate_schema_ensure_all($CI, $include_purchase_tracking = true)
 {
-	persediaan_generate_ensure_transaction_audit_columns($CI);
+	persediaan_generate_ensure_transaction_audit_columns($CI, $include_purchase_tracking);
 	$hist_ok = persediaan_history_generate_ensure_tables($CI);
 	$gen_ok = generate_hasil_datatable_ensure_tables($CI);
 	tbl_penjualan_ensure_verified_persediaan_column($CI);
@@ -18069,7 +18165,7 @@ function persediaan_generate_schema_ensure_all($CI)
 	return (bool) ($hist_ok && $gen_ok);
 }
 
-function persediaan_generate_ensure_transaction_audit_columns($CI)
+function persediaan_generate_ensure_transaction_audit_columns($CI, $include_purchase_tracking = true)
 {
 	$columns = array(
 		'uuid_persediaan' => 'VARCHAR(255) NULL DEFAULT NULL',
@@ -18077,7 +18173,10 @@ function persediaan_generate_ensure_transaction_audit_columns($CI)
 		'status_generate' => 'VARCHAR(50) NULL DEFAULT NULL',
 	);
 
-	foreach (array('tbl_pembelian', 'tbl_penjualan') as $table) {
+	$tables = $include_purchase_tracking
+		? array('tbl_pembelian', 'tbl_penjualan')
+		: array('tbl_penjualan');
+	foreach ($tables as $table) {
 		if (!$CI->db->table_exists($table)) {
 			continue;
 		}
@@ -18101,7 +18200,9 @@ function persediaan_generate_ensure_transaction_audit_columns($CI)
 	}
 
 	if ($CI->db->table_exists('persediaan')) {
-		persediaan_generate_ensure_transaction_tracking_column($CI, 'tbl_pembelian', 1);
+		if ($include_purchase_tracking) {
+			persediaan_generate_ensure_transaction_tracking_column($CI, 'tbl_pembelian', 1);
+		}
 		persediaan_generate_ensure_transaction_tracking_column($CI, 'tbl_penjualan', 1);
 	}
 }
@@ -18227,6 +18328,9 @@ function persediaan_generate_mark_transaction_processed($CI, $table, $id, $id_pe
 {
 	if (!in_array($table, array('tbl_pembelian', 'tbl_penjualan'), true)) {
 		throw new Exception('Tabel transaksi untuk audit generate tidak valid.');
+	}
+	if ($table === 'tbl_pembelian') {
+		return;
 	}
 	$id = (int) $id;
 	$id_persediaan = (int) $id_persediaan;
@@ -18511,9 +18615,9 @@ function persediaan_history_generate_finalize_batch($CI, $bulan, array &$state, 
 	return $out;
 }
 
-function persediaan_history_generate_start($CI, $ctx, $tanggal_klik_generate, &$state)
+function persediaan_history_generate_start($CI, $ctx, $tanggal_klik_generate, &$state, $include_purchase_tracking = true)
 {
-	if (!persediaan_generate_schema_ensure_all($CI)) {
+	if (!persediaan_generate_schema_ensure_all($CI, $include_purchase_tracking)) {
 		return 0;
 	}
 
@@ -31551,6 +31655,20 @@ function persediaan_gen_v2_verifikasi_pembelian_row($CI, $tabel, $row, $uuid_cac
 		);
 	}
 
+	if ($tabel === 'tbl_pembelian') {
+		return array(
+			'fase' => 'verifikasi_pembelian',
+			'tabel' => $tabel,
+			'aksi' => 'READ_ONLY',
+			'id' => $id,
+			'uraian' => $uraian,
+			'satuan' => $satuan,
+			'uuid_persediaan' => $uuid_baru,
+			'sumber' => $sumber,
+			'keterangan' => 'Pemetaan dihitung tanpa menulis ke master tbl_pembelian.',
+		);
+	}
+
 	$db_debug = $CI->db->db_debug;
 	$CI->db->db_debug = false;
 	$CI->db->where('id', $id);
@@ -31966,10 +32084,13 @@ function persediaan_gen_v2_count_pembelian_bulan($CI, $tabel, $tgl_awal, $tgl_ak
 
 	$tgl_awal_dt = trim((string) $tgl_awal) . ' 00:00:00';
 	$tgl_akhir_dt = trim((string) $tgl_akhir) . ' 23:59:59';
+	$filter_barang = $tabel === 'tbl_pembelian'
+		? "AND LOWER(TRIM(COALESCE(`uraian`, ''))) NOT LIKE '%jasa%'"
+		: '';
 	$row = $CI->db->query(
 		"SELECT COUNT(*) AS jml FROM `{$tabel}`
 		WHERE `tgl_po` IS NOT NULL AND `tgl_po` <> '0000-00-00'
-		AND `tgl_po` >= ? AND `tgl_po` <= ?",
+		AND `tgl_po` >= ? AND `tgl_po` <= ? {$filter_barang}",
 		array($tgl_awal_dt, $tgl_akhir_dt)
 	)->row();
 
@@ -31987,11 +32108,14 @@ function persediaan_gen_v2_count_pembelian_tanpa_uuid_bulan($CI, $tabel, $tgl_aw
 
 	$tgl_awal_dt = trim((string) $tgl_awal) . ' 00:00:00';
 	$tgl_akhir_dt = trim((string) $tgl_akhir) . ' 23:59:59';
+	$filter_barang = $tabel === 'tbl_pembelian'
+		? "AND LOWER(TRIM(COALESCE(`uraian`, ''))) NOT LIKE '%jasa%'"
+		: '';
 	$row = $CI->db->query(
 		"SELECT COUNT(*) AS jml FROM `{$tabel}`
 		WHERE `tgl_po` IS NOT NULL AND `tgl_po` <> '0000-00-00'
 		AND `tgl_po` >= ? AND `tgl_po` <= ?
-		AND TRIM(COALESCE(`uuid_persediaan`, '')) = ''",
+		AND TRIM(COALESCE(`uuid_persediaan`, '')) = '' {$filter_barang}",
 		array($tgl_awal_dt, $tgl_akhir_dt)
 	)->row();
 
@@ -32010,10 +32134,13 @@ function persediaan_gen_v2_sum_jumlah_pembelian_bulan($CI, $tabel, $tgl_awal, $t
 	$tgl_awal_dt = trim((string) $tgl_awal) . ' 00:00:00';
 	$tgl_akhir_dt = trim((string) $tgl_akhir) . ' 23:59:59';
 	$jumlah_expr = persediaan_generate_recalculate_sql_cast_decimal('jumlah');
+	$filter_barang = $tabel === 'tbl_pembelian'
+		? "AND LOWER(TRIM(COALESCE(`uraian`, ''))) NOT LIKE '%jasa%'"
+		: '';
 	$row = $CI->db->query(
 		"SELECT COALESCE(SUM({$jumlah_expr}), 0) AS jml FROM `{$tabel}`
 		WHERE `tgl_po` IS NOT NULL AND `tgl_po` <> '0000-00-00'
-		AND `tgl_po` >= ? AND `tgl_po` <= ?",
+		AND `tgl_po` >= ? AND `tgl_po` <= ? {$filter_barang}",
 		array($tgl_awal_dt, $tgl_akhir_dt)
 	)->row();
 
@@ -32058,11 +32185,15 @@ function persediaan_gen_v2_load_pembelian_bulan_rows($CI, $tabel, $tgl_awal, $tg
 
 	$tgl_awal_dt = trim((string) $tgl_awal) . ' 00:00:00';
 	$tgl_akhir_dt = trim((string) $tgl_akhir) . ' 23:59:59';
+	$filter_barang = $tabel === 'tbl_pembelian'
+		? "AND LOWER(TRIM(COALESCE(`uraian`, ''))) NOT LIKE '%jasa%'"
+		: '';
 
 	return $CI->db->query(
 		"SELECT * FROM `{$tabel}`
 		WHERE `tgl_po` IS NOT NULL AND `tgl_po` <> '0000-00-00'
 		AND `tgl_po` >= ? AND `tgl_po` <= ?
+		{$filter_barang}
 		ORDER BY `tgl_po` ASC, `spop` ASC, `id` ASC",
 		array($tgl_awal_dt, $tgl_akhir_dt)
 	)->result();
@@ -32124,23 +32255,21 @@ function persediaan_gen_v2_sum_jumlah_produksi_bulan($CI, $tgl_awal, $tgl_akhir)
 	return $row ? (float) $row->jml : 0.0;
 }
 
-function persediaan_gen_v2_sum_beli_persediaan_unit_produk($CI, $tgl_awal, $tgl_akhir)
+function persediaan_gen_v2_sum_sa_persediaan_unit_produk($CI, $tgl_awal, $tgl_akhir)
 {
-	if (!$CI->db->table_exists('persediaan')) {
+	if (!$CI->db->table_exists('persediaan_generate_source_ledger')) {
 		return 0.0;
 	}
 
-	$beli_expr = persediaan_generate_recalculate_sql_cast_decimal('beli');
-	$marker_sql = '';
-	if ($CI->db->field_exists('uuid_persediaan_lama', 'persediaan')) {
-		$marker_sql = " AND `uuid_persediaan_lama` LIKE 'gen_unit_produk:%'";
+	$ts = strtotime(trim((string) $tgl_awal));
+	if ($ts === false) {
+		return 0.0;
 	}
-
 	$row = $CI->db->query(
-		"SELECT COALESCE(SUM({$beli_expr}), 0) AS jml FROM `persediaan`
-		WHERE DATE(`tanggal_beli`) >= ? AND DATE(`tanggal_beli`) <= ?
-		AND {$beli_expr} > 0{$marker_sql}",
-		array(trim((string) $tgl_awal), trim((string) $tgl_akhir))
+		"SELECT COALESCE(SUM(`jumlah`), 0) AS jml
+		FROM `persediaan_generate_source_ledger`
+		WHERE `bulan` = ? AND `sumber_tabel` = 'sys_unit_produk_sa'",
+		array(date('Y-m', $ts))
 	)->row();
 
 	return $row ? (float) $row->jml : 0.0;
@@ -32218,7 +32347,8 @@ function persediaan_gen_v2_merge_source_stock($CI, $ctx, $tabel, $row_sumber, $j
 		throw new Exception('Merge dibatalkan: nama, HPP, dan satuan sumber tidak identik dengan persediaan.');
 	}
 
-	$ledger = persediaan_gen_v2_source_ledger_get($CI, $bulan, $tabel, $id_sumber);
+	$ledger_tabel = ($tabel === 'sys_unit_produk') ? 'sys_unit_produk_sa' : $tabel;
+	$ledger = persediaan_gen_v2_source_ledger_get($CI, $bulan, $ledger_tabel, $id_sumber);
 	if ($ledger) {
 		$linked = $CI->db->where('id', (int) $ledger->id_persediaan)
 			->where('tanggal_beli', (string) $ctx['tanggal_beli_target'])
@@ -32237,12 +32367,16 @@ function persediaan_gen_v2_merge_source_stock($CI, $ctx, $tabel, $row_sumber, $j
 	}
 
 	$jumlah = (int) floor(persediaan_parse_angka($jumlah));
+	$is_produksi = ($tabel === 'sys_unit_produk');
+	$sa_lama = (int) floor(persediaan_parse_angka(isset($row_persediaan->sa) ? $row_persediaan->sa : 0));
 	$beli_lama = (int) floor(persediaan_parse_angka(isset($row_persediaan->beli) ? $row_persediaan->beli : 0));
 	$total_lama = (int) floor(persediaan_parse_angka(isset($row_persediaan->total_10) ? $row_persediaan->total_10 : 0));
 	$hpp = persediaan_parse_angka(isset($row_persediaan->hpp) ? $row_persediaan->hpp : 0);
-	$beli_baru = $beli_lama + $jumlah;
+	$sa_baru = $is_produksi ? $sa_lama + $jumlah : $sa_lama;
+	$beli_baru = $is_produksi ? $beli_lama : $beli_lama + $jumlah;
 	$total_baru = $total_lama + $jumlah;
 	$update = array(
+		'sa' => (string) $sa_baru,
 		'beli' => (string) $beli_baru,
 		'total_10' => (string) $total_baru,
 		'nilai_persediaan' => (string) (int) floor($total_baru * $hpp),
@@ -32254,12 +32388,7 @@ function persediaan_gen_v2_merge_source_stock($CI, $ctx, $tabel, $row_sumber, $j
 	$CI->db->trans_begin();
 	$CI->db->where('id', $id_persediaan)->update('persediaan', $update);
 	$source_uuid = persediaan_generate_ensure_persediaan_uuid($CI, $id_persediaan);
-	if ($tabel === 'tbl_pembelian') {
-		persediaan_generate_mark_transaction_processed($CI, $tabel, $id_sumber, $id_persediaan, $source_uuid, 'terproses update');
-	} elseif ($source_uuid !== '' && $CI->db->field_exists('uuid_persediaan', $tabel)) {
-		$CI->db->where('id', $id_sumber)->update($tabel, array('uuid_persediaan' => $source_uuid));
-	}
-	persediaan_gen_v2_source_ledger_save($CI, $bulan, $tabel, $id_sumber, $id_persediaan, $jumlah);
+	persediaan_gen_v2_source_ledger_save($CI, $bulan, $ledger_tabel, $id_sumber, $id_persediaan, $jumlah);
 
 	if ($CI->db->trans_status() === false) {
 		$CI->db->trans_rollback();
@@ -32272,9 +32401,12 @@ function persediaan_gen_v2_merge_source_stock($CI, $ctx, $tabel, $row_sumber, $j
 		'aksi' => 'UPDATE',
 		'id_persediaan' => $id_persediaan,
 		'uuid_persediaan' => $source_uuid,
+		'sa' => (string) $sa_baru,
 		'beli' => (string) $beli_baru,
 		'total_10' => (string) $total_baru,
-		'keterangan' => 'Stok barang bernama sama diperbarui: beli+=' . $jumlah . ' (' . $beli_lama . ' → ' . $beli_baru . ').',
+		'keterangan' => $is_produksi
+			? 'Hasil produksi ditambahkan ke sa; kolom beli tetap khusus tbl_pembelian.'
+			: 'Pembelian ditambahkan ke beli persediaan.',
 	);
 }
 
@@ -32495,7 +32627,7 @@ function persediaan_gen_v2_insert_unit_produk_row($CI, $ctx, $row_unit, &$next_i
 	}
 
 	$spop = persediaan_gen_v2_resolve_spop_unit_produk_row($CI, $row_unit);
-	$ledger = persediaan_gen_v2_source_ledger_get($CI, $ctx['bulan'], 'sys_unit_produk', $id_unit);
+	$ledger = persediaan_gen_v2_source_ledger_get($CI, $ctx['bulan'], 'sys_unit_produk_sa', $id_unit);
 	if ($ledger) {
 		$linked = $CI->db->where('id', (int) $ledger->id_persediaan)
 			->where('tanggal_beli', $tanggal_beli)
@@ -32538,9 +32670,9 @@ function persediaan_gen_v2_insert_unit_produk_row($CI, $ctx, $row_unit, &$next_i
 		), $update);
 	}
 
-	$beli_t = (string) $jumlah;
-	$sa_t = '0';
-	$total_t = $beli_t;
+	$beli_t = '0';
+	$sa_t = (string) $jumlah;
+	$total_t = $sa_t;
 	$nilai_t = (string) (int) floor($jumlah * $hpp_angka);
 
 	$new_id = (int) $next_id;
@@ -32606,7 +32738,7 @@ function persediaan_gen_v2_insert_unit_produk_row($CI, $ctx, $row_unit, &$next_i
 	}
 
 	$row_baru = $CI->db->where('id', $new_id)->limit(1)->get('persediaan')->row();
-	persediaan_gen_v2_source_ledger_save($CI, $ctx['bulan'], 'sys_unit_produk', $id_unit, $new_id, $jumlah);
+	persediaan_gen_v2_source_ledger_save($CI, $ctx['bulan'], 'sys_unit_produk_sa', $id_unit, $new_id, $jumlah);
 
 	return array(
 		'fase' => 'proses_produksi',
@@ -32623,7 +32755,7 @@ function persediaan_gen_v2_insert_unit_produk_row($CI, $ctx, $row_unit, &$next_i
 		'beli' => $beli_t,
 		'total_10' => $total_t,
 		'tanggal_beli' => $tanggal_beli,
-		'keterangan' => 'Salin dari sys_unit_produk id=' . $id_unit . ' (beli=' . $beli_t . ')',
+		'keterangan' => 'Salin dari sys_unit_produk id=' . $id_unit . ' (sa=' . $sa_t . ', beli=0)',
 	);
 }
 
@@ -33387,9 +33519,6 @@ function persediaan_gen_v2_insert_pembelian_row($CI, $ctx, $row_pembelian, $tabe
 		$uuid_hasil = $row_uuid ? trim((string) $row_uuid->uuid_persediaan) : '';
 	}
 	$uuid_hasil = persediaan_generate_ensure_persediaan_uuid($CI, $new_id);
-	if ($tabel === 'tbl_pembelian') {
-		persediaan_generate_mark_transaction_processed($CI, $tabel, $id_pembelian, $new_id, $uuid_hasil, 'terproses insert');
-	}
 	persediaan_gen_v2_source_ledger_save($CI, $ctx['bulan'], $tabel, $id_pembelian, $new_id, $jumlah);
 
 	return array(
@@ -33686,7 +33815,6 @@ function persediaan_generate_v2_batch($CI, $bulan, $offset, $limit, $start = fal
 		$count_sumber_all = (int) (isset($state_probe['ctx_counts']['count_sumber_all']) ? $state_probe['ctx_counts']['count_sumber_all'] : 0);
 		$count_target = (int) (isset($state_probe['ctx_counts']['count_target']) ? $state_probe['ctx_counts']['count_target'] : 0);
 		$count_pembelian = (int) (isset($state_probe['ctx_counts']['count_pembelian']) ? $state_probe['ctx_counts']['count_pembelian'] : 0);
-		$count_pembelian_jasa = (int) (isset($state_probe['ctx_counts']['count_pembelian_jasa']) ? $state_probe['ctx_counts']['count_pembelian_jasa'] : 0);
 		$count_penjualan = (int) (isset($state_probe['ctx_counts']['count_penjualan']) ? $state_probe['ctx_counts']['count_penjualan'] : 0);
 		$count_unit_produk = (int) (isset($state_probe['ctx_counts']['count_unit_produk']) ? $state_probe['ctx_counts']['count_unit_produk'] : 0);
 	} else {
@@ -33705,7 +33833,6 @@ function persediaan_generate_v2_batch($CI, $bulan, $offset, $limit, $start = fal
 		$count_target = $row_cnt_target ? (int) $row_cnt_target->jml : 0;
 
 		$count_pembelian = persediaan_gen_v2_count_pembelian_bulan($CI, 'tbl_pembelian', $tgl_awal, $tgl_akhir);
-		$count_pembelian_jasa = persediaan_gen_v2_count_pembelian_bulan($CI, 'tbl_pembelian_jasa', $tgl_awal, $tgl_akhir);
 
 		$count_penjualan = 0;
 		if ($CI->db->table_exists('tbl_penjualan')) {
@@ -33721,6 +33848,7 @@ function persediaan_generate_v2_batch($CI, $bulan, $offset, $limit, $start = fal
 		$count_unit_produk = persediaan_gen_v2_count_unit_produk_bulan($CI, $tgl_awal, $tgl_akhir);
 	}
 
+	// Generate hanya menyalin barang dari tbl_pembelian; jasa tidak masuk ke persediaan.beli.
 	$count_pembelian_jasa = 0;
 
 	$ctx = array(
@@ -33766,8 +33894,8 @@ function persediaan_generate_v2_batch($CI, $bulan, $offset, $limit, $start = fal
 
 		$row_max = $CI->db->query("SELECT MAX(`id`) AS max_id FROM `persediaan`")->row();
 		$state = array(
-			'phase' => 'verifikasi_pembelian',
-			'verifikasi_pembelian_tabel' => 'tbl_pembelian',
+			'phase' => 'proses_pembelian',
+			'proses_pembelian_tabel' => 'tbl_pembelian',
 			'tanggal_klik_generate' => $tanggal_klik_generate,
 			'preserve_target_persediaan' => $preserve_target ? 1 : 0,
 			'target_kosong_verified' => 0,
@@ -33828,14 +33956,25 @@ function persediaan_generate_v2_batch($CI, $bulan, $offset, $limit, $start = fal
 		}
 
 		if ($start) {
-			persediaan_generate_schema_ensure_all($CI);
-			$hist_gen_id = persediaan_history_generate_start($CI, $ctx, $state['tanggal_klik_generate'], $state);
+			persediaan_generate_schema_ensure_all($CI, false);
+			$hist_gen_id = persediaan_history_generate_start($CI, $ctx, $state['tanggal_klik_generate'], $state, false);
 			if ($hist_gen_id > 0) {
 				$state['history_generate_id'] = $hist_gen_id;
 			} else {
 				log_message('error', 'persediaan_generate batch: history_generate_start gagal bulan=' . $bulan);
 			}
 		}
+	}
+
+	if (is_array($state) && isset($state['phase']) && $state['phase'] === 'verifikasi_pembelian') {
+		$state['phase'] = 'proses_pembelian';
+		$state['proses_pembelian_tabel'] = 'tbl_pembelian';
+		$state['pembelian_beli_reset_done'] = 0;
+		$state['ctx_counts']['count_pembelian'] = (int) persediaan_gen_v2_count_pembelian_bulan($CI, 'tbl_pembelian', $tgl_awal, $tgl_akhir);
+		$state['stats']['count_pembelian_barang'] = $state['ctx_counts']['count_pembelian'];
+		$count_pembelian = $state['ctx_counts']['count_pembelian'];
+		$offset = 0;
+		persediaan_gen_v2_save_batch_state($CI, $state_key, $state);
 	}
 
 	$items_verifikasi_pembelian = array();
@@ -34268,10 +34407,14 @@ function persediaan_generate_v2_batch($CI, $bulan, $offset, $limit, $start = fal
 					'message' => 'Reset beli belum tercatat untuk batch pembelian yang sudah berjalan. Mulai ulang Generate agar nilai beli tidak hilang.',
 				);
 			}
+			$production_reset = persediaan_gen_v2_reset_produksi_sa($CI, $bulan);
+			if (empty($production_reset['ok'])) {
+				return array('ok' => false, 'message' => 'Gagal mereset hasil produksi sebelum generate ulang: ' . $production_reset['message']);
+			}
 			if ($CI->db->table_exists('persediaan_generate_source_ledger')) {
 				$ledger_deleted = $CI->db
 					->where('bulan', $bulan)
-					->where_in('tabel', array('tbl_pembelian', 'tbl_pembelian_jasa', 'sys_unit_produk'))
+					->where_in('sumber_tabel', array('tbl_pembelian', 'tbl_pembelian_jasa', 'sys_unit_produk'))
 					->delete('persediaan_generate_source_ledger');
 				if (!$ledger_deleted) {
 					$error = $CI->db->error();
@@ -34299,10 +34442,14 @@ function persediaan_generate_v2_batch($CI, $bulan, $offset, $limit, $start = fal
 
 		$list_batch = array();
 		if ($CI->db->table_exists($tabel)) {
+			$filter_barang = $tabel === 'tbl_pembelian'
+				? "AND LOWER(TRIM(COALESCE(`uraian`, ''))) NOT LIKE '%jasa%'"
+				: '';
 			$list_batch = $CI->db->query(
 				"SELECT * FROM `{$tabel}`
 				WHERE `tgl_po` IS NOT NULL AND `tgl_po` <> '0000-00-00'
 				AND `tgl_po` >= ? AND `tgl_po` <= ?
+				{$filter_barang}
 				ORDER BY `tgl_po` ASC, `spop` ASC, `id` ASC
 				LIMIT " . (int) $limit . ' OFFSET ' . (int) $offset,
 				array($tgl_awal_dt, $tgl_akhir_dt)
@@ -34431,7 +34578,7 @@ function persediaan_generate_v2_batch($CI, $bulan, $offset, $limit, $start = fal
 		), persediaan_generate_recalculate_batch_response_meta($state));
 	}
 
-	// --- Fase 6: Proses produksi (sys_unit_produk) → persediaan (1:1 copy, jumlah_produksi → beli) ---
+	// --- Fase 6: Proses produksi (sys_unit_produk) → persediaan.sa ---
 	if ($state['phase'] === 'proses_produksi') {
 		$total_unit_produk = (int) (isset($state['stats']['count_unit_produk']) ? $state['stats']['count_unit_produk'] : 0);
 		if ($total_unit_produk <= 0) {
@@ -34521,7 +34668,7 @@ function persediaan_generate_v2_batch($CI, $bulan, $offset, $limit, $start = fal
 			'done' => false,
 			'offset_selesai' => $offset_selesai,
 			'total_phase' => $total_unit_produk,
-			'progress_label' => 'Fase 6: sys_unit_produk → persediaan (beli)',
+			'progress_label' => 'Fase 6: sys_unit_produk → persediaan.sa',
 			'items_produksi' => $items_produksi,
 			'stats' => $state['stats'],
 			'bulan_label' => $ctx['bulan_label'],

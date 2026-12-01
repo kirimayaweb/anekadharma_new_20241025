@@ -212,7 +212,7 @@ function persediaan_live_stock_rebuild_2026($CI, $progress_callback = null)
 		}
 	}
 	persediaan_generate_ensure_identity_column_capacity($CI);
-	persediaan_generate_ensure_transaction_audit_columns($CI);
+	persediaan_generate_ensure_transaction_audit_columns($CI, false);
 
 	$material_status_column = persediaan_live_stock_2026_ensure_column(
 		$CI,
@@ -263,6 +263,7 @@ function persediaan_live_stock_rebuild_2026($CI, $progress_callback = null)
 	$purchase_rows = $CI->db->query(
 		"SELECT * FROM `tbl_pembelian`
 		WHERE `tgl_po` >= ? AND `tgl_po` < ?
+		AND LOWER(TRIM(COALESCE(`uraian`, ''))) NOT LIKE '%jasa%'
 		AND DATE(`tgl_po`) <= ?
 		ORDER BY `tgl_po` ASC, `id` ASC",
 		array($year_start, $end_exclusive, $today)
@@ -330,9 +331,6 @@ function persediaan_live_stock_rebuild_2026($CI, $progress_callback = null)
 			"DELETE FROM `persediaan` WHERE `tanggal_beli` >= ? AND `tanggal_beli` < ?",
 			array($year_start, $year_end_exclusive)
 		);
-		if ($CI->db->field_exists('verified_persediaan', 'tbl_pembelian')) {
-			$CI->db->query("UPDATE `tbl_pembelian` SET `verified_persediaan` = NULL WHERE `tgl_po` >= ? AND `tgl_po` < ?", array($year_start, $year_end_exclusive));
-		}
 		$CI->db->query("UPDATE `sys_unit_produk_bahan` SET `persediaan_proses` = 'belum_verified' WHERE `tgl_transaksi` >= ? AND `tgl_transaksi` < ?", array($year_start, $year_end_exclusive));
 		$CI->db->query("UPDATE `sys_unit_produk` SET `verified_persediaan` = 'belum_persediaan' WHERE `tgl_transaksi` >= ? AND `tgl_transaksi` < ?", array($year_start, $year_end_exclusive));
 		$CI->db->query("UPDATE `tbl_penjualan` SET `verified_persediaan` = NULL WHERE `tgl_jual` >= ? AND `tgl_jual` < ?", array($year_start, $year_end_exclusive));
@@ -482,30 +480,6 @@ function persediaan_live_stock_rebuild_2026($CI, $progress_callback = null)
 			}
 			$uuid = persediaan_generate_ensure_persediaan_uuid($CI, (int) $stock->id);
 			$stock->uuid_persediaan = $uuid;
-			$purchase_update = array();
-			if ($CI->db->field_exists('uuid_persediaan', 'tbl_pembelian')) {
-				$purchase_update['uuid_persediaan'] = $uuid;
-			}
-			if ($CI->db->field_exists('id_persediaan_barang', 'tbl_pembelian')) {
-				$purchase_update['id_persediaan_barang'] = (int) $stock->id;
-			}
-			if ($CI->db->field_exists('verified_persediaan', 'tbl_pembelian')) {
-				$purchase_update['verified_persediaan'] = 'refered';
-			}
-			if (!empty($purchase_update)) {
-				if (!$CI->db->where('id', (int) $purchase->id)->update('tbl_pembelian', $purchase_update)) {
-					$error = $CI->db->error();
-					throw new Exception(!empty($error['message']) ? $error['message'] : 'Gagal menyimpan audit generate pembelian.');
-				}
-			}
-			persediaan_generate_mark_transaction_processed(
-				$CI,
-				'tbl_pembelian',
-				(int) $purchase->id,
-				(int) $stock->id,
-				$uuid,
-				$action === 'INSERT' ? 'terproses insert' : 'terproses update'
-			);
 			$stats['purchase_processed']++;
 			if (($index + 1) % 100 === 0 || $index + 1 === $purchase_total) {
 				persediaan_live_stock_2026_write_progress($progress_callback, 'purchase', 'Tahap 2/6 — Pembelian', $index + 1, $purchase_total, 'Memasukkan pembelian ke persediaan berdasarkan tgl_po.');

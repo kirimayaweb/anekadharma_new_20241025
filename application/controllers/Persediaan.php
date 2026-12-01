@@ -724,6 +724,8 @@ class Persediaan extends CI_Controller
 			'url_rekap_detail_pembelian_barang' => site_url('Persediaan/ajax_rekap_detail_pembelian_barang'),
 			'url_rekap_detail_pembelian_barang_serverside' => site_url('Persediaan/ajax_rekap_detail_pembelian_barang_serverside'),
 			'url_rekap_detail_pembelian_barang_excel' => site_url('Persediaan/excel_rekap_detail_pembelian_barang'),
+			'url_gen_rekap_pembelian_bulanan' => site_url('Persediaan/ajax_generate_rekap_pembelian_bulanan'),
+			'url_gen_rekap_pembelian_bulanan_excel' => site_url('Persediaan/excel_generate_rekap_pembelian_bulanan'),
 			'url_rekap_detail_pembelian_jasa_serverside' => site_url('Persediaan/ajax_rekap_detail_pembelian_jasa_serverside'),
 			'url_rekap_detail_pembelian_jasa_excel' => site_url('Persediaan/excel_rekap_detail_pembelian_jasa'),
 			'url_rekap_detail_pembelian_jasa' => site_url('Persediaan/ajax_rekap_detail_pembelian_jasa'),
@@ -770,6 +772,7 @@ class Persediaan extends CI_Controller
 			'url_gen_recalc_sync_gagal_snapshot' => site_url('Persediaan/ajax_gen_recalc_sync_gagal_snapshot'),
 			'url_list_history_generate' => site_url('Persediaan/ajax_list_history_generate'),
 			'url_load_history_generate' => site_url('Persediaan/ajax_load_history_generate'),
+			'url_cek_data_generate_load' => site_url('Persediaan/ajax_cek_data_generate_load'),
 			'url_excel_gen_recalc_summary' => site_url('Persediaan/excel_gen_recalc_summary'),
 			'url_excel_gen_recalc' => site_url('Persediaan/excel_gen_recalc'),
 			'url_excel_rekonsiliasi_transaksi' => site_url('Persediaan/excel_rekonsiliasi_transaksi'),
@@ -1038,7 +1041,7 @@ class Persediaan extends CI_Controller
 		$db_debug = $this->db->db_debug;
 		$this->db->db_debug = false;
 		try {
-			persediaan_generate_ensure_transaction_audit_columns($this);
+			persediaan_generate_ensure_transaction_audit_columns($this, false);
 			if ($bulan === '2026-01') {
 				$this->load->helper('persediaan_live_stock');
 				$live_result = persediaan_live_stock_rebuild_2026($this, function ($progress) use ($emit) {
@@ -2919,6 +2922,440 @@ class Persediaan extends CI_Controller
 	}
 
 	/**
+	 * AJAX: rekap pembelian barang per bulan untuk tahun yang dipilih di tab Generate.
+	 */
+	public function ajax_generate_rekap_pembelian_bulanan()
+	{
+		$request = array(
+			'draw' => max(0, (int) $this->input->get_post('draw', TRUE)),
+			'recordsTotal' => 0,
+			'recordsFiltered' => 0,
+			'data' => array(),
+			'ok' => false,
+		);
+
+		if (!$this->persediaan_user_can_generate()) {
+			set_status_header(403);
+			$request['message'] = 'Akses ditolak. Hanya untuk admin.';
+			$this->datatables_json_output($request);
+			return;
+		}
+
+		$tahun = trim((string) $this->input->get_post('tahun', TRUE));
+		if (!preg_match('/^\d{4}$/', $tahun) || (int) $tahun < 1000) {
+			set_status_header(400);
+			$request['message'] = 'Tahun rekap tidak valid.';
+			$this->datatables_json_output($request);
+			return;
+		}
+
+		try {
+			$rows = $this->get_rekap_pembelian_barang_bulanan_rows($tahun);
+			$totals = array(
+				'total_jumlah_pembelian' => 0.0,
+				'total_jumlah_persediaan' => 0.0,
+				'selisih_jumlah' => 0.0,
+				'total_nominal_pembelian' => 0.0,
+				'total_nominal_persediaan' => 0.0,
+				'selisih_nominal' => 0.0,
+			);
+			$data = array();
+
+			foreach ($rows as $row) {
+				$item = array(
+					'bulan_tahun' => isset($row['bulan_tahun']) ? (string) $row['bulan_tahun'] : '',
+					'bulan_ke' => (int) (isset($row['bulan_ke']) ? $row['bulan_ke'] : 0),
+				);
+				foreach ($totals as $field => $unused) {
+					$item[$field] = (float) (isset($row[$field]) ? $row[$field] : 0);
+					$item[$field . '_tampil'] = $this->format_rekap_pembelian_bulanan_angka($item[$field]);
+					$totals[$field] += $item[$field];
+				}
+				$data[] = $item;
+			}
+
+			$request['recordsTotal'] = count($data);
+			$request['recordsFiltered'] = count($data);
+			$request['data'] = $data;
+			$request['ok'] = true;
+			$request['tahun'] = $tahun;
+			foreach ($totals as $field => $value) {
+				$request['grand_' . $field . '_tampil'] = $this->format_rekap_pembelian_bulanan_angka($value);
+			}
+			$request['periode'] = $tahun . '-01-01 s.d. sebelum ' . $tahun . '-12-01';
+			$this->datatables_json_output($request);
+		} catch (Exception $e) {
+			set_status_header(500);
+			$request['message'] = 'Gagal memuat rekonsiliasi pembelian: ' . $e->getMessage();
+			$this->datatables_json_output($request);
+		} catch (Throwable $e) {
+			set_status_header(500);
+			$request['message'] = 'Gagal memuat rekonsiliasi pembelian: ' . $e->getMessage();
+			$this->datatables_json_output($request);
+		}
+	}
+
+	public function ajax_generate_rekap_pembelian_barang_total()
+	{
+		$request = array(
+			'draw' => max(0, (int) $this->input->get_post('draw', TRUE)),
+			'recordsTotal' => 0,
+			'recordsFiltered' => 0,
+			'data' => array(),
+			'ok' => false,
+		);
+
+		if (!$this->persediaan_user_can_generate()) {
+			set_status_header(403);
+			$request['message'] = 'Akses ditolak. Hanya untuk admin.';
+			$this->datatables_json_output($request);
+			return;
+		}
+
+		$bulan = trim((string) $this->input->get_post('bulan', TRUE));
+		if (!preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $bulan) || (int) substr($bulan, 0, 4) < 1000) {
+			set_status_header(400);
+			$request['message'] = 'Bulan rekap tidak valid.';
+			$this->datatables_json_output($request);
+			return;
+		}
+
+		try {
+			$row = $this->get_rekap_pembelian_barang_bulan_row($bulan);
+			$item = array(
+				'periode' => $bulan,
+			);
+			foreach (array(
+				'total_jumlah_pembelian',
+				'total_jumlah_persediaan',
+				'selisih_jumlah',
+				'total_nominal_pembelian',
+				'total_nominal_persediaan',
+				'selisih_nominal',
+			) as $field) {
+				$item[$field] = (float) (isset($row[$field]) ? $row[$field] : 0);
+				$item[$field . '_tampil'] = $this->format_rekap_pembelian_bulanan_angka($item[$field]);
+			}
+
+			$request['recordsTotal'] = 1;
+			$request['recordsFiltered'] = 1;
+			$request['data'] = array($item);
+			$request['ok'] = true;
+			$request['bulan'] = $bulan;
+			$request['periode'] = $item['periode'];
+			$this->datatables_json_output($request);
+		} catch (Exception $e) {
+			set_status_header(500);
+			$request['message'] = 'Gagal memuat total rekonsiliasi pembelian barang: ' . $e->getMessage();
+			$this->datatables_json_output($request);
+		} catch (Throwable $e) {
+			set_status_header(500);
+			$request['message'] = 'Gagal memuat total rekonsiliasi pembelian barang: ' . $e->getMessage();
+			$this->datatables_json_output($request);
+		}
+	}
+
+	public function excel_generate_rekap_pembelian_bulanan()
+	{
+		if (!$this->persediaan_user_can_generate()) {
+			show_error('Akses ditolak. Hanya untuk admin.', 403);
+			return;
+		}
+
+		$tahun = trim((string) $this->input->get_post('tahun', TRUE));
+		if (!preg_match('/^\d{4}$/', $tahun) || (int) $tahun < 1000) {
+			show_error('Tahun rekap tidak valid.', 400);
+			return;
+		}
+
+		try {
+			$rows = $this->get_rekap_pembelian_barang_bulanan_rows($tahun);
+		} catch (Exception $e) {
+			show_error('Gagal menyiapkan Excel rekap pembelian bulanan: ' . $e->getMessage(), 500);
+			return;
+		} catch (Throwable $e) {
+			show_error('Gagal menyiapkan Excel rekap pembelian bulanan: ' . $e->getMessage(), 500);
+			return;
+		}
+
+		$totals = array(
+			'total_jumlah_pembelian' => 0.0,
+			'total_jumlah_persediaan' => 0.0,
+			'selisih_jumlah' => 0.0,
+			'total_nominal_pembelian' => 0.0,
+			'total_nominal_persediaan' => 0.0,
+			'selisih_nominal' => 0.0,
+		);
+		foreach ($rows as $row) {
+			foreach ($totals as $field => $unused) {
+				$totals[$field] += (float) (isset($row[$field]) ? $row[$field] : 0);
+			}
+		}
+
+		$nama_file = 'Rekap_Pembelian_Bulanan_' . $tahun . '_' . date('Y-m-d_H-i-s') . '.xls';
+		header('Content-Type: application/vnd.ms-excel; charset=UTF-8');
+		header('Content-Disposition: attachment; filename="' . $nama_file . '"');
+		header('Pragma: no-cache');
+		header('Expires: 0');
+
+		echo '<html><head><meta charset="UTF-8"><style>';
+		echo 'body{font-family:Arial,sans-serif;font-size:12px;color:#222;}';
+		echo 'table{border-collapse:collapse;width:100%;margin-top:10px;}';
+		echo 'th,td{border:1px solid #c9d2dc;padding:6px 8px;vertical-align:top;}';
+		echo 'th{background:#198754;color:#fff;font-weight:bold;text-align:center;}';
+		echo '.text-right{text-align:right;}';
+		echo '.title{font-size:16px;font-weight:bold;margin-bottom:4px;}';
+		echo '.subtitle{color:#555;margin-bottom:8px;}';
+		echo '.total-row td{font-weight:bold;background:#eef4ff;}';
+		echo '</style></head><body>';
+		echo '<div class="title">Rekonsiliasi Pembelian tbl_pembelian dan persediaan</div>';
+		echo '<div class="subtitle">Tahun: ' . htmlspecialchars($tahun, ENT_QUOTES, 'UTF-8')
+			. ' | Periode: Januari sampai November | Pembelian jasa dikecualikan pada kedua tabel</div>';
+		echo '<table><thead><tr>';
+		echo '<th>Bulan-Tahun</th><th>Bulan Ke</th><th>Jumlah tbl_pembelian</th><th>Jumlah persediaan</th><th>Selisih jumlah</th><th>Nominal tbl_pembelian</th><th>Nominal persediaan</th><th>Selisih nominal</th>';
+		echo '</tr></thead><tbody>';
+		foreach ($rows as $row) {
+			echo '<tr>';
+			echo '<td>' . htmlspecialchars(isset($row['bulan_tahun']) ? (string) $row['bulan_tahun'] : '', ENT_QUOTES, 'UTF-8') . '</td>';
+			echo '<td class="text-right">' . (int) (isset($row['bulan_ke']) ? $row['bulan_ke'] : 0) . '</td>';
+			foreach (array('total_jumlah_pembelian', 'total_jumlah_persediaan', 'selisih_jumlah', 'total_nominal_pembelian', 'total_nominal_persediaan', 'selisih_nominal') as $field) {
+				echo '<td class="text-right">' . htmlspecialchars($this->format_rekap_pembelian_bulanan_angka(isset($row[$field]) ? $row[$field] : 0), ENT_QUOTES, 'UTF-8') . '</td>';
+			}
+			echo '</tr>';
+		}
+		if (empty($rows)) {
+			echo '<tr><td colspan="8" style="text-align:center;">Tidak ada data pada periode ini.</td></tr>';
+		}
+		echo '</tbody><tfoot><tr class="total-row">';
+		echo '<td colspan="2" class="text-right">Grand Total</td>';
+		foreach ($totals as $value) {
+			echo '<td class="text-right">' . htmlspecialchars($this->format_rekap_pembelian_bulanan_angka($value), ENT_QUOTES, 'UTF-8') . '</td>';
+		}
+		echo '</tr></tfoot></table></body></html>';
+		exit();
+	}
+
+	public function excel_generate_rekap_pembelian_barang_total()
+	{
+		if (!$this->persediaan_user_can_generate()) {
+			show_error('Akses ditolak. Hanya untuk admin.', 403);
+			return;
+		}
+
+		$bulan = trim((string) $this->input->get_post('bulan', TRUE));
+		if (!preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $bulan) || (int) substr($bulan, 0, 4) < 1000) {
+			show_error('Bulan rekap tidak valid.', 400);
+			return;
+		}
+
+		try {
+			$row = $this->get_rekap_pembelian_barang_bulan_row($bulan);
+		} catch (Exception $e) {
+			show_error('Gagal menyiapkan Excel total rekonsiliasi pembelian barang: ' . $e->getMessage(), 500);
+			return;
+		} catch (Throwable $e) {
+			show_error('Gagal menyiapkan Excel total rekonsiliasi pembelian barang: ' . $e->getMessage(), 500);
+			return;
+		}
+
+		$nama_file = 'Rekonsiliasi_Pembelian_Barang_' . $bulan . '_' . date('Y-m-d_H-i-s') . '.xls';
+		header('Content-Type: application/vnd.ms-excel; charset=UTF-8');
+		header('Content-Disposition: attachment; filename="' . $nama_file . '"');
+		header('Pragma: no-cache');
+		header('Expires: 0');
+
+		echo '<html><head><meta charset="UTF-8"><style>';
+		echo 'body{font-family:Arial,sans-serif;font-size:12px;color:#222;}';
+		echo 'table{border-collapse:collapse;width:100%;margin-top:10px;}';
+		echo 'th,td{border:1px solid #c9d2dc;padding:6px 8px;vertical-align:top;}';
+		echo 'th{background:#198754;color:#fff;font-weight:bold;text-align:center;}';
+		echo '.text-right{text-align:right;}';
+		echo '.title{font-size:16px;font-weight:bold;margin-bottom:4px;}';
+		echo '.subtitle{color:#555;margin-bottom:8px;}';
+		echo '</style></head><body>';
+		echo '<div class="title">Rekonsiliasi Pembelian Barang tbl_pembelian dan persediaan</div>';
+		echo '<div class="subtitle">Periode: ' . htmlspecialchars($bulan, ENT_QUOTES, 'UTF-8')
+			. ' | Pembelian jasa dikecualikan pada kedua tabel</div>';
+		echo '<table><thead><tr>';
+		echo '<th>Periode</th><th>Jumlah tbl_pembelian</th><th>Jumlah persediaan</th><th>Selisih jumlah</th><th>Nominal tbl_pembelian</th><th>Nominal persediaan</th><th>Selisih nominal</th>';
+		echo '</tr></thead><tbody><tr>';
+		echo '<td>' . htmlspecialchars($bulan, ENT_QUOTES, 'UTF-8') . '</td>';
+		foreach (array(
+			'total_jumlah_pembelian',
+			'total_jumlah_persediaan',
+			'selisih_jumlah',
+			'total_nominal_pembelian',
+			'total_nominal_persediaan',
+			'selisih_nominal',
+		) as $field) {
+			echo '<td class="text-right">' . htmlspecialchars(
+				$this->format_rekap_pembelian_bulanan_angka(isset($row[$field]) ? $row[$field] : 0),
+				ENT_QUOTES,
+				'UTF-8'
+			) . '</td>';
+		}
+		echo '</tr></tbody></table></body></html>';
+		exit();
+	}
+
+	private function get_rekap_pembelian_barang_bulanan_rows($tahun)
+	{
+		if (!$this->db->table_exists('tbl_pembelian')) {
+			throw new RuntimeException('Tabel tbl_pembelian tidak tersedia.');
+		}
+		if (!$this->db->table_exists('persediaan')) {
+			throw new RuntimeException('Tabel persediaan tidak tersedia.');
+		}
+		foreach (array('tanggal_beli', 'namabarang', 'beli', 'hpp') as $field) {
+			if (!$this->db->field_exists($field, 'persediaan')) {
+				throw new RuntimeException('Kolom persediaan.' . $field . ' tidak tersedia.');
+			}
+		}
+
+		$tgl_awal = $tahun . '-01-01';
+		$tgl_akhir = $tahun . '-12-01';
+		$pembelian_query = $this->db->query(
+			"SELECT DATE_FORMAT(`tgl_po`, '%Y-%m') AS `bulan_tahun`,
+				MONTH(`tgl_po`) AS `bulan_ke`,
+				COALESCE(SUM(`jumlah`), 0) AS `total_jumlah_pembelian`,
+				COALESCE(SUM(`jumlah` * `harga_satuan`), 0) AS `total_nominal_pembelian`
+			 FROM `tbl_pembelian`
+			 WHERE `tgl_po` >= ? AND `tgl_po` < ?
+			   AND (LOWER(`uraian`) NOT LIKE ? OR `uraian` IS NULL)
+			 GROUP BY DATE_FORMAT(`tgl_po`, '%Y-%m'), MONTH(`tgl_po`)
+			 ORDER BY `bulan_tahun` ASC",
+			array($tgl_awal, $tgl_akhir, '%jasa%')
+		);
+		if ($pembelian_query === false) {
+			$error = $this->db->error();
+			throw new RuntimeException(!empty($error['message']) ? $error['message'] : 'Query rekap pembelian gagal.');
+		}
+		$persediaan_where = $this->db->field_exists('kategori', 'persediaan')
+			? " AND (`kategori` IS NULL OR LOWER(TRIM(`kategori`)) <> 'jasa')"
+			: '';
+		$persediaan_query = $this->db->query(
+			"SELECT DATE_FORMAT(`tanggal_beli`, '%Y-%m') AS `bulan_tahun`,
+				MONTH(`tanggal_beli`) AS `bulan_ke`,
+				COALESCE(SUM(`beli`), 0) AS `total_jumlah_persediaan`,
+				COALESCE(SUM(`beli` * `hpp`), 0) AS `total_nominal_persediaan`
+			 FROM `persediaan`
+			 WHERE `tanggal_beli` >= ? AND `tanggal_beli` < ?
+			   AND (LOWER(`namabarang`) NOT LIKE ? OR `namabarang` IS NULL){$persediaan_where}
+			 GROUP BY DATE_FORMAT(`tanggal_beli`, '%Y-%m'), MONTH(`tanggal_beli`)
+			 ORDER BY `bulan_tahun` ASC",
+			array($tgl_awal, $tgl_akhir, '%jasa%')
+		);
+		if ($persediaan_query === false) {
+			$error = $this->db->error();
+			throw new RuntimeException(!empty($error['message']) ? $error['message'] : 'Query rekap persediaan gagal.');
+		}
+
+		$pembelian_by_month = array();
+		foreach ($pembelian_query->result_array() as $row) {
+			$pembelian_by_month[$row['bulan_tahun']] = $row;
+		}
+		$persediaan_by_month = array();
+		foreach ($persediaan_query->result_array() as $row) {
+			$persediaan_by_month[$row['bulan_tahun']] = $row;
+		}
+
+		$rows = array();
+		for ($month = 1; $month <= 11; $month++) {
+			$bulan_tahun = sprintf('%04d-%02d', (int) $tahun, $month);
+			$pembelian = isset($pembelian_by_month[$bulan_tahun]) ? $pembelian_by_month[$bulan_tahun] : array();
+			$persediaan = isset($persediaan_by_month[$bulan_tahun]) ? $persediaan_by_month[$bulan_tahun] : array();
+			$jumlah_pembelian = (float) (isset($pembelian['total_jumlah_pembelian']) ? $pembelian['total_jumlah_pembelian'] : 0);
+			$jumlah_persediaan = (float) (isset($persediaan['total_jumlah_persediaan']) ? $persediaan['total_jumlah_persediaan'] : 0);
+			$nominal_pembelian = (float) (isset($pembelian['total_nominal_pembelian']) ? $pembelian['total_nominal_pembelian'] : 0);
+			$nominal_persediaan = (float) (isset($persediaan['total_nominal_persediaan']) ? $persediaan['total_nominal_persediaan'] : 0);
+			$rows[] = array(
+				'bulan_tahun' => $bulan_tahun,
+				'bulan_ke' => $month,
+				'total_jumlah_pembelian' => $jumlah_pembelian,
+				'total_jumlah_persediaan' => $jumlah_persediaan,
+				'selisih_jumlah' => $jumlah_pembelian - $jumlah_persediaan,
+				'total_nominal_pembelian' => $nominal_pembelian,
+				'total_nominal_persediaan' => $nominal_persediaan,
+				'selisih_nominal' => $nominal_pembelian - $nominal_persediaan,
+			);
+		}
+
+		return $rows;
+	}
+
+	private function get_rekap_pembelian_barang_bulan_row($bulan)
+	{
+		if (!$this->db->table_exists('tbl_pembelian')) {
+			throw new RuntimeException('Tabel tbl_pembelian tidak tersedia.');
+		}
+		if (!$this->db->table_exists('persediaan')) {
+			throw new RuntimeException('Tabel persediaan tidak tersedia.');
+		}
+		foreach (array('tgl_po', 'uraian', 'jumlah', 'harga_satuan') as $field) {
+			if (!$this->db->field_exists($field, 'tbl_pembelian')) {
+				throw new RuntimeException('Kolom tbl_pembelian.' . $field . ' tidak tersedia.');
+			}
+		}
+		foreach (array('tanggal_beli', 'namabarang', 'beli', 'hpp') as $field) {
+			if (!$this->db->field_exists($field, 'persediaan')) {
+				throw new RuntimeException('Kolom persediaan.' . $field . ' tidak tersedia.');
+			}
+		}
+
+		$tgl_awal = $bulan . '-01';
+		$ts_bulan = strtotime($tgl_awal);
+		if ($ts_bulan === false) {
+			throw new RuntimeException('Bulan rekap tidak valid.');
+		}
+		$tgl_akhir = date('Y-m-d', strtotime('+1 month', $ts_bulan));
+		$persediaan_where = $this->db->field_exists('kategori', 'persediaan')
+			? " AND (`kategori` IS NULL OR LOWER(TRIM(`kategori`)) <> 'jasa')"
+			: '';
+		$query = $this->db->query(
+			"SELECT
+				p.`total_jumlah_pembelian`,
+				s.`total_jumlah_persediaan`,
+				(p.`total_jumlah_pembelian` - s.`total_jumlah_persediaan`) AS `selisih_jumlah`,
+				p.`total_nominal_pembelian`,
+				s.`total_nominal_persediaan`,
+				(p.`total_nominal_pembelian` - s.`total_nominal_persediaan`) AS `selisih_nominal`
+			FROM (
+				SELECT
+					COALESCE(SUM(`jumlah`), 0) AS `total_jumlah_pembelian`,
+					COALESCE(SUM(`jumlah` * `harga_satuan`), 0) AS `total_nominal_pembelian`
+				FROM `tbl_pembelian`
+				WHERE `tgl_po` >= ? AND `tgl_po` < ?
+				  AND (LOWER(`uraian`) NOT LIKE ? OR `uraian` IS NULL)
+			) p
+			CROSS JOIN (
+				SELECT
+					COALESCE(SUM(`beli`), 0) AS `total_jumlah_persediaan`,
+					COALESCE(SUM(`beli` * `hpp`), 0) AS `total_nominal_persediaan`
+				FROM `persediaan`
+				WHERE `tanggal_beli` >= ? AND `tanggal_beli` < ?
+				  AND (LOWER(`namabarang`) NOT LIKE ? OR `namabarang` IS NULL){$persediaan_where}
+			) s",
+			array($tgl_awal, $tgl_akhir, '%jasa%', $tgl_awal, $tgl_akhir, '%jasa%')
+		);
+		if ($query === false) {
+			$error = $this->db->error();
+			throw new RuntimeException(!empty($error['message']) ? $error['message'] : 'Query total rekonsiliasi pembelian gagal.');
+		}
+		$row = $query->row_array();
+		if (!is_array($row)) {
+			throw new RuntimeException('Query total rekonsiliasi pembelian tidak menghasilkan baris.');
+		}
+
+		return $row;
+	}
+
+	private function format_rekap_pembelian_bulanan_angka($value)
+	{
+		$formatted = number_format((float) $value, 4, ',', '.');
+		return rtrim(rtrim($formatted, '0'), ',');
+	}
+
+	/**
 	 * AJAX: detail pembelian jasa (tbl_pembelian_jasa) untuk bulan terpilih.
 	 */
 	public function ajax_rekap_detail_pembelian_jasa()
@@ -4648,7 +5085,7 @@ class Persediaan extends CI_Controller
 			. (int) (isset($pembelian_apply['unmatched_count']) ? $pembelian_apply['unmatched_count'] : 0)
 			. ' | SUM beli persediaan='
 			. $this->format_angka_persediaan(isset($pembelian_apply['sum_beli_persediaan']) ? $pembelian_apply['sum_beli_persediaan'] : 0)
-			. ' vs SUM jumlah pembelian='
+			. ' vs SUM tbl_pembelian='
 			. $this->format_angka_persediaan(isset($pembelian_apply['sum_jumlah_pembelian']) ? $pembelian_apply['sum_jumlah_pembelian'] : 0)
 			. (!empty($pembelian_apply['total_beli_ok']) ? ' (SAMA)' : ' (BEDA)')
 			. '.';
@@ -4763,7 +5200,7 @@ class Persediaan extends CI_Controller
 	}
 
 	/**
-	 * Setelah copy: isi field beli di persediaan target dari tbl_pembelian + tbl_pembelian_jasa.
+	 * Setelah copy: isi field beli di persediaan target hanya dari tbl_pembelian (barang).
 	 *
 	 * Fase 1 — match 4 field: uuid_persediaan + uraian=namabarang + satuan + harga_satuan=hpp
 	 *           → beli = SUM(jumlah), total_10 = sa+beli, tanggal_beli=tgl_po, tgl_persediaan=tgl 1
@@ -4888,7 +5325,7 @@ class Persediaan extends CI_Controller
 		$no_m = 0;
 		$matched_fase1 = 0;
 
-		foreach (array('tbl_pembelian', 'tbl_pembelian_jasa') as $tabel) {
+		foreach (array('tbl_pembelian') as $tabel) {
 			if (!$this->db->table_exists($tabel)) {
 				continue;
 			}
@@ -8019,6 +8456,63 @@ class Persediaan extends CI_Controller
 		}
 
 		persediaan_ajax_json_output($this, persediaan_compare_history_load($this, $bulan));
+	}
+
+	/**
+	 * AJAX: baca snapshot Generate terakhir yang selesai untuk bulan terpilih.
+	 */
+	public function ajax_cek_data_generate_load()
+	{
+		$this->load->helper(array('pembelian_persediaan', 'persediaan_display'));
+
+		if (!$this->persediaan_user_can_compare()) {
+			persediaan_ajax_json_output($this, array(
+				'ok' => false,
+				'message' => strip_tags($this->persediaan_restricted_access_message('Cek Data')),
+			));
+			return;
+		}
+
+		$bulan = trim((string) $this->input->post('bulan', TRUE));
+		if (!preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $bulan)) {
+			persediaan_ajax_json_output($this, array(
+				'ok' => false,
+				'message' => 'Pilih bulan dan tahun yang valid.',
+			));
+			return;
+		}
+
+		@ini_set('memory_limit', '512M');
+		@set_time_limit(300);
+		$history = persediaan_history_generate_list($this, $bulan, 300);
+		foreach ($history as $row) {
+			if (strtolower(trim((string) $row->status)) !== 'selesai') {
+				continue;
+			}
+
+			$result = persediaan_history_generate_load($this, (int) $row->id);
+			$result['found'] = !empty($result['ok']);
+			$result['table_labels'] = array(
+				'summary' => persediaan_history_generate_rekap_jenis_definitions(),
+				'process' => array(),
+				'verify' => array(),
+			);
+			foreach (persediaan_gen_recalc_jenis_definitions() as $key => $definition) {
+				$result['table_labels']['process'][$key] = isset($definition['sheet']) ? $definition['sheet'] : $key;
+			}
+			foreach (generate_hasil_datatable_definitions() as $key => $definition) {
+				$result['table_labels']['verify'][$key] = isset($definition['label']) ? $definition['label'] : $key;
+			}
+			persediaan_ajax_json_output($this, $result);
+			return;
+		}
+
+		persediaan_ajax_json_output($this, array(
+			'ok' => true,
+			'found' => false,
+			'bulan' => $bulan,
+			'message' => 'Belum ada hasil Generate yang selesai untuk bulan ' . $bulan . '.',
+		));
 	}
 
 	public function ajax_compare_sales_unit_options()

@@ -74,7 +74,7 @@ $sum_margin_fmt = isset($rekap['sum_margin_riil_fmt'])
 					<ul class="gen-proses-check-values mb-2">
 						<li>Record produk: <strong><?php echo $count_produk; ?></strong></li>
 						<li>Σ jumlah produksi: <strong><?php echo htmlspecialchars(isset($rekap['sum_jumlah_produksi_fmt']) ? $rekap['sum_jumlah_produksi_fmt'] : '0', ENT_QUOTES, 'UTF-8'); ?></strong></li>
-						<li>Σ beli persediaan: <strong><?php echo htmlspecialchars(isset($rekap['sum_beli_persediaan_fmt']) ? $rekap['sum_beli_persediaan_fmt'] : '0', ENT_QUOTES, 'UTF-8'); ?></strong></li>
+						<li>Σ sa persediaan: <strong><?php echo htmlspecialchars(isset($rekap['sum_sa_persediaan_fmt']) ? $rekap['sum_sa_persediaan_fmt'] : '0', ENT_QUOTES, 'UTF-8'); ?></strong></li>
 						<li>Σ margin (jual − bahan): <strong><?php echo htmlspecialchars($sum_margin_fmt, ENT_QUOTES, 'UTF-8'); ?></strong></li>
 					</ul>
 					<div class="gen-proses-hero-flow">
@@ -84,8 +84,8 @@ $sum_margin_fmt = isset($rekap['sum_margin_riil_fmt'])
 						</div>
 						<div class="gen-proses-hero-eq">=</div>
 						<div class="gen-proses-hero-item">
-							<span class="gen-proses-hero-key">Σ beli produksi</span>
-							<strong class="gen-proses-hero-val"><?php echo htmlspecialchars(isset($rekap['sum_beli_persediaan_fmt']) ? $rekap['sum_beli_persediaan_fmt'] : '0', ENT_QUOTES, 'UTF-8'); ?></strong>
+							<span class="gen-proses-hero-key">Σ sa produksi</span>
+							<strong class="gen-proses-hero-val"><?php echo htmlspecialchars(isset($rekap['sum_sa_persediaan_fmt']) ? $rekap['sum_sa_persediaan_fmt'] : '0', ENT_QUOTES, 'UTF-8'); ?></strong>
 						</div>
 					</div>
 				</div>

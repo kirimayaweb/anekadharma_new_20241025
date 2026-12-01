@@ -171,7 +171,7 @@ $all_label = $all_ok ? 'Verifikasi Lengkap OK' : 'Verifikasi Lengkap BELUM SESUA
 						<strong>Produksi — <?php echo $produksi_ok ? 'OK' : 'GAGAL'; ?></strong>
 					</div>
 					<ul class="gen-proses-check-values mb-0 small">
-						<li>Jumlah produksi <strong><?php echo htmlspecialchars(isset($rekap_produksi['sum_jumlah_produksi_fmt']) ? $rekap_produksi['sum_jumlah_produksi_fmt'] : '0', ENT_QUOTES, 'UTF-8'); ?></strong> = beli persediaan unit <strong><?php echo htmlspecialchars(isset($rekap_produksi['sum_beli_persediaan_fmt']) ? $rekap_produksi['sum_beli_persediaan_fmt'] : '0', ENT_QUOTES, 'UTF-8'); ?></strong></li>
+						<li>Jumlah produksi <strong><?php echo htmlspecialchars(isset($rekap_produksi['sum_jumlah_produksi_fmt']) ? $rekap_produksi['sum_jumlah_produksi_fmt'] : '0', ENT_QUOTES, 'UTF-8'); ?></strong> = sa persediaan unit <strong><?php echo htmlspecialchars(isset($rekap_produksi['sum_sa_persediaan_fmt']) ? $rekap_produksi['sum_sa_persediaan_fmt'] : '0', ENT_QUOTES, 'UTF-8'); ?></strong></li>
 					</ul>
 				</div>
 			</div>

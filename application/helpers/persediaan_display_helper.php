@@ -2689,8 +2689,8 @@ function persediaan_gen_proses_produksi_build_rekap($CI, $bulan_target)
 
 	$count_unit = persediaan_gen_v2_count_unit_produk_bulan($CI, $tgl_awal, $tgl_akhir);
 	$sum_jumlah = persediaan_gen_v2_sum_jumlah_produksi_bulan($CI, $tgl_awal, $tgl_akhir);
-	$sum_beli = persediaan_gen_v2_sum_beli_persediaan_unit_produk($CI, $tgl_awal, $tgl_akhir);
-	$produksi_ok = persediaan_gen_proses_floats_equal($sum_jumlah, $sum_beli);
+	$sum_sa = persediaan_gen_v2_sum_sa_persediaan_unit_produk($CI, $tgl_awal, $tgl_akhir);
+	$produksi_ok = persediaan_gen_proses_floats_equal($sum_jumlah, $sum_sa);
 
 	$count_bahan = 0;
 	$sum_jumlah_bahan = 0.0;
@@ -2736,9 +2736,9 @@ function persediaan_gen_proses_produksi_build_rekap($CI, $bulan_target)
 		'produksi_ok' => $produksi_ok ? 1 : 0,
 		'count_unit_produk' => $count_unit,
 		'sum_jumlah_produksi' => $sum_jumlah,
-		'sum_beli_persediaan' => $sum_beli,
+		'sum_sa_persediaan' => $sum_sa,
 		'sum_jumlah_produksi_fmt' => persediaan_format_angka_tampil($sum_jumlah),
-		'sum_beli_persediaan_fmt' => persediaan_format_angka_tampil($sum_beli),
+		'sum_sa_persediaan_fmt' => persediaan_format_angka_tampil($sum_sa),
 		'count_bahan' => $count_bahan,
 		'count_bahan_persediaan_match' => $count_bahan_persediaan_match,
 		'count_bahan_stock_match' => $count_bahan_stock_match,
