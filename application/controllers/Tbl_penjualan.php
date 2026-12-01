@@ -436,6 +436,276 @@ class Tbl_penjualan extends CI_Controller
 		return penjualan_filter_rows_bukan_jasa($this->db->get('tbl_penjualan')->result());
 	}
 
+	private function _ensure_hpp_persediaan_column()
+	{
+		if (!$this->db->table_exists('tbl_penjualan')) {
+			show_error('Tabel tbl_penjualan tidak ditemukan.', 500);
+			return false;
+		}
+
+		tbl_penjualan_clear_schema_field_cache($this, 'tbl_penjualan');
+		if ($this->db->field_exists('hpp_persediaan', 'tbl_penjualan')) {
+			return true;
+		}
+
+		$db_debug = isset($this->db->db_debug) ? $this->db->db_debug : false;
+		$this->db->db_debug = false;
+		$ok = @$this->db->query(
+			'ALTER TABLE `tbl_penjualan` ADD COLUMN `hpp_persediaan` DOUBLE NULL DEFAULT NULL AFTER `harga_satuan`'
+		);
+		$error = $this->db->error();
+		$this->db->db_debug = $db_debug;
+		tbl_penjualan_clear_schema_field_cache($this, 'tbl_penjualan');
+
+		if (!$ok && !$this->db->field_exists('hpp_persediaan', 'tbl_penjualan')) {
+			$message = !empty($error['message']) ? $error['message'] : 'Tidak dapat menambahkan kolom.';
+			log_message('error', 'Gagal menambahkan tbl_penjualan.hpp_persediaan: ' . $message);
+			show_error('Gagal menambahkan kolom hpp_persediaan pada tbl_penjualan.', 500);
+			return false;
+		}
+
+		return true;
+	}
+
+	private function _sync_hpp_persediaan_for_penjualan_rows($rows, $date_awal, $date_akhir)
+	{
+		$summary = array('processed' => 0, 'unprocessed' => 0, 'updated' => 0);
+		if (empty($rows)) {
+			return $summary;
+		}
+
+		if (!$this->_ensure_hpp_persediaan_column()) {
+			return;
+		}
+		if (!$this->db->table_exists('persediaan')) {
+			show_error('Tabel persediaan tidak ditemukan.', 500);
+			return;
+		}
+		foreach (array('tanggal_beli', 'namabarang', 'satuan', 'hpp') as $field) {
+			if (!$this->db->field_exists($field, 'persediaan')) {
+				show_error('Kolom persediaan.' . $field . ' tidak ditemukan.', 500);
+				return;
+			}
+		}
+
+		$this->load->helper('persediaan_display');
+		$ts_awal = strtotime($date_awal);
+		$ts_akhir = strtotime($date_akhir);
+		if ($ts_awal === false || $ts_akhir === false) {
+			show_error('Rentang tanggal penjualan tidak valid untuk pencocokan HPP.', 500);
+			return;
+		}
+		$tanggal_bulan_akhir_persediaan = date('Y-m-01', $ts_akhir);
+		$tanggal_akhir_persediaan = date('Y-m-d', strtotime('+1 month', strtotime($tanggal_bulan_akhir_persediaan)));
+		$lookup_pairs = array();
+		foreach ($rows as $penjualan) {
+			$nama_barang = isset($penjualan->nama_barang) ? strtolower(trim((string) $penjualan->nama_barang)) : '';
+			$satuan = isset($penjualan->satuan) ? strtolower(trim((string) $penjualan->satuan)) : '';
+			if ($nama_barang !== '' && $satuan !== '') {
+				$lookup_pairs[serialize(array($nama_barang, $satuan))] = array($nama_barang, $satuan);
+			}
+		}
+
+		$hpp_by_item = array();
+		if (!empty($lookup_pairs)) {
+			$pair_conditions = array();
+			$query_binds = array($tanggal_akhir_persediaan);
+			foreach ($lookup_pairs as $lookup_pair) {
+				$pair_conditions[] = "(LOWER(TRIM(COALESCE(`namabarang`, ''))) = ? AND LOWER(TRIM(COALESCE(`satuan`, ''))) = ?)";
+				$query_binds[] = $lookup_pair[0];
+				$query_binds[] = $lookup_pair[1];
+			}
+
+			$query_persediaan = $this->db->query(
+				'SELECT `tanggal_beli`, `namabarang`, `satuan`, `hpp`
+				FROM `persediaan`
+				WHERE `tanggal_beli` < ? AND (' . implode(' OR ', $pair_conditions) . ')
+				ORDER BY `tanggal_beli` ASC, `id` ASC',
+				$query_binds
+			);
+			if ($query_persediaan === false) {
+				$error = $this->db->error();
+				$message = !empty($error['message']) ? $error['message'] : 'Query persediaan gagal.';
+				log_message('error', 'Gagal mengambil HPP persediaan untuk penjualan: ' . $message);
+				show_error('Gagal mengambil data HPP dari persediaan.', 500);
+				return;
+			}
+
+			foreach ($query_persediaan->result() as $persediaan) {
+				$tanggal_beli = isset($persediaan->tanggal_beli) ? substr(trim((string) $persediaan->tanggal_beli), 0, 10) : '';
+				$nama_barang = isset($persediaan->namabarang) ? strtolower(trim((string) $persediaan->namabarang)) : '';
+				$satuan = isset($persediaan->satuan) ? strtolower(trim((string) $persediaan->satuan)) : '';
+				$hpp_raw = isset($persediaan->hpp) ? trim((string) $persediaan->hpp) : '';
+				if ($tanggal_beli === '' || $nama_barang === '' || $satuan === '' || $hpp_raw === '' || $hpp_raw === '-') {
+					continue;
+				}
+
+				$key = serialize(array($nama_barang, $satuan));
+				if (!isset($hpp_by_item[$key])) {
+					$hpp_by_item[$key] = array();
+				}
+				$hpp_by_item[$key][] = array(
+					'tanggal_beli' => $tanggal_beli,
+					'bulan' => substr($tanggal_beli, 0, 7),
+					'hpp' => round((float) persediaan_parse_angka($hpp_raw), 2),
+				);
+			}
+		}
+
+		$updates = array();
+		foreach ($rows as $penjualan) {
+			$id_penjualan = isset($penjualan->id) ? (int) $penjualan->id : 0;
+			if ($id_penjualan < 1) {
+				continue;
+			}
+
+			$tanggal_jual_ts = isset($penjualan->tgl_jual) ? strtotime((string) $penjualan->tgl_jual) : false;
+			$nama_barang = isset($penjualan->nama_barang) ? strtolower(trim((string) $penjualan->nama_barang)) : '';
+			$satuan = isset($penjualan->satuan) ? strtolower(trim((string) $penjualan->satuan)) : '';
+			$hpp_terpilih = null;
+
+			if ($tanggal_jual_ts !== false && $nama_barang !== '' && $satuan !== '') {
+				$tanggal_jual = date('Y-m-d', $tanggal_jual_ts);
+				$bulan_jual = date('Y-m', $tanggal_jual_ts);
+				$key = serialize(array($nama_barang, $satuan));
+				$harga_satuan = round((float) persediaan_parse_angka(isset($penjualan->harga_satuan) ? $penjualan->harga_satuan : 0), 2);
+
+				$hpp_bulan_ini = null;
+				$tanggal_hpp_bulan_ini = '';
+				$hpp_terlama = null;
+				$tanggal_hpp_terlama = '';
+				if (!empty($hpp_by_item[$key])) {
+					foreach ($hpp_by_item[$key] as $calon_hpp) {
+						if ($calon_hpp['tanggal_beli'] > $tanggal_jual || $calon_hpp['hpp'] >= $harga_satuan) {
+							continue;
+						}
+
+						if (
+							$calon_hpp['bulan'] === $bulan_jual
+							&& (
+								$hpp_bulan_ini === null
+								|| $calon_hpp['tanggal_beli'] < $tanggal_hpp_bulan_ini
+								|| ($calon_hpp['tanggal_beli'] === $tanggal_hpp_bulan_ini && $calon_hpp['hpp'] > $hpp_bulan_ini)
+							)
+						) {
+							$hpp_bulan_ini = $calon_hpp['hpp'];
+							$tanggal_hpp_bulan_ini = $calon_hpp['tanggal_beli'];
+						}
+
+						if (
+							$hpp_terlama === null
+							|| $calon_hpp['tanggal_beli'] < $tanggal_hpp_terlama
+							|| ($calon_hpp['tanggal_beli'] === $tanggal_hpp_terlama && $calon_hpp['hpp'] > $hpp_terlama)
+						) {
+							$hpp_terlama = $calon_hpp['hpp'];
+							$tanggal_hpp_terlama = $calon_hpp['tanggal_beli'];
+						}
+					}
+				}
+
+				$hpp_terpilih = $hpp_bulan_ini !== null ? $hpp_bulan_ini : $hpp_terlama;
+			}
+
+			$hpp_saat_ini = isset($penjualan->hpp_persediaan) && $penjualan->hpp_persediaan !== ''
+				? round((float) $penjualan->hpp_persediaan, 2)
+				: null;
+			if ($hpp_saat_ini === $hpp_terpilih) {
+				if ($hpp_terpilih === null) {
+					$summary['unprocessed']++;
+				} else {
+					$summary['processed']++;
+				}
+				continue;
+			}
+
+			if ($hpp_terpilih === null) {
+				$summary['unprocessed']++;
+			} else {
+				$summary['processed']++;
+			}
+			$updates[] = array(
+				'id' => $id_penjualan,
+				'hpp_persediaan' => $hpp_terpilih,
+			);
+		}
+
+		if (empty($updates)) {
+			return $summary;
+		}
+
+		if (!$this->db->trans_begin()) {
+			$error = $this->db->error();
+			$message = !empty($error['message']) ? $error['message'] : 'Tidak dapat memulai transaksi pembaruan HPP.';
+			log_message('error', 'Gagal memulai transaksi HPP persediaan: ' . $message);
+			show_error('Gagal memulai transaksi pembaruan HPP persediaan.', 500);
+			return;
+		}
+
+		$updated = $this->db->update_batch('tbl_penjualan', $updates, 'id');
+		if ($updated === false || $this->db->trans_status() === false) {
+			$this->db->trans_rollback();
+			$error = $this->db->error();
+			$message = !empty($error['message']) ? $error['message'] : 'Pembaruan hpp_persediaan gagal.';
+			log_message('error', 'Gagal menyimpan HPP persediaan ke tbl_penjualan: ' . $message);
+			show_error('Gagal menyimpan HPP persediaan ke data penjualan.', 500);
+			return;
+		}
+		if (!$this->db->trans_commit()) {
+			$error = $this->db->error();
+			$message = !empty($error['message']) ? $error['message'] : 'Commit pembaruan HPP gagal.';
+			log_message('error', 'Gagal commit HPP persediaan ke tbl_penjualan: ' . $message);
+			show_error('Gagal menyelesaikan pembaruan HPP persediaan.', 500);
+			return $summary;
+		}
+		$summary['updated'] = count($updates);
+		return $summary;
+	}
+
+	private function _penjualan_hpp_refresh_month_range($bulan)
+	{
+		$bulan = trim((string) $bulan);
+		if (!preg_match('/^(\d{4})-(\d{2})$/', $bulan, $matches)) {
+			return false;
+		}
+
+		$tahun = (int) $matches[1];
+		$bulan_num = (int) $matches[2];
+		if (!checkdate($bulan_num, 1, $tahun)) {
+			return false;
+		}
+
+		$tanggal_awal = sprintf('%04d-%02d-01 00:00:00', $tahun, $bulan_num);
+		$tanggal_akhir = date('Y-m-t', strtotime($tanggal_awal)) . ' 23:59:59';
+		return array($tanggal_awal, $tanggal_akhir);
+	}
+
+	private function _count_penjualan_hpp_refresh_rows($date_awal, $date_akhir)
+	{
+		$this->db->from('tbl_penjualan');
+		$this->db->where('tgl_jual >=', $date_awal);
+		$this->db->where('tgl_jual <=', $date_akhir);
+		penjualan_db_scope_hanya_barang($this);
+		return (int) $this->db->count_all_results();
+	}
+
+	private function _get_penjualan_hpp_refresh_batch($date_awal, $date_akhir, $limit, $offset)
+	{
+		$this->db->where('tgl_jual >=', $date_awal);
+		$this->db->where('tgl_jual <=', $date_akhir);
+		penjualan_db_scope_hanya_barang($this);
+		$this->db->order_by('id', 'ASC');
+		$this->db->limit((int) $limit, (int) $offset);
+		return penjualan_filter_rows_bukan_jasa($this->db->get('tbl_penjualan')->result());
+	}
+
+	private function _output_penjualan_hpp_refresh_json($payload, $status = 200)
+	{
+		$this->output
+			->set_status_header((int) $status)
+			->set_content_type('application/json', 'utf-8')
+			->set_output(json_encode($payload));
+	}
+
 	private function _penjualan_filter_query_string($tgl_awal_display, $tgl_akhir_display)
 	{
 		return '?tgl_awal=' . rawurlencode($tgl_awal_display) . '&tgl_akhir=' . rawurlencode($tgl_akhir_display);
@@ -450,6 +720,9 @@ class Tbl_penjualan extends CI_Controller
 		$disp_akhir = $bulan;
 		penjualan_set_list_bulan_context($this, $disp_awal, $disp_akhir);
 
+		$this->_ensure_hpp_persediaan_column();
+		$Tbl_penjualan_data = $this->_get_penjualan_between($Get_date_awal, $Get_date_akhir);
+		$this->_sync_hpp_persediaan_for_penjualan_rows($Tbl_penjualan_data, $Get_date_awal, $Get_date_akhir);
 		$Tbl_penjualan_data = $this->_get_penjualan_between($Get_date_awal, $Get_date_akhir);
 		$this->_set_filter_session_penjualan($Get_date_awal, $Get_date_akhir, $disp_awal, $disp_akhir, $Tbl_penjualan_data);
 
@@ -475,12 +748,80 @@ class Tbl_penjualan extends CI_Controller
 		$disp_akhir = $bulan;
 
 		penjualan_set_list_bulan_context($this, $disp_awal, $disp_akhir);
+		$this->_ensure_hpp_persediaan_column();
+		$Tbl_penjualan_data = $this->_get_penjualan_between($Get_date_awal, $Get_date_akhir);
+		$this->_sync_hpp_persediaan_for_penjualan_rows($Tbl_penjualan_data, $Get_date_awal, $Get_date_akhir);
 		$Tbl_penjualan_data = $this->_get_penjualan_between($Get_date_awal, $Get_date_akhir);
 		$this->_set_filter_session_penjualan($Get_date_awal, $Get_date_akhir, $disp_awal, $disp_akhir, $Tbl_penjualan_data);
 
 		$data = $this->_penjualan_list_data_payload($Tbl_penjualan_data, $Get_date_awal, $Get_date_akhir, $disp_awal, $disp_akhir, true);
 
 		$this->template->load('anekadharma/adminlte310_anekadharma_topnav_aside', 'anekadharma/tbl_penjualan/adminlte310_tbl_penjualan_list', $data);
+	}
+
+	public function ajax_hpp_persediaan_refresh_start()
+	{
+		if (strtolower($this->input->method()) !== 'post') {
+			$this->_output_penjualan_hpp_refresh_json(array('ok' => false, 'message' => 'Method tidak valid.'), 405);
+			return;
+		}
+
+		$bulan = trim((string) $this->input->post('bulan', TRUE));
+		$range = $this->_penjualan_hpp_refresh_month_range($bulan);
+		if ($range === false) {
+			$this->_output_penjualan_hpp_refresh_json(array('ok' => false, 'message' => 'Bulan tidak valid. Gunakan format YYYY-MM.'), 400);
+			return;
+		}
+		if (!$this->_ensure_hpp_persediaan_column()) {
+			$this->_output_penjualan_hpp_refresh_json(array('ok' => false, 'message' => 'Kolom HPP persediaan tidak tersedia.'), 500);
+			return;
+		}
+
+		$total = $this->_count_penjualan_hpp_refresh_rows($range[0], $range[1]);
+		$this->_output_penjualan_hpp_refresh_json(array(
+			'ok' => true,
+			'bulan' => $bulan,
+			'total' => $total,
+			'batch_size' => 100,
+		));
+	}
+
+	public function ajax_hpp_persediaan_refresh_batch()
+	{
+		if (strtolower($this->input->method()) !== 'post') {
+			$this->_output_penjualan_hpp_refresh_json(array('ok' => false, 'message' => 'Method tidak valid.'), 405);
+			return;
+		}
+
+		$bulan = trim((string) $this->input->post('bulan', TRUE));
+		$range = $this->_penjualan_hpp_refresh_month_range($bulan);
+		if ($range === false) {
+			$this->_output_penjualan_hpp_refresh_json(array('ok' => false, 'message' => 'Bulan tidak valid. Gunakan format YYYY-MM.'), 400);
+			return;
+		}
+
+		$offset_raw = trim((string) $this->input->post('offset', TRUE));
+		if (!preg_match('/^\d+$/', $offset_raw) || (int) $offset_raw > 100000000) {
+			$this->_output_penjualan_hpp_refresh_json(array('ok' => false, 'message' => 'Posisi data tidak valid.'), 400);
+			return;
+		}
+		if (!$this->_ensure_hpp_persediaan_column()) {
+			$this->_output_penjualan_hpp_refresh_json(array('ok' => false, 'message' => 'Kolom HPP persediaan tidak tersedia.'), 500);
+			return;
+		}
+
+		$batch_size = 100;
+		$offset = (int) $offset_raw;
+		$rows = $this->_get_penjualan_hpp_refresh_batch($range[0], $range[1], $batch_size, $offset);
+		$summary = $this->_sync_hpp_persediaan_for_penjualan_rows($rows, $range[0], $range[1]);
+		$this->_output_penjualan_hpp_refresh_json(array(
+			'ok' => true,
+			'rows' => count($rows),
+			'processed' => (int) $summary['processed'],
+			'unprocessed' => (int) $summary['unprocessed'],
+			'updated' => (int) $summary['updated'],
+			'offset' => $offset,
+		));
 	}
 
 	/**

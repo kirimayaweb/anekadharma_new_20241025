@@ -1673,3 +1673,193 @@
         }
     })();
 </script>
+<script>
+(function() {
+    var tombol = document.getElementById('btn-refresh-hpp-persediaan');
+    if (!tombol || !window.jQuery) {
+        return;
+    }
+
+    var urlMulai = <?php echo json_encode(site_url('Tbl_penjualan/ajax_hpp_persediaan_refresh_start')); ?>;
+    var urlBatch = <?php echo json_encode(site_url('Tbl_penjualan/ajax_hpp_persediaan_refresh_batch')); ?>;
+    var urlDaftar = <?php echo json_encode(site_url('Tbl_penjualan/index')); ?>;
+    var sedangProses = false;
+
+    function aktifkanTombol() {
+        sedangProses = false;
+        tombol.disabled = false;
+        tombol.innerHTML = '<i class="fa fa-refresh" aria-hidden="true"></i> Refresh HPP';
+    }
+
+    function tampilkanGagal(pesan) {
+        aktifkanTombol();
+        if (typeof Swal !== 'undefined') {
+            Swal.fire({
+                icon: 'error',
+                title: 'Refresh HPP gagal',
+                text: pesan || 'Tidak dapat memproses data HPP.'
+            });
+        } else {
+            alert(pesan || 'Tidak dapat memproses data HPP.');
+        }
+    }
+
+    function perbaruiProgress(state) {
+        var container = typeof Swal !== 'undefined' ? Swal.getHtmlContainer() : null;
+        if (!container) {
+            return;
+        }
+
+        var persen = state.total > 0 ? Math.floor((state.done / state.total) * 100) : 100;
+        var bar = container.querySelector('#hpp-refresh-progress-bar');
+        var label = container.querySelector('#hpp-refresh-progress-label');
+        var cocok = container.querySelector('#hpp-refresh-progress-cocok');
+        var tidakCocok = container.querySelector('#hpp-refresh-progress-tidak-cocok');
+        if (bar) {
+            bar.style.width = persen + '%';
+            bar.textContent = persen + '%';
+            bar.setAttribute('aria-valuenow', String(persen));
+        }
+        if (label) {
+            label.textContent = state.done + ' dari ' + state.total + ' baris diperiksa';
+        }
+        if (cocok) {
+            cocok.textContent = String(state.processed);
+        }
+        if (tidakCocok) {
+            tidakCocok.textContent = String(state.unprocessed);
+        }
+    }
+
+    function prosesBatch(state) {
+        jQuery.ajax({
+            url: urlBatch,
+            type: 'POST',
+            dataType: 'json',
+            data: {
+                bulan: state.bulan,
+                offset: state.done
+            }
+        }).done(function(response) {
+            if (!response || !response.ok) {
+                tampilkanGagal(response && response.message ? response.message : 'Respons server tidak valid.');
+                return;
+            }
+
+            var rows = parseInt(response.rows, 10) || 0;
+            if (rows < 1 || rows > state.total - state.done) {
+                tampilkanGagal('Jumlah data berubah saat proses berlangsung. Silakan refresh ulang.');
+                return;
+            }
+
+            state.done += rows;
+            state.processed += parseInt(response.processed, 10) || 0;
+            state.unprocessed += parseInt(response.unprocessed, 10) || 0;
+            state.updated += parseInt(response.updated, 10) || 0;
+            perbaruiProgress(state);
+
+            if (state.done < state.total) {
+                window.setTimeout(function() {
+                    prosesBatch(state);
+                }, 0);
+                return;
+            }
+
+            Swal.fire({
+                icon: 'success',
+                title: 'Refresh HPP selesai',
+                html: '<div class="text-left">'
+                    + '<div>Total baris diperiksa: <strong>' + state.done + '</strong></div>'
+                    + '<div>Terproses HPP: <strong class="text-success">' + state.processed + '</strong></div>'
+                    + '<div>Tidak terproses HPP: <strong class="text-danger">' + state.unprocessed + '</strong></div>'
+                    + '<div>Nilai HPP yang diperbarui: <strong>' + state.updated + '</strong></div>'
+                    + '</div>',
+                confirmButtonText: 'Muat ulang tabel',
+                allowOutsideClick: false,
+                allowEscapeKey: false
+            }).then(function() {
+                window.location.href = urlDaftar
+                    + '?tgl_awal=' + encodeURIComponent(state.bulan)
+                    + '&tgl_akhir=' + encodeURIComponent(state.bulan);
+            });
+        }).fail(function() {
+            tampilkanGagal('Gagal menghubungi server saat memproses HPP.');
+        });
+    }
+
+    tombol.addEventListener('click', function(event) {
+        event.preventDefault();
+        event.stopPropagation();
+        if (sedangProses) {
+            return;
+        }
+
+        var inputBulan = document.getElementById('bulan_selected');
+        var bulan = inputBulan ? inputBulan.value : '';
+        if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(bulan)) {
+            tampilkanGagal('Pilih bulan penjualan terlebih dahulu.');
+            return;
+        }
+
+        sedangProses = true;
+        tombol.disabled = true;
+        tombol.innerHTML = '<i class="fa fa-spinner fa-spin" aria-hidden="true"></i> Memproses...';
+
+        Swal.fire({
+            title: 'Memeriksa HPP Persediaan',
+            html: '<div class="progress" style="height:22px;">'
+                + '<div id="hpp-refresh-progress-bar" class="progress-bar progress-bar-striped progress-bar-animated bg-info" role="progressbar" style="width:0%;" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100">0%</div>'
+                + '</div>'
+                + '<div id="hpp-refresh-progress-label" class="mt-2">Menyiapkan data...</div>'
+                + '<div class="small mt-2">HPP cocok: <strong id="hpp-refresh-progress-cocok">0</strong>'
+                + ' &nbsp;|&nbsp; Tidak cocok: <strong id="hpp-refresh-progress-tidak-cocok">0</strong></div>',
+            allowOutsideClick: false,
+            allowEscapeKey: false,
+            showConfirmButton: false,
+            didOpen: function() {
+                Swal.showLoading();
+            }
+        });
+
+        jQuery.ajax({
+            url: urlMulai,
+            type: 'POST',
+            dataType: 'json',
+            data: { bulan: bulan }
+        }).done(function(response) {
+            if (!response || !response.ok) {
+                tampilkanGagal(response && response.message ? response.message : 'Tidak dapat memulai refresh HPP.');
+                return;
+            }
+
+            var state = {
+                bulan: bulan,
+                total: parseInt(response.total, 10) || 0,
+                done: 0,
+                processed: 0,
+                unprocessed: 0,
+                updated: 0
+            };
+            perbaruiProgress(state);
+            if (state.total === 0) {
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Refresh HPP selesai',
+                    text: 'Tidak ada data penjualan pada bulan ' + bulan + '.',
+                    confirmButtonText: 'Muat ulang tabel',
+                    allowOutsideClick: false,
+                    allowEscapeKey: false
+                }).then(function() {
+                    window.location.href = urlDaftar
+                        + '?tgl_awal=' + encodeURIComponent(bulan)
+                        + '&tgl_akhir=' + encodeURIComponent(bulan);
+                });
+                return;
+            }
+            prosesBatch(state);
+        }).fail(function() {
+            tampilkanGagal('Gagal menghubungi server untuk memulai refresh HPP.');
+        });
+    });
+})();
+</script>

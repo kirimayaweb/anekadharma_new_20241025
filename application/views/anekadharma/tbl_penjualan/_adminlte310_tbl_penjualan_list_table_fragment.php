@@ -5,6 +5,7 @@ if (!isset($Tbl_penjualan_tab_data)) {
 if (!isset($penjualan_table_id) || trim((string) $penjualan_table_id) === '') {
 	$penjualan_table_id = 'tglSPOPFreeze';
 }
+$penjualan_tampilkan_hpp = ($penjualan_table_id === 'tglSPOPFreeze');
 if (!function_exists('tbl_penjualan_render_tgl_dan_badge_bayar')) {
 	function tbl_penjualan_proses_bayar_key($proses_bayar)
 	{
@@ -58,6 +59,14 @@ if (!function_exists('tbl_penjualan_render_tgl_dan_badge_bayar')) {
                                     <th rowspan="2">Konsumen</th>
                                     <th rowspan="2">Kode</th>
                                     <th rowspan="2">Nama Barang</th>
+                                    <?php if ($penjualan_tampilkan_hpp) : ?>
+                                        <th rowspan="2">
+                                            HPP Persediaan<br>
+                                            <button type="button" class="btn btn-info btn-xs" id="btn-refresh-hpp-persediaan" title="Cek ulang HPP dari persediaan bulan terpilih">
+                                                <i class="fa fa-refresh" aria-hidden="true"></i> Refresh HPP
+                                            </button>
+                                        </th>
+                                    <?php endif; ?>
                                     <th rowspan="2">Unit</th>
                                     <th rowspan="2">Satuan</th>
                                     <th rowspan="2">Harga Satuan</th>
@@ -114,6 +123,9 @@ if (!function_exists('tbl_penjualan_render_tgl_dan_badge_bayar')) {
                                             <td style="background-color:yellow;"></td>
                                             <td style="background-color:yellow;"></td>
                                             <td style="background-color:yellow;"></td>
+                                            <?php if ($penjualan_tampilkan_hpp) : ?>
+                                                <td style="background-color:yellow;"></td>
+                                            <?php endif; ?>
                                             <td style="background-color:yellow;"></td>
                                             <td style="background-color:yellow;"></td>
                                             <td style="background-color:yellow;"></td>
@@ -184,6 +196,22 @@ if (!function_exists('tbl_penjualan_render_tgl_dan_badge_bayar')) {
 
                                             <td align="left"><?php echo $list_data->kode_barang; ?></td>
                                             <td align="left"><?php echo $list_data->nama_barang; ?></td>
+                                            <?php if ($penjualan_tampilkan_hpp) : ?>
+                                                <td align="right" data-order="<?php echo isset($list_data->hpp_persediaan) && $list_data->hpp_persediaan !== null && $list_data->hpp_persediaan !== '' ? number_format(round((float) $list_data->hpp_persediaan, 2), 2, '.', '') : ''; ?>">
+                                                    <?php
+                                                    if (isset($list_data->hpp_persediaan) && $list_data->hpp_persediaan !== null && $list_data->hpp_persediaan !== '') {
+                                                        $hpp_persediaan = round((float) $list_data->hpp_persediaan, 2);
+                                                        $hpp_sama_harga = ($hpp_persediaan === round((float) $list_data->harga_satuan, 2));
+                                                        $hpp_tampil = number_format($hpp_persediaan, 2, ',', '.');
+                                                        echo $hpp_sama_harga
+                                                            ? '<span style="color:#dc3545;font-weight:bold;">' . $hpp_tampil . '</span>'
+                                                            : $hpp_tampil;
+                                                    } else {
+                                                        echo '-';
+                                                    }
+                                                    ?>
+                                                </td>
+                                            <?php endif; ?>
                                             <td align="left"><?php echo $list_data->unit; ?></td>
                                             <td align="left"><?php echo $list_data->satuan; ?></td>
                                             <td align="right">
@@ -196,7 +224,6 @@ if (!function_exists('tbl_penjualan_render_tgl_dan_badge_bayar')) {
                                                 ?>
 
                                             </td>
-
 
                                             <td align="right">
                                                 <?php
@@ -321,6 +348,22 @@ if (!function_exists('tbl_penjualan_render_tgl_dan_badge_bayar')) {
 
                                             <td align="left"><?php echo $list_data->kode_barang; ?></td>
                                             <td align="left"><?php echo $list_data->nama_barang; ?></td>
+                                            <?php if ($penjualan_tampilkan_hpp) : ?>
+                                                <td align="right" data-order="<?php echo isset($list_data->hpp_persediaan) && $list_data->hpp_persediaan !== null && $list_data->hpp_persediaan !== '' ? number_format(round((float) $list_data->hpp_persediaan, 2), 2, '.', '') : ''; ?>">
+                                                    <?php
+                                                    if (isset($list_data->hpp_persediaan) && $list_data->hpp_persediaan !== null && $list_data->hpp_persediaan !== '') {
+                                                        $hpp_persediaan = round((float) $list_data->hpp_persediaan, 2);
+                                                        $hpp_sama_harga = ($hpp_persediaan === round((float) $list_data->harga_satuan, 2));
+                                                        $hpp_tampil = number_format($hpp_persediaan, 2, ',', '.');
+                                                        echo $hpp_sama_harga
+                                                            ? '<span style="color:#dc3545;font-weight:bold;">' . $hpp_tampil . '</span>'
+                                                            : $hpp_tampil;
+                                                    } else {
+                                                        echo '-';
+                                                    }
+                                                    ?>
+                                                </td>
+                                            <?php endif; ?>
                                             <td align="left"><?php echo $list_data->unit; ?></td>
                                             <td align="left"><?php echo $list_data->satuan; ?></td>
                                             <td align="right">
@@ -331,7 +374,6 @@ if (!function_exists('tbl_penjualan_render_tgl_dan_badge_bayar')) {
                                                 echo number_format($list_data->harga_satuan, 2, ',', '.');
                                                 ?>
                                             </td>
-
 
                                             <td align="right">
                                                 <?php
@@ -442,6 +484,9 @@ if (!function_exists('tbl_penjualan_render_tgl_dan_badge_bayar')) {
                                     <td></td>
                                     <td></td>
                                     <td></td>
+                                    <?php if ($penjualan_tampilkan_hpp) : ?>
+                                        <td></td>
+                                    <?php endif; ?>
                                     <td></td>
                                     <td></td>
                                     <td></td>
@@ -475,6 +520,9 @@ if (!function_exists('tbl_penjualan_render_tgl_dan_badge_bayar')) {
                                     <th></th>
                                     <th></th>
                                     <th></th>
+                                    <?php if ($penjualan_tampilkan_hpp) : ?>
+                                        <th></th>
+                                    <?php endif; ?>
                                     <th></th>
                                     <th></th>
                                     <th></th>
