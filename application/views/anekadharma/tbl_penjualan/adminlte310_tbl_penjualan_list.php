@@ -382,6 +382,45 @@
 
 
 
+<div class="modal fade" id="modal-hpp-persediaan-reference" tabindex="-1" role="dialog" aria-labelledby="modalHppPersediaanReferenceLabel" aria-hidden="true">
+    <div class="modal-dialog modal-xl" role="document" style="max-width:96%;">
+        <div class="modal-content">
+            <div class="modal-header bg-info text-white py-2">
+                <h5 class="modal-title" id="modalHppPersediaanReferenceLabel">Referensi HPP Persediaan</h5>
+                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Tutup"><span>&times;</span></button>
+            </div>
+            <div class="modal-body">
+                <div id="hpp-persediaan-reference-alert"></div>
+                <div id="hpp-persediaan-reference-meta" class="mb-3 px-3 py-2 border rounded bg-light"></div>
+                <div id="hpp-persediaan-reference-loading" class="text-center py-4 text-muted d-none">
+                    <i class="fas fa-spinner fa-spin"></i> Memuat persediaan...
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-sm table-bordered table-striped" id="tbl-hpp-persediaan-reference" style="width:100%;">
+                        <thead class="thead-light">
+                            <tr>
+                                <th>No</th>
+                                <th>Referensi Barang Penjualan</th>
+                                <th>Nama Barang</th>
+                                <th>Satuan</th>
+                                <th>HPP</th>
+                                <th>Tanggal Beli</th>
+                                <th>UUID Persediaan</th>
+                                <th>Kecocokan</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="modal-footer py-2">
+                <button type="button" class="btn btn-secondary btn-sm" data-dismiss="modal">Tutup</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+
 <!-- TAMBAH BARANG MODAL EXTRA LARGE -->
 <form action="<?php //echo $action_simpan_bahan; 
                 ?>" method="post">
@@ -1675,8 +1714,263 @@
 </script>
 <script>
 (function() {
+    if (!window.jQuery) {
+        return;
+    }
+
+    var urlList = <?php echo json_encode(site_url('Tbl_penjualan/ajax_hpp_persediaan_reference_list')); ?>;
+    var urlApply = <?php echo json_encode(site_url('Tbl_penjualan/ajax_hpp_persediaan_reference_apply')); ?>;
+    var tableSelector = '#tbl-hpp-persediaan-reference';
+    var $modal = jQuery('#modal-hpp-persediaan-reference');
+    var table = null;
+    var idPenjualanAktif = 0;
+    var penjualanAktif = null;
+    var referensiSaatIni = null;
+    var kandidatById = {};
+
+    function escapeHtml(value) {
+        return String(value == null ? '' : value)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#039;');
+    }
+
+    function showError(message) {
+        jQuery('#hpp-persediaan-reference-alert').html(
+            '<div class="alert alert-danger py-2">' + escapeHtml(message || 'Terjadi kesalahan.') + '</div>'
+        );
+    }
+
+    function formatHpp(value) {
+        var amount = Number(value);
+        return isFinite(amount)
+            ? amount.toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+            : '-';
+    }
+
+    function renderRows(rows) {
+        if (table && jQuery.fn.DataTable.isDataTable(tableSelector)) {
+            table.destroy();
+            table = null;
+        }
+        jQuery(tableSelector + ' tbody').empty();
+        kandidatById = {};
+        var data = (rows || []).map(function(row) {
+            var idPersediaan = parseInt(row.id, 10) || 0;
+            kandidatById[idPersediaan] = row;
+            var isCurrentReference = referensiSaatIni
+                && parseInt(referensiSaatIni.id, 10) === idPersediaan;
+            var chooseButton = row.can_reference
+                ? '<button type="button" class="btn btn-xs ' + (isCurrentReference ? 'btn-danger' : 'btn-primary') + ' btn-hpp-persediaan-reference-apply" data-id-persediaan="' + idPersediaan + '"'
+                    + (isCurrentReference ? ' title="Referensi persediaan saat ini"' : '')
+                    + '>Referensi Barang Penjualan</button>'
+                : '<button type="button" class="btn btn-xs btn-secondary" disabled title="HPP atau UUID persediaan tidak valid">Tidak dapat dipilih</button>';
+            return [
+                '',
+                chooseButton,
+                escapeHtml(row.namabarang || ''),
+                escapeHtml(row.satuan || ''),
+                row.hpp == null ? '-' : formatHpp(row.hpp),
+                escapeHtml(row.tanggal_beli || ''),
+                '<small>' + escapeHtml(row.uuid_persediaan || '') + '</small>',
+                escapeHtml(row.match_type || '')
+            ];
+        });
+        table = jQuery(tableSelector).DataTable({
+            data: data,
+            pageLength: 10,
+            scrollX: true,
+            order: [[5, 'desc']],
+            columnDefs: [{ targets: [0, 1], orderable: false }],
+            language: {
+                search: 'Cari:',
+                lengthMenu: 'Tampil _MENU_',
+                info: 'Menampilkan _START_–_END_ dari _TOTAL_',
+                paginate: { previous: 'Sebelumnya', next: 'Berikutnya' },
+                emptyTable: 'Tidak ada kandidat persediaan sebelum tanggal penjualan.'
+            },
+            drawCallback: function() {
+                var api = this.api();
+                var pageInfo = api.page.info();
+                api.column(0, { page: 'current' }).nodes().each(function(cell, index) {
+                    cell.innerHTML = String(pageInfo.start + index + 1);
+                });
+            }
+        });
+    }
+
+    function detailReferensi(row, uuidFallback) {
+        if (!row) {
+            return uuidFallback
+                ? 'UUID ' + escapeHtml(uuidFallback) + ' tercatat di penjualan, tetapi record-nya tidak ditemukan di persediaan.'
+                : 'Belum ada UUID persediaan yang tercatat.';
+        }
+        return '<strong>Persediaan ID ' + parseInt(row.id, 10) + '</strong> — '
+            + escapeHtml(row.namabarang || '') + ' / ' + escapeHtml(row.satuan || '')
+            + '<br>Tanggal beli: ' + escapeHtml(String(row.tanggal_beli || '').substring(0, 10))
+            + ' &nbsp;|&nbsp; HPP: <strong>' + (row.hpp == null ? '-' : formatHpp(row.hpp)) + '</strong>'
+            + '<br>UUID: <small>' + escapeHtml(row.uuid_persediaan || '-') + '</small>';
+    }
+
+    function openReferenceModal(idPenjualan) {
+        idPenjualanAktif = idPenjualan;
+        jQuery('#hpp-persediaan-reference-alert').empty();
+        jQuery('#hpp-persediaan-reference-meta').text('Memuat data penjualan...');
+        jQuery('#hpp-persediaan-reference-loading').removeClass('d-none');
+        if (table && jQuery.fn.DataTable.isDataTable(tableSelector)) {
+            table.destroy();
+            table = null;
+        }
+        jQuery(tableSelector + ' tbody').empty();
+        $modal.appendTo('body').modal('show');
+
+        jQuery.ajax({
+            url: urlList,
+            type: 'POST',
+            dataType: 'json',
+            data: { id_penjualan: idPenjualan }
+        }).done(function(response) {
+            jQuery('#hpp-persediaan-reference-loading').addClass('d-none');
+            if (!response || !response.ok) {
+                showError(response && response.message ? response.message : 'Gagal memuat kandidat persediaan.');
+                return;
+            }
+            var sale = response.penjualan || {};
+            penjualanAktif = sale;
+            referensiSaatIni = response.current_reference || null;
+            var currentHpp = sale.hpp_persediaan == null || sale.hpp_persediaan === ''
+                ? '-'
+                : formatHpp(sale.hpp_persediaan);
+            jQuery('#hpp-persediaan-reference-meta').html(
+                '<strong>Penjualan ID ' + parseInt(sale.id, 10) + '</strong> — '
+                + escapeHtml(sale.nama_barang || '') + ' / ' + escapeHtml(sale.satuan || '')
+                + ' — Tgl Jual: ' + escapeHtml(String(sale.tgl_jual || '').substring(0, 10))
+                + '<div class="mt-2"><strong>Referensi persediaan saat ini:</strong><br>'
+                + detailReferensi(referensiSaatIni, sale.uuid_persediaan || '')
+                + '</div><div class="mt-1">HPP pada penjualan: <strong>' + escapeHtml(currentHpp) + '</strong></div>'
+            );
+            renderRows(response.rows || []);
+        }).fail(function(xhr) {
+            jQuery('#hpp-persediaan-reference-loading').addClass('d-none');
+            var message = xhr.responseJSON && xhr.responseJSON.message
+                ? xhr.responseJSON.message
+                : 'Gagal menghubungi server untuk memuat persediaan.';
+            showError(message);
+        });
+    }
+
+    jQuery(document).on('click', '.btn-hpp-persediaan-reference', function(event) {
+        event.preventDefault();
+        event.stopPropagation();
+        var idPenjualan = parseInt(jQuery(this).attr('data-id-penjualan'), 10) || 0;
+        if (idPenjualan < 1) {
+            showError('ID penjualan tidak valid.');
+            return;
+        }
+        openReferenceModal(idPenjualan);
+    });
+
+    jQuery(document).on('click', '.btn-hpp-persediaan-reference-apply', function(event) {
+        event.preventDefault();
+        event.stopPropagation();
+        var $button = jQuery(this);
+        var idPersediaan = parseInt($button.attr('data-id-persediaan'), 10) || 0;
+        if (idPenjualanAktif < 1 || idPersediaan < 1) {
+            showError('Baris referensi tidak valid.');
+            return;
+        }
+        var target = kandidatById[idPersediaan];
+        if (!target || !penjualanAktif) {
+            showError('Detail referensi tidak tersedia. Muat ulang modal lalu coba kembali.');
+            return;
+        }
+
+        var confirmationHtml = '<div class="text-left">'
+            + '<div><strong>Penjualan ID ' + idPenjualanAktif + '</strong>: '
+            + escapeHtml(penjualanAktif.nama_barang || '') + ' / ' + escapeHtml(penjualanAktif.satuan || '') + '</div>'
+            + '<hr><div><strong>Referensi saat ini:</strong><br>'
+            + detailReferensi(referensiSaatIni, penjualanAktif.uuid_persediaan || '')
+            + '<br>HPP yang tercatat pada penjualan: <strong>'
+            + escapeHtml(penjualanAktif.hpp_persediaan == null || penjualanAktif.hpp_persediaan === '' ? '-' : formatHpp(penjualanAktif.hpp_persediaan))
+            + '</strong>'
+            + '</div><hr><div><strong>Akan diganti menjadi:</strong><br>'
+            + detailReferensi(target, '')
+            + '</div></div>';
+        var confirmed = function() {
+            $button.prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i> Menyimpan...');
+            jQuery.ajax({
+                url: urlApply,
+                type: 'POST',
+                dataType: 'json',
+                data: {
+                    id_penjualan: idPenjualanAktif,
+                    id_persediaan: idPersediaan
+                }
+            }).done(function(response) {
+                if (!response || !response.ok) {
+                    showError(response && response.message ? response.message : 'Gagal menyimpan referensi HPP.');
+                    $button.prop('disabled', false).text('Referensi Barang Penjualan');
+                    return;
+                }
+                $modal.modal('hide');
+                if (typeof Swal !== 'undefined') {
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'Referensi HPP diperbarui',
+                        text: response.message || 'Halaman penjualan akan dimuat ulang.',
+                        timer: 900,
+                        timerProgressBar: true,
+                        showConfirmButton: false
+                    }).then(function() {
+                        window.location.reload();
+                    });
+                } else {
+                    window.location.reload();
+                }
+            }).fail(function(xhr) {
+                var message = xhr.responseJSON && xhr.responseJSON.message
+                    ? xhr.responseJSON.message
+                    : 'Gagal menghubungi server untuk menyimpan referensi.';
+                showError(message);
+                $button.prop('disabled', false).text('Referensi Barang Penjualan');
+            });
+        };
+
+        if (typeof Swal !== 'undefined') {
+            Swal.fire({
+                icon: 'warning',
+                title: 'Konfirmasi perubahan referensi',
+                html: confirmationHtml,
+                showCancelButton: true,
+                confirmButtonText: 'Ya, ganti referensi',
+                cancelButtonText: 'Batal',
+                allowOutsideClick: false
+            }).then(function(result) {
+                if (result.isConfirmed) {
+                    confirmed();
+                }
+            });
+        } else if (window.confirm(
+            'Referensi saat ini: ' + (referensiSaatIni ? ('Persediaan ID ' + referensiSaatIni.id) : (penjualanAktif.uuid_persediaan || 'tidak ada'))
+            + '\nAkan diganti menjadi: Persediaan ID ' + target.id + ' (' + target.namabarang + ' / ' + target.satuan + '). Lanjutkan?'
+        )) {
+            confirmed();
+        }
+    });
+
+    $modal.on('shown.bs.modal', function() {
+        if (table) {
+            table.columns.adjust();
+        }
+    });
+})();
+</script>
+<script>
+(function() {
     var tombol = document.getElementById('btn-refresh-hpp-persediaan');
-    if (!tombol || !window.jQuery) {
+    if (!window.jQuery) {
         return;
     }
 
@@ -1687,8 +1981,10 @@
 
     function aktifkanTombol() {
         sedangProses = false;
-        tombol.disabled = false;
-        tombol.innerHTML = '<i class="fa fa-refresh" aria-hidden="true"></i> Refresh HPP';
+        if (tombol) {
+            tombol.disabled = false;
+            tombol.innerHTML = '<i class="fa fa-refresh" aria-hidden="true"></i> Periksa HPP';
+        }
     }
 
     function tampilkanGagal(pesan) {
@@ -1738,7 +2034,7 @@
             dataType: 'json',
             data: {
                 bulan: state.bulan,
-                offset: state.done
+                last_id: state.lastId
             }
         }).done(function(response) {
             if (!response || !response.ok) {
@@ -1753,6 +2049,7 @@
             }
 
             state.done += rows;
+            state.lastId = parseInt(response.last_id, 10) || state.lastId;
             state.processed += parseInt(response.processed, 10) || 0;
             state.unprocessed += parseInt(response.unprocessed, 10) || 0;
             state.updated += parseInt(response.updated, 10) || 0;
@@ -1767,29 +2064,34 @@
 
             Swal.fire({
                 icon: 'success',
-                title: 'Refresh HPP selesai',
+                title: 'Pemulihan HPP selesai',
                 html: '<div class="text-left">'
                     + '<div>Total baris diperiksa: <strong>' + state.done + '</strong></div>'
                     + '<div>Terproses HPP: <strong class="text-success">' + state.processed + '</strong></div>'
                     + '<div>Tidak terproses HPP: <strong class="text-danger">' + state.unprocessed + '</strong></div>'
                     + '<div>Nilai HPP yang diperbarui: <strong>' + state.updated + '</strong></div>'
+                    + (state.unprocessed > 0 ? '<div class="small mt-2">Baris yang tidak cocok tetap perlu diperiksa manual. Muat ulang halaman untuk melihat HPP yang berhasil dipulihkan.</div>' : '')
                     + '</div>',
-                confirmButtonText: 'Muat ulang tabel',
+                confirmButtonText: state.unprocessed > 0 ? 'Tutup' : 'Muat ulang tabel',
+                timer: 2000,
+                timerProgressBar: true,
                 allowOutsideClick: false,
                 allowEscapeKey: false
             }).then(function() {
-                window.location.href = urlDaftar
-                    + '?tgl_awal=' + encodeURIComponent(state.bulan)
-                    + '&tgl_akhir=' + encodeURIComponent(state.bulan);
+                if (state.unprocessed > 0) {
+                    aktifkanTombol();
+                } else {
+                    window.location.href = urlDaftar
+                        + '?tgl_awal=' + encodeURIComponent(state.bulan)
+                        + '&tgl_akhir=' + encodeURIComponent(state.bulan);
+                }
             });
         }).fail(function() {
             tampilkanGagal('Gagal menghubungi server saat memproses HPP.');
         });
     }
 
-    tombol.addEventListener('click', function(event) {
-        event.preventDefault();
-        event.stopPropagation();
+    function mulaiRefresh(otomatis) {
         if (sedangProses) {
             return;
         }
@@ -1797,29 +2099,17 @@
         var inputBulan = document.getElementById('bulan_selected');
         var bulan = inputBulan ? inputBulan.value : '';
         if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(bulan)) {
-            tampilkanGagal('Pilih bulan penjualan terlebih dahulu.');
+            if (!otomatis) {
+                tampilkanGagal('Pilih bulan penjualan terlebih dahulu.');
+            }
             return;
         }
 
         sedangProses = true;
-        tombol.disabled = true;
-        tombol.innerHTML = '<i class="fa fa-spinner fa-spin" aria-hidden="true"></i> Memproses...';
-
-        Swal.fire({
-            title: 'Memeriksa HPP Persediaan',
-            html: '<div class="progress" style="height:22px;">'
-                + '<div id="hpp-refresh-progress-bar" class="progress-bar progress-bar-striped progress-bar-animated bg-info" role="progressbar" style="width:0%;" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100">0%</div>'
-                + '</div>'
-                + '<div id="hpp-refresh-progress-label" class="mt-2">Menyiapkan data...</div>'
-                + '<div class="small mt-2">HPP cocok: <strong id="hpp-refresh-progress-cocok">0</strong>'
-                + ' &nbsp;|&nbsp; Tidak cocok: <strong id="hpp-refresh-progress-tidak-cocok">0</strong></div>',
-            allowOutsideClick: false,
-            allowEscapeKey: false,
-            showConfirmButton: false,
-            didOpen: function() {
-                Swal.showLoading();
-            }
-        });
+        if (tombol) {
+            tombol.disabled = true;
+            tombol.innerHTML = '<i class="fa fa-spinner fa-spin" aria-hidden="true"></i> Memproses...';
+        }
 
         jQuery.ajax({
             url: urlMulai,
@@ -1832,34 +2122,63 @@
                 return;
             }
 
+            if (parseInt(response.total, 10) === 0 && otomatis) {
+                aktifkanTombol();
+                return;
+            }
+
             var state = {
                 bulan: bulan,
                 total: parseInt(response.total, 10) || 0,
                 done: 0,
+                lastId: 0,
                 processed: 0,
                 unprocessed: 0,
                 updated: 0
             };
-            perbaruiProgress(state);
             if (state.total === 0) {
                 Swal.fire({
                     icon: 'success',
-                    title: 'Refresh HPP selesai',
-                    text: 'Tidak ada data penjualan pada bulan ' + bulan + '.',
-                    confirmButtonText: 'Muat ulang tabel',
-                    allowOutsideClick: false,
-                    allowEscapeKey: false
-                }).then(function() {
-                    window.location.href = urlDaftar
-                        + '?tgl_awal=' + encodeURIComponent(bulan)
-                        + '&tgl_akhir=' + encodeURIComponent(bulan);
+                    title: 'HPP Persediaan sudah lengkap',
+                    text: 'Tidak ada baris penjualan tanpa HPP pada bulan ' + bulan + '.',
+                    confirmButtonText: 'Tutup'
                 });
+                aktifkanTombol();
                 return;
             }
+
+            Swal.fire({
+                title: 'Pemulihan HPP Persediaan',
+                html: '<div>Ditemukan <strong>' + state.total + '</strong> baris tanpa HPP pada bulan ' + bulan + '.</div>'
+                    + '<div class="progress mt-2" style="height:22px;">'
+                    + '<div id="hpp-refresh-progress-bar" class="progress-bar progress-bar-striped progress-bar-animated bg-info" role="progressbar" style="width:0%;" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100">0%</div>'
+                    + '</div>'
+                    + '<div id="hpp-refresh-progress-label" class="mt-2">Menyiapkan data...</div>'
+                    + '<div class="small mt-2">HPP cocok: <strong id="hpp-refresh-progress-cocok">0</strong>'
+                    + ' &nbsp;|&nbsp; Tidak cocok: <strong id="hpp-refresh-progress-tidak-cocok">0</strong></div>',
+                allowOutsideClick: false,
+                allowEscapeKey: false,
+                showConfirmButton: false,
+                didOpen: function() {
+                    Swal.showLoading();
+                }
+            });
+            perbaruiProgress(state);
             prosesBatch(state);
         }).fail(function() {
             tampilkanGagal('Gagal menghubungi server untuk memulai refresh HPP.');
         });
+    }
+
+    if (tombol) {
+        tombol.addEventListener('click', function(event) {
+            event.preventDefault();
+            event.stopPropagation();
+            mulaiRefresh(false);
+        });
+    }
+    jQuery(function() {
+        mulaiRefresh(true);
     });
 })();
 </script>
