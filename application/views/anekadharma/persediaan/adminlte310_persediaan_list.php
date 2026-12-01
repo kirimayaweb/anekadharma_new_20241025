@@ -2110,6 +2110,84 @@
                                     </div>
                                 </div>
                             </div>
+
+                            <div class="card card-outline card-success mt-3" id="gen-rekap-pembelian-bulanan-wrap">
+                                <div class="card-header py-2 d-flex flex-wrap align-items-center justify-content-between">
+                                    <h3 class="card-title mb-0">Rekonsiliasi Pembelian tbl_pembelian dan persediaan <span id="gen-rekap-pembelian-bulanan-tahun" class="text-muted"></span></h3>
+                                    <div class="d-flex align-items-center flex-wrap">
+                                        <span id="gen-rekap-pembelian-bulanan-status" class="text-muted small mr-2"></span>
+                                        <button type="button" id="btn-cetak-excel-gen-rekap-pembelian-bulanan" class="btn btn-success btn-sm">
+                                            <i class="fas fa-file-excel"></i> Cetak ke Excel
+                                        </button>
+                                    </div>
+                                </div>
+                                <div class="card-body p-2">
+                                    <p class="text-muted small mb-2">
+                                        Membandingkan jumlah dan nominal pembelian dengan kolom <code>beli</code> persediaan.
+                                        Pembelian jasa dikecualikan; periode Januari sampai November (Desember tidak termasuk).
+                                    </p>
+                                    <div class="table-responsive">
+                                        <table id="table-gen-rekap-pembelian-bulanan" class="table table-sm table-bordered table-striped table-hover mb-0" style="width:100%">
+                                            <thead>
+                                                <tr>
+                                                    <th>Bulan-Tahun</th>
+                                                    <th class="text-center">Bulan Ke</th>
+                                                    <th class="text-right">Jumlah tbl_pembelian</th>
+                                                    <th class="text-right">Jumlah persediaan</th>
+                                                    <th class="text-right">Selisih jumlah</th>
+                                                    <th class="text-right">Nominal tbl_pembelian</th>
+                                                    <th class="text-right">Nominal persediaan</th>
+                                                    <th class="text-right">Selisih nominal</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody></tbody>
+                                            <tfoot>
+                                                <tr class="font-weight-bold bg-light">
+                                                    <td colspan="2" class="text-right">Grand Total</td>
+                                                    <td id="gen-rekap-pembelian-bulanan-grand-jumlah-pembelian" class="text-right">0</td>
+                                                    <td id="gen-rekap-pembelian-bulanan-grand-jumlah-persediaan" class="text-right">0</td>
+                                                    <td id="gen-rekap-pembelian-bulanan-grand-selisih-jumlah" class="text-right">0</td>
+                                                    <td id="gen-rekap-pembelian-bulanan-grand-nominal-pembelian" class="text-right">0</td>
+                                                    <td id="gen-rekap-pembelian-bulanan-grand-nominal-persediaan" class="text-right">0</td>
+                                                    <td id="gen-rekap-pembelian-bulanan-grand-selisih-nominal" class="text-right">0</td>
+                                                </tr>
+                                            </tfoot>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="card card-outline card-info mt-3" id="gen-rekap-pembelian-barang-total-wrap">
+                                <div class="card-header py-2 d-flex flex-wrap align-items-center justify-content-between">
+                                    <h3 class="card-title mb-0">Pemeriksaan Total Pembelian Barang <span id="gen-rekap-pembelian-barang-total-periode" class="text-muted"></span></h3>
+                                    <div class="d-flex align-items-center flex-wrap">
+                                        <span id="gen-rekap-pembelian-barang-total-status" class="text-muted small mr-2"></span>
+                                        <button type="button" id="btn-cetak-excel-gen-rekap-pembelian-barang-total" class="btn btn-success btn-sm">
+                                            <i class="fas fa-file-excel"></i> Cetak ke Excel
+                                        </button>
+                                    </div>
+                                </div>
+                                <div class="card-body p-2">
+                                    <p class="text-muted small mb-2">
+                                        Hanya bulan dan tahun target Generate; record jasa dikecualikan dari <code>tbl_pembelian</code> dan <code>persediaan</code>.
+                                    </p>
+                                    <div class="table-responsive">
+                                        <table id="table-gen-rekap-pembelian-barang-total" class="table table-sm table-bordered table-striped table-hover mb-0" style="width:100%">
+                                            <thead>
+                                                <tr>
+                                                    <th>Periode</th>
+                                                    <th class="text-right">Jumlah tbl_pembelian</th>
+                                                    <th class="text-right">Jumlah persediaan</th>
+                                                    <th class="text-right">Selisih jumlah</th>
+                                                    <th class="text-right">Nominal tbl_pembelian</th>
+                                                    <th class="text-right">Nominal persediaan</th>
+                                                    <th class="text-right">Selisih nominal</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody></tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
                         <?php endif; ?>
 
@@ -2558,7 +2636,7 @@
                                 <div class="col-md-12">
                                     <h5 class="mb-2">Cek Data Persediaan</h5>
                                     <p class="text-muted small mb-0">
-                                        Menampilkan hasil compare terakhir yang tersimpan untuk bulan terpilih. Tab ini hanya membaca history dan tidak menjalankan compare.
+                                        Menampilkan hasil Generate terakhir dan hasil Compare yang tersimpan untuk bulan terpilih. Tab ini hanya membaca history dan tidak menjalankan proses.
                                     </p>
                                 </div>
                             </div>
@@ -2589,6 +2667,19 @@
                                     </button>
                                 </div>
                             </div>
+                            <div id="cekdata-load-progress" class="alert alert-info py-2 mb-3 d-none" role="status" aria-live="polite">
+                                <span id="cekdata-load-progress-message"></span>
+                                <div class="progress mt-2" style="height:10px;" aria-label="Progress pemuatan data">
+                                    <div id="cekdata-load-progress-bar" class="progress-bar progress-bar-striped progress-bar-animated bg-info" role="progressbar" style="width:100%;" aria-valuemin="0" aria-valuemax="100" aria-valuetext="Sedang memuat data"></div>
+                                </div>
+                            </div>
+                            <h5 class="mb-2">Hasil Generate Persediaan</h5>
+                            <div id="cekdata-generate-status" class="alert alert-info py-2" role="status">
+                                Hasil Generate terakhir akan dimuat berdasarkan bulan dan tahun yang dipilih.
+                            </div>
+                            <div id="cekdata-generate-results" class="mb-4"></div>
+                            <hr class="my-4">
+                            <h5 class="mb-2">Compare Data Manual - Online</h5>
                             <div id="cekdata-compare-status" class="alert alert-info py-2" role="status">
                                 Hasil compare terakhir akan dimuat berdasarkan bulan dan tahun yang dipilih.
                             </div>
@@ -3992,6 +4083,7 @@ window.addEventListener('load', function() {
     var urlGenRecalcSyncGagalSnapshot = <?php echo json_encode(isset($url_gen_recalc_sync_gagal_snapshot) ? $url_gen_recalc_sync_gagal_snapshot : site_url('Persediaan/ajax_gen_recalc_sync_gagal_snapshot')); ?>;
     var urlListHistoryGenerate = <?php echo json_encode(isset($url_list_history_generate) ? $url_list_history_generate : site_url('Persediaan/ajax_list_history_generate')); ?>;
     var urlLoadHistoryGenerate = <?php echo json_encode(isset($url_load_history_generate) ? $url_load_history_generate : site_url('Persediaan/ajax_load_history_generate')); ?>;
+    var urlCekDataGenerateLoad = <?php echo json_encode(isset($url_cek_data_generate_load) ? $url_cek_data_generate_load : site_url('Persediaan/ajax_cek_data_generate_load')); ?>;
     var urlExcelGenRecalcSummary = <?php echo json_encode(isset($url_excel_gen_recalc_summary) ? $url_excel_gen_recalc_summary : site_url('Persediaan/excel_gen_recalc_summary')); ?>;
     var urlExcelGenRecalc = <?php echo json_encode(isset($url_excel_gen_recalc) ? $url_excel_gen_recalc : site_url('Persediaan/excel_gen_recalc')); ?>;
     var urlExcelRekonsiliasiTransaksi = <?php echo json_encode(isset($url_excel_rekonsiliasi_transaksi) ? $url_excel_rekonsiliasi_transaksi : site_url('Persediaan/excel_rekonsiliasi_transaksi')); ?>;
@@ -5702,7 +5794,7 @@ window.addEventListener('load', function() {
                     + ', fase2: ' + String(apply.matched_fase2 || 0)
                     + ', fase3 insert: ' + String(apply.inserted_fase3 || 0) + ')'
                     + ' &nbsp;|&nbsp; Belum ada: <strong>' + String(apply.unmatched_count || 0) + '</strong></p>'
-                    + '<p class="small mb-0">SUM jumlah pembelian: <strong>' + String(apply.sum_jumlah_pembelian || 0) + '</strong>'
+                    + '<p class="small mb-0">SUM tbl_pembelian: <strong>' + String(apply.sum_jumlah_pembelian || 0) + '</strong>'
                     + ' &nbsp;|&nbsp; SUM beli persediaan: <strong class="' + (apply.total_beli_ok ? 'text-success' : 'text-danger') + '">'
                     + String(apply.sum_beli_persediaan || 0) + '</strong>'
                     + (apply.total_beli_ok ? ' (SAMA)' : ' (BEDA)') + '</p>';
@@ -6501,6 +6593,8 @@ window.addEventListener('load', function() {
             );
         }
         cekGeneratePersediaanBulan();
+        initGenerateRekapPembelianBulanan(true);
+        initGenerateRekapPembelianBarangTotal(false);
         loadHistoryGenerateList(bulanKey);
     });
     updateCopyOnlyJanuaryButton();
@@ -11770,7 +11864,7 @@ window.addEventListener('load', function() {
             } else if (data.phase === 'proses_pembelian') {
                 phaseLabel = 'Fase 5: Pembelian → insert ke persediaan (beli)';
             } else if (data.phase === 'proses_produksi') {
-                phaseLabel = 'Fase 6: sys_unit_produk → insert ke persediaan (beli)';
+                phaseLabel = 'Fase 6: sys_unit_produk → insert ke persediaan (sa)';
             } else if (data.phase === 'proses_produksi_bahan') {
                 phaseLabel = 'Fase 7: sys_unit_produk_bahan → bahan_produksi & total_10';
             } else if (data.phase === 'proses_pecah_satuan' || data.phase === 'pecah_satuan') {
@@ -14245,6 +14339,90 @@ window.addEventListener('load', function() {
     var cekDataUnitSalesConsumerSeq = 0;
     var cekDataSalesSeq = 0;
     var cekDataSalesOptionsSeq = 0;
+    var cekDataProgressState = {
+        cycle: 0,
+        bulanKey: '',
+        activeRequests: 0,
+        complete: false,
+        hideTimer: null
+    };
+
+    function cekDataProgressMonthLabel(bulanKey) {
+        return typeof persediaanHistoryBulanLabelClient === 'function'
+            ? persediaanHistoryBulanLabelClient(bulanKey)
+            : bulanKey;
+    }
+
+    function startCekDataProgressRequest(bulanKey) {
+        if (!bulanKey) {
+            return null;
+        }
+        if (cekDataProgressState.bulanKey !== bulanKey
+            || (cekDataProgressState.activeRequests === 0 && cekDataProgressState.complete)) {
+            cekDataProgressState.cycle++;
+            cekDataProgressState.bulanKey = bulanKey;
+            cekDataProgressState.activeRequests = 0;
+            cekDataProgressState.complete = false;
+            if (cekDataProgressState.hideTimer) {
+                clearTimeout(cekDataProgressState.hideTimer);
+                cekDataProgressState.hideTimer = null;
+            }
+        }
+
+        cekDataProgressState.activeRequests++;
+        var $progress = $('#cekdata-load-progress');
+        var $bar = $('#cekdata-load-progress-bar');
+        $progress.removeClass('d-none alert-success alert-danger').addClass('alert-info');
+        $bar.removeAttr('aria-valuenow')
+            .attr('aria-valuetext', 'Sedang mengambil data')
+            .removeClass('bg-success')
+            .addClass('progress-bar-striped progress-bar-animated bg-info');
+        $('#cekdata-load-progress-message').text(
+            'Sedang mengambil data untuk bulan/tahun ' + cekDataProgressMonthLabel(bulanKey)
+                + ' (' + cekDataProgressState.activeRequests + ' permintaan aktif)...'
+        );
+        return {
+            cycle: cekDataProgressState.cycle,
+            bulanKey: bulanKey
+        };
+    }
+
+    function finishCekDataProgressRequest(token) {
+        if (!token
+            || token.cycle !== cekDataProgressState.cycle
+            || token.bulanKey !== cekDataProgressState.bulanKey) {
+            return;
+        }
+
+        cekDataProgressState.activeRequests = Math.max(0, cekDataProgressState.activeRequests - 1);
+        if (cekDataProgressState.activeRequests > 0) {
+            $('#cekdata-load-progress-message').text(
+                'Sedang mengambil data untuk bulan/tahun ' + cekDataProgressMonthLabel(token.bulanKey)
+                    + ' (' + cekDataProgressState.activeRequests + ' permintaan aktif)...'
+            );
+            return;
+        }
+
+        cekDataProgressState.complete = true;
+        $('#cekdata-load-progress').removeClass('alert-info alert-danger').addClass('alert-success');
+        $('#cekdata-load-progress-bar')
+            .attr('aria-valuenow', '100')
+            .attr('aria-valuetext', 'Selesai')
+            .removeClass('progress-bar-striped progress-bar-animated bg-info')
+            .addClass('bg-success');
+        $('#cekdata-load-progress-message').text(
+            'Pemuatan data bulan/tahun ' + cekDataProgressMonthLabel(token.bulanKey)
+                + ' selesai. Periksa status pada masing-masing tabel.'
+        );
+        var completedCycle = token.cycle;
+        cekDataProgressState.hideTimer = setTimeout(function() {
+            if (cekDataProgressState.cycle === completedCycle
+                && cekDataProgressState.activeRequests === 0) {
+                $('#cekdata-load-progress').addClass('d-none');
+                cekDataProgressState.hideTimer = null;
+            }
+        }, 1800);
+    }
 
     function setCekDataCompareStatus(type, message) {
         var $status = $('#cekdata-compare-status');
@@ -14298,11 +14476,14 @@ window.addEventListener('load', function() {
 
     function loadCekDataUnitSalesConsumers(bulanKey) {
         var requestSeq = ++cekDataUnitSalesConsumerSeq;
+        var progressToken = startCekDataProgressRequest(bulanKey);
         $.ajax({
             url: urlCompareSalesUnitLoad,
             type: 'POST',
             dataType: 'json',
             data: { bulan: bulanKey, uuid_unit: '', konsumen_nama: '' }
+        }).always(function() {
+            finishCekDataProgressRequest(progressToken);
         }).done(function(res) {
             if (requestSeq !== cekDataUnitSalesConsumerSeq || bulanKey !== getBulanKeyCekData()) {
                 return;
@@ -14582,11 +14763,14 @@ window.addEventListener('load', function() {
             $('#btn-cekdata-sales-excel').prop('disabled', true);
             return;
         }
+        var progressToken = startCekDataProgressRequest(bulanKey);
         $.ajax({
             url: urlCompareSalesUnitOptions,
             type: 'POST',
             dataType: 'json',
             data: { bulan: bulanKey, konsumen_nama: currentConsumer }
+        }).always(function() {
+            finishCekDataProgressRequest(progressToken);
         }).done(function(res) {
             if (requestSeq !== cekDataSalesOptionsSeq) {
                 return;
@@ -14655,6 +14839,7 @@ window.addEventListener('load', function() {
         }
 
         var requestSeq = ++cekDataSalesSeq;
+        var progressToken = startCekDataProgressRequest(bulanKey);
         if (existingDt) {
             existingDt.clear().draw();
         }
@@ -14664,6 +14849,8 @@ window.addEventListener('load', function() {
             type: 'POST',
             dataType: 'json',
             data: { bulan: bulanKey, uuid_unit: uuid, konsumen_nama: consumer }
+        }).always(function() {
+            finishCekDataProgressRequest(progressToken);
         }).done(function(res) {
             if (requestSeq !== cekDataSalesSeq) {
                 return;
@@ -14718,6 +14905,246 @@ window.addEventListener('load', function() {
         });
     }
 
+    var cekDataGenerateHistorySeq = 0;
+    var cekDataGenerateHistoryPendingKey = '';
+
+    function setCekDataGenerateStatus(type, message) {
+        var $status = $('#cekdata-generate-status');
+        $status.removeClass('alert-info alert-success alert-danger alert-warning');
+        $status.addClass(
+            type === 'success' ? 'alert-success'
+                : (type === 'danger' ? 'alert-danger'
+                    : (type === 'warning' ? 'alert-warning' : 'alert-info'))
+        );
+        $status.text(message);
+    }
+
+    function clearCekDataGenerateResults(message, type) {
+        cekDataGenerateHistorySeq++;
+        cekDataGenerateHistoryPendingKey = '';
+        var $results = $('#cekdata-generate-results');
+        if ($.fn.DataTable && $.fn.DataTable.isDataTable) {
+            $results.find('table').each(function() {
+                if ($.fn.DataTable.isDataTable(this)) {
+                    $(this).DataTable().destroy();
+                }
+            });
+        }
+        $results.empty();
+        setCekDataGenerateStatus(type || 'info', message || '');
+    }
+
+    function renderCekDataGenerateHistory(res, bulanKey) {
+        var $results = $('#cekdata-generate-results');
+        var labels = res.table_labels || {};
+        var tables = [];
+
+        function addTable(key, label, rows) {
+            if (Array.isArray(rows)) {
+                tables.push({ key: key, label: label || key, rows: rows });
+            }
+        }
+
+        function splitPurchaseRows(rows, tableName) {
+            return (Array.isArray(rows) ? rows : []).filter(function(row) {
+                var source = row && row.sumber_tabel ? String(row.sumber_tabel) : '';
+                return tableName === 'tbl_pembelian_jasa'
+                    ? source === tableName
+                    : source !== 'tbl_pembelian_jasa';
+            });
+        }
+
+        var verify = res.v2_verify && res.v2_verify.ok ? res.v2_verify : null;
+        if (verify) {
+            var verifyLabels = labels.verify || {};
+            var purchaseMatched = Array.isArray(verify.pembelian_matched) ? verify.pembelian_matched : [];
+            var purchaseUnmatched = Array.isArray(verify.pembelian_unmatched) ? verify.pembelian_unmatched : [];
+            var rekonRows = [];
+            if (verify.rekon && Array.isArray(verify.rekon.rows_masalah)) {
+                rekonRows = verify.rekon.rows_masalah;
+            } else if (verify.rekon && Array.isArray(verify.rekon.detail)) {
+                rekonRows = verify.rekon.detail;
+            } else if (verify.rekon && Object.keys(verify.rekon).length) {
+                rekonRows = [verify.rekon];
+            }
+            var verifyRows = {
+                generate_persediaan_copy_bulan_sebelumnya: verify.rows || [],
+                generate_pembelian_barang_matched: splitPurchaseRows(purchaseMatched, 'tbl_pembelian'),
+                generate_pembelian_barang_unmatched: splitPurchaseRows(purchaseUnmatched, 'tbl_pembelian'),
+                generate_pembelian_jasa_matched: splitPurchaseRows(purchaseMatched, 'tbl_pembelian_jasa'),
+                generate_pembelian_jasa_unmatched: splitPurchaseRows(purchaseUnmatched, 'tbl_pembelian_jasa'),
+                generate_produksi_insert: verify.produksi_rows || [],
+                generate_produksi_bahan: verify.bahan_produksi_rows || [],
+                generate_pecah_satuan_proses: verify.pecah_satuan_rows || [],
+                generate_penjualan_matched: verify.penjualan_matched || [],
+                generate_penjualan_unmatched: verify.penjualan_unmatched || [],
+                generate_rekon_nilai: rekonRows
+            };
+            Object.keys(verifyRows).forEach(function(tableName) {
+                addTable(tableName, verifyLabels[tableName] || tableName, verifyRows[tableName]);
+            });
+        }
+
+        var summaryTables = res.summary_tables || {};
+        var summaryLabels = labels.summary || {};
+        Object.keys(summaryLabels).forEach(function(key) {
+            addTable('summary_' + key, summaryLabels[key], summaryTables[key]);
+            var totals = summaryTables[key + '_totals'];
+            if (Array.isArray(totals)) {
+                addTable('summary_' + key + '_totals', 'Total — ' + summaryLabels[key], totals);
+            } else if (totals && typeof totals === 'object') {
+                addTable('summary_' + key + '_totals', 'Total — ' + summaryLabels[key], [totals]);
+            }
+        });
+
+        var processData = res.proses_data || {};
+        var processLabels = labels.process || {};
+        Object.keys(processLabels).forEach(function(key) {
+            addTable('process_' + key, processLabels[key], processData[key]);
+        });
+
+        if ($.fn.DataTable && $.fn.DataTable.isDataTable) {
+            $results.find('table').each(function() {
+                if ($.fn.DataTable.isDataTable(this)) {
+                    $(this).DataTable().destroy();
+                }
+            });
+        }
+
+        var html = '';
+        var renderTables = tables.map(function(table) {
+            var rows = table.rows.map(function(row) {
+                if (row && typeof row === 'object' && !Array.isArray(row)) {
+                    return row;
+                }
+                return { nilai: row };
+            });
+            var columns = [];
+            rows.forEach(function(row) {
+                Object.keys(row).forEach(function(key) {
+                    if (columns.indexOf(key) < 0) {
+                        columns.push(key);
+                    }
+                });
+            });
+            if (!columns.length && rows.length) {
+                columns.push('nilai');
+            }
+            return { label: table.label, rows: rows, columns: columns };
+        });
+        renderTables.forEach(function(table, index) {
+            html += '<section class="card card-outline card-primary mb-3">'
+                + '<div class="card-header py-2"><strong>' + escapeHtmlGen(table.label) + '</strong>'
+                + ' <span class="badge badge-secondary">' + table.rows.length + '</span></div>'
+                + '<div class="card-body p-2">';
+            if (!table.rows.length) {
+                html += '<p class="text-muted small mb-1">Tidak ada data pada tabel ini.</p>';
+            } else {
+                html += '<div class="table-responsive"><table id="cekdata-generate-result-' + index
+                    + '" class="table table-bordered table-striped table-sm nowrap cekdata-generate-result-dt" style="width:100%;">'
+                    + '<thead><tr>';
+                table.columns.forEach(function(column) {
+                    html += '<th>' + escapeHtmlGen(column) + '</th>';
+                });
+                html += '</tr></thead><tbody></tbody></table></div>';
+            }
+            html += '</div></section>';
+        });
+        $results.html(html || '<p class="text-muted">History Generate ditemukan, tetapi belum ada detail tabel yang tersimpan.</p>');
+
+        if ($.fn.DataTable) {
+            $results.find('table.cekdata-generate-result-dt').each(function() {
+                var index = parseInt((this.id || '').replace('cekdata-generate-result-', ''), 10);
+                var table = renderTables[index] || { rows: [], columns: [] };
+                $(this).DataTable({
+                    autoWidth: false,
+                    columns: table.columns.map(function(column) {
+                        return {
+                            data: function(row) {
+                                var value = row[column];
+                                if (value === null || typeof value === 'undefined') {
+                                    return '';
+                                }
+                                return typeof value === 'object' ? JSON.stringify(value) : value;
+                            },
+                            render: function(value, type) {
+                                return type === 'display' ? escapeHtmlGen(String(value)) : value;
+                            }
+                        };
+                    }),
+                    data: table.rows,
+                    deferRender: true,
+                    order: [],
+                    pageLength: 25,
+                    scrollX: true
+                });
+            });
+        }
+
+        var header = res.header || {};
+        var selesaiAt = header.tanggal_selesai || header.tanggal_klik_generate || '';
+        var message = 'History Generate terakhir #' + (res.history_id || header.id || '-')
+            + ' untuk bulan ' + (header.bulan_target || bulanKey)
+            + (selesaiAt ? ', selesai ' + selesaiAt : '')
+            + '. Ditampilkan ' + tables.length + ' kelompok tabel.';
+        if (res.has_v2_snapshot === false) {
+            message += ' Snapshot detail V2 tidak tersedia pada history ini; jalankan ulang Generate untuk menyimpan semua detail tabel.';
+        }
+        setCekDataGenerateStatus(res.has_v2_snapshot === false ? 'warning' : 'success', message);
+    }
+
+    function loadCekDataGenerateHistory(bulanKey) {
+        if (!bulanKey) {
+            clearCekDataGenerateResults('Pilih bulan dan tahun yang valid.', 'warning');
+            return;
+        }
+        if (cekDataGenerateHistoryPendingKey === bulanKey) {
+            return;
+        }
+
+        clearCekDataGenerateResults('Memuat hasil Generate terakhir bulan ' + bulanKey + '...', 'info');
+        var requestSeq = cekDataGenerateHistorySeq;
+        cekDataGenerateHistoryPendingKey = bulanKey;
+        var progressToken = startCekDataProgressRequest(bulanKey);
+        $.ajax({
+            url: urlCekDataGenerateLoad,
+            type: 'POST',
+            dataType: 'json',
+            data: { bulan: bulanKey }
+        }).always(function() {
+            finishCekDataProgressRequest(progressToken);
+        }).done(function(res) {
+            if (requestSeq !== cekDataGenerateHistorySeq || bulanKey !== getBulanKeyCekData()) {
+                return;
+            }
+            cekDataGenerateHistoryPendingKey = '';
+            if (!res || !res.ok) {
+                clearCekDataGenerateResults(
+                    (res && res.message) ? res.message : 'Gagal memuat hasil Generate.',
+                    'danger'
+                );
+                return;
+            }
+            if (!res.found) {
+                clearCekDataGenerateResults(
+                    res.message || 'Belum ada hasil Generate tersimpan untuk bulan ' + bulanKey + '.',
+                    'warning'
+                );
+                return;
+            }
+            renderCekDataGenerateHistory(res, bulanKey);
+        }).fail(function(xhr) {
+            if (requestSeq !== cekDataGenerateHistorySeq || bulanKey !== getBulanKeyCekData()) {
+                return;
+            }
+            cekDataGenerateHistoryPendingKey = '';
+            var message = xhr && xhr.responseJSON && xhr.responseJSON.message
+                ? xhr.responseJSON.message
+                : 'Tidak dapat menghubungi server untuk memuat hasil Generate.';
+            clearCekDataGenerateResults(message, 'danger');
+        });
+    }
+
     function loadCekDataHistory() {
         var bulanKey = getBulanKeyCekData();
         var existingDt = compareDtStore['#table-cekdata-compare-detail'];
@@ -14726,6 +15153,7 @@ window.addEventListener('load', function() {
         if (!userCanComparePersediaan) {
             cekDataHistorySeq++;
             cekDataHistoryPendingKey = '';
+            clearCekDataGenerateResults('Akun Anda tidak memiliki akses untuk melihat history Generate.', 'warning');
             clearCekDataUnitSales('Akun Anda tidak memiliki akses untuk melihat history compare.', 'warning');
             if (existingDt) {
                 existingDt.clear().draw();
@@ -14736,6 +15164,7 @@ window.addEventListener('load', function() {
         if (!bulanKey) {
             cekDataHistorySeq++;
             cekDataHistoryPendingKey = '';
+            clearCekDataGenerateResults('Pilih bulan dan tahun yang valid.', 'warning');
             clearCekDataUnitSales('Pilih bulan dan tahun yang valid.', 'warning');
             if (existingDt) {
                 existingDt.clear().draw();
@@ -14743,6 +15172,7 @@ window.addEventListener('load', function() {
             setCekDataCompareStatus('warning', 'Pilih bulan dan tahun yang valid.');
             return;
         }
+        loadCekDataGenerateHistory(bulanKey);
         if (cekDataHistoryPendingKey === bulanKey) {
             return;
         }
@@ -14753,12 +15183,15 @@ window.addEventListener('load', function() {
 
         var requestSeq = ++cekDataHistorySeq;
         cekDataHistoryPendingKey = bulanKey;
+        var progressToken = startCekDataProgressRequest(bulanKey);
         setCekDataCompareStatus('info', 'Memuat history compare bulan ' + bulanKey + '...');
         $.ajax({
             url: urlCompareHistoryLoad,
             type: 'POST',
             dataType: 'json',
             data: { bulan: bulanKey }
+        }).always(function() {
+            finishCekDataProgressRequest(progressToken);
         }).done(function(res) {
             if (requestSeq !== cekDataHistorySeq) {
                 return;
@@ -15831,6 +16264,10 @@ window.addEventListener('load', function() {
     var urlRekapDetailPembelianBarang = <?php echo json_encode(isset($url_rekap_detail_pembelian_barang) ? $url_rekap_detail_pembelian_barang : site_url('Persediaan/ajax_rekap_detail_pembelian_barang')); ?>;
     var urlRekapDetailPembelianBarangServerside = <?php echo json_encode(isset($url_rekap_detail_pembelian_barang_serverside) ? $url_rekap_detail_pembelian_barang_serverside : site_url('Persediaan/ajax_rekap_detail_pembelian_barang_serverside')); ?>;
     var urlRekapDetailPembelianBarangExcel = <?php echo json_encode(isset($url_rekap_detail_pembelian_barang_excel) ? $url_rekap_detail_pembelian_barang_excel : site_url('Persediaan/excel_rekap_detail_pembelian_barang')); ?>;
+    var urlGenRekapPembelianBulanan = <?php echo json_encode(isset($url_gen_rekap_pembelian_bulanan) ? $url_gen_rekap_pembelian_bulanan : site_url('Persediaan/ajax_generate_rekap_pembelian_bulanan')); ?>;
+    var urlGenRekapPembelianBulananExcel = <?php echo json_encode(isset($url_gen_rekap_pembelian_bulanan_excel) ? $url_gen_rekap_pembelian_bulanan_excel : site_url('Persediaan/excel_generate_rekap_pembelian_bulanan')); ?>;
+    var urlGenRekapPembelianBarangTotal = <?php echo json_encode(site_url('Persediaan/ajax_generate_rekap_pembelian_barang_total')); ?>;
+    var urlGenRekapPembelianBarangTotalExcel = <?php echo json_encode(site_url('Persediaan/excel_generate_rekap_pembelian_barang_total')); ?>;
     var urlRekapDetailPembelianJasa = <?php echo json_encode(isset($url_rekap_detail_pembelian_jasa) ? $url_rekap_detail_pembelian_jasa : site_url('Persediaan/ajax_rekap_detail_pembelian_jasa')); ?>;
     var urlRekapDetailPembelianJasaServerside = <?php echo json_encode(isset($url_rekap_detail_pembelian_jasa_serverside) ? $url_rekap_detail_pembelian_jasa_serverside : site_url('Persediaan/ajax_rekap_detail_pembelian_jasa_serverside')); ?>;
     var urlRekapDetailPembelianJasaExcel = <?php echo json_encode(isset($url_rekap_detail_pembelian_jasa_excel) ? $url_rekap_detail_pembelian_jasa_excel : site_url('Persediaan/excel_rekap_detail_pembelian_jasa')); ?>;
@@ -15847,6 +16284,8 @@ window.addEventListener('load', function() {
     var rekapPenjualanUnitLoading = false;
     var rekapPenjualanUnitLoadedBulan = '';
     var rekapPenjualanUnitReloadPending = false;
+    var genRekapPembelianBulananLoadedTahun = '';
+    var genRekapPembelianBarangTotalLoadedBulan = '';
     /** Cegah load ganda saat rekalkulasi selesai lalu tab Rekap di-show programmatically. */
     var rekapSkipNextPanelLoad = false;
 
@@ -16246,6 +16685,182 @@ window.addEventListener('load', function() {
             }
         });
         return Promise.resolve(dt);
+    }
+
+    function initGenerateRekapPembelianBulanan(force) {
+        var tahun = String($('#gen_tahun_persediaan').val() || '').trim();
+        var $table = $('#table-gen-rekap-pembelian-bulanan');
+        if (!$table.length || !$.fn.DataTable || !tahun) {
+            return;
+        }
+        if (!userCanGeneratePersediaan) {
+            $('#gen-rekap-pembelian-bulanan-status').text('Akses ditolak.');
+            return;
+        }
+        if (!force && genRekapPembelianBulananLoadedTahun === tahun && $.fn.DataTable.isDataTable($table)) {
+            return;
+        }
+
+        destroyRekapDataTable($table);
+        $table.find('tbody').empty();
+        $('#gen-rekap-pembelian-bulanan-tahun').text('(' + tahun + ')');
+        $('#gen-rekap-pembelian-bulanan-status').text('Memuat rekonsiliasi...');
+        $('#gen-rekap-pembelian-bulanan-wrap tfoot td[id^="gen-rekap-pembelian-bulanan-grand-"]').text('0');
+
+        $table.DataTable({
+            processing: true,
+            searching: false,
+            ordering: true,
+            paging: false,
+            info: false,
+            lengthChange: false,
+            scrollX: true,
+            autoWidth: false,
+            destroy: true,
+            ajax: {
+                url: urlGenRekapPembelianBulanan,
+                type: 'POST',
+                data: function(d) {
+                    d.tahun = tahun;
+                },
+                dataSrc: function(json) {
+                    if (tahun !== String($('#gen_tahun_persediaan').val() || '').trim()) {
+                        return [];
+                    }
+                    if (!json || !json.ok) {
+                        $('#gen-rekap-pembelian-bulanan-status').text(
+                            json && json.message ? json.message : 'Gagal memuat rekonsiliasi pembelian.'
+                        );
+                        genRekapPembelianBulananLoadedTahun = '';
+                        return [];
+                    }
+                    $('#gen-rekap-pembelian-bulanan-grand-jumlah-pembelian').text(json.grand_total_jumlah_pembelian_tampil || '0');
+                    $('#gen-rekap-pembelian-bulanan-grand-jumlah-persediaan').text(json.grand_total_jumlah_persediaan_tampil || '0');
+                    $('#gen-rekap-pembelian-bulanan-grand-selisih-jumlah').text(json.grand_selisih_jumlah_tampil || '0');
+                    $('#gen-rekap-pembelian-bulanan-grand-nominal-pembelian').text(json.grand_total_nominal_pembelian_tampil || '0');
+                    $('#gen-rekap-pembelian-bulanan-grand-nominal-persediaan').text(json.grand_total_nominal_persediaan_tampil || '0');
+                    $('#gen-rekap-pembelian-bulanan-grand-selisih-nominal').text(json.grand_selisih_nominal_tampil || '0');
+                    $('#gen-rekap-pembelian-bulanan-status').text(
+                        'Tahun ' + json.tahun + ' — ' + (json.data ? json.data.length : 0) + ' bulan'
+                    );
+                    genRekapPembelianBulananLoadedTahun = tahun;
+                    return json.data || [];
+                },
+                error: function(xhr) {
+                    if (tahun !== String($('#gen_tahun_persediaan').val() || '').trim()) {
+                        return;
+                    }
+                    var response = xhr && xhr.responseJSON ? xhr.responseJSON : {};
+                    $('#gen-rekap-pembelian-bulanan-status').text(
+                        response.message || 'Gagal menghubungi server untuk memuat rekonsiliasi pembelian.'
+                    );
+                    genRekapPembelianBulananLoadedTahun = '';
+                }
+            },
+            columns: [
+                { data: 'bulan_tahun', className: '', orderable: true },
+                { data: 'bulan_ke', className: 'text-center', orderable: true },
+                { data: 'total_jumlah_pembelian_tampil', className: 'text-right persediaan-col-money', orderable: true },
+                { data: 'total_jumlah_persediaan_tampil', className: 'text-right persediaan-col-money', orderable: true },
+                { data: 'selisih_jumlah_tampil', className: 'text-right persediaan-col-money', orderable: true },
+                { data: 'total_nominal_pembelian_tampil', className: 'text-right persediaan-col-money', orderable: true },
+                { data: 'total_nominal_persediaan_tampil', className: 'text-right persediaan-col-money', orderable: true },
+                { data: 'selisih_nominal_tampil', className: 'text-right persediaan-col-money', orderable: true }
+            ],
+            order: [[0, 'asc']],
+            language: {
+                url: '<?php echo base_url();?>assets/offline-vendor/datatables/1.11.4/i18n/id.json',
+                emptyTable: 'Data rekonsiliasi tidak ditemukan',
+                zeroRecords: 'Data tidak ditemukan',
+                processing: 'Memuat...'
+            },
+            drawCallback: function() {
+                setTimeout(adjustRekapScrollArea, 50);
+            }
+        });
+    }
+
+    function initGenerateRekapPembelianBarangTotal(force) {
+        var bulan = getBulanTargetGenerate();
+        var $table = $('#table-gen-rekap-pembelian-barang-total');
+        if (!$table.length || !$.fn.DataTable || !/^\d{4}-(0[1-9]|1[0-2])$/.test(bulan)) {
+            return;
+        }
+        if (!userCanGeneratePersediaan) {
+            $('#gen-rekap-pembelian-barang-total-status').text('Akses ditolak.');
+            return;
+        }
+        if (!force && genRekapPembelianBarangTotalLoadedBulan === bulan && $.fn.DataTable.isDataTable($table)) {
+            return;
+        }
+
+        destroyRekapDataTable($table);
+        $table.find('tbody').empty();
+        $('#gen-rekap-pembelian-barang-total-periode').text('(' + bulan + ')');
+        $('#gen-rekap-pembelian-barang-total-status').text('Memuat total ' + bulan + '...');
+        genRekapPembelianBarangTotalLoadedBulan = bulan;
+
+        $table.DataTable({
+            processing: true,
+            searching: false,
+            ordering: false,
+            paging: false,
+            info: false,
+            lengthChange: false,
+            scrollX: true,
+            autoWidth: false,
+            destroy: true,
+            ajax: {
+                url: urlGenRekapPembelianBarangTotal,
+                type: 'POST',
+                data: function(d) {
+                    d.bulan = bulan;
+                },
+                dataSrc: function(json) {
+                    if (bulan !== getBulanTargetGenerate()) {
+                        return [];
+                    }
+                    if (!json || !json.ok) {
+                        $('#gen-rekap-pembelian-barang-total-status').text(
+                            json && json.message ? json.message : 'Gagal memuat total rekonsiliasi.'
+                        );
+                        genRekapPembelianBarangTotalLoadedBulan = '';
+                        return [];
+                    }
+                    $('#gen-rekap-pembelian-barang-total-status').text(json.periode || '');
+                    genRekapPembelianBarangTotalLoadedBulan = bulan;
+                    return json.data || [];
+                },
+                error: function(xhr) {
+                    if (bulan !== getBulanTargetGenerate()) {
+                        return;
+                    }
+                    var response = xhr && xhr.responseJSON ? xhr.responseJSON : {};
+                    $('#gen-rekap-pembelian-barang-total-status').text(
+                        response.message || 'Gagal menghubungi server untuk memuat total rekonsiliasi.'
+                    );
+                    genRekapPembelianBarangTotalLoadedBulan = '';
+                }
+            },
+            columns: [
+                { data: 'periode', className: '', orderable: false },
+                { data: 'total_jumlah_pembelian_tampil', className: 'text-right persediaan-col-money', orderable: false },
+                { data: 'total_jumlah_persediaan_tampil', className: 'text-right persediaan-col-money', orderable: false },
+                { data: 'selisih_jumlah_tampil', className: 'text-right persediaan-col-money', orderable: false },
+                { data: 'total_nominal_pembelian_tampil', className: 'text-right persediaan-col-money', orderable: false },
+                { data: 'total_nominal_persediaan_tampil', className: 'text-right persediaan-col-money', orderable: false },
+                { data: 'selisih_nominal_tampil', className: 'text-right persediaan-col-money', orderable: false }
+            ],
+            language: {
+                url: '<?php echo base_url();?>assets/offline-vendor/datatables/1.11.4/i18n/id.json',
+                emptyTable: 'Data total rekonsiliasi tidak ditemukan',
+                zeroRecords: 'Data tidak ditemukan',
+                processing: 'Memuat...'
+            },
+            drawCallback: function() {
+                setTimeout(adjustRekapScrollArea, 50);
+            }
+        });
     }
 
     function initRekapPembelianJasaDataTable() {
@@ -16994,6 +17609,98 @@ window.addEventListener('load', function() {
         exportGenRecalcSummaryExcel($(this).data('jenis') || '');
     });
 
+    $(document).on('click', '#btn-cetak-excel-gen-rekap-pembelian-bulanan', function() {
+        if (!userCanGeneratePersediaan) {
+            Swal.fire({ icon: 'warning', title: 'Akses ditolak', text: 'Export rekap hanya untuk admin.' });
+            return;
+        }
+        var tahun = String($('#gen_tahun_persediaan').val() || '').trim();
+        if (!/^\d{4}$/.test(tahun)) {
+            Swal.fire({ icon: 'warning', title: 'Perhatian', text: 'Pilih tahun target terlebih dahulu.' });
+            return;
+        }
+        if (!urlGenRekapPembelianBulananExcel) {
+            Swal.fire({ icon: 'error', title: 'Gagal', text: 'URL export rekap pembelian tidak tersedia.' });
+            return;
+        }
+
+        var formData = new FormData();
+        formData.append('tahun', tahun);
+        tampilkanSwalExcelProgress();
+        fetch(urlGenRekapPembelianBulananExcel, {
+            method: 'POST',
+            body: formData,
+            credentials: 'same-origin',
+            headers: { 'X-Requested-With': 'XMLHttpRequest' }
+        })
+        .then(unduhExcelDariResponse)
+        .then(function(result) {
+            triggerDownloadBlob(result);
+            selesaiSwalExcelProgress();
+            Swal.fire({
+                icon: 'success',
+                title: 'Selesai',
+                text: 'File Excel rekap pembelian tahun ' + tahun + ' berhasil diunduh.',
+                timer: 1800,
+                showConfirmButton: false
+            });
+        })
+        .catch(function(err) {
+            selesaiSwalExcelProgress();
+            Swal.fire({
+                icon: 'error',
+                title: 'Gagal',
+                text: err && err.message ? err.message : 'Export Excel rekap pembelian gagal.'
+            });
+        });
+    });
+
+    $(document).on('click', '#btn-cetak-excel-gen-rekap-pembelian-barang-total', function() {
+        if (!userCanGeneratePersediaan) {
+            Swal.fire({ icon: 'warning', title: 'Akses ditolak', text: 'Export rekap hanya untuk admin.' });
+            return;
+        }
+        var bulan = getBulanTargetGenerate();
+        if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(bulan)) {
+            Swal.fire({ icon: 'warning', title: 'Perhatian', text: 'Pilih bulan dan tahun target terlebih dahulu.' });
+            return;
+        }
+        if (!urlGenRekapPembelianBarangTotalExcel) {
+            Swal.fire({ icon: 'error', title: 'Gagal', text: 'URL export total pembelian barang tidak tersedia.' });
+            return;
+        }
+
+        var formData = new FormData();
+        formData.append('bulan', bulan);
+        tampilkanSwalExcelProgress();
+        fetch(urlGenRekapPembelianBarangTotalExcel, {
+            method: 'POST',
+            body: formData,
+            credentials: 'same-origin',
+            headers: { 'X-Requested-With': 'XMLHttpRequest' }
+        })
+        .then(unduhExcelDariResponse)
+        .then(function(result) {
+            triggerDownloadBlob(result);
+            selesaiSwalExcelProgress();
+            Swal.fire({
+                icon: 'success',
+                title: 'Selesai',
+                text: 'File Excel total pembelian barang ' + bulan + ' berhasil diunduh.',
+                timer: 1800,
+                showConfirmButton: false
+            });
+        })
+        .catch(function(err) {
+            selesaiSwalExcelProgress();
+            Swal.fire({
+                icon: 'error',
+                title: 'Gagal',
+                text: err && err.message ? err.message : 'Export Excel total pembelian barang gagal.'
+            });
+        });
+    });
+
     $(document).on('click', '#btn-cetak-excel-produksi, #btn-cetak-excel-pecah-satuan, #btn-cetak-excel-pembelian-barang, #btn-cetak-excel-pembelian-jasa, #btn-cetak-excel-penjualan-barang, #btn-cetak-excel-penjualan-jasa', function() {
         var tombolId = $(this).attr('id') || '';
         var urlDefault = urlRekapDetailProduksiExcel || '';
@@ -17353,6 +18060,8 @@ window.addEventListener('load', function() {
             setTimeout(adjustRekapScrollArea, 150);
         } else if (href === '#panel-generate-persediaan') {
             cekGeneratePersediaanBulan();
+            initGenerateRekapPembelianBulanan(false);
+            initGenerateRekapPembelianBarangTotal(false);
             setTimeout(function() {
                 var bulanKey = getBulanTargetGenerate();
                 // Jika box masih kosong tapi ada data lokal, restore
@@ -17404,6 +18113,8 @@ window.addEventListener('load', function() {
             var mainKey = persediaanMainTabKeyFromHref($('#persediaan-tabs .nav-link.active').attr('href') || '');
             if (mainKey === 'generate') {
                 cekGeneratePersediaanBulan();
+                initGenerateRekapPembelianBulanan(false);
+                initGenerateRekapPembelianBarangTotal(false);
             }
         }, 400);
     } else {
