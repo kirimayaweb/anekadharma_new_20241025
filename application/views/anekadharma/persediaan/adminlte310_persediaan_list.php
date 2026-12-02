@@ -143,6 +143,11 @@
                                         <span class="badge badge-danger" id="badge-persediaan-verifikasi"><?php echo count($Persediaan_data_verifikasi); ?></span>
                                     </a>
                                 </li>
+                                <li class="nav-item">
+                                    <a class="nav-link" id="tab-persediaan-tracking" data-toggle="pill" href="#panel-persediaan-tracking" role="tab" aria-controls="panel-persediaan-tracking" aria-selected="false">
+                                        Tracking Data Barang
+                                    </a>
+                                </li>
                                 <?php endif; ?>
                             </ul>
 
@@ -233,23 +238,31 @@
                                         'bulan_tampil' => $bulan_tampil,
                                     )); ?>
                                 </div>
+                                <div class="tab-pane fade" id="panel-persediaan-tracking" role="tabpanel" aria-labelledby="tab-persediaan-tracking">
+                                    <div class="alert alert-info py-2 px-3 small mb-2">
+                                        Riwayat dikelompokkan berdasarkan nama barang dan satuan tanpa membedakan huruf besar/kecil. Saldo akhir dihitung dari saldo awal + pembelian - penjualan.
+                                    </div>
+                                    <?php $this->load->view('anekadharma/persediaan/_persediaan_tab_tracking_data_barang'); ?>
+                                </div>
                                 <?php endif; ?>
                             </div>
                             <script>
                             (function() {
                                 try {
                                     var subTab = localStorage.getItem('persediaan_active_data_subtab');
-                                    if (subTab !== 'jasa' && subTab !== 'draft_referensi' && subTab !== 'verifikasi') {
+                                    if (subTab !== 'jasa' && subTab !== 'draft_referensi' && subTab !== 'verifikasi' && subTab !== 'tracking') {
                                         return;
                                     }
                                     var tabBarang = document.getElementById('tab-persediaan-barang');
                                     var tabJasa = document.getElementById('tab-persediaan-jasa');
                                     var tabDraft = document.getElementById('tab-persediaan-draft-referensi');
                                     var tabVerifikasi = document.getElementById('tab-persediaan-verifikasi');
+                                    var tabTracking = document.getElementById('tab-persediaan-tracking');
                                     var panelBarang = document.getElementById('panel-persediaan-barang');
                                     var panelJasa = document.getElementById('panel-persediaan-jasa');
                                     var panelDraft = document.getElementById('panel-persediaan-draft-referensi');
                                     var panelVerifikasi = document.getElementById('panel-persediaan-verifikasi');
+                                    var panelTracking = document.getElementById('panel-persediaan-tracking');
                                     if (!tabBarang || !panelBarang) {
                                         return;
                                     }
@@ -277,6 +290,13 @@
                                     if (panelVerifikasi) {
                                         panelVerifikasi.classList.remove('show', 'active');
                                     }
+                                    if (tabTracking) {
+                                        tabTracking.classList.remove('active');
+                                        tabTracking.setAttribute('aria-selected', 'false');
+                                    }
+                                    if (panelTracking) {
+                                        panelTracking.classList.remove('show', 'active');
+                                    }
                                     if (subTab === 'draft_referensi' && tabDraft && panelDraft) {
                                         tabDraft.classList.add('active');
                                         tabDraft.setAttribute('aria-selected', 'true');
@@ -285,6 +305,10 @@
                                         tabVerifikasi.classList.add('active');
                                         tabVerifikasi.setAttribute('aria-selected', 'true');
                                         panelVerifikasi.classList.add('show', 'active');
+                                    } else if (subTab === 'tracking' && tabTracking && panelTracking) {
+                                        tabTracking.classList.add('active');
+                                        tabTracking.setAttribute('aria-selected', 'true');
+                                        panelTracking.classList.add('show', 'active');
                                     } else if (tabJasa && panelJasa) {
                                         tabJasa.classList.add('active');
                                         tabJasa.setAttribute('aria-selected', 'true');
@@ -719,11 +743,9 @@
                                 <div class="col-md-12">
                                     <h5 class="mb-2">Generate Persediaan Bulanan</h5>
                                     <p class="text-muted small mb-3">
-                                        <strong>1.</strong> Hapus data bulan target dari <code>persediaan_stock_bulanan</code>, lalu salin stock bulan sebelumnya dengan <code>total_10 &gt; 0</code>.
-                                        Jika snapshot bulan sebelumnya belum tersedia, sumber awal diambil dari tabel <code>persediaan</code>.
-                                        <strong>2.</strong> Proses <code>tbl_pembelian</code> bulan target: UUID yang cocok menambah <code>beli</code> dan <code>total_10</code>;
-                                        pembelian tanpa stock UUID yang cocok dibuat sebagai record baru.
-                                        Generate saat ini mencakup penyalinan stock dan seluruh pembelian bulan target.
+                                        Untuk Januari 2026, proses mengganti data Januari hanya di <code>persediaan</code>, menyalin seluruh saldo dari
+                                        <code>persediaan_12_2025_master</code>, lalu memperbarui beli dan penjualan berdasarkan transaksi bulan Januari.
+                                        Tabel <code>tbl_pembelian</code> dan <code>tbl_penjualan</code> hanya dibaca dan tidak diubah.
                                         <em>Hanya user <strong>iwanesia.id@gmail.com</strong>.</em>
                                     </p>
                                     <?php if (empty($can_generate_persediaan)) { ?>
@@ -757,16 +779,16 @@
                                         </select>
                                     </div>
                                     <div class="gen-recalc-actions">
-                                        <button type="button" id="btn-copy-only-persediaan-januari" class="btn btn-warning gen-recalc-btn"<?php echo ((int) $gen_bulan_default === 1 && (int) $gen_tahun_default === 2026) ? '' : ' disabled'; ?>>
+                                        <button type="button" id="btn-copy-only-persediaan-januari" class="btn btn-warning gen-recalc-btn d-none"<?php echo ((int) $gen_bulan_default === 1 && (int) $gen_tahun_default === 2026) ? '' : ' disabled'; ?>>
                                             <i class="fas fa-copy"></i> Copy Saja (Desember 2025 → Januari 2026)
                                         </button>
                                         <button type="button" id="btn-generate-persediaan-bulan" class="btn btn-secondary gen-recalc-btn" disabled>
                                             <i class="fas fa-sync-alt"></i> Generate Persediaan
                                         </button>
-                                        <button type="button" id="btn-cetak-excel-generate" class="btn btn-primary gen-recalc-btn" title="Export semua tabel ke Excel (multi-sheet)">
+                                        <button type="button" id="btn-cetak-excel-generate" class="btn btn-primary gen-recalc-btn d-none" title="Export semua tabel ke Excel (multi-sheet)">
                                             <i class="fas fa-file-excel"></i> Excel Semua Tabel
                                         </button>
-                                        <button type="button" id="btn-cetak-excel-rekonsiliasi-transaksi" class="btn btn-success gen-recalc-btn" title="Rekonsiliasi persediaan vs pembelian, penjualan, produksi, pecah satuan">
+                                        <button type="button" id="btn-cetak-excel-rekonsiliasi-transaksi" class="btn btn-success gen-recalc-btn d-none" title="Rekonsiliasi persediaan vs pembelian, penjualan, produksi, pecah satuan">
                                             <i class="fas fa-file-excel"></i> Excel Rekonsiliasi TRANSAKSI
                                         </button>
                                     </div>
@@ -786,6 +808,135 @@
                             <div class="alert alert-info" id="gen-persediaan-status">
                                 Pilih bulan dan tahun target, lalu sistem akan mengecek ketersediaan data.
                             </div>
+                            <div class="card card-outline card-success d-none" id="gen-rekap-bulanan-baru">
+                                <div class="card-header">
+                                    <h3 class="card-title mb-0">Rekap Generate <span id="gen-rekap-bulanan-label"></span></h3>
+                                </div>
+                                <div class="card-body">
+                                    <div class="mb-4">
+                                        <div class="d-flex flex-wrap justify-content-between align-items-center mb-2">
+                                            <h5 class="mb-2">1. Saldo <span id="gen-rekap-saldo-label"></span></h5>
+                                            <button type="button" class="btn btn-sm btn-success btn-cetak-excel-gen-verify mb-2" data-table="#tbl-gen-rekap-saldo" data-filename="Saldo_Bulan_Sebelumnya">
+                                                <i class="fas fa-file-excel mr-1"></i> Cetak ke Excel
+                                            </button>
+                                        </div>
+                                        <div class="table-responsive">
+                                            <table id="tbl-gen-rekap-saldo" class="table table-sm table-bordered table-striped table-hover display nowrap" style="width:100%;">
+                                                <thead><tr>
+                                                    <th>ID</th><th>Tanggal Beli</th><th>Nama Barang</th><th>Satuan</th><th>HPP</th>
+                                                    <th>SA</th><th>Beli</th><th>Tuj</th><th>Total 10</th><th>Nilai Persediaan</th>
+                                                </tr></thead>
+                                                <tbody></tbody>
+                                                <tfoot><tr>
+                                                    <th>TOTAL</th><th></th><th></th><th></th><th></th>
+                                                    <th></th><th></th><th></th><th></th><th></th>
+                                                </tr></tfoot>
+                                            </table>
+                                        </div>
+                                    </div>
+                                    <div class="mb-4">
+                                        <div class="d-flex flex-wrap justify-content-between align-items-center mb-2">
+                                            <h5 class="mb-2">2. Data Pembelian <span id="gen-rekap-pembelian-label"></span></h5>
+                                            <button type="button" class="btn btn-sm btn-success btn-cetak-excel-gen-verify mb-2" data-table="#tbl-gen-rekap-pembelian" data-filename="Rekap_Pembelian">
+                                                <i class="fas fa-file-excel mr-1"></i> Cetak ke Excel
+                                            </button>
+                                        </div>
+                                        <div class="table-responsive">
+                                            <table id="tbl-gen-rekap-pembelian" class="table table-sm table-bordered table-striped table-hover display nowrap" style="width:100%;">
+                                                <thead><tr>
+                                                    <th>ID</th><th>Tgl PO</th><th>SPOP</th><th>Supplier</th><th>Uraian</th>
+                                                    <th>Jumlah</th><th>Satuan</th><th>Harga Satuan</th><th>Harga Total</th><th>UUID Persediaan</th><th>Status</th>
+                                                </tr></thead>
+                                                <tbody></tbody>
+                                                <tfoot><tr>
+                                                    <th>TOTAL</th><th></th><th></th><th></th><th></th>
+                                                    <th></th><th></th><th></th><th></th><th></th><th></th>
+                                                </tr></tfoot>
+                                            </table>
+                                        </div>
+                                    </div>
+                                    <div class="mb-4">
+                                        <div class="d-flex flex-wrap justify-content-between align-items-center mb-2">
+                                            <h5 class="mb-2">3. Hasil Pembelian ke Persediaan <span class="gen-rekap-target-label"></span></h5>
+                                            <button type="button" class="btn btn-sm btn-success btn-cetak-excel-gen-verify mb-2" data-table="#tbl-gen-rekap-pembelian-updated" data-filename="Persediaan_Setelah_Pembelian">
+                                                <i class="fas fa-file-excel mr-1"></i> Cetak ke Excel
+                                            </button>
+                                        </div>
+                                        <div class="table-responsive">
+                                            <table id="tbl-gen-rekap-pembelian-updated" class="table table-sm table-bordered table-striped table-hover display nowrap" style="width:100%;">
+                                                <thead><tr>
+                                                    <th>ID</th><th>Tanggal</th><th>Nama Barang</th><th>Satuan</th><th>HPP</th>
+                                                    <th>SA</th><th>Beli</th><th>Total 10</th><th>Nilai Persediaan</th>
+                                                </tr></thead>
+                                                <tbody></tbody>
+                                                <tfoot><tr>
+                                                    <th>TOTAL</th><th></th><th></th><th></th><th></th>
+                                                    <th></th><th></th><th></th><th></th>
+                                                </tr></tfoot>
+                                            </table>
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <div class="d-flex flex-wrap justify-content-between align-items-center mb-2">
+                                            <h5 class="mb-2">4. Data Penjualan <span id="gen-rekap-penjualan-label"></span></h5>
+                                            <button type="button" class="btn btn-sm btn-success btn-cetak-excel-gen-verify mb-2" data-table="#tbl-gen-rekap-penjualan" data-filename="Data_Penjualan">
+                                                <i class="fas fa-file-excel mr-1"></i> Cetak ke Excel
+                                            </button>
+                                        </div>
+                                        <div class="table-responsive">
+                                            <table id="tbl-gen-rekap-penjualan" class="table table-sm table-bordered table-striped table-hover display nowrap" style="width:100%;">
+                                                <thead><tr>
+                                                    <th>ID</th><th>Tgl Jual</th><th>No. Kirim</th><th>Konsumen</th><th>Nama Barang</th>
+                                                    <th>Jumlah</th><th>Satuan</th><th>Harga Satuan</th><th>Total Nominal</th><th>Unit</th><th>UUID Persediaan</th><th>HPP Persediaan</th><th>Status</th>
+                                                </tr></thead>
+                                                <tbody></tbody>
+                                                <tfoot><tr>
+                                                    <th>TOTAL</th><th></th><th></th><th></th><th></th>
+                                                    <th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th>
+                                                </tr></tfoot>
+                                            </table>
+                                        </div>
+                                    </div>
+                                    <div class="mt-4">
+                                        <div class="d-flex flex-wrap justify-content-between align-items-center mb-2">
+                                            <h5 class="mb-2">5. Hasil Update Penjualan ke Persediaan <span class="gen-rekap-target-label"></span></h5>
+                                            <button type="button" class="btn btn-sm btn-success btn-cetak-excel-gen-verify mb-2" data-table="#tbl-gen-rekap-penjualan-updated" data-filename="Persediaan_Setelah_Penjualan">
+                                                <i class="fas fa-file-excel mr-1"></i> Cetak ke Excel
+                                            </button>
+                                        </div>
+                                        <div class="table-responsive">
+                                            <table id="tbl-gen-rekap-penjualan-updated" class="table table-sm table-bordered table-striped table-hover display nowrap" style="width:100%;">
+                                                <thead></thead><tbody></tbody><tfoot></tfoot>
+                                            </table>
+                                        </div>
+                                    </div>
+                                    <div class="mt-4 d-none" id="gen-rekap-penjualan-unmatched-wrap">
+                                        <div class="d-flex flex-wrap justify-content-between align-items-center mb-2">
+                                            <h5 class="mb-2">6. Data Penjualan Belum Masuk ke Persediaan <span class="gen-rekap-target-label"></span></h5>
+                                            <span id="gen-rekap-penjualan-unmatched-count" class="badge badge-warning mb-2"></span>
+                                            <button type="button" class="btn btn-sm btn-success btn-cetak-excel-gen-verify mb-2" data-table="#tbl-gen-rekap-penjualan-unmatched" data-filename="Penjualan_Belum_Masuk_Persediaan">
+                                                <i class="fas fa-file-excel mr-1"></i> Cetak ke Excel
+                                            </button>
+                                        </div>
+                                        <div class="alert alert-info py-2 small">
+                                            Proses manual hanya memperbarui tabel <code>persediaan</code>. Tabel <code>tbl_penjualan</code> dan <code>tbl_pembelian</code> hanya dibaca. Generate ulang Januari akan membangun ulang data persediaan; proses manual yang belum tercakup otomatis perlu diterapkan kembali.
+                                        </div>
+                                        <div class="table-responsive">
+                                            <table id="tbl-gen-rekap-penjualan-unmatched" class="table table-sm table-bordered table-striped table-hover display nowrap" style="width:100%;">
+                                                <thead><tr>
+                                                    <th>ID</th><th>Aksi</th><th>Tgl Jual</th><th>No. Kirim</th><th>Nama Barang</th><th>Jumlah</th>
+                                                    <th>Satuan</th><th>HPP Persediaan</th><th>Unit</th><th>UUID Persediaan</th><th>Status</th>
+                                                </tr></thead>
+                                                <tbody></tbody>
+                                                <tfoot><tr>
+                                                    <th>TOTAL</th><th></th><th></th><th></th><th></th><th></th>
+                                                    <th></th><th></th><th></th><th></th><th></th>
+                                                </tr></tfoot>
+                                            </table>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
                             <div class="card card-outline card-warning d-none" id="gen-persediaan-link-wrap">
                                 <div class="card-body py-2">
                                     <span class="text-muted small">URL proses generate:</span>
@@ -793,9 +944,8 @@
                                 </div>
                             </div>
                             <div class="alert alert-info small mb-3" id="gen-recalc-mode-notice">
-                                Hapus data bulan target hanya dari <code>persediaan_stock_bulanan</code>, salin stock bulan sebelumnya dengan
-                                <code>total_10 &gt; 0</code> (gunakan snapshot bulanan jika tersedia, jika belum gunakan <code>persediaan</code>),
-                                lalu proses <code>tbl_pembelian</code> berdasarkan <code>uuid_persediaan</code>.
+                                Januari 2026: data target dihapus dan diperbarui hanya pada tabel <code>persediaan</code>. Data
+                                <code>tbl_pembelian</code> dan <code>tbl_penjualan</code> bersifat read-only.
                             </div>
 
                             <div class="card card-outline card-info mb-3 d-none" id="gen-rekon-nilai-wrap">
@@ -1885,6 +2035,40 @@
                                         </div>
                                         <div class="modal-footer py-2">
                                             <button type="button" class="btn btn-primary btn-sm" id="btn-gen-pj-solusi-proses" disabled><i class="fas fa-check"></i> Proses ke Record Terpilih</button>
+                                            <button type="button" class="btn btn-secondary btn-sm" data-dismiss="modal">Tutup</button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="modal fade" id="modal-gen-jan-penjualan-manual" tabindex="-1" role="dialog" aria-labelledby="modalGenJanPenjualanManualLabel" aria-hidden="true">
+                                <div class="modal-dialog modal-xl" role="document" style="max-width:96%;">
+                                    <div class="modal-content">
+                                        <div class="modal-header bg-info text-white py-2">
+                                            <h5 class="modal-title" id="modalGenJanPenjualanManualLabel"><i class="fas fa-hand-pointer"></i> Pilih Record Persediaan Januari 2026</h5>
+                                            <button type="button" class="close text-white" data-dismiss="modal"><span>&times;</span></button>
+                                        </div>
+                                        <div class="modal-body pb-2">
+                                            <div id="gen-jan-penjualan-manual-alert" class="mb-2"></div>
+                                            <p class="text-muted small mb-2" id="gen-jan-penjualan-manual-meta"></p>
+                                            <div class="alert alert-warning py-2 small">
+                                                Pilihan menampilkan nama barang dan satuan yang sama atau mirip tanpa membedakan huruf besar/kecil. Pastikan HPP dan record yang dipilih sesuai; pemrosesan tidak mengubah data penjualan/pembelian.
+                                            </div>
+                                            <div id="gen-jan-penjualan-candidates-loading" class="text-center py-4 text-muted d-none"><i class="fas fa-spinner fa-spin"></i> Memuat data persediaan...</div>
+                                            <div class="form-group mb-2">
+                                                <input type="search" class="form-control form-control-sm" id="gen-jan-penjualan-candidate-search" placeholder="Cari nama barang, satuan, HPP, atau ID persediaan">
+                                            </div>
+                                            <div class="table-responsive" style="max-height:55vh;">
+                                                <table class="table table-sm table-bordered table-striped mb-0" id="tbl-gen-jan-penjualan-candidates">
+                                                    <thead class="thead-light"><tr>
+                                                        <th>Pilih</th><th>Score</th><th>ID</th><th>Nama Barang</th><th>Satuan</th><th>HPP</th><th>SA</th><th>Beli</th><th>Total_10</th><th>Penjualan</th>
+                                                    </tr></thead>
+                                                    <tbody id="gen-jan-penjualan-candidates-tbody"></tbody>
+                                                </table>
+                                            </div>
+                                        </div>
+                                        <div class="modal-footer py-2">
+                                            <button type="button" class="btn btn-primary btn-sm" id="btn-gen-jan-penjualan-manual-apply" disabled><i class="fas fa-check"></i> Proses ke Persediaan Terpilih</button>
                                             <button type="button" class="btn btn-secondary btn-sm" data-dismiss="modal">Tutup</button>
                                         </div>
                                     </div>
@@ -3108,6 +3292,24 @@
     #panel-generate-persediaan .gen-recalc-table-scroll::-webkit-scrollbar-track {
         background: #f1f3f5;
     }
+    #panel-generate-persediaan #gen-persediaan-info-sumber,
+    #panel-generate-persediaan #gen-persediaan-status,
+    #panel-generate-persediaan #gen-persediaan-link-wrap,
+    #panel-generate-persediaan #gen-rekon-nilai-wrap,
+    #panel-generate-persediaan #gen-history-generate-wrap,
+    #panel-generate-persediaan #gen-recalc-result-wrap,
+    #panel-generate-persediaan #gen-recalc-summary-wrap,
+    #panel-generate-persediaan #gen-recalc-gagal-persediaan-wrap,
+    #panel-generate-persediaan #gen-recalc-gagal-wrap,
+    #panel-generate-persediaan #gen-recalc-extra-wrap,
+    #panel-generate-persediaan #gen-rekap-pembelian-bulanan-wrap,
+    #panel-generate-persediaan #gen-rekap-pembelian-barang-total-wrap,
+    #panel-generate-persediaan #gen-recalc-mode-notice,
+    #panel-generate-persediaan #btn-copy-only-persediaan-januari,
+    #panel-generate-persediaan #btn-cetak-excel-generate,
+    #panel-generate-persediaan #btn-cetak-excel-rekonsiliasi-transaksi {
+        display: none !important;
+    }
     #btn-generate-persediaan-bulan.gen-recalc-running {
         cursor: wait;
         opacity: 0.85;
@@ -4053,6 +4255,10 @@ window.addEventListener('load', function() {
     var urlHapusPersediaanVerifikasi = <?php echo json_encode(isset($url_hapus_persediaan_verifikasi) ? $url_hapus_persediaan_verifikasi : site_url('Persediaan/ajax_hapus_persediaan_verifikasi')); ?>;
     var urlCekGeneratePersediaan = <?php echo json_encode(isset($url_cek_generate_persediaan) ? $url_cek_generate_persediaan : site_url('Persediaan/ajax_cek_generate_persediaan_bulan')); ?>;
     var urlGenerateStockBulanan = <?php echo json_encode(isset($url_generate_stock_bulanan) ? $url_generate_stock_bulanan : site_url('Persediaan/ajax_generate_stock_bulanan')); ?>;
+    var urlGeneratePersediaanRekap = <?php echo json_encode(site_url('Persediaan/ajax_generate_rekap_persediaan_bulanan')); ?>;
+    var urlGenerateJanuary2026Master = <?php echo json_encode(site_url('Persediaan/ajax_generate_januari_2026_master')); ?>;
+    var urlGenerateJanuary2026SalesCandidates = <?php echo json_encode(site_url('Persediaan/ajax_generate_januari_2026_penjualan_candidates')); ?>;
+    var urlGenerateJanuary2026SalesApply = <?php echo json_encode(site_url('Persediaan/ajax_generate_januari_2026_penjualan_apply')); ?>;
     var urlAnalisaGeneratePersediaan = <?php echo json_encode(isset($url_analisa_generate_persediaan) ? $url_analisa_generate_persediaan : site_url('Persediaan/ajax_analisa_generate_persediaan_bulan')); ?>;
     var urlAnalisaRecalculatePersediaan = <?php echo json_encode(isset($url_analisa_recalculate_persediaan) ? $url_analisa_recalculate_persediaan : site_url('Persediaan/ajax_analisa_recalculate_persediaan')); ?>;
     var urlRecalculatePersediaanBatch = <?php echo json_encode(isset($url_recalculate_persediaan_batch) ? $url_recalculate_persediaan_batch : site_url('Persediaan/ajax_recalculate_persediaan_batch')); ?>;
@@ -5603,6 +5809,13 @@ window.addEventListener('load', function() {
                 }
             });
         }
+        var footerLine = [];
+        $table.find('tfoot tr:first').children().each(function() {
+            footerLine.push($(this).text().trim());
+        });
+        if (footerLine.length) {
+            rows.push(footerLine);
+        }
 
         function escXml(s) {
             return String(s == null ? '' : s)
@@ -6191,6 +6404,9 @@ window.addEventListener('load', function() {
         if (href === '#panel-persediaan-verifikasi') {
             return 'verifikasi';
         }
+        if (href === '#panel-persediaan-tracking') {
+            return 'tracking';
+        }
         return 'barang';
     }
 
@@ -6258,7 +6474,8 @@ window.addEventListener('load', function() {
             barang: '#tab-persediaan-barang',
             jasa: '#tab-persediaan-jasa',
             draft_referensi: '#tab-persediaan-draft-referensi',
-            verifikasi: '#tab-persediaan-verifikasi'
+            verifikasi: '#tab-persediaan-verifikasi',
+            tracking: '#tab-persediaan-tracking'
         };
         var sel = map[key] || map.barang;
         if ($(sel).length) {
@@ -6524,78 +6741,30 @@ window.addEventListener('load', function() {
             updateTombolGeneratePersediaan('idle');
             return;
         }
-
-        if (genCekXhr && genCekXhr.readyState !== 4) {
-            genCekXhr.abort();
+        if (!userCanGeneratePersediaan) {
+            updateTombolGeneratePersediaan('denied');
+            return;
         }
-
-        setStatusGeneratePersediaan('info', '<i class="fas fa-spinner fa-spin"></i> Mengecek data persediaan bulan <strong>' + bulanKey + '</strong>...');
-        updateTombolGeneratePersediaan('idle');
-
-        genCekXhr = $.ajax({
-            url: urlCekGeneratePersediaan,
-            type: 'POST',
-            dataType: 'json',
-            data: { bulan: bulanKey }
-        }).done(function(res) {
-            if (!res || !res.ok) {
-                setStatusGeneratePersediaan('danger', (res && res.message) ? res.message : 'Gagal mengecek data persediaan.');
-                $('#gen-label-bulan-sumber').text('—');
-                $('#gen-count-sumber').text('—');
-                return;
-            }
-
-            var labelSumber = res.bulan_sumber || '';
-            if (labelSumber.indexOf('-') === 4) {
-                var ps = labelSumber.split('-');
-                labelSumber = ps[1] + '/' + ps[0];
-            }
-            $('#gen-label-bulan-sumber').text(labelSumber + ' (tanggal_beli ' + (res.tanggal_beli_sumber || '') + ')');
-            $('#gen-count-sumber').text(typeof res.count_sumber !== 'undefined' ? res.count_sumber : '0');
-
-            $('#gen-count-target').text(typeof res.count_target !== 'undefined' ? res.count_target : '0');
-            $('#gen-count-pembelian-barang').text(typeof res.count_pembelian_barang !== 'undefined' ? res.count_pembelian_barang : '0');
-            $('#gen-count-pembelian-jasa').text(typeof res.count_pembelian_jasa !== 'undefined' ? res.count_pembelian_jasa : '0');
-            $('#gen-count-unit-produk').text(typeof res.count_unit_produk !== 'undefined' ? res.count_unit_produk : '0');
-            $('#gen-count-penjualan-bulan').text(typeof res.count_penjualan !== 'undefined' ? res.count_penjualan : '0');
-
-            if (res.user_can_generate === false || !userCanGeneratePersediaan) {
-                setStatusGeneratePersediaan('warning', res.message || 'Hanya iwanesia.id@gmail.com yang dapat generate.');
-                updateTombolGeneratePersediaan('denied');
-            } else if (!res.can_generate) {
-                setStatusGeneratePersediaan('warning', res.message || 'Belum dapat generate (bulan sumber kosong).');
-                updateTombolGeneratePersediaan('idle');
-            } else {
-                setStatusGeneratePersediaan('success', res.message || 'Siap generate. Tombol <strong>hijau</strong> — meski sudah ada data di bulan target.');
-                updateTombolGeneratePersediaan('ready', res.url_generate || '');
-            }
-
-            // Jangan auto-load datatable verifikasi di sini — lambat & hanya dimuat
-            // setelah klik Generate & Recalculate atau History Generate (Muat).
-        }).fail(function() {
-            setStatusGeneratePersediaan('danger', 'Gagal menghubungi server. Periksa koneksi lalu coba lagi.');
-            updateTombolGeneratePersediaan('idle');
-        });
+        var parts = bulanKey.split('-');
+        var timestamp = new Date(Number(parts[0]), Number(parts[1]) - 1, 1);
+        timestamp.setMonth(timestamp.getMonth() - 1);
+        var bulanSumber = timestamp.getFullYear() + '-' + ('0' + (timestamp.getMonth() + 1)).slice(-2);
+        $('#gen-label-bulan-sumber').text(bulanSumber);
+        updateTombolGeneratePersediaan('ready', urlGeneratePersediaanRekap);
     }
 
     $('#gen_bulan_persediaan, #gen_tahun_persediaan').on('change', function() {
         savePersediaanGenBulanTahun();
         var bulanKey = getBulanTargetGenerate();
         updateCopyOnlyJanuaryButton();
-        // Ganti bulan: tampilkan snapshot lokal bila ada, else kosongkan box
+        $('#gen-rekap-bulanan-baru').addClass('d-none');
+        $('#gen-rekap-bulanan-label, #gen-rekap-saldo-label, #gen-rekap-pembelian-label, #gen-rekap-penjualan-label').text('');
+        clearGenerateRekapTables();
         genRecalcData = createEmptyGenRecalcData();
         genRecalcSummaryHtml = '';
         genRecalcV2ProsesReady = false;
-        if (!initGenerateProsesViewsFromLocalOrEmpty(bulanKey)) {
-            $('#gen-recalc-summary').html(
-                '<em>Belum ada proses untuk bulan ini. Klik <strong>Generate Persediaan</strong> '
-                + 'untuk copy stock bulan sebelumnya dan memproses pembelian bulan target.</em>'
-            );
-        }
+        initGenerateProsesViewsFromLocalOrEmpty(bulanKey);
         cekGeneratePersediaanBulan();
-        initGenerateRekapPembelianBulanan(true);
-        initGenerateRekapPembelianBarangTotal(false);
-        loadHistoryGenerateList(bulanKey);
     });
     updateCopyOnlyJanuaryButton();
 
@@ -8103,10 +8272,6 @@ window.addEventListener('load', function() {
     }
 
     function initGenerateProsesViewsFromLocalOrEmpty(bulanKey) {
-        if (bulanKey && restoreGenProsesLocalSnapshot(bulanKey)) {
-            return true;
-        }
-        resetGenerateProsesMountsPlaceholder();
         return false;
     }
 
@@ -10878,6 +11043,7 @@ window.addEventListener('load', function() {
     });
 
     var genPjSolusiState = { idPenjualan: 0, idPersediaan: 0, bulanKey: '' };
+    var genJanuaryManualState = { idPenjualan: 0, idPersediaan: 0, bulanKey: '2026-01', sale: null, candidates: {}, unitColumns: [] };
     var genPjPenyesuaianState = { idPenjualan: 0, idPersediaan: 0, bulanKey: '', jumlahPenj: 0, unitPenj: '', namaPenj: '', satuanPenj: '', hppPenj: '' };
 
     function getBulanTargetGenerateSafe() {
@@ -11174,6 +11340,185 @@ window.addEventListener('load', function() {
             renderGenPjMiripRows($('#gen-pj-solusi-tbody'), res.rows || [], 'gen_pj_solusi_pers', 0);
         });
     }
+
+    function updateGenJanuaryInventoryRow(record, unitColumns) {
+        var $table = $('#tbl-gen-rekap-penjualan-updated');
+        if (!$.fn.DataTable || !$.fn.DataTable.isDataTable('#tbl-gen-rekap-penjualan-updated')) {
+            return;
+        }
+        var data = [
+            record.id, record.tanggal_beli, record.namabarang, record.satuan,
+            Number(record.hpp) || 0, Number(record.sa) || 0, Number(record.beli) || 0
+        ];
+        unitColumns.forEach(function(field) {
+            data.push(Number(record[field]) || 0);
+        });
+        data.push(Number(record.total_10) || 0, Number(record.nilai_persediaan) || 0);
+
+        var table = $table.DataTable();
+        table.rows().every(function() {
+            var current = this.data();
+            if ((Number(current[0]) || 0) === (Number(record.id) || 0)) {
+                this.data(data);
+            }
+        });
+        table.draw(false);
+    }
+
+    function openGenJanuaryManualPenjualan(idPenjualan) {
+        var sale = genJanuaryManualState.salesById[idPenjualan];
+        if (!sale) {
+            return;
+        }
+        genJanuaryManualState.idPenjualan = idPenjualan;
+        genJanuaryManualState.idPersediaan = 0;
+        genJanuaryManualState.bulanKey = '2026-01';
+        genJanuaryManualState.sale = sale;
+        genJanuaryManualState.candidates = {};
+        $('#gen-jan-penjualan-manual-alert').empty();
+        $('#gen-jan-penjualan-candidates-tbody').empty();
+        $('#gen-jan-penjualan-candidate-search').val('');
+        $('#btn-gen-jan-penjualan-manual-apply').prop('disabled', true);
+        $('#gen-jan-penjualan-manual-meta').html(
+            'Penjualan ID <strong>' + idPenjualan + '</strong>: '
+            + escapeHtmlGen(sale.nama_barang || '') + ' / '
+            + escapeHtmlGen(sale.satuan || '') + ' / HPP '
+            + escapeHtmlGen(String(sale.hpp_persediaan || '')) + ' — jumlah '
+            + escapeHtmlGen(String(sale.jumlah || '')) + ', unit '
+            + escapeHtmlGen(sale.unit || '(kosong)')
+        );
+        $('#modal-gen-jan-penjualan-manual').modal('show');
+        $('#gen-jan-penjualan-candidates-loading').removeClass('d-none');
+        $.ajax({
+            url: urlGenerateJanuary2026SalesCandidates,
+            type: 'POST',
+            dataType: 'json',
+            data: { bulan: '2026-01', id_penjualan: idPenjualan }
+        }).done(function(res) {
+            if (!res || !res.ok) {
+                $('#gen-jan-penjualan-manual-alert').html(
+                    '<div class="alert alert-danger py-2 mb-0">' + escapeHtmlGen((res && res.message) ? res.message : 'Gagal memuat kandidat persediaan.') + '</div>'
+                );
+                return;
+            }
+            var candidates = res.rows || [];
+            candidates.forEach(function(candidate) {
+                genJanuaryManualState.candidates[Number(candidate.id) || 0] = candidate;
+            });
+            renderGenPjMiripRows(
+                $('#gen-jan-penjualan-candidates-tbody'),
+                candidates,
+                'gen_jan_penjualan_pers',
+                0
+            );
+            if (res.fallback_all) {
+                $('#gen-jan-penjualan-manual-alert').html(
+                    '<div class="alert alert-warning py-2 mb-0">Tidak ditemukan kandidat mirip; daftar menampilkan persediaan Januari 2026 untuk dipilih manual.</div>'
+                );
+            } else if (!candidates.length) {
+                $('#gen-jan-penjualan-manual-alert').html(
+                    '<div class="alert alert-warning py-2 mb-0">Belum ada record persediaan Januari 2026 untuk dipilih.</div>'
+                );
+            }
+            $('#gen-jan-penjualan-candidate-search').trigger('input');
+        }).fail(function() {
+            $('#gen-jan-penjualan-manual-alert').html(
+                '<div class="alert alert-danger py-2 mb-0">Gagal menghubungi server untuk memuat persediaan.</div>'
+            );
+        }).always(function() {
+            $('#gen-jan-penjualan-candidates-loading').addClass('d-none');
+        });
+    }
+
+    $(document).on('click', '.btn-gen-jan-penjualan-manual', function() {
+        openGenJanuaryManualPenjualan(parseInt($(this).data('id-penjualan'), 10) || 0);
+    });
+
+    $(document).on('change', 'input[name="gen_jan_penjualan_pers"]', function() {
+        genJanuaryManualState.idPersediaan = parseInt($(this).val(), 10) || 0;
+        $('#btn-gen-jan-penjualan-manual-apply').prop('disabled', genJanuaryManualState.idPersediaan < 1);
+    });
+
+    $('#gen-jan-penjualan-candidate-search').on('input', function() {
+        var search = String($(this).val() || '').toLowerCase();
+        $('#gen-jan-penjualan-candidates-tbody tr').each(function() {
+            $(this).toggle(String($(this).text() || '').toLowerCase().indexOf(search) >= 0);
+        });
+    });
+
+    $('#btn-gen-jan-penjualan-manual-apply').on('click', function() {
+        var state = genJanuaryManualState;
+        var candidate = state.candidates[state.idPersediaan];
+        if (state.idPenjualan < 1 || !candidate) {
+            return;
+        }
+        var submitManualApply = function() {
+            var $button = $('#btn-gen-jan-penjualan-manual-apply').prop('disabled', true);
+            $.ajax({
+                url: urlGenerateJanuary2026SalesApply,
+                type: 'POST',
+                dataType: 'json',
+                data: {
+                    bulan: state.bulanKey,
+                    id_penjualan: state.idPenjualan,
+                    id_persediaan: state.idPersediaan,
+                    expected_penjualan: candidate.penjualan,
+                    expected_total_10: candidate.total_10
+                }
+            }).done(function(res) {
+                if (!res || !res.ok) {
+                    $('#gen-jan-penjualan-manual-alert').html(
+                        '<div class="alert alert-danger py-2 mb-0">' + escapeHtmlGen((res && res.message) ? res.message : 'Gagal memproses penjualan.') + '</div>'
+                    );
+                    $button.prop('disabled', false);
+                    return;
+                }
+                updateGenJanuaryInventoryRow(res.persediaan, res.unit_columns || state.unitColumns);
+                var unmatchedTable = $('#tbl-gen-rekap-penjualan-unmatched');
+                if ($.fn.DataTable && $.fn.DataTable.isDataTable(unmatchedTable)) {
+                    var table = unmatchedTable.DataTable();
+                    table.rows().every(function() {
+                        var current = this.data();
+                        if ((Number(current[0]) || 0) === state.idPenjualan) {
+                            this.remove();
+                        }
+                    });
+                    table.draw(false);
+                    $('#gen-rekap-penjualan-unmatched-count').text(table.rows().count() + ' record');
+                }
+                delete state.salesById[state.idPenjualan];
+                $('#modal-gen-jan-penjualan-manual').modal('hide');
+                if (typeof Swal !== 'undefined') {
+                    Swal.fire({ icon: 'success', title: 'Berhasil', text: res.message || 'Persediaan berhasil diperbarui.' });
+                }
+            }).fail(function() {
+                $('#gen-jan-penjualan-manual-alert').html(
+                    '<div class="alert alert-danger py-2 mb-0">Gagal menghubungi server untuk memproses persediaan.</div>'
+                );
+                $button.prop('disabled', false);
+            });
+        };
+        if (typeof Swal !== 'undefined') {
+            Swal.fire({
+                icon: 'question',
+                title: 'Proses penjualan ke persediaan?',
+                html: escapeHtmlGen(candidate.namabarang || '') + ' / '
+                    + escapeHtmlGen(candidate.satuan || '') + ' / HPP '
+                    + escapeHtmlGen(String(candidate.hpp || ''))
+                    + '<br>Jumlah: <strong>' + escapeHtmlGen(String(state.sale.jumlah || '')) + '</strong>'
+                    + '<br><small>Hanya tabel persediaan yang akan diperbarui.</small>',
+                showCancelButton: true,
+                confirmButtonText: 'Proses',
+                cancelButtonText: 'Batal'
+            }).then(function(result) {
+                if (result && result.isConfirmed) {
+                    submitManualApply();
+                }
+            });
+        } else {
+            submitManualApply();
+        }
+    });
 
     $(document).on('change', 'input[name="gen_pj_solusi_pers"]', function() {
         genPjSolusiState.idPersediaan = parseInt($(this).val(), 10) || 0;
@@ -12809,6 +13154,398 @@ window.addEventListener('load', function() {
         });
 
         return false;
+    });
+
+    function clearGenerateRekapTables() {
+        [
+            '#tbl-gen-rekap-saldo',
+            '#tbl-gen-rekap-pembelian',
+            '#tbl-gen-rekap-pembelian-updated',
+            '#tbl-gen-rekap-penjualan',
+            '#tbl-gen-rekap-penjualan-updated',
+            '#tbl-gen-rekap-penjualan-unmatched'
+        ].forEach(function(selector) {
+            if ($.fn.DataTable && $.fn.DataTable.isDataTable(selector)) {
+                $(selector).DataTable().destroy();
+            }
+            $(selector + ' tbody').empty();
+            $(selector + ' tfoot th').not(':first').text('');
+        });
+        $('#gen-rekap-penjualan-unmatched-count').text('');
+        $('#gen-rekap-penjualan-unmatched-wrap').addClass('d-none');
+        genJanuaryManualState.salesById = {};
+        $('#tbl-gen-rekap-penjualan-updated thead, #tbl-gen-rekap-penjualan-updated tfoot').empty();
+    }
+
+    function formatGenerateRekapNumber(value) {
+        var number = Number(value);
+        return isFinite(number) ? number.toLocaleString('id-ID', { maximumFractionDigits: 2 }) : '0';
+    }
+
+    function generateRekapTextColumn(index) {
+        return {
+            data: index,
+            render: function(value, type) {
+                if (type !== 'display') {
+                    return value == null ? '' : value;
+                }
+                return escapeHtmlGen(value == null ? '' : String(value));
+            }
+        };
+    }
+
+    function generateRekapNumberColumn(index) {
+        return {
+            data: index,
+            className: 'text-right',
+            render: function(value, type) {
+                var number = Number(value) || 0;
+                return type === 'display' ? formatGenerateRekapNumber(number) : number;
+            }
+        };
+    }
+
+    function initializeGenerateRekapTable(selector, rows, columnDefs, sumColumns, order) {
+        var $table = $(selector);
+        $table.DataTable({
+            data: rows,
+            columns: columnDefs,
+            pageLength: 25,
+            lengthMenu: [[10, 25, 50, 100, -1], [10, 25, 50, 100, 'Semua']],
+            order: [order],
+            ordering: true,
+            searching: true,
+            paging: true,
+            scrollX: true,
+            autoWidth: false,
+            language: {
+                emptyTable: 'Tidak ada data untuk periode ini',
+                info: 'Menampilkan _START_ sampai _END_ dari _TOTAL_ data',
+                infoEmpty: 'Menampilkan 0 data',
+                search: 'Cari:',
+                lengthMenu: 'Tampil _MENU_',
+                zeroRecords: 'Tidak ada data yang cocok',
+                paginate: { first: 'Awal', last: 'Akhir', next: 'Berikutnya', previous: 'Sebelumnya' }
+            },
+            footerCallback: function() {
+                var api = this.api();
+                sumColumns.forEach(function(index) {
+                    var total = api.column(index, { search: 'applied' }).data().reduce(function(sum, value) {
+                        return sum + (Number(value) || 0);
+                    }, 0);
+                    $(api.column(index).footer()).text(formatGenerateRekapNumber(total));
+                });
+            }
+        });
+    }
+
+    function renderGenerateRekapTables(result) {
+        clearGenerateRekapTables();
+        var saldoRows = (result.saldo_rows || []).map(function(row) {
+            return [
+                row.id, row.tanggal_beli, row.namabarang, row.satuan,
+                Number(row.hpp) || 0, Number(row.sa) || 0, Number(row.beli) || 0,
+                Number(row.tuj) || 0, Number(row.total_10) || 0, Number(row.nilai_persediaan) || 0
+            ];
+        });
+        var pembelianRows = (result.pembelian_rows || []).map(function(row) {
+            return [
+                row.id, row.tgl_po, row.spop, row.supplier_nama, row.uraian,
+                Number(row.jumlah) || 0, row.satuan, Number(row.harga_satuan) || 0,
+                Number(row.harga_total) || 0, row.uuid_persediaan, row.status || ''
+            ];
+        });
+        var purchasedInventoryRows = (result.pembelian_updated_rows || []).map(function(row) {
+            return [
+                row.id, row.tanggal_beli, row.namabarang, row.satuan, Number(row.hpp) || 0,
+                Number(row.sa) || 0, Number(row.beli) || 0, Number(row.total_10) || 0,
+                Number(row.nilai_persediaan) || 0
+            ];
+        });
+        var penjualanRows = (result.penjualan_rows || []).map(function(row) {
+            return [
+                row.id, row.tgl_jual, row.nmrkirim, row.konsumen_nama, row.nama_barang,
+                Number(row.jumlah) || 0, row.satuan, Number(row.harga_satuan) || 0,
+                Number(row.total_nominal) || 0, row.unit, row.uuid_persediaan,
+                Number(row.hpp_persediaan) || 0, row.status || ''
+            ];
+        });
+        var unitColumns = result.unit_columns || [];
+        genJanuaryManualState.unitColumns = unitColumns.slice();
+        genJanuaryManualState.salesById = {};
+        var unmatchedSourceRows = (result.penjualan_rows || []).filter(function(row) {
+            return row.status !== 'COCOK' && String(row.status || '').indexOf('JASA - ') !== 0;
+        });
+        var unmatchedSalesRows = unmatchedSourceRows.map(function(row) {
+            var id = Number(row.id) || 0;
+            if (id > 0) {
+                genJanuaryManualState.salesById[id] = row;
+            }
+            return [
+                id, id, row.tgl_jual || '', row.nmrkirim || '', row.nama_barang || '',
+                Number(row.jumlah) || 0, row.satuan || '', Number(row.hpp_persediaan) || 0,
+                row.unit || '', row.uuid_persediaan || '', row.status || ''
+            ];
+        });
+        var salesInventoryRows = (result.penjualan_updated_rows || []).map(function(row) {
+            var data = [
+                row.id, row.tanggal_beli, row.namabarang, row.satuan, Number(row.hpp) || 0,
+                Number(row.sa) || 0, Number(row.beli) || 0
+            ];
+            unitColumns.forEach(function(field) {
+                data.push(Number(row[field]) || 0);
+            });
+            data.push(Number(row.total_10) || 0, Number(row.nilai_persediaan) || 0);
+            return data;
+        });
+
+        initializeGenerateRekapTable('#tbl-gen-rekap-saldo', saldoRows, [
+            generateRekapNumberColumn(0), generateRekapTextColumn(1), generateRekapTextColumn(2),
+            generateRekapTextColumn(3), generateRekapNumberColumn(4), generateRekapNumberColumn(5),
+            generateRekapNumberColumn(6), generateRekapNumberColumn(7), generateRekapNumberColumn(8),
+            generateRekapNumberColumn(9)
+        ], [5, 6, 7, 8, 9], [2, 'asc']);
+        initializeGenerateRekapTable('#tbl-gen-rekap-pembelian', pembelianRows, [
+            generateRekapNumberColumn(0), generateRekapTextColumn(1), generateRekapTextColumn(2),
+            generateRekapTextColumn(3), generateRekapTextColumn(4), generateRekapNumberColumn(5),
+            generateRekapTextColumn(6), generateRekapNumberColumn(7), generateRekapNumberColumn(8),
+            generateRekapTextColumn(9), generateRekapTextColumn(10)
+        ], [5, 8], [1, 'asc']);
+        initializeGenerateRekapTable('#tbl-gen-rekap-pembelian-updated', purchasedInventoryRows, [
+            generateRekapNumberColumn(0), generateRekapTextColumn(1), generateRekapTextColumn(2),
+            generateRekapTextColumn(3), generateRekapNumberColumn(4), generateRekapNumberColumn(5),
+            generateRekapNumberColumn(6), generateRekapNumberColumn(7), generateRekapNumberColumn(8)
+        ], [5, 6, 7, 8], [2, 'asc']);
+        initializeGenerateRekapTable('#tbl-gen-rekap-penjualan', penjualanRows, [
+            generateRekapNumberColumn(0), generateRekapTextColumn(1), generateRekapTextColumn(2),
+            generateRekapTextColumn(3), generateRekapTextColumn(4), generateRekapNumberColumn(5),
+            generateRekapTextColumn(6), generateRekapNumberColumn(7), generateRekapNumberColumn(8),
+            generateRekapTextColumn(9), generateRekapTextColumn(10), generateRekapNumberColumn(11),
+            generateRekapTextColumn(12)
+        ], [5, 8], [1, 'asc']);
+
+        var salesInventoryHeaders = ['ID', 'Tanggal Beli', 'Nama Barang', 'Satuan', 'HPP', 'SA', 'Beli'];
+        unitColumns.forEach(function(field) {
+            salesInventoryHeaders.push(field);
+        });
+        salesInventoryHeaders.push('Total 10', 'Nilai Persediaan');
+        var $salesInventoryTable = $('#tbl-gen-rekap-penjualan-updated');
+        var $salesHeadRow = $('<tr>');
+        var $salesFootRow = $('<tr>');
+        salesInventoryHeaders.forEach(function(label, index) {
+            $('<th>').text(index === 0 ? 'TOTAL' : label).appendTo($salesFootRow);
+            $('<th>').text(label).appendTo($salesHeadRow);
+        });
+        $salesInventoryTable.find('thead').append($salesHeadRow);
+        $salesInventoryTable.find('tfoot').append($salesFootRow);
+        var salesSums = [5, 6];
+        for (var unitIndex = 0; unitIndex < unitColumns.length; unitIndex++) {
+            salesSums.push(7 + unitIndex);
+        }
+        salesSums.push(salesInventoryHeaders.length - 2, salesInventoryHeaders.length - 1);
+        var salesColumns = [];
+        for (var colIndex = 0; colIndex < salesInventoryHeaders.length; colIndex++) {
+            salesColumns.push(colIndex < 4
+                ? (colIndex === 0 ? generateRekapNumberColumn(colIndex) : generateRekapTextColumn(colIndex))
+                : generateRekapNumberColumn(colIndex));
+        }
+        initializeGenerateRekapTable('#tbl-gen-rekap-penjualan-updated', salesInventoryRows, salesColumns, salesSums, [2, 'asc']);
+        initializeGenerateRekapTable('#tbl-gen-rekap-penjualan-unmatched', unmatchedSalesRows, [
+            generateRekapNumberColumn(0), {
+                data: 1,
+                orderable: false,
+                searchable: false,
+                render: function(id, type) {
+                    if (type !== 'display') {
+                        return '';
+                    }
+                    var row = genJanuaryManualState.salesById[Number(id) || 0];
+                    var canProcess = row && (Number(row.jumlah) || 0) > 0 && row.unit_column;
+                    return canProcess
+                        ? '<button type="button" class="btn btn-primary btn-xs btn-gen-jan-penjualan-manual" data-id-penjualan="' + (Number(id) || 0) + '"><i class="fas fa-hand-pointer mr-1"></i>Proses ke Persediaan</button>'
+                        : '<span class="text-muted small">' + (row && (Number(row.jumlah) || 0) <= 0 ? 'Jumlah tidak valid' : 'Unit belum terpetakan') + '</span>';
+                }
+            }, generateRekapTextColumn(2), generateRekapTextColumn(3),
+            generateRekapTextColumn(4), generateRekapNumberColumn(5), generateRekapTextColumn(6),
+            generateRekapNumberColumn(7), generateRekapTextColumn(8), generateRekapTextColumn(9),
+            generateRekapTextColumn(10)
+        ], [5], [2, 'asc']);
+
+        $('#gen-rekap-bulanan-label').text('— ' + result.bulan_target_label);
+        $('#gen-rekap-saldo-label').text(result.bulan_sumber_label);
+        $('#gen-rekap-pembelian-label, #gen-rekap-penjualan-label').text(result.bulan_target_label);
+        $('.gen-rekap-target-label').text(result.bulan_target_label);
+        $('#gen-rekap-bulanan-baru').removeClass('d-none');
+        $('#gen-rekap-penjualan-unmatched-count').text(unmatchedSalesRows.length + ' record');
+        $('#gen-rekap-penjualan-unmatched-wrap').toggleClass('d-none', unmatchedSalesRows.length === 0);
+        setTimeout(function() {
+            $('#gen-rekap-bulanan-baru table').each(function() {
+                if ($.fn.DataTable.isDataTable(this)) {
+                    $(this).DataTable().columns.adjust();
+                }
+            });
+        }, 50);
+    }
+
+    function runGenerateRekapPersediaan() {
+        if (genRecalcBatchRunning) {
+            Swal.fire({ icon: 'info', title: 'Proses masih berjalan', text: 'Mohon tunggu hingga selesai.' });
+            return;
+        }
+        if (!userCanGeneratePersediaan) {
+            Swal.fire({ icon: 'warning', title: 'Akses ditolak', text: 'Generate Persediaan hanya untuk user yang berwenang.' });
+            return;
+        }
+        var bulanKey = getBulanTargetGenerate();
+        if (!bulanKey) {
+            Swal.fire({ icon: 'warning', title: 'Periode belum valid', text: 'Pilih bulan dan tahun terlebih dahulu.' });
+            return;
+        }
+
+        var isJanuaryMaster = bulanKey === '2026-01';
+        var startGenerateRequest = function() {
+            genRecalcBatchRunning = true;
+            setGenRecalcButtonBusy(true);
+            $('#gen-rekap-bulanan-baru').addClass('d-none');
+            clearGenerateRekapTables();
+            Swal.fire({
+                title: isJanuaryMaster ? 'Generate Persediaan Januari 2026' : 'Memproses rekap persediaan',
+                html: '<div class="text-left">'
+                    + '<div class="d-flex justify-content-between mb-2"><strong id="gen-stock-progress-phase">Tahap 1 dari ' + (isJanuaryMaster ? '5' : '3') + '</strong>'
+                    + '<strong id="gen-stock-progress-percent">0%</strong></div>'
+                    + '<div class="progress mb-2" style="height:18px;"><div id="gen-stock-progress-bar" class="progress-bar progress-bar-striped progress-bar-animated bg-success" role="progressbar" style="width:0%;" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div></div>'
+                    + '<div id="gen-stock-progress-stage" class="small mb-1">Menyiapkan data...</div>'
+                    + '<div id="gen-stock-progress-count" class="small text-muted">Menunggu...</div></div>',
+                allowOutsideClick: false,
+                allowEscapeKey: false,
+                showConfirmButton: false
+            });
+
+            var xhr = new XMLHttpRequest();
+            var responseOffset = 0;
+            var pendingLine = '';
+            var resultReceived = false;
+
+            function finishRunning() {
+                if (genRecalcBatchRunning) {
+                    stopGenRecalcBatchRunning();
+                }
+            }
+            function handleResult(result) {
+                resultReceived = true;
+                if (!result || !result.ok) {
+                    finishRunning();
+                    Swal.fire({ icon: 'error', title: 'Proses gagal', text: result && result.message ? result.message : 'Server tidak mengembalikan hasil.' });
+                    return;
+                }
+                renderGenerateRekapTables(result);
+                finishRunning();
+                var resultText = isJanuaryMaster
+                    ? 'Saldo disalin: ' + (Number(result.count_copied) || 0)
+                        + ', pembelian diproses: ' + (Number(result.count_purchases) || 0)
+                        + ', record persediaan baru: ' + (Number(result.count_purchase_inserted) || 0)
+                        + ', penjualan diproses: ' + (Number(result.count_sales) || 0)
+                        + '. Lima DataTable Januari 2026 berhasil dimuat.'
+                    : 'Tiga tabel rekap ' + result.bulan_target_label + ' berhasil dimuat.';
+                setStatusGeneratePersediaan(
+                    isJanuaryMaster && ((Number(result.count_purchase_unmatched) || 0) > 0
+                        || (Number(result.count_sales_unmatched) || 0) > 0) ? 'warning' : 'success',
+                    escapeHtmlGen(resultText)
+                );
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Selesai',
+                    text: resultText,
+                    timer: 2000,
+                    timerProgressBar: true,
+                    showConfirmButton: true,
+                    confirmButtonText: 'OK',
+                    allowOutsideClick: false
+                });
+            }
+            function consumeLine(line) {
+                var event;
+                try {
+                    event = JSON.parse(line);
+                } catch (error) {
+                    return;
+                }
+                if (event.type === 'progress') {
+                    var percent = Math.max(0, Math.min(100, parseInt(event.percent, 10) || 0));
+                    $('#gen-stock-progress-phase').text(event.phase_label || 'Memproses data');
+                    $('#gen-stock-progress-percent').text(percent + '%');
+                    $('#gen-stock-progress-bar').css('width', percent + '%').attr('aria-valuenow', percent);
+                    $('#gen-stock-progress-stage').text(event.message || 'Memproses data...');
+                    var processed = Number(event.processed) || 0;
+                    var total = Number(event.total) || 0;
+                    $('#gen-stock-progress-count').text(total ? processed.toLocaleString('id-ID') + ' dari ' + total.toLocaleString('id-ID') + ' record' : 'Memuat data...');
+                } else if (event.type === 'result') {
+                    handleResult(event);
+                }
+            }
+            function handleFailure(message) {
+                finishRunning();
+                Swal.fire({ icon: 'error', title: 'Proses gagal', text: message });
+            }
+
+            xhr.open('POST', isJanuaryMaster ? urlGenerateJanuary2026Master : urlGeneratePersediaanRekap, true);
+            xhr.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded; charset=UTF-8');
+            xhr.setRequestHeader('X-Requested-With', 'XMLHttpRequest');
+            xhr.onprogress = function() {
+                var response = xhr.responseText || '';
+                pendingLine += response.substring(responseOffset);
+                responseOffset = response.length;
+                var lines = pendingLine.split('\n');
+                pendingLine = lines.pop() || '';
+                lines.forEach(function(line) {
+                    if (line.trim()) {
+                        consumeLine(line);
+                    }
+                });
+            };
+            xhr.onload = function() {
+                if ((xhr.responseText || '').length > responseOffset) {
+                    xhr.onprogress();
+                }
+                if (pendingLine.trim()) {
+                    consumeLine(pendingLine);
+                }
+                if (!resultReceived) {
+                    handleFailure('Server menutup koneksi tanpa mengirim hasil rekap (HTTP ' + xhr.status + ').');
+                }
+            };
+            xhr.onerror = function() {
+                if (!resultReceived) {
+                    handleFailure('Koneksi terputus saat memuat rekap persediaan.');
+                }
+            };
+            xhr.send('bulan=' + encodeURIComponent(bulanKey));
+        };
+        if (isJanuaryMaster) {
+            Swal.fire({
+                icon: 'warning',
+                title: 'Konfirmasi Generate Januari 2026',
+                html: 'Data persediaan dengan <code>tanggal_beli</code> Januari 2026 akan dihapus dan dibuat ulang dari '
+                    + '<code>persediaan_12_2025_master</code>. Hanya tabel <code>persediaan</code> yang diubah; '
+                    + '<code>tbl_pembelian</code> dan <code>tbl_penjualan</code> hanya dibaca.',
+                showCancelButton: true,
+                confirmButtonText: 'Ya, Generate',
+                cancelButtonText: 'Batal',
+                confirmButtonColor: '#28a745',
+                allowOutsideClick: false
+            }).then(function(answer) {
+                if (answer && answer.isConfirmed) {
+                    startGenerateRequest();
+                }
+            });
+        } else {
+            startGenerateRequest();
+        }
+    }
+
+    $('#btn-generate-persediaan-bulan').off('click').on('click', function(e) {
+        e.preventDefault();
+        runGenerateRekapPersediaan();
     });
 
     function parseJsonFetchResponse(r) {
@@ -16250,6 +16987,309 @@ window.addEventListener('load', function() {
         console.warn('DataTable persediaan:', dtErr);
     }
 
+    var trackingDataBarangTable = null;
+    var trackingDataBarangAttentionTable = null;
+    var urlTrackingDataBarang = <?php echo json_encode(isset($url_tracking_data_barang) ? $url_tracking_data_barang : site_url('Persediaan/ajax_tracking_data_barang')); ?>;
+    var urlTrackingDataBarangAttention = <?php echo json_encode(site_url('Persediaan/ajax_tracking_data_barang_attention')); ?>;
+    var urlTrackingDataBarangDetail = <?php echo json_encode(isset($url_tracking_data_barang_detail) ? $url_tracking_data_barang_detail : site_url('Persediaan/ajax_tracking_data_barang_detail')); ?>;
+    var urlTrackingDataBarangExcel = <?php echo json_encode(isset($url_tracking_data_barang_excel) ? $url_tracking_data_barang_excel : site_url('Persediaan/excel_tracking_data_barang')); ?>;
+
+    function trackingDataBarangFormatNumber(value) {
+        var number = Number(value);
+        if (!isFinite(number)) {
+            number = 0;
+        }
+        return number.toLocaleString('id-ID', { maximumFractionDigits: 2 });
+    }
+
+    function trackingDataBarangEscape(value) {
+        return $('<div>').text(value === null || typeof value === 'undefined' ? '' : String(value)).html();
+    }
+
+    function trackingDataBarangUpdateAttentionSummary(json) {
+        var attentionCount = Number(json && json.attentionCount) || 0;
+        var excludedCount = Number(json && json.excludedAttentionCount) || 0;
+        var $banner = $('#tracking-data-barang-attention');
+        if (attentionCount < 1) {
+            $banner.addClass('d-none');
+            return;
+        }
+        var message = attentionCount + ' kelompok barang memiliki sisa saldo minus. '
+            + excludedCount + ' kelompok tanpa stok awal/pembelian yang tersedia disembunyikan dari ringkasan. '
+            + 'Periksa transaksi secara manual.';
+        $('#tracking-data-barang-attention-message').text(message);
+        $banner.removeClass('d-none');
+    }
+
+    function trackingDataBarangBuildDetails(history) {
+        var totals = history.totals || {};
+        var html = '<div class="tracking-detail-layout"><div class="tracking-detail-spacer" aria-hidden="true"></div>';
+        html += '<div class="tracking-detail-content p-2 bg-light border rounded">';
+        html += '<table class="table table-sm table-bordered mb-0 tracking-detail-table"><thead class="thead-light"><tr>';
+        html += '<th>Bagian</th><th>Tanggal</th><th>Referensi</th><th class="text-right">Jumlah</th><th class="text-right">Harga Satuan / HPP</th><th class="text-right">Nominal</th></tr></thead><tbody>';
+
+        function appendEventRows(section, events, emptyMessage) {
+            if (!events || !events.length) {
+                html += '<tr><td>' + section + '</td><td colspan="5" class="text-muted">' + emptyMessage + '</td></tr>';
+                return;
+            }
+            events.forEach(function(event) {
+                html += '<tr><td>' + section + '</td><td>' + trackingDataBarangEscape(event.tanggal) + '</td>';
+                html += '<td>' + trackingDataBarangEscape(event.referensi) + '</td>';
+                html += '<td class="text-right">' + trackingDataBarangFormatNumber(event.jumlah) + '</td>';
+                html += '<td class="text-right">' + trackingDataBarangFormatNumber(event.harga_satuan) + '</td>';
+                html += '<td class="text-right">' + trackingDataBarangFormatNumber(event.nominal) + '</td></tr>';
+            });
+        }
+
+        function appendTotalRow(label, quantity, amount, cssClass, unitPrice) {
+            html += '<tr class="' + cssClass + '"><th colspan="3">' + label + '</th>';
+            html += '<th class="text-right">' + trackingDataBarangFormatNumber(quantity) + '</th>';
+            html += '<th class="text-right">' + (unitPrice === null || typeof unitPrice === 'undefined' ? '' : trackingDataBarangFormatNumber(unitPrice)) + '</th>';
+            html += '<th class="text-right">' + (amount === null ? '' : trackingDataBarangFormatNumber(amount)) + '</th></tr>';
+        }
+
+        appendEventRows('Saldo Awal', history.saldo_awal, 'Tidak ada saldo awal.');
+        appendTotalRow('Total Saldo Awal', totals.saldo_awal, totals.nilai_saldo_awal, 'table-info font-weight-bold');
+        appendEventRows('Pembelian', history.pembelian, 'Tidak ada riwayat pembelian.');
+        appendTotalRow('Total Pembelian', totals.total_beli, totals.nilai_beli, 'table-success font-weight-bold');
+        appendEventRows('Penjualan', history.penjualan, 'Tidak ada riwayat penjualan.');
+        appendTotalRow('Total Penjualan', totals.total_penjualan, totals.nilai_penjualan, 'table-secondary font-weight-bold');
+        appendTotalRow('Saldo Akhir (SA + Pembelian - Penjualan)', totals.saldo_akhir, totals.nilai_saldo_akhir, 'table-warning font-weight-bold', totals.hpp_persediaan);
+        html += '</tbody></table></div></div>';
+        return html;
+    }
+
+    function trackingDataBarangBuildAllHistory(history, month) {
+        var totals = history.totals || {};
+        var events = history.seluruh_riwayat || [];
+        var html = '<div class="p-2 bg-light border rounded">';
+        html += '<p class="small mb-2">Periode pemeriksaan: <strong>' + trackingDataBarangEscape(month) + '</strong>. ';
+        html += 'Transaksi di luar bulan terpilih membentuk saldo berjalan; hanya transaksi bertanggal bulan terpilih masuk ke total pembelian/penjualan periode ini.</p>';
+        html += '<div class="small mb-2"><strong>Saldo awal:</strong> ' + trackingDataBarangFormatNumber(totals.saldo_awal)
+            + ' &nbsp; <strong>Pembelian bulan ini:</strong> ' + trackingDataBarangFormatNumber(totals.total_beli)
+            + ' &nbsp; <strong>Penjualan bulan ini:</strong> ' + trackingDataBarangFormatNumber(totals.total_penjualan)
+            + ' &nbsp; <strong>Sisa saldo:</strong> ' + trackingDataBarangFormatNumber(totals.saldo_akhir) + '</div>';
+        html += '<div class="table-responsive"><table class="table table-sm table-bordered mb-0"><thead class="thead-dark"><tr>';
+        html += '<th>Tanggal</th><th>Bulan</th><th>Jenis</th><th>Referensi</th><th>Jumlah</th><th>Harga Satuan</th><th>Nominal</th><th>Cakupan</th></tr></thead><tbody>';
+        if (!events.length) {
+            html += '<tr><td colspan="8" class="text-muted">Tidak ada transaksi pembelian atau penjualan yang terhubung sampai akhir bulan terpilih.</td></tr>';
+        } else {
+            events.forEach(function(event) {
+                var inSelectedMonth = event.dalam_bulan_terpilih === true;
+                html += '<tr' + (inSelectedMonth ? ' class="table-warning"' : '') + '><td>' + trackingDataBarangEscape(event.tanggal) + '</td>';
+                html += '<td>' + trackingDataBarangEscape(event.bulan) + '</td><td>' + trackingDataBarangEscape(event.jenis) + '</td>';
+                html += '<td>' + trackingDataBarangEscape(event.referensi) + '</td>';
+                html += '<td class="text-right">' + trackingDataBarangFormatNumber(event.jumlah) + '</td>';
+                html += '<td class="text-right">' + trackingDataBarangFormatNumber(event.harga_satuan) + '</td>';
+                html += '<td class="text-right">' + trackingDataBarangFormatNumber(event.nominal) + '</td>';
+                html += '<td>' + (inSelectedMonth ? '<span class="badge badge-warning">Bulan terpilih</span>' : '<span class="badge badge-secondary">Saldo berjalan</span>') + '</td></tr>';
+            });
+        }
+        html += '</tbody></table></div></div>';
+        return html;
+    }
+
+    function loadTrackingDataBarangAttention() {
+        var month = $('#bulan_persediaan').val() || '';
+        var $table = $('#table-tracking-data-barang-attention');
+        var $error = $('#tracking-data-barang-attention-error');
+        $('#modal-tracking-data-barang-attention-title').text('Pengecekan Manual Saldo Minus - ' + month);
+        $('#modal-tracking-data-barang-attention').modal('show');
+        $error.addClass('d-none').text('');
+        if ($.fn.DataTable.isDataTable($table)) {
+            $table.DataTable().clear().destroy();
+        }
+        $table.find('tbody').empty();
+        $.getJSON(urlTrackingDataBarangAttention, { bulan_persediaan: month })
+            .done(function(json) {
+                if (json && json.error) {
+                    $error.text(json.error).removeClass('d-none');
+                    return;
+                }
+                trackingDataBarangUpdateAttentionSummary(json || {});
+                trackingDataBarangAttentionTable = $table.DataTable({
+                    data: json && Array.isArray(json.data) ? json.data : [],
+                    deferRender: true,
+                    order: [[1, 'asc'], [2, 'asc'], [3, 'asc']],
+                    pageLength: 25,
+                    lengthMenu: [[10, 25, 50, 100], [10, 25, 50, 100]],
+                    columns: [
+                        {
+                            data: null,
+                            orderable: false,
+                            searchable: false,
+                            render: function() {
+                                return '<button type="button" class="btn btn-xs btn-outline-danger btn-tracking-attention-detail">Riwayat</button>';
+                            }
+                        },
+                        { data: 'nama_barang', render: function(value) { return trackingDataBarangEscape(value); } },
+                        { data: 'satuan', render: function(value) { return trackingDataBarangEscape(value); } },
+                        { data: 'hpp_persediaan', className: 'text-right', render: function(value) { return trackingDataBarangFormatNumber(value); } },
+                        { data: 'saldo_awal', className: 'text-right', render: function(value) { return trackingDataBarangFormatNumber(value); } },
+                        { data: 'total_beli', className: 'text-right', render: function(value) { return trackingDataBarangFormatNumber(value); } },
+                        { data: 'total_penjualan', className: 'text-right', render: function(value) { return trackingDataBarangFormatNumber(value); } },
+                        { data: 'saldo_akhir', className: 'text-right font-weight-bold text-danger', render: function(value) { return trackingDataBarangFormatNumber(value); } },
+                        { data: 'status_pengecekan', render: function(value) { return trackingDataBarangEscape(value); } }
+                    ],
+                    language: {
+                        processing: 'Memuat daftar pengecekan...',
+                        lengthMenu: 'Tampilkan _MENU_ data',
+                        search: 'Cari barang:',
+                        paginate: { first: 'Awal', last: 'Akhir', next: 'Berikutnya', previous: 'Sebelumnya' },
+                        info: 'Menampilkan _START_–_END_ dari _TOTAL_ saldo minus',
+                        infoEmpty: 'Tidak ada saldo minus',
+                        emptyTable: 'Tidak ada saldo minus pada bulan ini'
+                    }
+                });
+                setTimeout(function() {
+                    if (trackingDataBarangAttentionTable) {
+                        trackingDataBarangAttentionTable.columns.adjust();
+                    }
+                }, 100);
+            })
+            .fail(function(xhr) {
+                var message = xhr.responseJSON && xhr.responseJSON.error
+                    ? xhr.responseJSON.error
+                    : 'Daftar saldo minus gagal dimuat. Silakan coba kembali.';
+                $error.text(message).removeClass('d-none');
+            });
+    }
+
+    function initPersediaanTrackingTable() {
+        var $table = $('#table-persediaan-tracking');
+        if (!$table.length || !$.fn.DataTable) {
+            return;
+        }
+        if ($.fn.DataTable.isDataTable($table)) {
+            trackingDataBarangTable = $table.DataTable();
+            return;
+        }
+        trackingDataBarangTable = $table.DataTable({
+            processing: true,
+            serverSide: true,
+            deferRender: true,
+            ordering: true,
+            order: [[1, 'asc'], [2, 'asc'], [3, 'asc']],
+            pageLength: 25,
+            lengthMenu: [[10, 25, 50, 100], [10, 25, 50, 100]],
+            ajax: {
+                url: urlTrackingDataBarang,
+                type: 'GET',
+                data: function(request) {
+                    request.bulan_persediaan = $('#bulan_persediaan').val() || '';
+                },
+                dataSrc: function(json) {
+                    trackingDataBarangUpdateAttentionSummary(json || {});
+                    if (json && json.error) {
+                        $('#tracking-data-barang-error').text(json.error).removeClass('d-none');
+                    } else {
+                        $('#tracking-data-barang-error').addClass('d-none').text('');
+                    }
+                    return json && Array.isArray(json.data) ? json.data : [];
+                },
+                error: function(xhr) {
+                    var message = xhr.responseJSON && xhr.responseJSON.error
+                        ? xhr.responseJSON.error
+                        : 'Data tracking tidak dapat dimuat. Silakan coba kembali.';
+                    $('#tracking-data-barang-error').text(message).removeClass('d-none');
+                }
+            },
+            columns: [
+                {
+                    data: null,
+                    orderable: false,
+                    searchable: false,
+                    render: function(data, type, row, meta) {
+                        return '<button type="button" class="btn btn-xs btn-outline-primary btn-tracking-detail" aria-label="Tampilkan riwayat">Riwayat</button>';
+                    }
+                },
+                { data: 'nama_barang', render: function(value) { return trackingDataBarangEscape(value); } },
+                { data: 'satuan', render: function(value) { return trackingDataBarangEscape(value); } },
+                { data: 'hpp_persediaan', className: 'text-right', render: function(value) { return trackingDataBarangFormatNumber(value); } },
+                { data: 'saldo_awal', className: 'text-right', render: function(value) { return trackingDataBarangFormatNumber(value); } },
+                { data: 'total_beli', className: 'text-right', render: function(value) { return trackingDataBarangFormatNumber(value); } },
+                { data: 'nilai_beli', className: 'text-right', render: function(value) { return trackingDataBarangFormatNumber(value); } },
+                { data: 'total_penjualan', className: 'text-right', render: function(value) { return trackingDataBarangFormatNumber(value); } },
+                { data: 'nilai_penjualan', className: 'text-right', render: function(value) { return trackingDataBarangFormatNumber(value); } },
+                { data: 'saldo_akhir', className: 'text-right font-weight-bold', render: function(value) { return trackingDataBarangFormatNumber(value); } }
+            ],
+            footerCallback: function() {
+                var totals = this.api().ajax.json();
+                totals = totals && totals.totals ? totals.totals : {};
+                $(this.api().column(4).footer()).text(trackingDataBarangFormatNumber(totals.saldo_awal));
+                $(this.api().column(5).footer()).text(trackingDataBarangFormatNumber(totals.total_beli));
+                $(this.api().column(9).footer()).text(trackingDataBarangFormatNumber(totals.saldo_akhir));
+            },
+            language: {
+                processing: 'Memuat data tracking...',
+                lengthMenu: 'Tampilkan _MENU_ barang',
+                search: 'Cari nama barang:',
+                paginate: { first: 'Awal', last: 'Akhir', next: 'Berikutnya', previous: 'Sebelumnya' },
+                info: 'Menampilkan _START_–_END_ dari _TOTAL_ barang',
+                infoEmpty: 'Tidak ada data barang',
+                infoFiltered: '(difilter dari _MAX_ barang)',
+                emptyTable: 'Belum ada data barang persediaan'
+            }
+        });
+        $table.find('tbody').on('click', '.btn-tracking-detail', function() {
+            var $button = $(this);
+            var row = trackingDataBarangTable.row($button.closest('tr'));
+            if (row.child.isShown()) {
+                row.child.hide();
+                $button.text('Riwayat').removeClass('btn-primary').addClass('btn-outline-primary');
+                return;
+            }
+            var item = row.data();
+            row.child('<div class="p-2 text-muted">Memuat riwayat transaksi...</div>').show();
+            $button.text('Tutup').removeClass('btn-outline-primary').addClass('btn-primary');
+            $.getJSON(urlTrackingDataBarangDetail, {
+                nama_barang: item.nama_barang,
+                satuan: item.satuan,
+                hpp_persediaan: item.hpp_persediaan,
+                bulan_persediaan: $('#bulan_persediaan').val() || ''
+            }).done(function(history) {
+                row.child(trackingDataBarangBuildDetails(history)).show();
+            }).fail(function(xhr) {
+                var message = xhr.responseJSON && xhr.responseJSON.error
+                    ? xhr.responseJSON.error
+                    : 'Riwayat transaksi gagal dimuat.';
+                row.child('<div class="alert alert-warning mb-0">' + trackingDataBarangEscape(message) + '</div>').show();
+            });
+        });
+
+        $('#btn-tracking-data-barang-attention').off('click').on('click', loadTrackingDataBarangAttention);
+        $('#table-tracking-data-barang-attention tbody').off('click', '.btn-tracking-attention-detail').on('click', '.btn-tracking-attention-detail', function() {
+            if (!trackingDataBarangAttentionTable) {
+                return;
+            }
+            var $button = $(this);
+            var row = trackingDataBarangAttentionTable.row($button.closest('tr'));
+            if (row.child.isShown()) {
+                row.child.hide();
+                $button.text('Riwayat').removeClass('btn-danger').addClass('btn-outline-danger');
+                return;
+            }
+            var item = row.data();
+            row.child('<div class="p-2 text-muted">Memuat riwayat bulan terpilih...</div>').show();
+            $button.text('Tutup').removeClass('btn-outline-danger').addClass('btn-danger');
+            $.getJSON(urlTrackingDataBarangDetail, {
+                nama_barang: item.nama_barang,
+                satuan: item.satuan,
+                hpp_persediaan: item.hpp_persediaan,
+                bulan_persediaan: $('#bulan_persediaan').val() || '',
+                all_months: '1'
+            }).done(function(history) {
+                row.child(trackingDataBarangBuildAllHistory(history, $('#bulan_persediaan').val() || '')).show();
+            }).fail(function(xhr) {
+                var message = xhr.responseJSON && xhr.responseJSON.error
+                    ? xhr.responseJSON.error
+                    : 'Riwayat transaksi gagal dimuat.';
+                row.child('<div class="alert alert-warning mb-0">' + trackingDataBarangEscape(message) + '</div>').show();
+            });
+        });
+    }
+
     var urlRekapAjax = <?php echo json_encode(isset($url_rekap_ajax) ? $url_rekap_ajax : site_url('Persediaan/ajax_rekap_bulan')); ?>;
     var urlRekapAjaxServerside = <?php echo json_encode(isset($url_rekap_ajax_serverside) ? $url_rekap_ajax_serverside : site_url('Persediaan/ajax_rekap_bulan_serverside')); ?>;
     var urlRekapPenjualanPerUnit = <?php echo json_encode(site_url('Persediaan/ajax_rekap_penjualan_per_unit')); ?>;
@@ -18060,16 +19100,6 @@ window.addEventListener('load', function() {
             setTimeout(adjustRekapScrollArea, 150);
         } else if (href === '#panel-generate-persediaan') {
             cekGeneratePersediaanBulan();
-            initGenerateRekapPembelianBulanan(false);
-            initGenerateRekapPembelianBarangTotal(false);
-            setTimeout(function() {
-                var bulanKey = getBulanTargetGenerate();
-                // Jika box masih kosong tapi ada data lokal, restore
-                if (!genProsesMountHasContent() && !genProsesPembelianMountHasContent()) {
-                    initGenerateProsesViewsFromLocalOrEmpty(bulanKey);
-                }
-                loadHistoryGenerateList(bulanKey);
-            }, 150);
         } else if (href === '#panel-compare-manual') {
             updateTombolComparePersediaan();
             loadCompareTableList(false, getSavedPersediaanCompareTabel() || null, function() {
@@ -18081,6 +19111,9 @@ window.addEventListener('load', function() {
             setTimeout(adjustAllPersediaanDataTableAreas, 150);
         } else if (href === '#panel-data-persediaan') {
             activatePersediaanDataSubTabByKey(getSavedPersediaanDataSubTabKey());
+            if (getSavedPersediaanDataSubTabKey() === 'tracking') {
+                initPersediaanTrackingTable();
+            }
             setTimeout(adjustAllPersediaanDataTableAreas, 150);
         }
     });
@@ -18089,7 +19122,17 @@ window.addEventListener('load', function() {
         persistPersediaanDataSubTabFromClick($(this));
     }).on('shown.bs.tab', function() {
         persistPersediaanDataSubTabFromClick($(this));
+        if ($(this).attr('href') === '#panel-persediaan-tracking') {
+            initPersediaanTrackingTable();
+        }
         setTimeout(adjustAllPersediaanDataTableAreas, 150);
+    });
+
+    $(document).on('click', '#btn-excel-tracking-data-barang', function() {
+        var search = trackingDataBarangTable ? trackingDataBarangTable.search() : '';
+        var bulan = $('#bulan_persediaan').val() || '';
+        window.location.href = urlTrackingDataBarangExcel + '?search=' + encodeURIComponent(search)
+            + '&bulan_persediaan=' + encodeURIComponent(bulan);
     });
 
     setTimeout(function() {
@@ -18098,6 +19141,9 @@ window.addEventListener('load', function() {
             updateInfoBulanTambahPersediaan();
         }
         restorePersediaanTabsFromStorage();
+        if (getSavedPersediaanMainTabKey() === 'data' && getSavedPersediaanDataSubTabKey() === 'tracking') {
+            initPersediaanTrackingTable();
+        }
         setTimeout(function() {
             refreshPersediaanTabDataAfterFilterRestore();
         }, 150);
@@ -18105,16 +19151,9 @@ window.addEventListener('load', function() {
 
     if (userCanGeneratePersediaan) {
         setTimeout(function() {
-            // Restore hasil generate dari data lokal (jika ada) — tanpa AJAX berat.
-            // Jika belum pernah generate di sesi ini, box tetap kosong.
-            var bulanKey = getBulanTargetGenerate();
-            initGenerateProsesViewsFromLocalOrEmpty(bulanKey);
-            loadHistoryGenerateList(bulanKey);
             var mainKey = persediaanMainTabKeyFromHref($('#persediaan-tabs .nav-link.active').attr('href') || '');
             if (mainKey === 'generate') {
                 cekGeneratePersediaanBulan();
-                initGenerateRekapPembelianBulanan(false);
-                initGenerateRekapPembelianBarangTotal(false);
             }
         }, 400);
     } else {

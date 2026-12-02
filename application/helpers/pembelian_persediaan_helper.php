@@ -35156,6 +35156,47 @@ function persediaan_gen_v2_penjualan_enrich_masalah_row($CI, $ctx, $row, $map, $
 }
 
 /**
+ * Normalisasi teks untuk pencarian kandidat penjualan yang mirip.
+ */
+function persediaan_gen_v2_normalize_similarity_text($value)
+{
+	$value = trim((string) $value);
+	$normalized = preg_replace('/\s+/u', ' ', $value);
+	if ($normalized !== null) {
+		$value = $normalized;
+	} else {
+		$value = preg_replace('/\s+/', ' ', $value);
+	}
+
+	return function_exists('mb_strtolower')
+		? mb_strtolower($value, 'UTF-8')
+		: strtolower($value);
+}
+
+/**
+ * Nilai kemiripan teks 0–100; substring/prefix tetap dikenali meski panjang berbeda.
+ */
+function persediaan_gen_v2_text_similarity_score($left, $right)
+{
+	$left = persediaan_gen_v2_normalize_similarity_text($left);
+	$right = persediaan_gen_v2_normalize_similarity_text($right);
+	if ($left === '' || $right === '') {
+		return 0;
+	}
+	if ($left === $right) {
+		return 100;
+	}
+
+	if (min(strlen($left), strlen($right)) >= 3
+		&& (strpos($left, $right) !== false || strpos($right, $left) !== false)) {
+		return max(65, (int) floor(100 * min(strlen($left), strlen($right)) / max(strlen($left), strlen($right))));
+	}
+
+	$distance = levenshtein($left, $right);
+	return (int) floor(100 * (1 - ($distance / max(strlen($left), strlen($right)))));
+}
+
+/**
  * Kumpulkan kandidat persediaan mirip dari index map (tanpa scan full table).
  */
 function persediaan_gen_v2_penjualan_collect_mirip_candidates_from_map($map, $nama, $satuan, $hpp = '')
@@ -35223,16 +35264,16 @@ function persediaan_gen_v2_cari_persediaan_mirip_penjualan($CI, $ctx, $row_pen, 
 	$hpp_key = persediaan_recalculate_angka_match_key(isset($row_pen->harga_satuan) ? $row_pen->harga_satuan : 0);
 	$hpp_raw = isset($row_pen->harga_satuan) ? $row_pen->harga_satuan : 0;
 
-	$rows = persediaan_gen_v2_penjualan_collect_mirip_candidates_from_map($map, $nama, $satuan, $hpp_raw);
-	if (empty($rows) && is_array($map) && !empty($map['by_id'])) {
+	if (is_array($map) && !empty($map['by_id'])) {
 		$rows = array_values($map['by_id']);
-	} elseif (empty($rows)) {
-		$rows = $CI->db->query(
+	} else {
+		$query = $CI->db->query(
 			"SELECT * FROM `persediaan`
 			WHERE DATE(`tanggal_beli`) >= ? AND DATE(`tanggal_beli`) <= ?
 			ORDER BY `namabarang` ASC, `id` ASC",
 			array($tgl_awal, $tgl_akhir)
-		)->result();
+		);
+		$rows = $query ? $query->result() : array();
 	}
 
 	$scored = array();
@@ -35242,24 +35283,16 @@ function persediaan_gen_v2_cari_persediaan_mirip_penjualan($CI, $ctx, $row_pen, 
 		$p_satuan = isset($p->satuan) ? trim((string) $p->satuan) : '';
 		$p_hpp_key = persediaan_recalculate_angka_match_key(isset($p->hpp) ? $p->hpp : 0);
 
-		if ($nama !== '' && strcasecmp($nama, $p_nama) === 0) {
-			$score += 40;
-		} elseif ($nama !== '' && stripos($p_nama, $nama) !== false) {
-			$score += 20;
-		} elseif ($nama !== '' && stripos($nama, $p_nama) !== false) {
-			$score += 15;
+		$name_similarity = persediaan_gen_v2_text_similarity_score($nama, $p_nama);
+		$unit_similarity = persediaan_gen_v2_text_similarity_score($satuan, $p_satuan);
+		if ($name_similarity < 65 || $unit_similarity < 60) {
+			continue;
 		}
-
-		if ($satuan !== '' && strcasecmp($satuan, $p_satuan) === 0) {
-			$score += 30;
-		}
+		$score += (int) round($name_similarity * 0.5);
+		$score += (int) round($unit_similarity * 0.35);
 
 		if ($hpp_key !== '0' && $hpp_key === $p_hpp_key) {
-			$score += 25;
-		}
-
-		if ($score <= 0) {
-			continue;
+			$score += 15;
 		}
 
 		$scored[] = array(
