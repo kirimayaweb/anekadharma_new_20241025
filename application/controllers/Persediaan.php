@@ -1770,7 +1770,8 @@ class Persediaan extends CI_Controller
 		}
 		$sale_query = $this->db->query(
 			"SELECT * FROM `tbl_penjualan`
-			 WHERE `id` = ? AND `tgl_jual` >= ? AND `tgl_jual` < ?",
+			 WHERE `id` = ? AND `tgl_jual` >= ? AND `tgl_jual` < ?
+			   AND LOWER(COALESCE(`nama_barang`, '')) NOT LIKE '%jasa%'",
 			array($id_penjualan, '2026-01-01', '2026-02-01')
 		);
 		if ($sale_query === false) {
@@ -1797,6 +1798,9 @@ class Persediaan extends CI_Controller
 		}
 
 		$hpp = $this->parse_angka_persediaan(isset($sale->hpp_persediaan) ? $sale->hpp_persediaan : 0);
+		if ($hpp <= 0) {
+			$hpp = $this->parse_angka_persediaan(isset($sale->hpp) ? $sale->hpp : 0);
+		}
 		if ($hpp <= 0) {
 			$hpp = $this->parse_angka_persediaan(isset($sale->hpp_refered_manual) ? $sale->hpp_refered_manual : 0);
 		}
@@ -1854,12 +1858,17 @@ class Persediaan extends CI_Controller
 			if (is_object($candidate)) {
 				$candidate = get_object_vars($candidate);
 			}
+			$candidate_id = isset($candidate['id']) ? (int) $candidate['id'] : 0;
+			$candidate_inventory = isset($map['by_id'][$candidate_id]) ? $map['by_id'][$candidate_id] : null;
 			$rows[] = array(
 				'score' => isset($candidate['score']) ? (int) $candidate['score'] : 0,
-				'id' => isset($candidate['id']) ? (int) $candidate['id'] : 0,
+				'id' => $candidate_id,
 				'uuid_persediaan' => isset($candidate['uuid_persediaan']) ? (string) $candidate['uuid_persediaan'] : '',
 				'namabarang' => isset($candidate['namabarang']) ? (string) $candidate['namabarang'] : '',
 				'satuan' => isset($candidate['satuan']) ? (string) $candidate['satuan'] : '',
+				'tanggal_beli' => isset($candidate['tanggal_beli'])
+					? (string) $candidate['tanggal_beli']
+					: ($candidate_inventory && isset($candidate_inventory->tanggal_beli) ? (string) $candidate_inventory->tanggal_beli : ''),
 				'hpp' => $this->parse_angka_persediaan(isset($candidate['hpp']) ? $candidate['hpp'] : 0),
 				'sa' => $this->parse_angka_persediaan(isset($candidate['sa']) ? $candidate['sa'] : 0),
 				'beli' => $this->parse_angka_persediaan(isset($candidate['beli']) ? $candidate['beli'] : 0),
@@ -1876,7 +1885,9 @@ class Persediaan extends CI_Controller
 				'id' => $id_penjualan,
 				'nama_barang' => isset($sale->nama_barang) ? (string) $sale->nama_barang : '',
 				'satuan' => isset($sale->satuan) ? (string) $sale->satuan : '',
+				'tgl_jual' => isset($sale->tgl_jual) ? (string) $sale->tgl_jual : '',
 				'hpp' => $hpp,
+				'harga_satuan' => $this->parse_angka_persediaan(isset($sale->harga_satuan) ? $sale->harga_satuan : 0),
 				'jumlah' => $jumlah,
 				'unit' => isset($sale->unit) ? (string) $sale->unit : '',
 			),
@@ -1912,7 +1923,8 @@ class Persediaan extends CI_Controller
 
 		$sale_query = $this->db->query(
 			"SELECT * FROM `tbl_penjualan`
-			 WHERE `id` = ? AND `tgl_jual` >= ? AND `tgl_jual` < ?",
+			 WHERE `id` = ? AND `tgl_jual` >= ? AND `tgl_jual` < ?
+			   AND LOWER(COALESCE(`nama_barang`, '')) NOT LIKE '%jasa%'",
 			array($id_penjualan, '2026-01-01', '2026-02-01')
 		);
 		if ($sale_query === false) {
@@ -2151,8 +2163,11 @@ class Persediaan extends CI_Controller
 				$inventory_key_index[$key] = $id;
 			}
 			$uuid = strtolower(trim((string) (isset($record['uuid_persediaan']) ? $record['uuid_persediaan'] : '')));
-			if ($uuid !== '' && !isset($inventory_uuid_index[$uuid])) {
-				$inventory_uuid_index[$uuid] = $id;
+			if ($uuid !== '') {
+				if (!isset($inventory_uuid_index[$uuid])) {
+					$inventory_uuid_index[$uuid] = array();
+				}
+				$inventory_uuid_index[$uuid][] = $id;
 			}
 			$saldo_rows[] = $this->generate_januari_2026_row_payload($record, $unit_columns);
 			if (($index + 1) % 100 === 0 || $index + 1 === count($master_rows)) {
@@ -2259,7 +2274,10 @@ class Persediaan extends CI_Controller
 				$new_uuid = strtolower(trim((string) (isset($insert[$field_lookup['uuid_persediaan']])
 					? $insert[$field_lookup['uuid_persediaan']] : '')));
 				if ($new_uuid !== '') {
-					$inventory_uuid_index[$new_uuid] = $id;
+					if (!isset($inventory_uuid_index[$new_uuid])) {
+						$inventory_uuid_index[$new_uuid] = array();
+					}
+					$inventory_uuid_index[$new_uuid][] = $id;
 				}
 				$purchase_inserted++;
 				$inserted = true;
@@ -2335,6 +2353,7 @@ class Persediaan extends CI_Controller
 		$sales_query = $this->db->query(
 			"SELECT * FROM `tbl_penjualan`
 			 WHERE `tgl_jual` >= ? AND `tgl_jual` < ?
+			   AND LOWER(COALESCE(`nama_barang`, '')) NOT LIKE '%jasa%'
 			 ORDER BY `tgl_jual` ASC, `id` ASC",
 			array('2026-01-01', '2026-02-01')
 		);
@@ -2357,20 +2376,45 @@ class Persediaan extends CI_Controller
 			$uuid = strtolower(trim((string) (isset($sale->uuid_persediaan) ? $sale->uuid_persediaan : '')));
 			$hpp = $this->parse_angka_persediaan(isset($sale->hpp_persediaan) ? $sale->hpp_persediaan : 0);
 			if ($hpp <= 0) {
+				$hpp = $this->parse_angka_persediaan(isset($sale->hpp) ? $sale->hpp : 0);
+			}
+			if ($hpp <= 0) {
 				$hpp = $this->parse_angka_persediaan(isset($sale->hpp_refered_manual) ? $sale->hpp_refered_manual : 0);
 			}
 			if ($hpp <= 0) {
 				$hpp = $this->parse_angka_persediaan(isset($sale->harga_satuan_referensi) ? $sale->harga_satuan_referensi : 0);
 			}
-			if ($hpp <= 0 && $uuid !== '' && isset($inventory_uuid_index[$uuid])) {
-				$uuid_record = $inventory_by_id[$inventory_uuid_index[$uuid]];
-				if (strtolower(trim((string) (isset($uuid_record['namabarang']) ? $uuid_record['namabarang'] : ''))) === strtolower($name)
-					&& strtolower(trim((string) (isset($uuid_record['satuan']) ? $uuid_record['satuan'] : ''))) === strtolower($unit)) {
-					$hpp = $this->parse_angka_persediaan(isset($uuid_record['hpp']) ? $uuid_record['hpp'] : 0);
-				}
-			}
 			$key = $this->generate_match_key_nama_satuan_hpp($name, $unit, $hpp);
 			$id = ($key !== '' && isset($inventory_key_index[$key])) ? (int) $inventory_key_index[$key] : 0;
+			$match_via = $id > 0 ? 'NAMA + SATUAN + HPP' : '';
+			$uuid_match_issue = '';
+			if ($id === 0 && $uuid !== '') {
+				$sale_month = substr(trim((string) (isset($sale->tgl_jual) ? $sale->tgl_jual : '')), 0, 7);
+				$month_valid = (bool) preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $sale_month);
+				$uuid_candidates = isset($inventory_uuid_index[$uuid]) ? $inventory_uuid_index[$uuid] : array();
+				$uuid_month_candidates = array();
+				foreach ($uuid_candidates as $candidate_id) {
+					$candidate_inventory = isset($inventory_by_id[$candidate_id]) ? $inventory_by_id[$candidate_id] : array();
+					$inventory_month = substr(trim((string) (isset($candidate_inventory['tanggal_beli']) ? $candidate_inventory['tanggal_beli'] : '')), 0, 7);
+					if ($month_valid && $inventory_month === $sale_month) {
+						$uuid_month_candidates[] = (int) $candidate_id;
+					}
+				}
+				if (count($uuid_month_candidates) === 1) {
+					$id = $uuid_month_candidates[0];
+					$match_via = 'UUID + BULAN/TAHUN';
+				} elseif (count($uuid_month_candidates) > 1) {
+					$uuid_match_issue = 'UUID persediaan duplikat pada bulan/tahun penjualan; perlu pemeriksaan manual.';
+				} elseif (empty($uuid_candidates)) {
+					$uuid_match_issue = 'UUID persediaan tidak ditemukan; perlu pemeriksaan manual.';
+				} elseif (!$month_valid) {
+					$uuid_match_issue = 'Tanggal jual tidak valid untuk mencocokkan bulan/tahun persediaan.';
+				} else {
+					$uuid_match_issue = 'UUID ditemukan, tetapi tanggal beli persediaan berbeda bulan/tahun dengan tanggal jual.';
+				}
+			} elseif ($id === 0) {
+				$uuid_match_issue = 'UUID persediaan pada penjualan kosong; perlu pemeriksaan manual.';
+			}
 			$qty = $this->parse_angka_persediaan(isset($sale->jumlah) ? $sale->jumlah : 0);
 			$is_jasa = function_exists('penjualan_row_is_jasa') && penjualan_row_is_jasa($sale);
 			$unit_column = '';
@@ -2407,6 +2451,16 @@ class Persediaan extends CI_Controller
 			} elseif (!$is_jasa && $id > 0) {
 				$status = 'UNIT TIDAK TERPETAKAN';
 			}
+			$detail = '';
+			if ($status === 'TIDAK COCOK') {
+				$detail = $uuid_match_issue !== ''
+					? 'Nama barang, satuan, dan HPP tidak cocok. ' . $uuid_match_issue
+					: 'Nama barang, satuan, atau HPP tidak cocok dengan data persediaan.';
+			} elseif ($status === 'JUMLAH KOSONG') {
+				$detail = 'Jumlah penjualan harus lebih dari nol.';
+			} elseif ($status === 'UNIT TIDAK TERPETAKAN') {
+				$detail = 'Unit penjualan belum cocok dengan kolom unit persediaan.';
+			}
 			$sales_rows[] = array(
 				'id' => isset($sale->id) ? (int) $sale->id : 0,
 				'tgl_jual' => isset($sale->tgl_jual) ? (string) $sale->tgl_jual : '',
@@ -2422,6 +2476,8 @@ class Persediaan extends CI_Controller
 				'hpp_persediaan' => $hpp,
 				'unit_column' => $unit_column,
 				'status' => $status,
+				'match_via' => $match_via,
+				'detail' => $detail,
 				'id_persediaan' => $id,
 			);
 			if (($index + 1) % 100 === 0 || $index + 1 === $sales_count) {
@@ -2684,6 +2740,7 @@ class Persediaan extends CI_Controller
 				throw new Exception('Gagal membaca tbl_penjualan: ' . $this->db->error()['message']);
 			}
 			$rows_penjualan = $query_penjualan->result_array();
+			$rows_penjualan = penjualan_filter_rows_bukan_jasa($rows_penjualan);
 			foreach ($rows_penjualan as &$row) {
 				foreach (array('jumlah', 'harga_satuan', 'total_nominal') as $field) {
 					$row[$field] = $parse_number(isset($row[$field]) ? $row[$field] : 0);

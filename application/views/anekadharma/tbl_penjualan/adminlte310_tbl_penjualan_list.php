@@ -400,7 +400,8 @@
                         <thead class="thead-light">
                             <tr>
                                 <th>No</th>
-                                <th>Referensi Barang Penjualan</th>
+                                <th>ID Persediaan</th>
+                                <th>Aksi</th>
                                 <th>Nama Barang</th>
                                 <th>Satuan</th>
                                 <th>HPP</th>
@@ -1765,10 +1766,11 @@
             var chooseButton = row.can_reference
                 ? '<button type="button" class="btn btn-xs ' + (isCurrentReference ? 'btn-danger' : 'btn-primary') + ' btn-hpp-persediaan-reference-apply" data-id-persediaan="' + idPersediaan + '"'
                     + (isCurrentReference ? ' title="Referensi persediaan saat ini"' : '')
-                    + '>Referensi Barang Penjualan</button>'
-                : '<button type="button" class="btn btn-xs btn-secondary" disabled title="HPP atau UUID persediaan tidak valid">Tidak dapat dipilih</button>';
+                    + '>Referensi ke data ini</button>'
+                : '<button type="button" class="btn btn-xs btn-secondary" disabled title="HPP persediaan tidak valid">Tidak dapat dipilih</button>';
             return [
                 '',
+                idPersediaan,
                 chooseButton,
                 escapeHtml(row.namabarang || ''),
                 escapeHtml(row.satuan || ''),
@@ -1782,14 +1784,14 @@
             data: data,
             pageLength: 10,
             scrollX: true,
-            order: [[5, 'desc']],
-            columnDefs: [{ targets: [0, 1], orderable: false }],
+            order: [[6, 'desc']],
+            columnDefs: [{ targets: [0, 2], orderable: false }],
             language: {
                 search: 'Cari:',
                 lengthMenu: 'Tampil _MENU_',
                 info: 'Menampilkan _START_–_END_ dari _TOTAL_',
                 paginate: { previous: 'Sebelumnya', next: 'Berikutnya' },
-                emptyTable: 'Tidak ada kandidat persediaan sebelum tanggal penjualan.'
+                emptyTable: 'Tidak ada persediaan dengan nama barang dan satuan yang sama pada bulan penjualan hingga tanggal jual.'
             },
             drawCallback: function() {
                 var api = this.api();
@@ -1845,8 +1847,11 @@
                 : formatHpp(sale.hpp_persediaan);
             jQuery('#hpp-persediaan-reference-meta').html(
                 '<strong>Penjualan ID ' + parseInt(sale.id, 10) + '</strong> — '
-                + escapeHtml(sale.nama_barang || '') + ' / ' + escapeHtml(sale.satuan || '')
-                + ' — Tgl Jual: ' + escapeHtml(String(sale.tgl_jual || '').substring(0, 10))
+                + '<div>Nama barang: ' + escapeHtml(sale.nama_barang || '')
+                + ' &nbsp;|&nbsp; Satuan: ' + escapeHtml(sale.satuan || '') + '</div>'
+                + '<div>Tanggal jual: ' + escapeHtml(String(sale.tgl_jual || '').substring(0, 10))
+                + ' &nbsp;|&nbsp; Unit: ' + escapeHtml(sale.unit || '')
+                + ' &nbsp;|&nbsp; Konsumen: ' + escapeHtml(sale.konsumen_nama || '') + '</div>'
                 + '<div class="mt-2"><strong>Referensi persediaan saat ini:</strong><br>'
                 + detailReferensi(referensiSaatIni, sale.uuid_persediaan || '')
                 + '</div><div class="mt-1">HPP pada penjualan: <strong>' + escapeHtml(currentHpp) + '</strong></div>'
@@ -1911,7 +1916,7 @@
             }).done(function(response) {
                 if (!response || !response.ok) {
                     showError(response && response.message ? response.message : 'Gagal menyimpan referensi HPP.');
-                    $button.prop('disabled', false).text('Referensi Barang Penjualan');
+                    $button.prop('disabled', false).text('Referensi ke data ini');
                     return;
                 }
                 $modal.modal('hide');
@@ -1934,7 +1939,7 @@
                     ? xhr.responseJSON.message
                     : 'Gagal menghubungi server untuk menyimpan referensi.';
                 showError(message);
-                $button.prop('disabled', false).text('Referensi Barang Penjualan');
+                $button.prop('disabled', false).text('Referensi ke data ini');
             });
         };
 
@@ -2070,15 +2075,15 @@
                     + '<div>Terproses HPP: <strong class="text-success">' + state.processed + '</strong></div>'
                     + '<div>Tidak terproses HPP: <strong class="text-danger">' + state.unprocessed + '</strong></div>'
                     + '<div>Nilai HPP yang diperbarui: <strong>' + state.updated + '</strong></div>'
-                    + (state.unprocessed > 0 ? '<div class="small mt-2">Baris yang tidak cocok tetap perlu diperiksa manual. Muat ulang halaman untuk melihat HPP yang berhasil dipulihkan.</div>' : '')
+                    + (state.unprocessed > 0 ? '<div class="small mt-2">Baris yang tidak cocok tetap perlu diperiksa manual. Tabel akan dimuat ulang untuk menampilkan nilai yang berhasil dipulihkan.</div>' : '')
                     + '</div>',
-                confirmButtonText: state.unprocessed > 0 ? 'Tutup' : 'Muat ulang tabel',
+                confirmButtonText: 'Muat ulang tabel',
                 timer: 2000,
                 timerProgressBar: true,
                 allowOutsideClick: false,
                 allowEscapeKey: false
             }).then(function() {
-                if (state.unprocessed > 0) {
+                if (state.otomatis && state.unprocessed > 0) {
                     aktifkanTombol();
                 } else {
                     window.location.href = urlDaftar
@@ -2134,13 +2139,18 @@
                 lastId: 0,
                 processed: 0,
                 unprocessed: 0,
-                updated: 0
+                updated: 0,
+                otomatis: otomatis
             };
             if (state.total === 0) {
                 Swal.fire({
-                    icon: 'success',
+                    icon: 'info',
                     title: 'HPP Persediaan sudah lengkap',
-                    text: 'Tidak ada baris penjualan tanpa HPP pada bulan ' + bulan + '.',
+                    html: '<div class="progress mt-2" style="height:22px;">'
+                        + '<div class="progress-bar bg-success" role="progressbar" style="width:100%;" aria-valuenow="100" aria-valuemin="0" aria-valuemax="100">100%</div>'
+                        + '</div>'
+                        + '<div class="mt-2">0 dari 0 baris diperiksa. Tidak ada baris penjualan tanpa HPP pada bulan '
+                        + bulan + '.</div>',
                     confirmButtonText: 'Tutup'
                 });
                 aktifkanTombol();

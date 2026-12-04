@@ -199,21 +199,28 @@ if (!function_exists('tbl_penjualan_render_tgl_dan_badge_bayar')) {
                                             <?php if ($penjualan_tampilkan_hpp) : ?>
                                                 <td align="right" data-order="<?php echo isset($list_data->hpp_persediaan) && $list_data->hpp_persediaan !== null && $list_data->hpp_persediaan !== '' ? number_format(round((float) $list_data->hpp_persediaan, 2), 2, '.', '') : ''; ?>">
                                                     <?php
-                                                    if (isset($list_data->hpp_persediaan) && $list_data->hpp_persediaan !== null && $list_data->hpp_persediaan !== '') {
+                                                    $hpp_tersedia = isset($list_data->hpp_persediaan)
+                                                        && $list_data->hpp_persediaan !== null
+                                                        && trim((string) $list_data->hpp_persediaan) !== '';
+                                                    if ($hpp_tersedia) {
                                                         $hpp_persediaan = round((float) $list_data->hpp_persediaan, 2);
                                                         $hpp_sama_harga = ($hpp_persediaan === round((float) $list_data->harga_satuan, 2));
                                                         $hpp_tampil = number_format($hpp_persediaan, 2, ',', '.');
                                                         $hpp_style = $hpp_sama_harga ? 'color:#dc3545;font-weight:bold;' : '';
                                                     } else {
-                                                        $hpp_tampil = '-';
+                                                        $hpp_tampil = '';
                                                         $hpp_style = '';
                                                     }
                                                     ?>
-                                                    <button type="button" class="btn btn-link btn-sm p-0 btn-hpp-persediaan-reference"
-                                                        data-id-penjualan="<?php echo (int) $list_data->id; ?>"
-                                                        title="Klik untuk memilih referensi persediaan">
+                                                    <?php if ($hpp_tersedia) : ?>
                                                         <span style="<?php echo $hpp_style; ?>"><?php echo htmlspecialchars($hpp_tampil, ENT_QUOTES, 'UTF-8'); ?></span>
-                                                    </button>
+                                                    <?php else : ?>
+                                                        <button type="button" class="btn btn-info btn-xs btn-hpp-persediaan-reference"
+                                                            data-id-penjualan="<?php echo (int) $list_data->id; ?>"
+                                                            title="Pilih HPP dari data persediaan">
+                                                            <i class="fa fa-link" aria-hidden="true"></i> Referensi HPP
+                                                        </button>
+                                                    <?php endif; ?>
                                                 </td>
                                             <?php endif; ?>
                                             <td align="left"><?php echo $list_data->unit; ?></td>
@@ -355,21 +362,28 @@ if (!function_exists('tbl_penjualan_render_tgl_dan_badge_bayar')) {
                                             <?php if ($penjualan_tampilkan_hpp) : ?>
                                                 <td align="right" data-order="<?php echo isset($list_data->hpp_persediaan) && $list_data->hpp_persediaan !== null && $list_data->hpp_persediaan !== '' ? number_format(round((float) $list_data->hpp_persediaan, 2), 2, '.', '') : ''; ?>">
                                                     <?php
-                                                    if (isset($list_data->hpp_persediaan) && $list_data->hpp_persediaan !== null && $list_data->hpp_persediaan !== '') {
+                                                    $hpp_tersedia = isset($list_data->hpp_persediaan)
+                                                        && $list_data->hpp_persediaan !== null
+                                                        && trim((string) $list_data->hpp_persediaan) !== '';
+                                                    if ($hpp_tersedia) {
                                                         $hpp_persediaan = round((float) $list_data->hpp_persediaan, 2);
                                                         $hpp_sama_harga = ($hpp_persediaan === round((float) $list_data->harga_satuan, 2));
                                                         $hpp_tampil = number_format($hpp_persediaan, 2, ',', '.');
                                                         $hpp_style = $hpp_sama_harga ? 'color:#dc3545;font-weight:bold;' : '';
                                                     } else {
-                                                        $hpp_tampil = '-';
+                                                        $hpp_tampil = '';
                                                         $hpp_style = '';
                                                     }
                                                     ?>
-                                                    <button type="button" class="btn btn-link btn-sm p-0 btn-hpp-persediaan-reference"
-                                                        data-id-penjualan="<?php echo (int) $list_data->id; ?>"
-                                                        title="Klik untuk memilih referensi persediaan">
+                                                    <?php if ($hpp_tersedia) : ?>
                                                         <span style="<?php echo $hpp_style; ?>"><?php echo htmlspecialchars($hpp_tampil, ENT_QUOTES, 'UTF-8'); ?></span>
-                                                    </button>
+                                                    <?php else : ?>
+                                                        <button type="button" class="btn btn-info btn-xs btn-hpp-persediaan-reference"
+                                                            data-id-penjualan="<?php echo (int) $list_data->id; ?>"
+                                                            title="Pilih HPP dari data persediaan">
+                                                            <i class="fa fa-link" aria-hidden="true"></i> Referensi HPP
+                                                        </button>
+                                                    <?php endif; ?>
                                                 </td>
                                             <?php endif; ?>
                                             <td align="left"><?php echo $list_data->unit; ?></td>

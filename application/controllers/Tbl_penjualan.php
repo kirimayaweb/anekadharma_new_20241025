@@ -330,6 +330,36 @@ class Tbl_penjualan extends CI_Controller
 		return $qs;
 	}
 
+	private function _get_rekap_data_stock_map($rows)
+	{
+		$ids = array();
+		if (is_array($rows)) {
+			foreach ($rows as $row) {
+				if (!is_object($row)) {
+					continue;
+				}
+				$id = isset($row->id_persediaan_barang) ? (int) $row->id_persediaan_barang : 0;
+				if ($id > 0) {
+					$ids[$id] = $id;
+				}
+			}
+		}
+		if (empty($ids)) {
+			return array();
+		}
+
+		$stock_rows = $this->db
+			->select('id, spop')
+			->where_in('id', array_values($ids))
+			->get('persediaan')
+			->result();
+		$map = array();
+		foreach ($stock_rows as $stock) {
+			$map[(int) $stock->id] = $stock;
+		}
+		return $map;
+	}
+
 	private function _filter_penjualan_proses_bayar($rows, $filter = 'all')
 	{
 		if (!is_array($rows)) {
@@ -467,6 +497,14 @@ class Tbl_penjualan extends CI_Controller
 		return true;
 	}
 
+	private function _hpp_persediaan_match_key($value)
+	{
+		$value = (string) $value;
+		return function_exists('mb_strtolower')
+			? mb_strtolower($value, 'UTF-8')
+			: strtolower($value);
+	}
+
 	private function _sync_hpp_persediaan_for_penjualan_rows($rows, $date_awal, $date_akhir)
 	{
 		$summary = array('processed' => 0, 'unprocessed' => 0, 'updated' => 0);
@@ -494,59 +532,41 @@ class Tbl_penjualan extends CI_Controller
 			return $summary;
 		}
 
-		$uuid_values = array();
 		$lookup_pairs = array();
-		$tanggal_jual_terakhir = '';
 		foreach ($rows as $penjualan) {
 			$hpp_saat_ini = isset($penjualan->hpp_persediaan) ? trim((string) $penjualan->hpp_persediaan) : '';
 			if ($hpp_saat_ini !== '') {
 				continue;
 			}
 
-			$uuid = isset($penjualan->uuid_persediaan) ? (string) $penjualan->uuid_persediaan : '';
 			$nama_barang = isset($penjualan->nama_barang) ? (string) $penjualan->nama_barang : '';
 			$satuan = isset($penjualan->satuan) ? (string) $penjualan->satuan : '';
-			$tanggal_jual_ts = isset($penjualan->tgl_jual) ? strtotime((string) $penjualan->tgl_jual) : false;
-			if (trim($uuid) !== '') {
-				$uuid_values[$uuid] = $uuid;
-			}
 			if ($nama_barang !== '' && $satuan !== '') {
 				$lookup_pairs[serialize(array($nama_barang, $satuan))] = array($nama_barang, $satuan);
-			}
-			if ($tanggal_jual_ts !== false) {
-				$tanggal_jual = date('Y-m-d', $tanggal_jual_ts);
-				if ($tanggal_jual > $tanggal_jual_terakhir) {
-					$tanggal_jual_terakhir = $tanggal_jual;
-				}
 			}
 		}
 
 		$persediaan_rows = array();
 		$conditions = array();
 		$query_binds = array();
-		if (!empty($uuid_values)) {
-			$uuid_conditions = array_fill(0, count($uuid_values), '?');
-			$conditions[] = 'BINARY `uuid_persediaan` IN (' . implode(',', $uuid_conditions) . ')';
-			foreach ($uuid_values as $uuid) {
-				$query_binds[] = $uuid;
-			}
-		}
 		if (!empty($lookup_pairs)) {
 			$pair_conditions = array();
 			foreach ($lookup_pairs as $lookup_pair) {
-				$pair_conditions[] = '(BINARY `namabarang` = BINARY ? AND BINARY `satuan` = BINARY ?)';
+				$pair_conditions[] = '(LOWER(`namabarang`) = LOWER(?) AND LOWER(`satuan`) = LOWER(?))';
 				$query_binds[] = $lookup_pair[0];
 				$query_binds[] = $lookup_pair[1];
 			}
 			$conditions[] = '(' . implode(' OR ', $pair_conditions) . ')';
 		}
 
-		if (!empty($conditions) && $tanggal_jual_terakhir !== '') {
-			$select_binds = array_merge(array($tanggal_jual_terakhir), $query_binds);
+		if (!empty($conditions)) {
+			$awal_bulan_beli = date('Y-m-01 00:00:00', strtotime($date_awal));
+			$batas_bulan_beli = date('Y-m-01 00:00:00', strtotime($awal_bulan_beli . ' +1 month'));
+			$select_binds = array_merge(array($awal_bulan_beli, $batas_bulan_beli), $query_binds);
 			$query_persediaan = $this->db->query(
 				'SELECT `id`, `uuid_persediaan`, `tanggal_beli`, `namabarang`, `satuan`, `hpp`
 				FROM `persediaan`
-				WHERE `tanggal_beli` <= ? AND (' . implode(' OR ', $conditions) . ')
+				WHERE `tanggal_beli` >= ? AND `tanggal_beli` < ? AND (' . implode(' OR ', $conditions) . ')
 				ORDER BY `tanggal_beli` DESC, `id` DESC',
 				$select_binds
 			);
@@ -560,25 +580,21 @@ class Tbl_penjualan extends CI_Controller
 			$persediaan_rows = $query_persediaan->result();
 		}
 
-		$inventory_by_uuid = array();
 		$inventory_by_item = array();
 		foreach ($persediaan_rows as $persediaan) {
 			$tanggal_beli = isset($persediaan->tanggal_beli) ? substr(trim((string) $persediaan->tanggal_beli), 0, 10) : '';
-			$uuid = isset($persediaan->uuid_persediaan) ? (string) $persediaan->uuid_persediaan : '';
 			$nama_barang = isset($persediaan->namabarang) ? (string) $persediaan->namabarang : '';
 			$satuan = isset($persediaan->satuan) ? (string) $persediaan->satuan : '';
 			$tanggal_beli_ts = $tanggal_beli !== '' ? strtotime($tanggal_beli) : false;
 			if (
 				$tanggal_beli_ts === false || date('Y-m-d', $tanggal_beli_ts) !== $tanggal_beli
-				|| trim($uuid) === ''
 			) {
 				continue;
 			}
-			if (!isset($inventory_by_uuid[$uuid])) {
-				$inventory_by_uuid[$uuid] = array();
-			}
-			$inventory_by_uuid[$uuid][] = $persediaan;
-			$key = serialize(array($nama_barang, $satuan));
+			$key = serialize(array(
+				$this->_hpp_persediaan_match_key($nama_barang),
+				$this->_hpp_persediaan_match_key($satuan),
+			));
 			if (!isset($inventory_by_item[$key])) {
 				$inventory_by_item[$key] = array();
 			}
@@ -601,43 +617,26 @@ class Tbl_penjualan extends CI_Controller
 			$tanggal_jual = $tanggal_jual_ts !== false ? date('Y-m-d', $tanggal_jual_ts) : '';
 			$nama_barang = isset($penjualan->nama_barang) ? (string) $penjualan->nama_barang : '';
 			$satuan = isset($penjualan->satuan) ? (string) $penjualan->satuan : '';
-			$harga_satuan = round((float) persediaan_parse_angka(isset($penjualan->harga_satuan) ? $penjualan->harga_satuan : 0), 2);
-			$uuid_penjualan = isset($penjualan->uuid_persediaan) ? (string) $penjualan->uuid_persediaan : '';
 			$persediaan_terpilih = null;
 
-			if ($tanggal_jual !== '' && $uuid_penjualan !== '' && isset($inventory_by_uuid[$uuid_penjualan])) {
-				foreach ($inventory_by_uuid[$uuid_penjualan] as $calon) {
-					$nama_cocok = isset($calon->namabarang) && (string) $calon->namabarang === $nama_barang;
-					$satuan_cocok = isset($calon->satuan) && (string) $calon->satuan === $satuan;
-					$tanggal_beli = substr(trim((string) $calon->tanggal_beli), 0, 10);
-					$hpp_uuid = isset($calon->hpp) ? trim((string) $calon->hpp) : '';
-					if (
-						$nama_cocok && $satuan_cocok && $tanggal_beli < $tanggal_jual
-						&& $hpp_uuid !== '' && is_numeric(str_replace(',', '', $hpp_uuid))
-					) {
-						$persediaan_terpilih = $calon;
-						break;
-					}
-				}
-			}
-
-			if ($persediaan_terpilih === null && $tanggal_jual !== '' && $nama_barang !== '' && $satuan !== '') {
-				$key = serialize(array($nama_barang, $satuan));
+			if ($tanggal_jual !== '' && $nama_barang !== '' && $satuan !== '') {
+				$key = serialize(array(
+					$this->_hpp_persediaan_match_key($nama_barang),
+					$this->_hpp_persediaan_match_key($satuan),
+				));
 				if (!empty($inventory_by_item[$key])) {
 					foreach ($inventory_by_item[$key] as $calon) {
 						$tanggal_beli = substr(trim((string) $calon->tanggal_beli), 0, 10);
 						$hpp_raw = isset($calon->hpp) ? trim((string) $calon->hpp) : '';
 						if (
-							$tanggal_beli >= $tanggal_jual || $hpp_raw === ''
+							substr($tanggal_beli, 0, 7) !== substr($tanggal_jual, 0, 7)
+							|| $hpp_raw === ''
 							|| !is_numeric(str_replace(',', '', $hpp_raw))
 						) {
 							continue;
 						}
-						$hpp_calon = round((float) persediaan_parse_angka($hpp_raw), 2);
-						if ($hpp_calon < $harga_satuan) {
-							$persediaan_terpilih = $calon;
-							break;
-						}
+						$persediaan_terpilih = $calon;
+						break;
 					}
 				}
 			}
@@ -652,7 +651,7 @@ class Tbl_penjualan extends CI_Controller
 			$uuid_terpilih = isset($persediaan_terpilih->uuid_persediaan)
 				? (string) $persediaan_terpilih->uuid_persediaan
 				: '';
-			if (trim($uuid_terpilih) === '' || $hpp_raw === '' || !is_numeric(str_replace(',', '', $hpp_raw))) {
+			if ($hpp_raw === '' || !is_numeric(str_replace(',', '', $hpp_raw))) {
 				$summary['unprocessed']++;
 				continue;
 			}
@@ -661,7 +660,9 @@ class Tbl_penjualan extends CI_Controller
 			$updates[] = array(
 				'id' => $id_penjualan,
 				'hpp_persediaan' => $hpp_terpilih,
-				'uuid_persediaan' => $uuid_terpilih,
+				'uuid_persediaan' => $uuid_terpilih !== ''
+					? $uuid_terpilih
+					: (isset($penjualan->uuid_persediaan) ? (string) $penjualan->uuid_persediaan : ''),
 			);
 		}
 
@@ -772,63 +773,28 @@ class Tbl_penjualan extends CI_Controller
 		return '';
 	}
 
-	private function _hpp_persediaan_reference_similarity_token($nama_barang)
-	{
-		$nama_barang = trim((string) $nama_barang);
-		if (function_exists('mb_strtolower')) {
-			$nama_barang = mb_strtolower($nama_barang, 'UTF-8');
-		} else {
-			$nama_barang = strtolower($nama_barang);
-		}
-		$tokens = preg_split('/[^[:alnum:]]+/u', $nama_barang, -1, PREG_SPLIT_NO_EMPTY);
-		if (!is_array($tokens) || empty($tokens)) {
-			return '';
-		}
-		usort($tokens, function ($left, $right) {
-			return strlen($right) - strlen($left);
-		});
-		return strlen($tokens[0]) >= 3 ? $tokens[0] : '';
-	}
-
 	private function _hpp_persediaan_reference_match_type($penjualan, $persediaan)
 	{
 		$tgl_jual_ts = isset($penjualan->tgl_jual) ? strtotime((string) $penjualan->tgl_jual) : false;
 		$tanggal_beli = isset($persediaan->tanggal_beli) ? substr(trim((string) $persediaan->tanggal_beli), 0, 10) : '';
 		$tanggal_beli_ts = $tanggal_beli !== '' ? strtotime($tanggal_beli) : false;
-		$uuid_penjualan = isset($penjualan->uuid_persediaan) ? (string) $penjualan->uuid_persediaan : '';
-		$uuid_persediaan = isset($persediaan->uuid_persediaan) ? (string) $persediaan->uuid_persediaan : '';
 		if (
 			$tgl_jual_ts === false || $tanggal_beli_ts === false
 			|| date('Y-m-d', $tanggal_beli_ts) !== $tanggal_beli
-			|| $tanggal_beli >= date('Y-m-d', $tgl_jual_ts)
-			|| trim($uuid_persediaan) === ''
+			|| substr($tanggal_beli, 0, 7) !== date('Y-m', $tgl_jual_ts)
 		) {
 			return '';
-		}
-
-		if ($uuid_penjualan !== '' && $uuid_persediaan === $uuid_penjualan) {
-			return 'UUID sama';
 		}
 
 		$nama_jual = isset($penjualan->nama_barang) ? (string) $penjualan->nama_barang : '';
 		$satuan_jual = isset($penjualan->satuan) ? (string) $penjualan->satuan : '';
 		$nama_persediaan = isset($persediaan->namabarang) ? (string) $persediaan->namabarang : '';
 		$satuan_persediaan = isset($persediaan->satuan) ? (string) $persediaan->satuan : '';
-		if ($nama_jual === $nama_persediaan && $satuan_jual === $satuan_persediaan) {
-			return 'Nama dan satuan sama persis';
-		}
-		if ($satuan_jual !== $satuan_persediaan) {
-			return '';
-		}
-
-		$token = $this->_hpp_persediaan_reference_similarity_token($nama_jual);
-		$nama_persediaan_lower = function_exists('mb_strtolower')
-			? mb_strtolower($nama_persediaan, 'UTF-8')
-			: strtolower($nama_persediaan);
-		if ($token !== '' && strpos($nama_persediaan_lower, $token) !== false) {
-			return 'Nama mirip, satuan sama';
-		}
-		return '';
+		return $nama_jual !== '' && $satuan_jual !== ''
+			&& $this->_hpp_persediaan_match_key($nama_jual) === $this->_hpp_persediaan_match_key($nama_persediaan)
+			&& $this->_hpp_persediaan_match_key($satuan_jual) === $this->_hpp_persediaan_match_key($satuan_persediaan)
+			? 'Nama dan satuan sama persis'
+			: '';
 	}
 
 	private function _get_hpp_persediaan_reference_candidates($penjualan)
@@ -839,25 +805,15 @@ class Tbl_penjualan extends CI_Controller
 		}
 
 		$conditions = array();
-		$binds = array(date('Y-m-d', $tgl_jual_ts));
-		$uuid = isset($penjualan->uuid_persediaan) ? (string) $penjualan->uuid_persediaan : '';
+		$awal_bulan_beli = date('Y-m-01 00:00:00', $tgl_jual_ts);
+		$batas_bulan_beli = date('Y-m-01 00:00:00', strtotime($awal_bulan_beli . ' +1 month'));
+		$binds = array($awal_bulan_beli, $batas_bulan_beli);
 		$nama = isset($penjualan->nama_barang) ? (string) $penjualan->nama_barang : '';
 		$satuan = isset($penjualan->satuan) ? (string) $penjualan->satuan : '';
-		if (trim($uuid) !== '') {
-			$conditions[] = 'BINARY `uuid_persediaan` = BINARY ?';
-			$binds[] = $uuid;
-		}
 		if ($nama !== '' && $satuan !== '') {
-			$conditions[] = '(BINARY `namabarang` = BINARY ? AND BINARY `satuan` = BINARY ?)';
+			$conditions[] = '(LOWER(`namabarang`) = LOWER(?) AND LOWER(`satuan`) = LOWER(?))';
 			$binds[] = $nama;
 			$binds[] = $satuan;
-
-			$token = $this->_hpp_persediaan_reference_similarity_token($nama);
-			if ($token !== '') {
-				$conditions[] = '(LOWER(`namabarang`) LIKE ? AND BINARY `satuan` = BINARY ?)';
-				$binds[] = '%' . $token . '%';
-				$binds[] = $satuan;
-			}
 		}
 		if (empty($conditions)) {
 			return array();
@@ -866,7 +822,7 @@ class Tbl_penjualan extends CI_Controller
 		$query = $this->db->query(
 			'SELECT `id`, `uuid_persediaan`, `tanggal_beli`, `namabarang`, `satuan`, `hpp`
 			FROM `persediaan`
-			WHERE `tanggal_beli` < ? AND (' . implode(' OR ', $conditions) . ')
+			WHERE `tanggal_beli` >= ? AND `tanggal_beli` < ? AND (' . implode(' OR ', $conditions) . ')
 			ORDER BY `tanggal_beli` DESC, `id` DESC',
 			$binds
 		);
@@ -892,20 +848,11 @@ class Tbl_penjualan extends CI_Controller
 				'satuan' => (string) $row->satuan,
 				'hpp' => $hpp_value,
 				'match_type' => $match_type,
-				'can_reference' => $hpp_value !== null && trim((string) $row->uuid_persediaan) !== '',
+				'can_reference' => $hpp_value !== null,
 			);
 		}
 
 		usort($candidates, function ($left, $right) {
-			$rank = array(
-				'UUID sama' => 0,
-				'Nama dan satuan sama persis' => 1,
-				'Nama mirip, satuan sama' => 2,
-			);
-			$rank_diff = $rank[$left['match_type']] - $rank[$right['match_type']];
-			if ($rank_diff !== 0) {
-				return $rank_diff;
-			}
 			$date_diff = strcmp($right['tanggal_beli'], $left['tanggal_beli']);
 			return $date_diff !== 0 ? $date_diff : ($right['id'] - $left['id']);
 		});
@@ -1118,6 +1065,8 @@ class Tbl_penjualan extends CI_Controller
 				'tgl_jual' => (string) $penjualan->tgl_jual,
 				'nama_barang' => (string) $penjualan->nama_barang,
 				'satuan' => (string) $penjualan->satuan,
+				'unit' => isset($penjualan->unit) ? (string) $penjualan->unit : '',
+				'konsumen_nama' => isset($penjualan->konsumen_nama) ? (string) $penjualan->konsumen_nama : '',
 				'uuid_persediaan' => (string) $penjualan->uuid_persediaan,
 				'hpp_persediaan' => $penjualan->hpp_persediaan,
 			),
@@ -1165,8 +1114,8 @@ class Tbl_penjualan extends CI_Controller
 		$hpp_raw = isset($persediaan->hpp) ? trim((string) $persediaan->hpp) : '';
 		$uuid_persediaan = isset($persediaan->uuid_persediaan) ? (string) $persediaan->uuid_persediaan : '';
 		if (
-			$match_type === '' || trim($uuid_persediaan) === ''
-			|| $hpp_raw === '' || !is_numeric(str_replace(',', '', $hpp_raw))
+			$match_type === '' || $hpp_raw === ''
+			|| !is_numeric(str_replace(',', '', $hpp_raw))
 		) {
 			$this->_output_penjualan_hpp_refresh_json(array('ok' => false, 'message' => 'Persediaan tidak memenuhi syarat referensi atau HPP-nya tidak valid.'), 400);
 			return;
@@ -1179,14 +1128,24 @@ class Tbl_penjualan extends CI_Controller
 			$this->_output_penjualan_hpp_refresh_json(array('ok' => false, 'message' => 'Tidak dapat memulai pembaruan referensi HPP.'), 500);
 			return;
 		}
-		$updated = $this->db->query(
-			'UPDATE `tbl_penjualan` SET `uuid_persediaan` = ?, `hpp_persediaan` = ? WHERE `id` = ?',
-			array(
-				$uuid_persediaan,
-				round((float) persediaan_parse_angka($hpp_raw), 2),
-				(int) $id_penjualan_raw,
-			)
-		);
+		if (trim($uuid_persediaan) !== '') {
+			$updated = $this->db->query(
+				'UPDATE `tbl_penjualan` SET `uuid_persediaan` = ?, `hpp_persediaan` = ? WHERE `id` = ?',
+				array(
+					$uuid_persediaan,
+					round((float) persediaan_parse_angka($hpp_raw), 2),
+					(int) $id_penjualan_raw,
+				)
+			);
+		} else {
+			$updated = $this->db->query(
+				'UPDATE `tbl_penjualan` SET `hpp_persediaan` = ? WHERE `id` = ?',
+				array(
+					round((float) persediaan_parse_angka($hpp_raw), 2),
+					(int) $id_penjualan_raw,
+				)
+			);
+		}
 		if ($updated === false || $this->db->trans_status() === false) {
 			$this->db->trans_rollback();
 			$error = $this->db->error();
@@ -1411,6 +1370,12 @@ class Tbl_penjualan extends CI_Controller
 		$filter_qs = $this->_rekap_filter_query_string($tgl_awal_param, $tgl_akhir_param, $rekap_filter_aktif);
 		$this->_set_filter_session_penjualan($Get_date_awal, $Get_date_akhir, $tgl_awal_param, $tgl_akhir_param, $Tbl_penjualan_all);
 
+		$rekap_stock_map = $this->_get_rekap_data_stock_map($Tbl_penjualan_data);
+		$rekap_spop_map = array();
+		foreach ($rekap_stock_map as $stock_id => $stock_row) {
+			$rekap_spop_map[$stock_id] = isset($stock_row->spop) ? (string) $stock_row->spop : '';
+		}
+
 		$data = array(
 			'Tbl_penjualan_data' => $Tbl_penjualan_data,
 			'field_rekap' => $field_rekap,
@@ -1421,6 +1386,7 @@ class Tbl_penjualan extends CI_Controller
 			'filter_query_string' => $filter_qs,
 			'rekap_filter_aktif' => $rekap_filter_aktif,
 			'rekap_filter_options' => $rekap_filter_options,
+			'rekap_spop_map' => $rekap_spop_map,
 			'action_ubah_per_id' => site_url('tbl_penjualan/create_action_nmrkirim_update_per_id_penjualan/'),
 		);
 

@@ -925,12 +925,12 @@
                                             <table id="tbl-gen-rekap-penjualan-unmatched" class="table table-sm table-bordered table-striped table-hover display nowrap" style="width:100%;">
                                                 <thead><tr>
                                                     <th>ID</th><th>Aksi</th><th>Tgl Jual</th><th>No. Kirim</th><th>Nama Barang</th><th>Jumlah</th>
-                                                    <th>Satuan</th><th>HPP Persediaan</th><th>Unit</th><th>UUID Persediaan</th><th>Status</th>
+                                                    <th>Satuan</th><th>HPP Persediaan</th><th>Unit</th><th>UUID Persediaan</th><th>Status</th><th>Masalah / Detail</th>
                                                 </tr></thead>
                                                 <tbody></tbody>
                                                 <tfoot><tr>
                                                     <th>TOTAL</th><th></th><th></th><th></th><th></th><th></th>
-                                                    <th></th><th></th><th></th><th></th><th></th>
+                                                    <th></th><th></th><th></th><th></th><th></th><th></th>
                                                 </tr></tfoot>
                                             </table>
                                         </div>
@@ -2052,7 +2052,7 @@
                                             <div id="gen-jan-penjualan-manual-alert" class="mb-2"></div>
                                             <p class="text-muted small mb-2" id="gen-jan-penjualan-manual-meta"></p>
                                             <div class="alert alert-warning py-2 small">
-                                                Pilihan menampilkan nama barang dan satuan yang sama atau mirip tanpa membedakan huruf besar/kecil. Pastikan HPP dan record yang dipilih sesuai; pemrosesan tidak mengubah data penjualan/pembelian.
+                                                Pilihan menampilkan nama barang dan satuan yang sama atau mirip tanpa membedakan huruf besar/kecil. Pilih record dengan HPP persediaan lebih kecil dari harga jual dan tanggal beli pada atau sebelum tanggal jual. Pemrosesan tidak mengubah data penjualan/pembelian.
                                             </div>
                                             <div id="gen-jan-penjualan-candidates-loading" class="text-center py-4 text-muted d-none"><i class="fas fa-spinner fa-spin"></i> Memuat data persediaan...</div>
                                             <div class="form-group mb-2">
@@ -2061,7 +2061,7 @@
                                             <div class="table-responsive" style="max-height:55vh;">
                                                 <table class="table table-sm table-bordered table-striped mb-0" id="tbl-gen-jan-penjualan-candidates">
                                                     <thead class="thead-light"><tr>
-                                                        <th>Pilih</th><th>Score</th><th>ID</th><th>Nama Barang</th><th>Satuan</th><th>HPP</th><th>SA</th><th>Beli</th><th>Total_10</th><th>Penjualan</th>
+                                                        <th>Pilih</th><th>Score</th><th>ID</th><th>Nama Barang</th><th>Satuan</th><th>Tanggal Beli</th><th>HPP</th><th>SA</th><th>Beli</th><th>Total_10</th><th>Penjualan</th>
                                                     </tr></thead>
                                                     <tbody id="gen-jan-penjualan-candidates-tbody"></tbody>
                                                 </table>
@@ -5769,7 +5769,12 @@ window.addEventListener('load', function() {
         });
 
         fillOrInitGenPemDt('#tbl-gen-penjualan-matched', dtM, 'Tidak ada penjualan yang terproses', [0, 4, 7, 8, 10], [11], [4, 7, 8]);
-        fillOrInitGenPemDt('#tbl-gen-penjualan-unmatched', dtU, 'Semua penjualan sudah terproses ke persediaan', [0, 5], [1, 10], [5]);
+        fillOrInitGenPemDt('#tbl-gen-penjualan-unmatched', dtU, 'Semua penjualan sudah terproses ke persediaan', [
+            0, generateRekapTextColumn(1), generateRekapTextColumn(2), generateRekapTextColumn(3),
+            generateRekapTextColumn(4), generateRekapNumberColumn(5), generateRekapTextColumn(6),
+            generateRekapNumberColumn(7), generateRekapTextColumn(8), generateRekapTextColumn(9),
+            generateRekapTextColumn(10), generateRekapTextColumn(11)
+        ], [5], [2, 'asc']);
     }
 
     function exportGenVerifyTableExcel(tableSel, filename) {
@@ -11269,10 +11274,11 @@ window.addEventListener('load', function() {
         });
     });
 
-    function renderGenPjMiripRows($tbody, rows, radioName, selectedId, compact) {
+    function renderGenPjMiripRows($tbody, rows, radioName, selectedId, compact, includeTanggalBeli) {
         rows = rows || [];
         compact = !!compact;
-        var colSpan = compact ? 8 : 10;
+        includeTanggalBeli = !!includeTanggalBeli;
+        var colSpan = (compact ? 8 : 10) + (includeTanggalBeli ? 1 : 0);
         if (!rows.length) {
             $tbody.html('<tr><td colspan="' + colSpan + '" class="text-muted text-center small">Tidak ada record persediaan mirip.</td></tr>');
             return;
@@ -11286,8 +11292,15 @@ window.addEventListener('load', function() {
                 + '<td>' + escapeHtmlGen(String(r.score || '')) + '</td>'
                 + '<td>' + id + '</td>'
                 + '<td>' + escapeHtmlGen(r.namabarang || '') + '</td>'
-                + '<td>' + escapeHtmlGen(r.satuan || '') + '</td>'
-                + '<td class="text-right">' + escapeHtmlGen(String(r.hpp || '')) + '</td>'
+                + '<td>' + escapeHtmlGen(r.satuan || '') + '</td>';
+            if (includeTanggalBeli) {
+                html += '<td>' + escapeHtmlGen(r.tanggal_beli || '—') + '</td>';
+            }
+            var hpp = Number(r.hpp);
+            var hppText = includeTanggalBeli && isFinite(hpp)
+                ? hpp.toLocaleString('id-ID', { minimumFractionDigits: 0, maximumFractionDigits: 0 })
+                : String(r.hpp || '');
+            html += '<td class="text-right">' + escapeHtmlGen(hppText) + '</td>'
                 + '<td class="text-right">' + escapeHtmlGen(String(r.sa || '')) + '</td>';
             if (!compact) {
                 html += '<td class="text-right">' + escapeHtmlGen(String(r.beli !== undefined ? r.beli : '')) + '</td>';
@@ -11375,6 +11388,14 @@ window.addEventListener('load', function() {
         genJanuaryManualState.bulanKey = '2026-01';
         genJanuaryManualState.sale = sale;
         genJanuaryManualState.candidates = {};
+        var hppPenjualan = Number(sale.hpp_persediaan);
+        var hppPenjualanDisplay = isFinite(hppPenjualan) && hppPenjualan > 0
+            ? 'Rp ' + hppPenjualan.toLocaleString('id-ID', { minimumFractionDigits: 0, maximumFractionDigits: 0 })
+            : 'Belum tersedia';
+        var hargaJual = Number(sale.harga_satuan);
+        var hargaJualDisplay = isFinite(hargaJual)
+            ? 'Rp ' + hargaJual.toLocaleString('id-ID', { minimumFractionDigits: 0, maximumFractionDigits: 0 })
+            : 'Belum tersedia';
         $('#gen-jan-penjualan-manual-alert').empty();
         $('#gen-jan-penjualan-candidates-tbody').empty();
         $('#gen-jan-penjualan-candidate-search').val('');
@@ -11382,8 +11403,10 @@ window.addEventListener('load', function() {
         $('#gen-jan-penjualan-manual-meta').html(
             'Penjualan ID <strong>' + idPenjualan + '</strong>: '
             + escapeHtmlGen(sale.nama_barang || '') + ' / '
-            + escapeHtmlGen(sale.satuan || '') + ' / HPP '
-            + escapeHtmlGen(String(sale.hpp_persediaan || '')) + ' — jumlah '
+            + escapeHtmlGen(sale.satuan || '') + '<br>Tanggal jual: '
+            + escapeHtmlGen(sale.tgl_jual || '—') + ' | HPP penjualan: '
+            + escapeHtmlGen(hppPenjualanDisplay) + ' | Harga jual: '
+            + escapeHtmlGen(hargaJualDisplay) + ' — jumlah '
             + escapeHtmlGen(String(sale.jumlah || '')) + ', unit '
             + escapeHtmlGen(sale.unit || '(kosong)')
         );
@@ -11409,7 +11432,9 @@ window.addEventListener('load', function() {
                 $('#gen-jan-penjualan-candidates-tbody'),
                 candidates,
                 'gen_jan_penjualan_pers',
-                0
+                0,
+                false,
+                true
             );
             if (res.fallback_all) {
                 $('#gen-jan-penjualan-manual-alert').html(
@@ -13284,7 +13309,7 @@ window.addEventListener('load', function() {
             return [
                 id, id, row.tgl_jual || '', row.nmrkirim || '', row.nama_barang || '',
                 Number(row.jumlah) || 0, row.satuan || '', Number(row.hpp_persediaan) || 0,
-                row.unit || '', row.uuid_persediaan || '', row.status || ''
+                row.unit || '', row.uuid_persediaan || '', row.status || '', row.detail || ''
             ];
         });
         var salesInventoryRows = (result.penjualan_updated_rows || []).map(function(row) {
@@ -13368,7 +13393,7 @@ window.addEventListener('load', function() {
             }, generateRekapTextColumn(2), generateRekapTextColumn(3),
             generateRekapTextColumn(4), generateRekapNumberColumn(5), generateRekapTextColumn(6),
             generateRekapNumberColumn(7), generateRekapTextColumn(8), generateRekapTextColumn(9),
-            generateRekapTextColumn(10)
+            generateRekapTextColumn(10), generateRekapTextColumn(11)
         ], [5], [2, 'asc']);
 
         $('#gen-rekap-bulanan-label').text('— ' + result.bulan_target_label);
@@ -13438,7 +13463,19 @@ window.addEventListener('load', function() {
                     Swal.fire({ icon: 'error', title: 'Proses gagal', text: result && result.message ? result.message : 'Server tidak mengembalikan hasil.' });
                     return;
                 }
-                renderGenerateRekapTables(result);
+                try {
+                    renderGenerateRekapTables(result);
+                } catch (error) {
+                    finishRunning();
+                    console.error('Generate tersimpan, tetapi tabel hasil gagal ditampilkan.', error);
+                    setStatusGeneratePersediaan('warning', 'Generate berhasil disimpan, tetapi tabel hasil gagal ditampilkan. Muat ulang halaman untuk mencoba kembali.');
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Data tersimpan, hasil belum tampil',
+                        text: 'Generate berhasil disimpan, tetapi DataTable hasil gagal dimuat. Muat ulang halaman untuk menampilkan data.'
+                    });
+                    return;
+                }
                 finishRunning();
                 var resultText = isJanuaryMaster
                     ? 'Saldo disalin: ' + (Number(result.count_copied) || 0)

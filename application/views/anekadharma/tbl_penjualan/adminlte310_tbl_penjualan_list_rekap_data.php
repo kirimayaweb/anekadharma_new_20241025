@@ -55,6 +55,7 @@
         $is_rekap_barang = ($field_rekap === 'nama_barang');
         $rekap_filter_options = isset($rekap_filter_options) && is_array($rekap_filter_options) ? $rekap_filter_options : array();
         $rekap_filter_aktif = isset($rekap_filter_aktif) ? trim((string) $rekap_filter_aktif) : '';
+        $rekap_spop_map = isset($rekap_spop_map) && is_array($rekap_spop_map) ? $rekap_spop_map : array();
         $this->load->helper('pembelian_persediaan');
         if (!isset($action_ubah_per_id) || trim((string) $action_ubah_per_id) === '') {
             $action_ubah_per_id = site_url('tbl_penjualan/create_action_nmrkirim_update_per_id_penjualan/');
@@ -231,6 +232,24 @@
                                 height: calc(1.5em + 0.42rem);
                                 padding: 0.18rem 0.36rem;
                             }
+                            .rekap-progress-track {
+                                height: 10px;
+                                margin-top: 18px;
+                                overflow: hidden;
+                                background: #e9ecef;
+                                border-radius: 999px;
+                            }
+                            .rekap-progress-indicator {
+                                width: 42%;
+                                height: 100%;
+                                background: #007bff;
+                                border-radius: inherit;
+                                animation: rekap-progress-indeterminate 1.2s ease-in-out infinite;
+                            }
+                            @keyframes rekap-progress-indeterminate {
+                                from { transform: translateX(-110%); }
+                                to { transform: translateX(250%); }
+                            }
                             #tglSPOPFreeze tr.rekap-baris-total td {
                                 background-color: yellow !important;
                             }
@@ -367,11 +386,8 @@
                                             <td>
                                                 <?php
 
-                                                $this->db->where('id', $list_data_TRANSAKSI_BARANG->id_persediaan_barang);
-                                                $Query_data_persediaan_barang = $this->db->get('persediaan');
-                                                $Get_data_persediaan_barang = $Query_data_persediaan_barang->row();
-
-                                                echo ($Get_data_persediaan_barang) ? $Get_data_persediaan_barang->spop : '';
+                                                $id_persediaan = (int) $list_data_TRANSAKSI_BARANG->id_persediaan_barang;
+                                                echo isset($rekap_spop_map[$id_persediaan]) ? $rekap_spop_map[$id_persediaan] : '';
                                                 ?>
                                             </td> <!-- SPOP X data isi nomor spop dari nama barang pertama -->
 
@@ -442,11 +458,8 @@
                                                 <td>
                                                     <?php
 
-                                                    $this->db->where('id', $list_data_TRANSAKSI_BARANG->id_persediaan_barang);
-                                                    $Query_data_persediaan_barang = $this->db->get('persediaan');
-                                                    $Get_data_persediaan_barang = $Query_data_persediaan_barang->row();
-
-                                                    echo ($Get_data_persediaan_barang) ? $Get_data_persediaan_barang->spop : '';
+                                                    $id_persediaan = (int) $list_data_TRANSAKSI_BARANG->id_persediaan_barang;
+                                                    echo isset($rekap_spop_map[$id_persediaan]) ? $rekap_spop_map[$id_persediaan] : '';
                                                     ?>
                                                 </td> <!-- SPOP X data isi nomor spop dari nama barang pertama -->
 
@@ -583,11 +596,8 @@
                                                 <td>
                                                     <?php
 
-                                                    $this->db->where('id', $list_data_TRANSAKSI_BARANG->id_persediaan_barang);
-                                                    $Query_data_persediaan_barang = $this->db->get('persediaan');
-                                                    $Get_data_persediaan_barang = $Query_data_persediaan_barang->row();
-
-                                                    echo ($Get_data_persediaan_barang) ? $Get_data_persediaan_barang->spop : '';
+                                                    $id_persediaan = (int) $list_data_TRANSAKSI_BARANG->id_persediaan_barang;
+                                                    echo isset($rekap_spop_map[$id_persediaan]) ? $rekap_spop_map[$id_persediaan] : '';
                                                     ?>
                                                 </td> <!-- SPOP X data isi nomor spop dari nama barang pertama -->
 
@@ -723,6 +733,7 @@ if (!empty($flash_rekap_ubah)) :
 <script>
 (function() {
     var baseRekapUrl = <?php echo json_encode(site_url('Tbl_penjualan/RekapData/')); ?>;
+    var processingStorageKey = 'penjualan-rekap-processing';
     var submitTimer = null;
     var rekapSedangSubmit = false;
 
@@ -751,6 +762,62 @@ if (!empty($flash_rekap_ubah)) :
             }
         }
         return url;
+    }
+
+    function getRekapTargetState(url) {
+        var target = new URL(url, window.location.href);
+        return {
+            pathname: target.pathname,
+            tglAwal: target.searchParams.get('tgl_awal') || '',
+            tglAkhir: target.searchParams.get('tgl_akhir') || '',
+            filter: target.searchParams.get('filter_rekap') || ''
+        };
+    }
+
+    function startRekapProcessing(targetUrl) {
+        sessionStorage.setItem(processingStorageKey, JSON.stringify(getRekapTargetState(targetUrl)));
+        rekapSedangSubmit = true;
+        tampilkanLoadingRekap();
+        if (window.Swal && typeof window.Swal.fire === 'function') {
+            window.Swal.fire({
+                title: 'Menyiapkan Data',
+                html: '<div>Mohon tunggu, data rekap sedang diproses.</div>' +
+                    '<div class="rekap-progress-track" role="progressbar" aria-label="Menyiapkan data rekap">' +
+                    '<div class="rekap-progress-indicator"></div></div>',
+                allowOutsideClick: false,
+                allowEscapeKey: false,
+                allowEnterKey: false,
+                showConfirmButton: false
+            });
+        }
+    }
+
+    function tampilkanSwalSuksesRekapProses() {
+        var savedState = sessionStorage.getItem(processingStorageKey);
+        if (!savedState) {
+            return;
+        }
+        sessionStorage.removeItem(processingStorageKey);
+
+        var expected = JSON.parse(savedState);
+        var current = getRekapTargetState(window.location.href);
+        if (expected.pathname !== current.pathname ||
+            expected.tglAwal !== current.tglAwal ||
+            expected.tglAkhir !== current.tglAkhir ||
+            expected.filter !== current.filter) {
+            return;
+        }
+        if (window.Swal && typeof window.Swal.fire === 'function') {
+            window.Swal.fire({
+                icon: 'success',
+                title: 'Data Siap',
+                text: 'Data rekap berhasil disiapkan.',
+                timer: 2000,
+                timerProgressBar: true,
+                showConfirmButton: true,
+                confirmButtonText: 'OK'
+            });
+        }
     }
 
     function updateHrefTombolRekap() {
@@ -785,8 +852,9 @@ if (!empty($flash_rekap_ubah)) :
                 alert('Pilih tanggal awal dan tanggal akhir terlebih dahulu.');
                 return;
             }
-            rekapSedangSubmit = true;
-            tampilkanLoadingRekap();
+            var fieldInput = document.getElementById('rekap-field-export');
+            var field = fieldInput ? fieldInput.value : 'unit';
+            startRekapProcessing(buildRekapUrl(field));
             form.submit();
         };
 
@@ -809,7 +877,9 @@ if (!empty($flash_rekap_ubah)) :
                 alert('Pilih tanggal awal dan tanggal akhir terlebih dahulu.');
                 return;
             }
-            window.location.href = buildRekapUrl(field);
+            var targetUrl = buildRekapUrl(field);
+            startRekapProcessing(targetUrl);
+            window.location.href = targetUrl;
         });
     });
 
@@ -875,8 +945,9 @@ if (!empty($flash_rekap_ubah)) :
         var form = document.getElementById('form-cari-rekap-penjualan');
         if (form) {
             form.addEventListener('submit', function() {
-                rekapSedangSubmit = true;
-                tampilkanLoadingRekap();
+                var fieldInput = document.getElementById('rekap-field-export');
+                var field = fieldInput ? fieldInput.value : 'unit';
+                startRekapProcessing(buildRekapUrl(field));
             });
         }
 
@@ -894,6 +965,7 @@ if (!empty($flash_rekap_ubah)) :
         updateHrefTombolRekap();
         initDatepickerRekapPenjualan();
         pasangEventFormRekap();
+        tampilkanSwalSuksesRekapProses();
     }
 
     window.submitRekapFilterTanggal = function() {
