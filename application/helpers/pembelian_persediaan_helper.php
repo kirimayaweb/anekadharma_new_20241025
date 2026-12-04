@@ -7464,7 +7464,9 @@ function persediaan_recalculate_flush_penjualan_accum_net_bulan($CI, $accum)
 		}
 
 		$hpp = persediaan_parse_angka(isset($cur->hpp) ? $cur->hpp : 0);
-		$total_10_lama = max(0, (int) floor(persediaan_parse_angka(isset($cur->total_10) ? $cur->total_10 : 0)));
+		$total_10_lama = !empty($ctx['allow_negative_stock'])
+			? (int) floor(persediaan_parse_angka(isset($cur->total_10) ? $cur->total_10 : 0))
+			: max(0, (int) floor(persediaan_parse_angka(isset($cur->total_10) ? $cur->total_10 : 0)));
 		$total_10 = max(0, $total_10_lama - $penj);
 		$nilai = (int) floor($total_10 * $hpp);
 
@@ -13786,7 +13788,9 @@ function persediaan_generate_recalculate_reapply_produksi_bulan($CI, $ctx)
 		$hpp = persediaan_parse_angka(isset($cur->hpp) ? $cur->hpp : 0);
 
 		$bahan_baru = $bahan_lama + $jumlah;
-		$total_10_baru = max(0, $total_10_lama - $jumlah);
+		$total_10_baru = !empty($ctx['allow_negative_stock'])
+			? $total_10_lama - $jumlah
+			: max(0, $total_10_lama - $jumlah);
 		$nilai = (int) floor($total_10_baru * $hpp);
 
 		$update = array(
@@ -13802,6 +13806,9 @@ function persediaan_generate_recalculate_reapply_produksi_bulan($CI, $ctx)
 		if ($CI->db->update('persediaan', $update)) {
 			$flushed++;
 			$with_bahan_ids[$pers_id] = 1;
+		} else {
+			$error = $CI->db->error();
+			throw new Exception('Gagal memperbarui bahan produksi persediaan id=' . $pers_id . ': ' . $error['message']);
 		}
 		$matched++;
 	}
@@ -14210,6 +14217,24 @@ function persediaan_generate_recalculate_find_persediaan_for_pecah_source($row_p
 		);
 		if (!empty($candidates)) {
 			return persediaan_recalculate_pick_best_persediaan_row($candidates, $ref);
+		}
+
+		$hpp_key = persediaan_recalculate_angka_match_key($ref->harga_satuan);
+		$satuan_key = persediaan_recalculate_sanitize_satuan_persediaan($ref->satuan);
+		$uuid_candidates = array();
+		foreach ($map['by_uuid_pers'][$uuid_p] as $uuid_candidate) {
+			$candidate_hpp = persediaan_recalculate_angka_match_key(
+				isset($uuid_candidate->hpp) ? $uuid_candidate->hpp : 0
+			);
+			$candidate_satuan = persediaan_recalculate_sanitize_satuan_persediaan(
+				isset($uuid_candidate->satuan) ? $uuid_candidate->satuan : ''
+			);
+			if ($candidate_hpp === $hpp_key && $candidate_satuan === $satuan_key) {
+				$uuid_candidates[] = $uuid_candidate;
+			}
+		}
+		if (count($uuid_candidates) === 1) {
+			return $uuid_candidates[0];
 		}
 	}
 
@@ -14850,7 +14875,7 @@ function pecah_satuan_insert_target_persediaan_verifikasi($CI, $ctx, $row_pecah,
 /**
  * Tambah stok target barang baru (existing row) — sama pola pecah_satuan_action update.
  */
-function pecah_satuan_tambah_stok_target_persediaan($CI, $row_tgt, $row_pecah, $jumlah_baru, $tanggal_beli_bulan)
+function pecah_satuan_tambah_stok_target_persediaan($CI, $row_tgt, $row_pecah, $jumlah_baru, $tanggal_beli_bulan, $count_as_beli = true)
 {
 	$id_tgt = (int) (isset($row_tgt->id) ? $row_tgt->id : 0);
 	$jumlah_baru = max(0, (int) floor(persediaan_parse_angka($jumlah_baru)));
@@ -14869,7 +14894,7 @@ function pecah_satuan_tambah_stok_target_persediaan($CI, $row_tgt, $row_pecah, $
 	$hpp_lama = persediaan_parse_angka(isset($row->hpp) ? $row->hpp : 0);
 
 	$sa_baru = $sa_lama + $jumlah_baru;
-	$beli_baru = $beli_lama + $jumlah_baru;
+	$beli_baru = $count_as_beli ? $beli_lama + $jumlah_baru : $beli_lama;
 	$total_baru = $total_lama + $jumlah_baru;
 	$nilai_baru = (int) floor($total_baru * $hpp_lama);
 	$hpp_final = $hpp_lama;
@@ -14884,7 +14909,7 @@ function pecah_satuan_tambah_stok_target_persediaan($CI, $row_tgt, $row_pecah, $
 		'nilai_persediaan' => (string) (int) floor($nilai_baru),
 	);
 	if ($CI->db->field_exists('tuj', 'persediaan')) {
-		$upd['tuj'] = (string) $beli_baru;
+		$upd['tuj'] = $count_as_beli ? (string) $beli_baru : (string) $total_baru;
 	}
 
 	return (bool) $CI->db->where('id', $id_tgt)->update('persediaan', $upd);
@@ -15016,7 +15041,9 @@ function persediaan_generate_recalculate_reapply_pecah_satuan_bulan($CI, $ctx)
 		return array('matched' => 0, 'skipped' => 0, 'flushed' => 0, 'target_insert' => 0);
 	}
 
-	persediaan_recalculate_prepare_pecah_satuan_bulan($CI, $ctx);
+	if (empty($ctx['already_reset'])) {
+		persediaan_recalculate_prepare_pecah_satuan_bulan($CI, $ctx);
+	}
 
 	$tanggal_beli = isset($ctx['tanggal_beli_target']) ? $ctx['tanggal_beli_target'] : $ctx['tanggal_beli'];
 	$allow_negative = !empty($ctx['allow_negative_stock']);
@@ -15034,26 +15061,33 @@ function persediaan_generate_recalculate_reapply_pecah_satuan_bulan($CI, $ctx)
 	$skipped = 0;
 	$flushed = 0;
 	$target_insert = 0;
+	$processed_ids = array();
+	$processed_rows = array();
+	$skip_reasons = array();
 
 	foreach ($list as $row_pecah) {
+		$id_pecah = (int) (isset($row_pecah->id) ? $row_pecah->id : 0);
 		$jumlah_pecah = pecah_satuan_jumlah_pecah_efektif_dari_record($row_pecah);
 		$jumlah_baru = max(0, (int) floor(persediaan_parse_angka(isset($row_pecah->jumlah_barang_baru) ? $row_pecah->jumlah_barang_baru : 0)));
 		if ($jumlah_pecah <= 0 || $jumlah_baru <= 0) {
 			$skipped++;
+			$skip_reasons[$id_pecah] = 'Jumlah pecah atau jumlah barang baru tidak valid.';
 			continue;
 		}
 
-		$pick_src = $allow_negative
-			? persediaan_gen_v2_find_persediaan_by_name(
-				$CI,
-				$tanggal_beli,
-				isset($row_pecah->uraian) ? (string) $row_pecah->uraian : '',
-				isset($row_pecah->satuan) ? (string) $row_pecah->satuan : '',
-				isset($row_pecah->harga_satuan) ? $row_pecah->harga_satuan : 0
-			)
-			: persediaan_generate_recalculate_resolve_pecah_source_for_apply($row_pecah, $map);
+		$pick_src = !empty($ctx['require_source_match'])
+			? persediaan_generate_recalculate_resolve_pecah_source_for_apply($row_pecah, $map)
+			: ($allow_negative
+				? persediaan_gen_v2_find_persediaan_by_name(
+					$CI,
+					$tanggal_beli,
+					isset($row_pecah->uraian) ? (string) $row_pecah->uraian : '',
+					isset($row_pecah->satuan) ? (string) $row_pecah->satuan : '',
+					isset($row_pecah->harga_satuan) ? $row_pecah->harga_satuan : 0
+				)
+				: persediaan_generate_recalculate_resolve_pecah_source_for_apply($row_pecah, $map));
 		if (!$pick_src) {
-			if ($allow_negative) {
+			if ($allow_negative && empty($ctx['require_source_match'])) {
 				$pick_src = persediaan_gen_v2_insert_empty_persediaan_by_name(
 					$CI,
 					$ctx,
@@ -15066,6 +15100,7 @@ function persediaan_generate_recalculate_reapply_pecah_satuan_bulan($CI, $ctx)
 				$map = persediaan_generate_recalculate_build_map_persediaan_target_month($CI, $tanggal_beli);
 			} else {
 				$skipped++;
+				$skip_reasons[$id_pecah] = 'Barang sumber tidak cocok dengan persediaan bulan target.';
 				continue;
 			}
 		}
@@ -15073,11 +15108,14 @@ function persediaan_generate_recalculate_reapply_pecah_satuan_bulan($CI, $ctx)
 		$src = $CI->db->where('id', (int) $pick_src->id)->limit(1)->get('persediaan')->row();
 		if (!$src) {
 			$skipped++;
+			$skip_reasons[$id_pecah] = 'Record persediaan barang sumber tidak ditemukan.';
 			continue;
 		}
 
 		$id_src = (int) $src->id;
-		pecah_satuan_sync_link_persediaan_after_match($CI, (int) $row_pecah->id, $row_pecah, $src, null);
+		if (empty($ctx['read_only_sources'])) {
+			pecah_satuan_sync_link_persediaan_after_match($CI, $id_pecah, $row_pecah, $src, null);
+		}
 
 		$pecah_lama = (int) floor(persediaan_parse_angka(isset($src->pecah_satuan) ? $src->pecah_satuan : 0));
 		$total_src_lama = (int) floor(persediaan_parse_angka(isset($src->total_10) ? $src->total_10 : 0));
@@ -15102,18 +15140,23 @@ function persediaan_generate_recalculate_reapply_pecah_satuan_bulan($CI, $ctx)
 			$upd_src['tuj'] = (string) $total_src_baru;
 		}
 		$CI->db->where('id', $id_src);
-		$CI->db->update('persediaan', $upd_src);
+		if (!$CI->db->update('persediaan', $upd_src)) {
+			$error = $CI->db->error();
+			throw new Exception('Gagal mengurangi stok sumber pecah satuan persediaan id=' . $id_src . ': ' . $error['message']);
+		}
 
-		$pick_tgt = $allow_negative
-			? persediaan_gen_v2_find_persediaan_by_name(
-				$CI,
-				$tanggal_beli,
-				isset($row_pecah->nama_barang_baru) ? (string) $row_pecah->nama_barang_baru : '',
-				isset($row_pecah->satuan_barang_baru) ? (string) $row_pecah->satuan_barang_baru : '',
-				isset($row_pecah->harga_satuan_barang_baru) ? $row_pecah->harga_satuan_barang_baru : 0,
-				$id_src
-			)
-			: persediaan_generate_recalculate_resolve_pecah_target_for_apply($row_pecah, $map, $id_src);
+		$pick_tgt = !empty($ctx['require_source_match'])
+			? persediaan_generate_recalculate_resolve_pecah_target_for_apply($row_pecah, $map, $id_src)
+			: ($allow_negative
+				? persediaan_gen_v2_find_persediaan_by_name(
+					$CI,
+					$tanggal_beli,
+					isset($row_pecah->nama_barang_baru) ? (string) $row_pecah->nama_barang_baru : '',
+					isset($row_pecah->satuan_barang_baru) ? (string) $row_pecah->satuan_barang_baru : '',
+					isset($row_pecah->harga_satuan_barang_baru) ? $row_pecah->harga_satuan_barang_baru : 0,
+					$id_src
+				)
+				: persediaan_generate_recalculate_resolve_pecah_target_for_apply($row_pecah, $map, $id_src));
 		if (!$pick_tgt) {
 			if ($allow_negative) {
 				$pick_tgt = persediaan_gen_v2_insert_empty_persediaan_by_name(
@@ -15125,8 +15168,10 @@ function persediaan_generate_recalculate_reapply_pecah_satuan_bulan($CI, $ctx)
 					'barang',
 					'gen_pecah_target:' . (int) $row_pecah->id
 				);
-				$target_insert++;
-				$map = persediaan_generate_recalculate_build_map_persediaan_target_month($CI, $tanggal_beli);
+				if ($pick_tgt) {
+					$target_insert++;
+					$map = persediaan_generate_recalculate_build_map_persediaan_target_month($CI, $tanggal_beli);
+				}
 			} else {
 				$pick_tgt = persediaan_generate_recalculate_insert_persediaan_pecah_target($CI, $ctx, $row_pecah, $jumlah_baru, $map);
 				if ($pick_tgt) {
@@ -15137,26 +15182,38 @@ function persediaan_generate_recalculate_reapply_pecah_satuan_bulan($CI, $ctx)
 		}
 
 		if (!$pick_tgt) {
-			$skipped++;
-			continue;
+			throw new Exception('Gagal membuat persediaan untuk barang hasil pecah satuan id=' . $id_pecah . '.');
 		}
 
-		pecah_satuan_sync_link_persediaan_after_match($CI, (int) $row_pecah->id, $row_pecah, $src, $pick_tgt);
+		if (empty($ctx['read_only_sources'])) {
+			pecah_satuan_sync_link_persediaan_after_match($CI, $id_pecah, $row_pecah, $src, $pick_tgt);
+		}
 
 		$tgt = $CI->db->where('id', (int) $pick_tgt->id)->limit(1)->get('persediaan')->row();
 		if (!$tgt) {
-			$skipped++;
-			continue;
+			throw new Exception('Record persediaan hasil pecah satuan tidak ditemukan untuk id=' . $id_pecah . '.');
 		}
 
 		$tanggal_beli_tgt = isset($ctx['tanggal_beli_target']) ? $ctx['tanggal_beli_target'] : $ctx['tanggal_beli'];
-		if (!pecah_satuan_tambah_stok_target_persediaan($CI, $tgt, $row_pecah, $jumlah_baru, $tanggal_beli_tgt)) {
-			$skipped++;
-			continue;
+		$count_as_beli = !array_key_exists('count_split_as_beli', $ctx) || !empty($ctx['count_split_as_beli']);
+		if (!pecah_satuan_tambah_stok_target_persediaan(
+			$CI,
+			$tgt,
+			$row_pecah,
+			$jumlah_baru,
+			$tanggal_beli_tgt,
+			$count_as_beli
+		)) {
+			throw new Exception('Gagal menambahkan stok hasil pecah satuan persediaan id=' . (int) $tgt->id . '.');
 		}
 
 		$matched++;
 		$flushed++;
+		$processed_ids[] = $id_pecah;
+		$processed_rows[$id_pecah] = array(
+			'id_persediaan_sumber' => $id_src,
+			'id_persediaan_target' => (int) $tgt->id,
+		);
 	}
 
 	return array(
@@ -15164,6 +15221,9 @@ function persediaan_generate_recalculate_reapply_pecah_satuan_bulan($CI, $ctx)
 		'skipped' => $skipped,
 		'flushed' => $flushed,
 		'target_insert' => $target_insert,
+		'processed_ids' => $processed_ids,
+		'processed_rows' => $processed_rows,
+		'skip_reasons' => $skip_reasons,
 	);
 }
 
@@ -28722,6 +28782,48 @@ function persediaan_gen_recalc_rekap_pembelian_item_row($item, $no)
 	);
 }
 
+function persediaan_gen_recalc_rekap_unit_produk_source_row($row, $no, $processed = array())
+{
+	$id = isset($row->id) ? (int) $row->id : 0;
+	$result = isset($processed[$id]) && is_array($processed[$id]) ? $processed[$id] : array();
+
+	return array(
+		'no' => (int) $no,
+		'id_unit_produk' => $id,
+		'tgl_transaksi' => isset($row->tgl_transaksi) ? $row->tgl_transaksi : '',
+		'kode_barang' => isset($row->kode_barang) ? $row->kode_barang : '',
+		'nama_barang' => isset($row->nama_barang) ? $row->nama_barang : '',
+		'satuan' => isset($row->satuan) ? $row->satuan : '',
+		'harga_satuan' => isset($row->harga_satuan) ? $row->harga_satuan : '',
+		'nama_unit' => isset($row->nama_unit) ? $row->nama_unit : '',
+		'jumlah_produksi' => isset($row->jumlah_produksi) ? $row->jumlah_produksi : '',
+		'uuid_persediaan' => isset($row->uuid_persediaan) ? $row->uuid_persediaan : '',
+		'status_proses' => isset($result['aksi']) ? $result['aksi'] : 'SIAP DIPROSES',
+		'id_persediaan' => isset($result['id_persediaan']) ? $result['id_persediaan'] : '',
+	);
+}
+
+function persediaan_gen_recalc_rekap_unit_produk_item_row($item, $no)
+{
+	return array(
+		'no' => (int) $no,
+		'aksi' => isset($item['aksi']) ? $item['aksi'] : '',
+		'id_unit_produk' => isset($item['id_unit_produk']) ? $item['id_unit_produk'] : '',
+		'id_persediaan' => isset($item['id_persediaan']) ? $item['id_persediaan'] : '',
+		'namabarang' => isset($item['namabarang']) ? $item['namabarang'] : '',
+		'satuan' => isset($item['satuan']) ? $item['satuan'] : '',
+		'hpp' => isset($item['hpp']) ? $item['hpp'] : '',
+		'spop' => isset($item['spop']) ? $item['spop'] : '',
+		'nama_unit' => isset($item['nama_unit']) ? $item['nama_unit'] : '',
+		'jumlah_produksi' => isset($item['jumlah_produksi']) ? $item['jumlah_produksi'] : '',
+		'sa_lama' => isset($item['sa_lama']) ? $item['sa_lama'] : '',
+		'sa_baru' => isset($item['sa_baru']) ? $item['sa_baru'] : '',
+		'total_10' => isset($item['total_10']) ? $item['total_10'] : '',
+		'keterangan' => isset($item['keterangan']) ? $item['keterangan'] : '',
+		'keterangan_check' => isset($item['keterangan_check']) ? $item['keterangan_check'] : '',
+	);
+}
+
 function persediaan_gen_recalc_rekap_pembelian_totals($rows)
 {
 	if (function_exists('get_instance')) {
@@ -28784,6 +28886,14 @@ function persediaan_gen_recalc_summary_jenis_definitions()
 			'headers' => array(),
 			'dynamic_persediaan' => true,
 		),
+		'unit_produk' => array(
+			'title' => 'Data Produksi dari Sys Unit Produk',
+			'headers' => array('No', 'ID Unit Produk', 'Tanggal Produksi', 'Kode Barang', 'Nama Produk', 'Satuan', 'HPP', 'Unit', 'Jumlah Produksi', 'UUID Persediaan', 'Status Proses', 'ID Persediaan'),
+		),
+		'unit_produk_update' => array(
+			'title' => 'Hasil Update/Insert Produksi ke Persediaan',
+			'headers' => array('No', 'Aksi', 'ID Unit Produk', 'ID Persediaan', 'Nama Produk', 'Satuan', 'HPP', 'SPOP', 'Unit', 'Jumlah Produksi', 'SA Lama', 'SA Baru', 'Total 10', 'Keterangan', 'Check Total 10'),
+		),
 		'pembelian_semua' => array(
 			'title' => 'Data Pembelian Masuk ke Persediaan (Semua)',
 			'headers' => array('No', 'Uraian', 'Satuan', 'Harga Satuan', 'Jumlah', 'SPOP', 'Tgl PO'),
@@ -28813,7 +28923,7 @@ function persediaan_gen_recalc_summary_jenis_definitions()
 }
 
 /**
- * Muat data 6 tabel ringkasan untuk bulan target generate (aman dari error SQL).
+ * Muat tabel ringkasan generate, produksi, dan pembelian (aman dari error SQL).
  */
 function persediaan_gen_recalc_summary_tables_load_safe($CI, $bulan)
 {
@@ -28826,6 +28936,10 @@ function persediaan_gen_recalc_summary_tables_load_safe($CI, $bulan)
 			'message' => $e->getMessage(),
 			'persediaan_bulan_lalu' => array(),
 			'persediaan_total_target' => array(),
+			'unit_produk' => array(),
+			'unit_produk_totals' => array('jumlah_produksi' => 0),
+			'unit_produk_update' => array(),
+			'unit_produk_update_totals' => array('jumlah_produksi' => 0, 'sa_baru' => 0, 'total_10' => 0),
 			'pembelian_semua' => array(),
 			'pembelian_update_beli' => array(),
 			'pembelian_insert_baru' => array(),
@@ -28838,7 +28952,7 @@ function persediaan_gen_recalc_summary_tables_load_safe($CI, $bulan)
 }
 
 /**
- * Muat data 6 tabel rekap hasil generate + pembelian untuk bulan target.
+ * Muat tabel rekap hasil generate, produksi, dan pembelian untuk bulan target.
  */
 function persediaan_gen_recalc_summary_tables_load($CI, $bulan)
 {
@@ -28897,6 +29011,8 @@ function persediaan_gen_recalc_summary_tables_load($CI, $bulan)
 	$items_update = array();
 	$items_baru = array();
 	$items_pembelian = array();
+	$items_unit_produk = array();
+	$items_unit_produk_update = array();
 	$items_penjualan = array();
 	$items_penjualan_update = array();
 	$hist = persediaan_gen_recalc_history_load($CI, $bulan);
@@ -28909,6 +29025,12 @@ function persediaan_gen_recalc_summary_tables_load($CI, $bulan)
 		}
 		if (!empty($hist['data']['pembelian_baru'])) {
 			$items_baru = $hist['data']['pembelian_baru'];
+		}
+		if (!empty($hist['data']['unit_produk'])) {
+			$items_unit_produk = $hist['data']['unit_produk'];
+		}
+		if (!empty($hist['data']['unit_produk_update'])) {
+			$items_unit_produk_update = $hist['data']['unit_produk_update'];
 		}
 		if (!empty($hist['data']['penjualan'])) {
 			$items_penjualan = $hist['data']['penjualan'];
@@ -28934,6 +29056,43 @@ function persediaan_gen_recalc_summary_tables_load($CI, $bulan)
 			continue;
 		}
 		$pembelian_insert_baru[] = persediaan_gen_recalc_rekap_pembelian_item_row($item, ++$n);
+	}
+
+	$unit_produk_processed = array();
+	foreach ($items_unit_produk as $item) {
+		if (!is_array($item) || empty($item['id_unit_produk'])) {
+			continue;
+		}
+		$source_ids = preg_split('/\s*,\s*/', (string) $item['id_unit_produk'], -1, PREG_SPLIT_NO_EMPTY);
+		foreach ($source_ids as $source_id) {
+			$source_id = (int) $source_id;
+			if ($source_id > 0) {
+				$unit_produk_processed[$source_id] = $item;
+			}
+		}
+	}
+
+	$unit_produk = array();
+	$unit_produk_totals = array('jumlah_produksi' => 0);
+	$n = 0;
+	foreach (persediaan_gen_v2_load_unit_produk_bulan_rows($CI, $tgl_awal, $tgl_akhir) as $row) {
+		$unit_row = persediaan_gen_recalc_rekap_unit_produk_source_row($row, ++$n, $unit_produk_processed);
+		$unit_produk[] = $unit_row;
+		$unit_produk_totals['jumlah_produksi'] += persediaan_parse_angka($unit_row['jumlah_produksi']);
+	}
+
+	$unit_produk_update = array();
+	$unit_produk_update_totals = array('jumlah_produksi' => 0, 'sa_baru' => 0, 'total_10' => 0);
+	$n = 0;
+	foreach ($items_unit_produk_update as $item) {
+		if (!is_array($item) || !in_array(isset($item['aksi']) ? $item['aksi'] : '', array('UPDATE_SA', 'INSERT_BARU'), true)) {
+			continue;
+		}
+		$unit_row = persediaan_gen_recalc_rekap_unit_produk_item_row($item, ++$n);
+		$unit_produk_update[] = $unit_row;
+		foreach (array('jumlah_produksi', 'sa_baru', 'total_10') as $key) {
+			$unit_produk_update_totals[$key] += persediaan_parse_angka($unit_row[$key]);
+		}
 	}
 
 	$pembelian_semua_totals = array('jumlah' => 0);
@@ -28965,6 +29124,10 @@ function persediaan_gen_recalc_summary_tables_load($CI, $bulan)
 		'persediaan_bulan_lalu_totals' => persediaan_gen_recalc_rekap_persediaan_totals($CI, $persediaan_bulan_lalu),
 		'persediaan_total_target' => $persediaan_total_target,
 		'persediaan_total_target_totals' => persediaan_gen_recalc_rekap_persediaan_totals($CI, $persediaan_total_target),
+		'unit_produk' => $unit_produk,
+		'unit_produk_totals' => $unit_produk_totals,
+		'unit_produk_update' => $unit_produk_update,
+		'unit_produk_update_totals' => $unit_produk_update_totals,
 		'pembelian_semua' => $pembelian_semua,
 		'pembelian_semua_totals' => $pembelian_semua_totals,
 		'pembelian_update_beli' => $pembelian_update_beli,
@@ -29024,6 +29187,10 @@ function persediaan_gen_recalc_summary_export_excel_output($CI, $bulan, $jenis)
 		$keys = $data['rekap_meta']['persediaan_keys'];
 	} elseif ($jenis === 'pembelian_semua') {
 		$keys = array('no', 'uraian', 'satuan', 'harga_satuan', 'jumlah', 'spop', 'tgl_po');
+	} elseif ($jenis === 'unit_produk') {
+		$keys = array('no', 'id_unit_produk', 'tgl_transaksi', 'kode_barang', 'nama_barang', 'satuan', 'harga_satuan', 'nama_unit', 'jumlah_produksi', 'uuid_persediaan', 'status_proses', 'id_persediaan');
+	} elseif ($jenis === 'unit_produk_update') {
+		$keys = array('no', 'aksi', 'id_unit_produk', 'id_persediaan', 'namabarang', 'satuan', 'hpp', 'spop', 'nama_unit', 'jumlah_produksi', 'sa_lama', 'sa_baru', 'total_10', 'keterangan', 'keterangan_check');
 	} elseif ($jenis === 'pembelian_update_beli') {
 		$keys = array('no', 'aksi', 'id_pembelian', 'id_persediaan', 'namabarang', 'satuan', 'hpp', 'spop', 'jumlah_pembelian', 'record_grup', 'beli_lama', 'beli_baru', 'total_10', 'keterangan');
 	} elseif ($jenis === 'pembelian_insert_baru') {

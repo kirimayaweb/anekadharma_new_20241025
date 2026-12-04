@@ -743,9 +743,9 @@
                                 <div class="col-md-12">
                                     <h5 class="mb-2">Generate Persediaan Bulanan</h5>
                                     <p class="text-muted small mb-3">
-                                        Untuk Januari 2026, proses mengganti data Januari hanya di <code>persediaan</code>, menyalin seluruh saldo dari
-                                        <code>persediaan_12_2025_master</code>, lalu memperbarui beli dan penjualan berdasarkan transaksi bulan Januari.
-                                        Tabel <code>tbl_pembelian</code> dan <code>tbl_penjualan</code> hanya dibaca dan tidak diubah.
+                                        Untuk Januari 2026, proses membangun ulang <code>persediaan</code> dari <code>persediaan_12_2025_master</code>,
+                                        menerapkan pembelian dan produksi dari <code>sys_unit_produk</code>, lalu memperbarui penjualan bulan Januari.
+                                        Tabel sumber transaksi hanya dibaca dan tidak diubah.
                                         <em>Hanya user <strong>iwanesia.id@gmail.com</strong>.</em>
                                     </p>
                                     <?php if (empty($can_generate_persediaan)) { ?>
@@ -878,7 +878,94 @@
                                     </div>
                                     <div>
                                         <div class="d-flex flex-wrap justify-content-between align-items-center mb-2">
-                                            <h5 class="mb-2">4. Data Penjualan <span id="gen-rekap-penjualan-label"></span></h5>
+                                            <h5 class="mb-2">4. Data Produksi <span id="gen-rekap-produksi-label" class="gen-rekap-target-label"></span></h5>
+                                            <button type="button" class="btn btn-sm btn-success btn-cetak-excel-gen-verify mb-2" data-table="#tbl-gen-rekap-produksi" data-filename="Data_Produksi">
+                                                <i class="fas fa-file-excel mr-1"></i> Cetak ke Excel
+                                            </button>
+                                        </div>
+                                        <div class="table-responsive">
+                                            <table id="tbl-gen-rekap-produksi" class="table table-sm table-bordered table-striped table-hover display nowrap" style="width:100%;">
+                                                <thead><tr>
+                                                    <th>ID Unit Produk</th><th>Tgl Produksi</th><th>Kode Barang</th><th>Nama Barang</th>
+                                                    <th>Satuan</th><th>HPP</th><th>Jumlah Produksi</th><th>Aksi</th><th>ID Persediaan</th>
+                                                    <th>SA Lama</th><th>SA Baru</th><th>Total 10 Lama</th><th>Total 10 Baru</th><th>Jumlah Bahan</th>
+                                                    <th>Pemeriksaan Bahan Produksi</th><th>Keterangan</th>
+                                                </tr></thead>
+                                                <tbody></tbody>
+                                                <tfoot><tr>
+                                                    <th>TOTAL</th><th></th><th></th><th></th><th></th><th></th><th></th><th></th>
+                                                    <th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th>
+                                                </tr></tfoot>
+                                            </table>
+                                        </div>
+                                    </div>
+                                    <div class="mt-4">
+                                        <div class="d-flex flex-wrap justify-content-between align-items-center mb-2">
+                                            <h5 class="mb-2">5. Hasil Produksi ke Persediaan <span class="gen-rekap-target-label"></span></h5>
+                                            <button type="button" class="btn btn-sm btn-success btn-cetak-excel-gen-verify mb-2" data-table="#tbl-gen-rekap-produksi-updated" data-filename="Persediaan_Setelah_Produksi">
+                                                <i class="fas fa-file-excel mr-1"></i> Cetak ke Excel
+                                            </button>
+                                        </div>
+                                        <div class="table-responsive">
+                                            <table id="tbl-gen-rekap-produksi-updated" class="table table-sm table-bordered table-striped table-hover display nowrap" style="width:100%;">
+                                                <thead><tr>
+                                                    <th>ID</th><th>Tanggal</th><th>Nama Barang</th><th>Satuan</th><th>HPP</th>
+                                                    <th>SA</th><th>Beli</th><th>Total 10</th><th>Nilai Persediaan</th>
+                                                </tr></thead>
+                                                <tbody></tbody>
+                                                <tfoot><tr>
+                                                    <th>TOTAL</th><th></th><th></th><th></th><th></th>
+                                                    <th></th><th></th><th></th><th></th>
+                                                </tr></tfoot>
+                                            </table>
+                                        </div>
+                                    </div>
+                                    <div class="mt-4">
+                                        <div class="d-flex flex-wrap justify-content-between align-items-center mb-2">
+                                            <h5 class="mb-2">6. Data Pecah Satuan <span class="gen-rekap-target-label"></span></h5>
+                                            <button type="button" class="btn btn-sm btn-success btn-cetak-excel-gen-verify mb-2" data-table="#tbl-gen-rekap-pecah-satuan" data-filename="Data_Pecah_Satuan">
+                                                <i class="fas fa-file-excel mr-1"></i> Cetak ke Excel
+                                            </button>
+                                        </div>
+                                        <div class="table-responsive">
+                                            <table id="tbl-gen-rekap-pecah-satuan" class="table table-sm table-bordered table-striped table-hover display nowrap" style="width:100%;">
+                                                <thead><tr>
+                                                    <th>ID Pecah</th><th>Tanggal Proses</th><th>Barang Asal</th><th>Satuan</th><th>HPP Asal</th>
+                                                    <th>Jumlah Pecah</th><th>Barang Hasil</th><th>Satuan Hasil</th><th>HPP Hasil</th><th>Jumlah Hasil</th>
+                                                    <th>ID Persediaan Asal</th><th>ID Persediaan Hasil</th><th>Status</th><th>Keterangan</th>
+                                                </tr></thead>
+                                                <tbody></tbody>
+                                                <tfoot><tr>
+                                                    <th>TOTAL</th><th></th><th></th><th></th><th></th><th></th><th></th>
+                                                    <th></th><th></th><th></th><th></th><th></th><th></th><th></th>
+                                                </tr></tfoot>
+                                            </table>
+                                        </div>
+                                    </div>
+                                    <div class="mt-4">
+                                        <div class="d-flex flex-wrap justify-content-between align-items-center mb-2">
+                                            <h5 class="mb-2">7. Hasil Update Pecah Satuan ke Persediaan <span class="gen-rekap-target-label"></span></h5>
+                                            <button type="button" class="btn btn-sm btn-success btn-cetak-excel-gen-verify mb-2" data-table="#tbl-gen-rekap-pecah-satuan-updated" data-filename="Persediaan_Setelah_Pecah_Satuan">
+                                                <i class="fas fa-file-excel mr-1"></i> Cetak ke Excel
+                                            </button>
+                                        </div>
+                                        <div class="table-responsive">
+                                            <table id="tbl-gen-rekap-pecah-satuan-updated" class="table table-sm table-bordered table-striped table-hover display nowrap" style="width:100%;">
+                                                <thead><tr>
+                                                    <th>ID</th><th>Tanggal</th><th>Nama Barang</th><th>Satuan</th><th>HPP</th>
+                                                    <th>SA</th><th>Beli</th><th>Pecah Satuan</th><th>Total 10</th><th>Nilai Persediaan</th>
+                                                </tr></thead>
+                                                <tbody></tbody>
+                                                <tfoot><tr>
+                                                    <th>TOTAL</th><th></th><th></th><th></th><th></th>
+                                                    <th></th><th></th><th></th><th></th><th></th>
+                                                </tr></tfoot>
+                                            </table>
+                                        </div>
+                                    </div>
+                                    <div class="mt-4">
+                                        <div class="d-flex flex-wrap justify-content-between align-items-center mb-2">
+                                            <h5 class="mb-2">8. Data Penjualan <span id="gen-rekap-penjualan-label"></span></h5>
                                             <button type="button" class="btn btn-sm btn-success btn-cetak-excel-gen-verify mb-2" data-table="#tbl-gen-rekap-penjualan" data-filename="Data_Penjualan">
                                                 <i class="fas fa-file-excel mr-1"></i> Cetak ke Excel
                                             </button>
@@ -899,7 +986,7 @@
                                     </div>
                                     <div class="mt-4">
                                         <div class="d-flex flex-wrap justify-content-between align-items-center mb-2">
-                                            <h5 class="mb-2">5. Hasil Update Penjualan ke Persediaan <span class="gen-rekap-target-label"></span></h5>
+                                            <h5 class="mb-2">9. Hasil Update Penjualan ke Persediaan <span class="gen-rekap-target-label"></span></h5>
                                             <button type="button" class="btn btn-sm btn-success btn-cetak-excel-gen-verify mb-2" data-table="#tbl-gen-rekap-penjualan-updated" data-filename="Persediaan_Setelah_Penjualan">
                                                 <i class="fas fa-file-excel mr-1"></i> Cetak ke Excel
                                             </button>
@@ -910,16 +997,16 @@
                                             </table>
                                         </div>
                                     </div>
-                                    <div class="mt-4 d-none" id="gen-rekap-penjualan-unmatched-wrap">
+                                    <div class="mt-4" id="gen-rekap-penjualan-unmatched-wrap">
                                         <div class="d-flex flex-wrap justify-content-between align-items-center mb-2">
-                                            <h5 class="mb-2">6. Data Penjualan Belum Masuk ke Persediaan <span class="gen-rekap-target-label"></span></h5>
+                                            <h5 class="mb-2">10. Data Penjualan Belum Masuk ke Persediaan <span class="gen-rekap-target-label"></span></h5>
                                             <span id="gen-rekap-penjualan-unmatched-count" class="badge badge-warning mb-2"></span>
                                             <button type="button" class="btn btn-sm btn-success btn-cetak-excel-gen-verify mb-2" data-table="#tbl-gen-rekap-penjualan-unmatched" data-filename="Penjualan_Belum_Masuk_Persediaan">
                                                 <i class="fas fa-file-excel mr-1"></i> Cetak ke Excel
                                             </button>
                                         </div>
                                         <div class="alert alert-info py-2 small">
-                                            Proses manual hanya memperbarui tabel <code>persediaan</code>. Tabel <code>tbl_penjualan</code> dan <code>tbl_pembelian</code> hanya dibaca. Generate ulang Januari akan membangun ulang data persediaan; proses manual yang belum tercakup otomatis perlu diterapkan kembali.
+                                            Proses manual hanya memperbarui tabel <code>persediaan</code>. Tabel transaksi <code>tbl_penjualan</code>, <code>tbl_pembelian</code>, dan <code>tbl_pembelian_pecah_satuan</code> hanya dibaca. Generate ulang Januari akan membangun ulang data persediaan; proses manual yang belum tercakup otomatis perlu diterapkan kembali.
                                         </div>
                                         <div class="table-responsive">
                                             <table id="tbl-gen-rekap-penjualan-unmatched" class="table table-sm table-bordered table-striped table-hover display nowrap" style="width:100%;">
@@ -945,7 +1032,7 @@
                             </div>
                             <div class="alert alert-info small mb-3" id="gen-recalc-mode-notice">
                                 Januari 2026: data target dihapus dan diperbarui hanya pada tabel <code>persediaan</code>. Data
-                                <code>tbl_pembelian</code> dan <code>tbl_penjualan</code> bersifat read-only.
+                                <code>sys_unit_produk</code>, <code>tbl_pembelian</code>, <code>tbl_pembelian_pecah_satuan</code>, dan <code>tbl_penjualan</code> bersifat read-only.
                             </div>
 
                             <div class="card card-outline card-info mb-3 d-none" id="gen-rekon-nilai-wrap">
@@ -1780,11 +1867,11 @@
 
                             <div class="card card-outline card-success mt-3 d-none" id="gen-recalc-summary-wrap">
                                 <div class="card-header">
-                                    <h3 class="card-title">Rekap Hasil Generate &amp; Recalculate Pembelian</h3>
+                                    <h3 class="card-title">Rekap Hasil Generate, Produksi &amp; Pembelian</h3>
                                 </div>
                                 <div class="card-body p-2">
                                     <p class="text-muted small mb-3 px-1" id="gen-recalc-summary-intro">
-                                        Tabel rekap di bawah menampilkan hasil generate dan recalculate pembelian untuk bulan target yang dipilih.
+                                        Tabel rekap di bawah menampilkan sumber dan hasil update produksi serta pembelian untuk bulan target yang dipilih.
                                     </p>
 
                                     <h6 class="d-flex align-items-center flex-wrap px-1">
@@ -1817,7 +1904,35 @@
                                     </div>
 
                                     <h6 class="d-flex align-items-center flex-wrap px-1">
-                                        <span>3. Pembelian Masuk ke Persediaan (Semua) <span id="gen-sum-count-pembelian-semua" class="badge badge-info">0</span></span>
+                                        <span>3. Data Produksi dari Sys Unit Produk <span id="gen-sum-count-unit-produk" class="badge badge-warning">0</span></span>
+                                        <button type="button" class="btn btn-xs btn-outline-success btn-gen-recalc-summary-excel ml-2 mb-1" data-jenis="unit_produk"><i class="fas fa-file-excel"></i> Excel</button>
+                                    </h6>
+                                    <div class="gen-recalc-dt-block mb-3">
+                                        <div class="gen-recalc-table-scroll gen-recalc-summary-scroll">
+                                        <table id="tbl-gen-sum-unit-produk" class="table table-bordered table-striped gen-recalc-dt gen-recalc-summary-dt">
+                                            <thead><tr><th>No</th><th>ID Unit Produk</th><th>Tanggal Produksi</th><th>Kode Barang</th><th>Nama Produk</th><th>Satuan</th><th>HPP</th><th>Unit</th><th>Jumlah Produksi</th><th>UUID Persediaan</th><th>Status Proses</th><th>ID Persediaan</th></tr></thead>
+                                            <tbody></tbody>
+                                            <tfoot><tr></tr></tfoot>
+                                        </table>
+                                        </div>
+                                    </div>
+
+                                    <h6 class="d-flex align-items-center flex-wrap px-1">
+                                        <span>4. Hasil Update/Insert Produksi ke Persediaan <span id="gen-sum-count-unit-produk-update" class="badge badge-success">0</span></span>
+                                        <button type="button" class="btn btn-xs btn-outline-success btn-gen-recalc-summary-excel ml-2 mb-1" data-jenis="unit_produk_update"><i class="fas fa-file-excel"></i> Excel</button>
+                                    </h6>
+                                    <div class="gen-recalc-dt-block mb-3">
+                                        <div class="gen-recalc-table-scroll gen-recalc-summary-scroll">
+                                        <table id="tbl-gen-sum-unit-produk-update" class="table table-bordered table-striped gen-recalc-dt gen-recalc-summary-dt">
+                                            <thead><tr><th>No</th><th>Aksi</th><th>ID Unit Produk</th><th>ID Persediaan</th><th>Nama Produk</th><th>Satuan</th><th>HPP</th><th>SPOP</th><th>Unit</th><th>Jumlah Produksi</th><th>SA Lama</th><th>SA Baru</th><th>Total 10</th><th>Keterangan</th><th>Check Total 10</th></tr></thead>
+                                            <tbody></tbody>
+                                            <tfoot><tr></tr></tfoot>
+                                        </table>
+                                        </div>
+                                    </div>
+
+                                    <h6 class="d-flex align-items-center flex-wrap px-1">
+                                        <span>5. Pembelian Masuk ke Persediaan (Semua) <span id="gen-sum-count-pembelian-semua" class="badge badge-info">0</span></span>
                                         <button type="button" class="btn btn-xs btn-outline-success btn-gen-recalc-summary-excel ml-2 mb-1" data-jenis="pembelian_semua"><i class="fas fa-file-excel"></i> Excel</button>
                                     </h6>
                                     <div class="gen-recalc-dt-block mb-3">
@@ -1831,7 +1946,7 @@
                                     </div>
 
                                     <h6 class="d-flex align-items-center flex-wrap px-1">
-                                        <span>4. Pembelian — Update Beli di Persediaan <span id="gen-sum-count-pembelian-update" class="badge badge-warning">0</span></span>
+                                        <span>6. Pembelian — Update Beli di Persediaan <span id="gen-sum-count-pembelian-update" class="badge badge-warning">0</span></span>
                                         <button type="button" class="btn btn-xs btn-outline-success btn-gen-recalc-summary-excel ml-2 mb-1" data-jenis="pembelian_update_beli"><i class="fas fa-file-excel"></i> Excel</button>
                                     </h6>
                                     <div class="gen-recalc-dt-block mb-3">
@@ -1845,7 +1960,7 @@
                                     </div>
 
                                     <h6 class="d-flex align-items-center flex-wrap px-1">
-                                        <span>5. Pembelian — Record Persediaan Baru <span id="gen-sum-count-pembelian-baru" class="badge badge-success">0</span></span>
+                                        <span>7. Pembelian — Record Persediaan Baru <span id="gen-sum-count-pembelian-baru" class="badge badge-success">0</span></span>
                                         <button type="button" class="btn btn-xs btn-outline-success btn-gen-recalc-summary-excel ml-2 mb-1" data-jenis="pembelian_insert_baru"><i class="fas fa-file-excel"></i> Excel</button>
                                     </h6>
                                     <div class="gen-recalc-dt-block mb-3">
@@ -1859,7 +1974,7 @@
                                     </div>
 
                                     <h6 class="d-flex align-items-center flex-wrap px-1">
-                                        <span>6. Persediaan Bulan Lalu Tidak Masuk ke Bulan Ini <span id="gen-sum-count-persediaan-tidak-masuk" class="badge badge-danger">0</span></span>
+                                        <span>8. Persediaan Bulan Lalu Tidak Masuk ke Bulan Ini <span id="gen-sum-count-persediaan-tidak-masuk" class="badge badge-danger">0</span></span>
                                         <button type="button" class="btn btn-xs btn-outline-success btn-gen-recalc-summary-excel ml-2 mb-1" data-jenis="persediaan_sumber_tidak_masuk"><i class="fas fa-file-excel"></i> Excel</button>
                                     </h6>
                                     <div class="gen-recalc-dt-block mb-3">
@@ -1873,7 +1988,7 @@
                                     </div>
 
                                     <h6 class="d-flex align-items-center flex-wrap px-1">
-                                        <span>7. Pembelian — SPOP Lebih dari 1 Record <span id="gen-sum-count-pembelian-spop-multi" class="badge badge-dark">0</span></span>
+                                        <span>9. Pembelian — SPOP Lebih dari 1 Record <span id="gen-sum-count-pembelian-spop-multi" class="badge badge-dark">0</span></span>
                                         <span class="text-muted small ml-2" id="gen-sum-label-pembelian-spop-multi"></span>
                                         <button type="button" class="btn btn-xs btn-outline-success btn-gen-recalc-summary-excel ml-2 mb-1" data-jenis="pembelian_spop_multi"><i class="fas fa-file-excel"></i> Excel</button>
                                     </h6>
@@ -1888,7 +2003,7 @@
                                     </div>
 
                                     <h6 class="d-flex align-items-center flex-wrap px-1">
-                                        <span>8. Pembelian — SPOP 1 Record Saja <span id="gen-sum-count-pembelian-spop-single" class="badge badge-secondary">0</span></span>
+                                        <span>10. Pembelian — SPOP 1 Record Saja <span id="gen-sum-count-pembelian-spop-single" class="badge badge-secondary">0</span></span>
                                         <button type="button" class="btn btn-xs btn-outline-success btn-gen-recalc-summary-excel ml-2 mb-1" data-jenis="pembelian_spop_single"><i class="fas fa-file-excel"></i> Excel</button>
                                     </h6>
                                     <div class="gen-recalc-dt-block mb-3">
@@ -6764,6 +6879,7 @@ window.addEventListener('load', function() {
         updateCopyOnlyJanuaryButton();
         $('#gen-rekap-bulanan-baru').addClass('d-none');
         $('#gen-rekap-bulanan-label, #gen-rekap-saldo-label, #gen-rekap-pembelian-label, #gen-rekap-penjualan-label').text('');
+        $('.gen-rekap-target-label').text('');
         clearGenerateRekapTables();
         genRecalcData = createEmptyGenRecalcData();
         genRecalcSummaryHtml = '';
@@ -9714,6 +9830,8 @@ window.addEventListener('load', function() {
     var GEN_RECALC_SUMMARY_TABLES = [
         '#tbl-gen-sum-persediaan-lalu',
         '#tbl-gen-sum-persediaan-target',
+        '#tbl-gen-sum-unit-produk',
+        '#tbl-gen-sum-unit-produk-update',
         '#tbl-gen-sum-pembelian-semua',
         '#tbl-gen-sum-pembelian-update',
         '#tbl-gen-sum-pembelian-baru',
@@ -10193,6 +10311,8 @@ window.addEventListener('load', function() {
 
         var pl = payload.persediaan_bulan_lalu || [];
         var pt = payload.persediaan_total_target || [];
+        var unitProduk = payload.unit_produk || [];
+        var unitProdukUpdate = payload.unit_produk_update || [];
         var pb = payload.pembelian_semua || [];
         var pu = payload.pembelian_update_beli || [];
         var pnb = payload.pembelian_insert_baru || [];
@@ -10217,6 +10337,8 @@ window.addEventListener('load', function() {
 
         $('#gen-sum-count-persediaan-lalu').text(pl.length);
         $('#gen-sum-count-persediaan-target').text(pt.length);
+        $('#gen-sum-count-unit-produk').text(unitProduk.length);
+        $('#gen-sum-count-unit-produk-update').text(unitProdukUpdate.length);
         $('#gen-sum-count-pembelian-semua').text(pb.length);
         $('#gen-sum-count-pembelian-update').text(pu.length);
         $('#gen-sum-count-pembelian-baru').text(pnb.length);
@@ -10241,6 +10363,8 @@ window.addEventListener('load', function() {
         }
 
         var pembelianSemuaKeys = ['no', 'uraian', 'satuan', 'harga_satuan', 'jumlah', 'spop', 'tgl_po'];
+        var unitProdukKeys = ['no', 'id_unit_produk', 'tgl_transaksi', 'kode_barang', 'nama_barang', 'satuan', 'harga_satuan', 'nama_unit', 'jumlah_produksi', 'uuid_persediaan', 'status_proses', 'id_persediaan'];
+        var unitProdukUpdateKeys = ['no', 'aksi', 'id_unit_produk', 'id_persediaan', 'namabarang', 'satuan', 'hpp', 'spop', 'nama_unit', 'jumlah_produksi', 'sa_lama', 'sa_baru', 'total_10', 'keterangan', 'keterangan_check'];
         var pembelianSpopKeys = ['no', 'status_persediaan', 'id_pembelian', 'uraian', 'satuan', 'harga_satuan', 'jumlah', 'spop', 'tgl_po', 'record_grup', 'keterangan_baris'];
         var pembelianUpdateKeys = ['no', 'aksi', 'id_pembelian', 'id_persediaan', 'namabarang', 'satuan', 'hpp', 'spop', 'jumlah_pembelian', 'record_grup', 'beli_lama', 'beli_baru', 'total_10', 'keterangan'];
         var pembelianBaruKeys = ['no', 'aksi', 'id_pembelian', 'id_persediaan', 'namabarang', 'satuan', 'hpp', 'spop', 'jumlah_pembelian', 'record_grup', 'beli_baru', 'total_10', 'keterangan'];
@@ -10248,6 +10372,8 @@ window.addEventListener('load', function() {
         var pembelianBaruSumKeys = inferGenRecalcSumKeysFromObjectKeys(pembelianBaruKeys, pnb);
         var pembelianSemuaSumKeys = inferGenRecalcSumKeysFromObjectKeys(pembelianSemuaKeys, pb);
         var pembelianSpopSumKeys = inferGenRecalcSumKeysFromObjectKeys(pembelianSpopKeys, psm);
+        var unitProdukSumKeys = inferGenRecalcSumKeysFromObjectKeys(unitProdukKeys, unitProduk);
+        var unitProdukUpdateSumKeys = inferGenRecalcSumKeysFromObjectKeys(unitProdukUpdateKeys, unitProdukUpdate);
         var persSumKeysPl = inferGenRecalcSumKeysFromObjectKeys(persKeys, pl);
         var persSumKeysPt = inferGenRecalcSumKeysFromObjectKeys(persKeys, pt);
         var persSumKeysPtm = inferGenRecalcSumKeysFromObjectKeys(persKeys, ptm);
@@ -10260,6 +10386,8 @@ window.addEventListener('load', function() {
         var pnbTotals = resolveGenRecalcSummaryTotals(pnb, pembelianBaruKeys, payload.pembelian_insert_baru_totals, pembelianBaruSumKeys);
         var psmTotals = resolveGenRecalcSummaryTotals(psm, pembelianSpopKeys, payload.pembelian_spop_multi_totals, pembelianSpopSumKeys);
         var pssTotals = resolveGenRecalcSummaryTotals(pss, pembelianSpopKeys, payload.pembelian_spop_single_totals, pembelianSpopSumKeys);
+        var unitProdukTotals = resolveGenRecalcSummaryTotals(unitProduk, unitProdukKeys, payload.unit_produk_totals, unitProdukSumKeys);
+        var unitProdukUpdateTotals = resolveGenRecalcSummaryTotals(unitProdukUpdate, unitProdukUpdateKeys, payload.unit_produk_update_totals, unitProdukUpdateSumKeys);
 
         upsertGenRecalcSummaryTable('#tbl-gen-sum-persediaan-lalu', pl.map(function(r) {
             return genRecalcSummaryRowCells(r, persKeys);
@@ -10267,6 +10395,12 @@ window.addEventListener('load', function() {
         upsertGenRecalcSummaryTable('#tbl-gen-sum-persediaan-target', pt.map(function(r) {
             return genRecalcSummaryRowCells(r, persKeys);
         }), 1, buildGenRecalcSummaryFooterCellsMerged('#tbl-gen-sum-persediaan-target', persKeys, pt, ptTotals), true, persKeys.length, persHeaders);
+        upsertGenRecalcSummaryTable('#tbl-gen-sum-unit-produk', unitProduk.map(function(r) {
+            return genRecalcSummaryRowCells(r, unitProdukKeys);
+        }), 1, buildGenRecalcSummaryFooterCellsMerged('#tbl-gen-sum-unit-produk', unitProdukKeys, unitProduk, unitProdukTotals), true, unitProdukKeys.length);
+        upsertGenRecalcSummaryTable('#tbl-gen-sum-unit-produk-update', unitProdukUpdate.map(function(r) {
+            return genRecalcSummaryRowCells(r, unitProdukUpdateKeys);
+        }), 1, buildGenRecalcSummaryFooterCellsMerged('#tbl-gen-sum-unit-produk-update', unitProdukUpdateKeys, unitProdukUpdate, unitProdukUpdateTotals), true, unitProdukUpdateKeys.length);
         upsertGenRecalcSummaryTable('#tbl-gen-sum-pembelian-semua', pb.map(function(r) {
             return genRecalcSummaryRowCells(r, pembelianSemuaKeys);
         }), 1, buildGenRecalcSummaryFooterCellsMerged('#tbl-gen-sum-pembelian-semua', pembelianSemuaKeys, pb, pbTotals), true, pembelianSemuaKeys.length);
@@ -13186,6 +13320,10 @@ window.addEventListener('load', function() {
             '#tbl-gen-rekap-saldo',
             '#tbl-gen-rekap-pembelian',
             '#tbl-gen-rekap-pembelian-updated',
+            '#tbl-gen-rekap-produksi',
+            '#tbl-gen-rekap-produksi-updated',
+            '#tbl-gen-rekap-pecah-satuan',
+            '#tbl-gen-rekap-pecah-satuan-updated',
             '#tbl-gen-rekap-penjualan',
             '#tbl-gen-rekap-penjualan-updated',
             '#tbl-gen-rekap-penjualan-unmatched'
@@ -13280,11 +13418,44 @@ window.addEventListener('load', function() {
                 Number(row.harga_total) || 0, row.uuid_persediaan, row.status || ''
             ];
         });
+        var productionRows = (result.produksi_rows || []).map(function(row) {
+            return [
+                row.id_unit_produk, row.tgl_transaksi, row.kode_barang, row.namabarang,
+                row.satuan, Number(row.hpp) || 0, Number(row.jumlah_produksi) || 0,
+                row.status || row.aksi || '', Number(row.id_persediaan) || 0,
+                Number(row.sa_lama) || 0, Number(row.sa_baru) || 0,
+                Number(row.total_10_lama) || 0, Number(row.total_10_baru) || 0,
+                Number(row.jumlah_bahan) || 0, row.pemeriksaan_bahan || '', row.keterangan || ''
+            ];
+        });
         var purchasedInventoryRows = (result.pembelian_updated_rows || []).map(function(row) {
             return [
                 row.id, row.tanggal_beli, row.namabarang, row.satuan, Number(row.hpp) || 0,
                 Number(row.sa) || 0, Number(row.beli) || 0, Number(row.total_10) || 0,
                 Number(row.nilai_persediaan) || 0
+            ];
+        });
+        var productionInventoryRows = (result.produksi_updated_rows || []).map(function(row) {
+            return [
+                row.id, row.tanggal_beli, row.namabarang, row.satuan, Number(row.hpp) || 0,
+                Number(row.sa) || 0, Number(row.beli) || 0, Number(row.total_10) || 0,
+                Number(row.nilai_persediaan) || 0
+            ];
+        });
+        var pecahRows = (result.pecah_satuan_rows || []).map(function(row) {
+            return [
+                row.id_pecah, row.tgl_proses, row.uraian, row.satuan, Number(row.hpp) || 0,
+                Number(row.jumlah_pecah) || 0, row.nama_barang_baru, row.satuan_barang_baru,
+                Number(row.hpp_barang_baru) || 0, Number(row.jumlah_barang_baru) || 0,
+                Number(row.id_persediaan_sumber) || 0, Number(row.id_persediaan_target) || 0,
+                row.status || '', row.keterangan || ''
+            ];
+        });
+        var pecahInventoryRows = (result.pecah_satuan_updated_rows || []).map(function(row) {
+            return [
+                row.id, row.tanggal_beli, row.namabarang, row.satuan, Number(row.hpp) || 0,
+                Number(row.sa) || 0, Number(row.beli) || 0, Number(row.pecah_satuan) || 0,
+                Number(row.total_10) || 0, Number(row.nilai_persediaan) || 0
             ];
         });
         var penjualanRows = (result.penjualan_rows || []).map(function(row) {
@@ -13341,6 +13512,32 @@ window.addEventListener('load', function() {
             generateRekapTextColumn(3), generateRekapNumberColumn(4), generateRekapNumberColumn(5),
             generateRekapNumberColumn(6), generateRekapNumberColumn(7), generateRekapNumberColumn(8)
         ], [5, 6, 7, 8], [2, 'asc']);
+        initializeGenerateRekapTable('#tbl-gen-rekap-produksi', productionRows, [
+            generateRekapNumberColumn(0), generateRekapTextColumn(1), generateRekapTextColumn(2),
+            generateRekapTextColumn(3), generateRekapTextColumn(4), generateRekapNumberColumn(5),
+            generateRekapNumberColumn(6), generateRekapTextColumn(7), generateRekapNumberColumn(8),
+            generateRekapNumberColumn(9), generateRekapNumberColumn(10), generateRekapNumberColumn(11),
+            generateRekapNumberColumn(12), generateRekapNumberColumn(13),
+            generateRekapTextColumn(14), generateRekapTextColumn(15)
+        ], [6], [1, 'asc']);
+        initializeGenerateRekapTable('#tbl-gen-rekap-produksi-updated', productionInventoryRows, [
+            generateRekapNumberColumn(0), generateRekapTextColumn(1), generateRekapTextColumn(2),
+            generateRekapTextColumn(3), generateRekapNumberColumn(4), generateRekapNumberColumn(5),
+            generateRekapNumberColumn(6), generateRekapNumberColumn(7), generateRekapNumberColumn(8)
+        ], [5, 6, 7, 8], [2, 'asc']);
+        initializeGenerateRekapTable('#tbl-gen-rekap-pecah-satuan', pecahRows, [
+            generateRekapNumberColumn(0), generateRekapTextColumn(1), generateRekapTextColumn(2),
+            generateRekapTextColumn(3), generateRekapNumberColumn(4), generateRekapNumberColumn(5),
+            generateRekapTextColumn(6), generateRekapTextColumn(7), generateRekapNumberColumn(8),
+            generateRekapNumberColumn(9), generateRekapNumberColumn(10), generateRekapNumberColumn(11),
+            generateRekapTextColumn(12), generateRekapTextColumn(13)
+        ], [5, 9], [1, 'asc']);
+        initializeGenerateRekapTable('#tbl-gen-rekap-pecah-satuan-updated', pecahInventoryRows, [
+            generateRekapNumberColumn(0), generateRekapTextColumn(1), generateRekapTextColumn(2),
+            generateRekapTextColumn(3), generateRekapNumberColumn(4), generateRekapNumberColumn(5),
+            generateRekapNumberColumn(6), generateRekapNumberColumn(7), generateRekapNumberColumn(8),
+            generateRekapNumberColumn(9)
+        ], [5, 6, 7, 8, 9], [2, 'asc']);
         initializeGenerateRekapTable('#tbl-gen-rekap-penjualan', penjualanRows, [
             generateRekapNumberColumn(0), generateRekapTextColumn(1), generateRekapTextColumn(2),
             generateRekapTextColumn(3), generateRekapTextColumn(4), generateRekapNumberColumn(5),
@@ -13402,7 +13599,7 @@ window.addEventListener('load', function() {
         $('.gen-rekap-target-label').text(result.bulan_target_label);
         $('#gen-rekap-bulanan-baru').removeClass('d-none');
         $('#gen-rekap-penjualan-unmatched-count').text(unmatchedSalesRows.length + ' record');
-        $('#gen-rekap-penjualan-unmatched-wrap').toggleClass('d-none', unmatchedSalesRows.length === 0);
+        $('#gen-rekap-penjualan-unmatched-wrap').removeClass('d-none');
         setTimeout(function() {
             $('#gen-rekap-bulanan-baru table').each(function() {
                 if ($.fn.DataTable.isDataTable(this)) {
@@ -13436,7 +13633,7 @@ window.addEventListener('load', function() {
             Swal.fire({
                 title: isJanuaryMaster ? 'Generate Persediaan Januari 2026' : 'Memproses rekap persediaan',
                 html: '<div class="text-left">'
-                    + '<div class="d-flex justify-content-between mb-2"><strong id="gen-stock-progress-phase">Tahap 1 dari ' + (isJanuaryMaster ? '5' : '3') + '</strong>'
+                + '<div class="d-flex justify-content-between mb-2"><strong id="gen-stock-progress-phase">Tahap 1 dari ' + (isJanuaryMaster ? '7' : '3') + '</strong>'
                     + '<strong id="gen-stock-progress-percent">0%</strong></div>'
                     + '<div class="progress mb-2" style="height:18px;"><div id="gen-stock-progress-bar" class="progress-bar progress-bar-striped progress-bar-animated bg-success" role="progressbar" style="width:0%;" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div></div>'
                     + '<div id="gen-stock-progress-stage" class="small mb-1">Menyiapkan data...</div>'
@@ -13481,11 +13678,24 @@ window.addEventListener('load', function() {
                     ? 'Saldo disalin: ' + (Number(result.count_copied) || 0)
                         + ', pembelian diproses: ' + (Number(result.count_purchases) || 0)
                         + ', record persediaan baru: ' + (Number(result.count_purchase_inserted) || 0)
+                        + ', produksi diproses: ' + (Number(result.count_production) || 0)
+                        + ' (insert=' + (Number(result.count_production_inserted) || 0)
+                        + ', update=' + (Number(result.count_production_updated) || 0) + ')'
+                        + ', bahan produksi diperiksa: ' + (Number(result.count_materials) || 0)
+                        + ' (diterapkan=' + (Number(result.count_materials_applied) || 0)
+                        + ', belum cocok/valid=' + (Number(result.count_materials_unmatched) || 0) + ')'
+                        + ', pecah satuan diproses: ' + (Number(result.count_pecah_satuan_applied) || 0)
+                        + ' dari ' + (Number(result.count_pecah_satuan) || 0)
+                        + ' (barang hasil baru=' + (Number(result.count_pecah_satuan_target_inserted) || 0)
+                        + ', belum cocok/valid=' + (Number(result.count_pecah_satuan_skipped) || 0) + ')'
                         + ', penjualan diproses: ' + (Number(result.count_sales) || 0)
-                        + '. Lima DataTable Januari 2026 berhasil dimuat.'
+                        + '. Sepuluh DataTable Januari 2026 berhasil dimuat.'
                     : 'Tiga tabel rekap ' + result.bulan_target_label + ' berhasil dimuat.';
                 setStatusGeneratePersediaan(
                     isJanuaryMaster && ((Number(result.count_purchase_unmatched) || 0) > 0
+                        || (Number(result.count_production_skipped) || 0) > 0
+                        || (Number(result.count_materials_unmatched) || 0) > 0
+                        || (Number(result.count_pecah_satuan_skipped) || 0) > 0
                         || (Number(result.count_sales_unmatched) || 0) > 0) ? 'warning' : 'success',
                     escapeHtmlGen(resultText)
                 );
@@ -13563,8 +13773,8 @@ window.addEventListener('load', function() {
                 icon: 'warning',
                 title: 'Konfirmasi Generate Januari 2026',
                 html: 'Data persediaan dengan <code>tanggal_beli</code> Januari 2026 akan dihapus dan dibuat ulang dari '
-                    + '<code>persediaan_12_2025_master</code>. Hanya tabel <code>persediaan</code> yang diubah; '
-                    + '<code>tbl_pembelian</code> dan <code>tbl_penjualan</code> hanya dibaca.',
+                    + '<code>persediaan_12_2025_master</code>. Data <code>sys_unit_produk</code> juga akan diterapkan ke persediaan Januari. '
+                    + 'Hanya tabel <code>persediaan</code> yang diubah; tabel sumber transaksi hanya dibaca.',
                 showCancelButton: true,
                 confirmButtonText: 'Ya, Generate',
                 cancelButtonText: 'Batal',
