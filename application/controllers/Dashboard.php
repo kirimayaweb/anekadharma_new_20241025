@@ -75,6 +75,7 @@ class Dashboard extends CI_Controller
             'action_input_labarugi_baru_bulanan' => site_url('Tbl_laba_rugi/labarugi_form_input_bulanan/'),
             'can_edit_laporan_dashboard' => dashboard_user_can_update_laporan_bulanan($this),
             'can_edit_jurnal_kas_dashboard' => in_array((int) $this->session->userdata('id_user_level'), array(1, 2, 9, 99), true),
+            'can_view_inventory_chart' => $this->_dashboard_chart_user_can_view(),
 
 
             // NERACA
@@ -90,6 +91,103 @@ class Dashboard extends CI_Controller
 
         // $this->template->load('template', 'dashboard/dashboard', $data);
         $this->template->load('anekadharma/adminlte310_anekadharma_topnav_aside', 'anekadharma/dashboard/dashboard', $data);
+    }
+
+    private function _dashboard_chart_user_can_view()
+    {
+        return in_array((int) $this->session->userdata('id_user_level'), array(1, 2, 3, 444, 9, 99, 999), true);
+    }
+
+    public function ajax_ringkasan_transaksi()
+    {
+        header('Content-Type: application/json; charset=utf-8');
+
+        if (!$this->_dashboard_chart_user_can_view()) {
+            $this->output->set_status_header(403);
+            echo json_encode(array('ok' => false, 'message' => 'Akses ditolak.'));
+            return;
+        }
+
+        $month = (int) $this->input->get('month', TRUE);
+        $year = (int) $this->input->get('year', TRUE);
+        $current_year = (int) date('Y');
+        if ($month < 1 || $month > 12 || $year < 2000 || $year > $current_year) {
+            $this->output->set_status_header(400);
+            echo json_encode(array('ok' => false, 'message' => 'Bulan atau tahun tidak valid.'));
+            return;
+        }
+
+        $start = sprintf('%04d-%02d-01', $year, $month);
+        $end = date('Y-m-d', strtotime($start . ' +1 month'));
+
+        $persediaan_date = "COALESCE(
+            STR_TO_DATE(NULLIF(TRIM(`tanggal`), ''), '%d/%m/%Y'),
+            STR_TO_DATE(NULLIF(TRIM(`tanggal`), ''), '%e/%c/%Y'),
+            STR_TO_DATE(NULLIF(TRIM(`tanggal`), ''), '%Y-%m-%d'),
+            STR_TO_DATE(NULLIF(TRIM(`tanggal`), ''), '%d-%m-%Y')
+        )";
+        $saldo_awal = $this->db->query(
+            "SELECT COALESCE(SUM(COALESCE(`sa`, 0) * COALESCE(`hpp`, 0)), 0) AS total
+             FROM `persediaan`
+             WHERE {$persediaan_date} >= ? AND {$persediaan_date} < ?",
+            array($start, $end)
+        )->row()->total;
+        $pembelian = $this->db->query(
+            "SELECT COALESCE(SUM(COALESCE(NULLIF(`harga_total`, 0), `jumlah` * `harga_satuan`)), 0) AS total
+             FROM `tbl_pembelian`
+             WHERE `tgl_po` >= ? AND `tgl_po` < ?
+               AND LOWER(TRIM(COALESCE(`spop`, ''))) <> 'produksi'",
+            array($start, $end)
+        )->row()->total;
+        $pembelian_jasa = $this->db->query(
+            "SELECT COALESCE(SUM(COALESCE(NULLIF(`harga_total`, 0), `jumlah` * `harga_satuan`)), 0) AS total
+             FROM `tbl_pembelian_jasa`
+             WHERE `tgl_po` >= ? AND `tgl_po` < ?",
+            array($start, $end)
+        )->row()->total;
+        $produksi = $this->db->query(
+            "SELECT COALESCE(SUM(`jumlah_produksi` * `harga_satuan`), 0) AS total
+             FROM `sys_unit_produk`
+             WHERE `tgl_transaksi` >= ? AND `tgl_transaksi` < ?",
+            array($start, $end)
+        )->row()->total;
+        $pecah_satuan = $this->db->query(
+            "SELECT COALESCE(SUM(COALESCE(NULLIF(`harga_total`, 0), `jumlah` * `harga_satuan`)), 0) AS total
+             FROM `tbl_pembelian_pecah_satuan`
+             WHERE `tgl_po` >= ? AND `tgl_po` < ?",
+            array($start, $end)
+        )->row()->total;
+        $penjualan = $this->db->query(
+            "SELECT
+                COALESCE(SUM(CASE
+                    WHEN LOWER(COALESCE(`nama_barang`, '')) LIKE '%jasa%'
+                    THEN COALESCE(`jumlah`, 0) * COALESCE(`harga_satuan`, 0)
+                    ELSE 0
+                END), 0) AS penjualan_jasa,
+                COALESCE(SUM(CASE
+                    WHEN LOWER(COALESCE(`nama_barang`, '')) NOT LIKE '%jasa%'
+                    THEN COALESCE(`jumlah`, 0) * COALESCE(`harga_satuan`, 0)
+                    ELSE 0
+                END), 0) AS penjualan_barang
+             FROM `tbl_penjualan`
+             WHERE `tgl_jual` >= ? AND `tgl_jual` < ?",
+            array($start, $end)
+        )->row();
+
+        echo json_encode(array(
+            'ok' => true,
+            'month' => $month,
+            'year' => $year,
+            'values' => array(
+                'saldo_awal' => (float) $saldo_awal,
+                'pembelian' => (float) $pembelian,
+                'pembelian_jasa' => (float) $pembelian_jasa,
+                'produksi' => (float) $produksi,
+                'pecah_satuan' => (float) $pecah_satuan,
+                'penjualan_barang' => (float) $penjualan->penjualan_barang,
+                'penjualan_jasa' => (float) $penjualan->penjualan_jasa,
+            ),
+        ));
     }
 
     public function ajax_laporan_publish_toggle()

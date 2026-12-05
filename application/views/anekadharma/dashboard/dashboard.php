@@ -8,12 +8,427 @@
 
                     </div>
 
+                    <?php if (!empty($can_view_inventory_chart)) { ?>
+                        <?php
+                        $dashboard_chart_month_names = array(
+                            1 => 'Januari',
+                            2 => 'Februari',
+                            3 => 'Maret',
+                            4 => 'April',
+                            5 => 'Mei',
+                            6 => 'Juni',
+                            7 => 'Juli',
+                            8 => 'Agustus',
+                            9 => 'September',
+                            10 => 'Oktober',
+                            11 => 'November',
+                            12 => 'Desember',
+                        );
+                        $dashboard_chart_month = (int) date('n');
+                        $dashboard_chart_year = (int) date('Y');
+                        ?>
+                        <div class="dashboard-inventory-chart">
+                            <div class="dashboard-inventory-chart-header">
+                                <div>
+                                    <h4>Ringkasan Persediaan dan Transaksi</h4>
+                                    <p>Perbandingan nilai persediaan, pembelian, produksi, dan penjualan bulanan</p>
+                                </div>
+                                <div class="dashboard-inventory-chart-filters">
+                                    <label for="dashboard-chart-month">Bulan</label>
+                                    <select id="dashboard-chart-month" class="form-control">
+                                        <?php foreach ($dashboard_chart_month_names as $month_number => $month_name) { ?>
+                                            <option value="<?php echo $month_number; ?>" <?php echo $dashboard_chart_month === $month_number ? 'selected' : ''; ?>>
+                                                <?php echo $month_name; ?>
+                                            </option>
+                                        <?php } ?>
+                                    </select>
+                                    <label for="dashboard-chart-year">Tahun</label>
+                                    <select id="dashboard-chart-year" class="form-control">
+                                        <?php for ($year_option = $dashboard_chart_year; $year_option >= 2000; $year_option--) { ?>
+                                            <option value="<?php echo $year_option; ?>" <?php echo $dashboard_chart_year === $year_option ? 'selected' : ''; ?>>
+                                                <?php echo $year_option; ?>
+                                            </option>
+                                        <?php } ?>
+                                    </select>
+                                    <div class="dashboard-inventory-chart-actions">
+                                        <button type="button" id="dashboard-chart-reset" class="btn btn-default btn-sm" title="Kembalikan sudut grafik">
+                                            <i class="fa fa-undo"></i> Reset 3D
+                                        </button>
+                                        <button type="button" id="dashboard-chart-print" class="btn btn-info btn-sm">
+                                            <i class="fa fa-print"></i> Cetak
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                            <div id="dashboard-chart-status" class="dashboard-inventory-chart-status" role="status" aria-live="polite">
+                                Memuat data grafik...
+                            </div>
+                            <div class="dashboard-inventory-chart-stage">
+                                <svg id="dashboard-inventory-chart-svg" viewBox="0 0 1000 390" role="img" aria-label="Grafik 3D ringkasan nilai persediaan dan transaksi"></svg>
+                            </div>
+                            <div class="dashboard-inventory-chart-help">
+                                <i class="fa fa-hand-paper-o"></i>
+                                Seret grafik untuk memutar 3D, scroll untuk zoom. Gunakan Reset 3D untuk kembali ke tampilan awal.
+                            </div>
+                            <div class="dashboard-inventory-chart-footnote">Nilai ditampilkan dalam Rupiah berdasarkan tanggal transaksi pada bulan dan tahun yang dipilih.</div>
+                        </div>
+                        <script>
+                            (function($) {
+                                var chartNode = document.getElementById('dashboard-inventory-chart-svg');
+                                if (!chartNode) {
+                                    return;
+                                }
+
+                                var chartUrl = <?php echo json_encode(site_url('Dashboard/ajax_ringkasan_transaksi')); ?>;
+                                var $month = $('#dashboard-chart-month');
+                                var $year = $('#dashboard-chart-year');
+                                var $status = $('#dashboard-chart-status');
+                                var activeRequest = null;
+                                var requestSequence = 0;
+                                var rotationX = 0;
+                                var rotationY = 0;
+                                var zoom = 1;
+                                var dragState = null;
+                                var chartLabels = [
+                                    ['Saldo Awal', 'saldo_awal'],
+                                    ['Pembelian Barang', 'pembelian'],
+                                    ['Pembelian Jasa', 'pembelian_jasa'],
+                                    ['Produksi', 'produksi'],
+                                    ['Pecah Satuan', 'pecah_satuan'],
+                                    ['Penjualan Barang', 'penjualan_barang'],
+                                    ['Penjualan Jasa', 'penjualan_jasa']
+                                ];
+                                var chartColors = ['#0b9f9a', '#2486d1', '#3970bd', '#e6a32e', '#8d63c7', '#34a77a', '#e46658'];
+                                var chartNamespace = 'http://www.w3.org/2000/svg';
+
+                                function formatRupiah(value) {
+                                    return 'Rp ' + Number(value || 0).toLocaleString('id-ID', {
+                                        maximumFractionDigits: 0
+                                    });
+                                }
+
+                                function formatCompactRupiah(value) {
+                                    var amount = Number(value || 0);
+                                    var absolute = Math.abs(amount);
+                                    if (absolute >= 1000000000) {
+                                        return 'Rp ' + (amount / 1000000000).toLocaleString('id-ID', { maximumFractionDigits: 1 }) + ' M';
+                                    }
+                                    if (absolute >= 1000000) {
+                                        return 'Rp ' + (amount / 1000000).toLocaleString('id-ID', { maximumFractionDigits: 1 }) + ' jt';
+                                    }
+                                    if (absolute >= 1000) {
+                                        return 'Rp ' + (amount / 1000).toLocaleString('id-ID', { maximumFractionDigits: 1 }) + ' rb';
+                                    }
+                                    return formatRupiah(amount);
+                                }
+
+                                function svgElement(tagName, attributes, text) {
+                                    var element = document.createElementNS(chartNamespace, tagName);
+                                    Object.keys(attributes || {}).forEach(function(key) {
+                                        element.setAttribute(key, attributes[key]);
+                                    });
+                                    if (text !== undefined) {
+                                        element.textContent = text;
+                                    }
+                                    return element;
+                                }
+
+                                function drawChart(values) {
+                                    var data = chartLabels.map(function(item) {
+                                        return {
+                                            label: item[0],
+                                            value: Number(values[item[1]]) || 0
+                                        };
+                                    });
+                                    var minimum = Math.min.apply(null, data.map(function(item) { return item.value; }).concat([0]));
+                                    var maximum = Math.max.apply(null, data.map(function(item) { return item.value; }).concat([0]));
+                                    var range = maximum - minimum || 1;
+                                    var plotTop = 64;
+                                    var plotBottom = 300;
+                                    var plotHeight = plotBottom - plotTop;
+                                    var zeroY = maximum === 0 && minimum === 0 ?
+                                        plotBottom :
+                                        plotTop + (maximum / range) * plotHeight;
+                                    var plotLeft = 100;
+                                    var plotRight = 950;
+                                    var barWidth = 82;
+                                    var barDepth = 23;
+                                    var barGap = (plotRight - plotLeft) / data.length;
+                                    var svg = chartNode;
+
+                                    while (svg.firstChild) {
+                                        svg.removeChild(svg.firstChild);
+                                    }
+                                    svg.appendChild(svgElement('title', {}, 'Nilai transaksi persediaan dalam Rupiah'));
+
+                                    for (var tick = 0; tick <= 4; tick++) {
+                                        var tickValue = maximum - (range * tick / 4);
+                                        var tickY = plotTop + (plotHeight * tick / 4);
+                                        svg.appendChild(svgElement('line', {
+                                            x1: plotLeft,
+                                            y1: tickY,
+                                            x2: plotRight,
+                                            y2: tickY,
+                                            class: 'dashboard-chart-gridline'
+                                        }));
+                                        svg.appendChild(svgElement('text', {
+                                            x: plotLeft - 12,
+                                            y: tickY + 4,
+                                            'text-anchor': 'end',
+                                            class: 'dashboard-chart-axis-label'
+                                        }, formatCompactRupiah(tickValue)));
+                                    }
+
+                                    svg.appendChild(svgElement('line', {
+                                        x1: plotLeft,
+                                        y1: zeroY,
+                                        x2: plotRight,
+                                        y2: zeroY,
+                                        class: 'dashboard-chart-baseline'
+                                    }));
+
+                                    data.forEach(function(item, index) {
+                                        var x = plotLeft + (barGap * index) + ((barGap - barWidth - barDepth) / 2);
+                                        var barHeight = Math.abs(item.value) / range * plotHeight;
+                                        var y = item.value >= 0 ? zeroY - barHeight : zeroY;
+                                        var lowerY = item.value >= 0 ? zeroY : zeroY + barHeight;
+                                        var topOffset = 12;
+                                        var color = chartColors[index];
+                                        var group = svgElement('g', {
+                                            class: 'dashboard-chart-bar-group',
+                                            tabindex: '0',
+                                            'aria-label': item.label + ': ' + formatRupiah(item.value)
+                                        });
+                                        group.appendChild(svgElement('title', {}, item.label + ': ' + formatRupiah(item.value)));
+
+                                        if (barHeight > 0) {
+                                            group.appendChild(svgElement('polygon', {
+                                                points: [
+                                                    (x + barWidth) + ',' + y,
+                                                    (x + barWidth + barDepth) + ',' + (y - topOffset),
+                                                    (x + barWidth + barDepth) + ',' + (lowerY - topOffset),
+                                                    (x + barWidth) + ',' + lowerY
+                                                ].join(' '),
+                                                fill: color,
+                                                class: 'dashboard-chart-bar-side'
+                                            }));
+                                            group.appendChild(svgElement('polygon', {
+                                                points: [
+                                                    x + ',' + y,
+                                                    (x + barWidth) + ',' + y,
+                                                    (x + barWidth + barDepth) + ',' + (y - topOffset),
+                                                    (x + barDepth) + ',' + (y - topOffset)
+                                                ].join(' '),
+                                                fill: color,
+                                                class: 'dashboard-chart-bar-top'
+                                            }));
+                                            group.appendChild(svgElement('rect', {
+                                                x: x,
+                                                y: y,
+                                                width: barWidth,
+                                                height: barHeight,
+                                                fill: color,
+                                                class: 'dashboard-chart-bar-front'
+                                            }));
+                                        }
+
+                                        var valueY = item.value >= 0 ? Math.max(22, y - 19) : Math.min(366, lowerY + 25);
+                                        group.appendChild(svgElement('text', {
+                                            x: x + (barWidth + barDepth) / 2,
+                                            y: valueY,
+                                            'text-anchor': 'middle',
+                                            class: 'dashboard-chart-value-label'
+                                        }, formatCompactRupiah(item.value)));
+                                        var categoryX = x + (barWidth + barDepth) / 2;
+                                        var categoryLabel = svgElement('text', {
+                                            x: categoryX,
+                                            y: 338,
+                                            'text-anchor': 'middle',
+                                            class: 'dashboard-chart-category-label'
+                                        });
+                                        var labelParts = item.label.split(' ');
+                                        if (labelParts.length > 1) {
+                                            categoryLabel.appendChild(svgElement('tspan', {
+                                                x: categoryX,
+                                                dy: 0
+                                            }, labelParts[0]));
+                                            categoryLabel.appendChild(svgElement('tspan', {
+                                                x: categoryX,
+                                                dy: 15
+                                            }, labelParts.slice(1).join(' ')));
+                                        } else {
+                                            categoryLabel.textContent = item.label;
+                                        }
+                                        group.appendChild(categoryLabel);
+                                        svg.appendChild(group);
+                                    });
+                                }
+
+                                function applyChartTransform() {
+                                    chartNode.style.transform = 'perspective(1200px) rotateX(' + rotationX + 'deg) rotateY(' + rotationY + 'deg) scale(' + zoom + ')';
+                                }
+
+                                function resetChartTransform() {
+                                    rotationX = 0;
+                                    rotationY = 0;
+                                    zoom = 1;
+                                    applyChartTransform();
+                                }
+
+                                function showCalculationProgress(monthName, year) {
+                                    Swal.fire({
+                                        title: 'Menghitung data grafik',
+                                        html: '<p class="dashboard-chart-progress-copy">Mengolah data untuk ' + monthName + ' ' + year + '...</p>' +
+                                            '<div class="dashboard-chart-progress-track"><span></span></div>',
+                                        showConfirmButton: false,
+                                        allowOutsideClick: false,
+                                        allowEscapeKey: false
+                                    });
+                                }
+
+                                function refreshChart(showFeedback) {
+                                    var requestId = ++requestSequence;
+                                    var selectedMonth = $month.val();
+                                    var selectedYear = $year.val();
+                                    var selectedMonthName = $month.find('option:selected').text();
+
+                                    if (activeRequest && activeRequest.readyState !== 4) {
+                                        activeRequest.abort();
+                                    }
+
+                                    $status.text(showFeedback ?
+                                        'Sedang menghitung data bulan ' + selectedMonthName + ' ' + selectedYear + '...' :
+                                        'Memuat data grafik...');
+                                    if (showFeedback) {
+                                        showCalculationProgress(selectedMonthName, selectedYear);
+                                    }
+
+                                    activeRequest = $.ajax({
+                                        url: chartUrl,
+                                        type: 'GET',
+                                        dataType: 'json',
+                                        data: {
+                                            month: selectedMonth,
+                                            year: selectedYear
+                                        }
+                                    }).done(function(response) {
+                                        if (requestId !== requestSequence) {
+                                            return;
+                                        }
+                                        if (!response || !response.ok || !response.values) {
+                                            var responseMessage = response && response.message ?
+                                                response.message :
+                                                'Data grafik tidak dapat dimuat.';
+                                            $status.text(responseMessage);
+                                            if (showFeedback) {
+                                                Swal.fire({
+                                                    icon: 'error',
+                                                    title: 'Grafik gagal diperbarui',
+                                                    text: responseMessage,
+                                                    confirmButtonText: 'OK'
+                                                });
+                                            }
+                                            return;
+                                        }
+                                        drawChart(response.values);
+                                        $status.text('Data bulan ' + selectedMonthName + ' ' + selectedYear);
+                                        if (showFeedback) {
+                                            Swal.fire({
+                                                icon: 'success',
+                                                title: 'Grafik berhasil diperbarui',
+                                                text: 'Periode ' + selectedMonthName + ' ' + selectedYear,
+                                                confirmButtonText: 'OK',
+                                                timer: 2000,
+                                                timerProgressBar: true
+                                            });
+                                        }
+                                    }).fail(function(xhr, statusText) {
+                                        if (requestId !== requestSequence || statusText === 'abort') {
+                                            return;
+                                        }
+                                        var message = xhr.responseJSON && xhr.responseJSON.message ?
+                                            xhr.responseJSON.message :
+                                            'Gagal memuat data grafik. Silakan coba kembali.';
+                                        $status.text(message);
+                                        if (showFeedback) {
+                                            Swal.fire({
+                                                icon: 'error',
+                                                title: 'Grafik gagal dimuat',
+                                                text: message,
+                                                confirmButtonText: 'OK'
+                                            });
+                                        }
+                                    }).always(function() {
+                                        if (requestId === requestSequence) {
+                                            activeRequest = null;
+                                        }
+                                    });
+                                }
+
+                                chartNode.addEventListener('pointerdown', function(event) {
+                                    if (event.button !== 0) {
+                                        return;
+                                    }
+                                    dragState = {
+                                        pointerId: event.pointerId,
+                                        x: event.clientX,
+                                        y: event.clientY
+                                    };
+                                    chartNode.classList.add('is-rotating');
+                                    if (chartNode.setPointerCapture) {
+                                        chartNode.setPointerCapture(event.pointerId);
+                                    }
+                                    event.preventDefault();
+                                });
+
+                                chartNode.addEventListener('pointermove', function(event) {
+                                    if (!dragState || dragState.pointerId !== event.pointerId) {
+                                        return;
+                                    }
+                                    rotationY = Math.max(-55, Math.min(55, rotationY + (event.clientX - dragState.x) * 0.45));
+                                    rotationX = Math.max(-35, Math.min(35, rotationX - (event.clientY - dragState.y) * 0.35));
+                                    dragState.x = event.clientX;
+                                    dragState.y = event.clientY;
+                                    applyChartTransform();
+                                });
+
+                                function stopChartRotation(event) {
+                                    if (!dragState || dragState.pointerId !== event.pointerId) {
+                                        return;
+                                    }
+                                    dragState = null;
+                                    chartNode.classList.remove('is-rotating');
+                                    if (chartNode.hasPointerCapture && chartNode.hasPointerCapture(event.pointerId)) {
+                                        chartNode.releasePointerCapture(event.pointerId);
+                                    }
+                                }
+
+                                chartNode.addEventListener('pointerup', stopChartRotation);
+                                chartNode.addEventListener('pointercancel', stopChartRotation);
+                                chartNode.addEventListener('wheel', function(event) {
+                                    event.preventDefault();
+                                    zoom = Math.max(0.8, Math.min(1.5, zoom + (event.deltaY < 0 ? 0.08 : -0.08)));
+                                    applyChartTransform();
+                                }, { passive: false });
+
+                                $('#dashboard-chart-reset').on('click', resetChartTransform);
+                                $('#dashboard-chart-print').on('click', function() {
+                                    window.print();
+                                });
+                                $month.add($year).on('change', function() {
+                                    refreshChart(true);
+                                });
+                                refreshChart(false);
+                            })(jQuery);
+                        </script>
+                    <?php } ?>
+
                     <br />
                     <form action="<?php echo $action; ?>" method="post">
 
 
                         <div class="box-body">
-
+                            <div class="dashboard-shortcut-panels" hidden>
 
 
 
@@ -572,7 +987,7 @@
 
                             <?php } ?>
 
-
+                            </div>
 
                             <?php
 
@@ -937,6 +1352,338 @@
 </script>
 
 <style>
+    .dashboard-shortcut-panels[hidden] {
+        display: none !important;
+    }
+
+    .dashboard-inventory-chart {
+        position: relative;
+        width: 90%;
+        margin: 22px auto 30px;
+        padding: 24px 26px 18px;
+        border: 1px solid transparent;
+        border-radius: 20px;
+        background:
+            linear-gradient(145deg, #ffffff 0%, #f6fbfc 55%, #edf6f7 100%) padding-box,
+            linear-gradient(135deg, #35bdba 0%, #5795a7 48%, #9cc8b6 100%) border-box;
+        box-shadow:
+            0 18px 42px rgba(28, 86, 101, 0.14),
+            0 4px 12px rgba(28, 86, 101, 0.08),
+            inset 0 1px 0 rgba(255, 255, 255, 0.95);
+    }
+
+    .dashboard-inventory-chart::before {
+        position: absolute;
+        top: 0;
+        left: 28px;
+        width: 110px;
+        height: 3px;
+        border-radius: 0 0 4px 4px;
+        background: linear-gradient(90deg, #20b8b2, #8bd1bd);
+        content: "";
+    }
+
+    .dashboard-inventory-chart-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        flex-wrap: wrap;
+        gap: 16px;
+        padding: 1px 2px 4px;
+    }
+
+    .dashboard-inventory-chart-header h4 {
+        margin: 0 0 5px;
+        color: #174e57;
+        font-size: 20px;
+        font-weight: 700;
+        letter-spacing: 0.1px;
+    }
+
+    .dashboard-inventory-chart-header p,
+    .dashboard-inventory-chart-footnote {
+        margin: 0;
+        color: #647d82;
+        font-size: 12px;
+    }
+
+    .dashboard-inventory-chart-filters {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .dashboard-inventory-chart-filters label {
+        margin: 0;
+        color: #365b60;
+        font-size: 12px;
+    }
+
+    .dashboard-inventory-chart-filters select {
+        min-width: 125px;
+        height: 34px;
+        padding: 5px 9px;
+        border: 1px solid #b8d4d7;
+        border-radius: 8px;
+        background-color: #fff;
+        box-shadow: 0 2px 6px rgba(36, 90, 101, 0.06);
+    }
+
+    #dashboard-chart-year {
+        min-width: 82px;
+    }
+
+    .dashboard-inventory-chart-actions {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        margin-left: 4px;
+    }
+
+    .dashboard-inventory-chart-actions .btn {
+        border-radius: 7px;
+        white-space: nowrap;
+    }
+
+    .dashboard-inventory-chart-status {
+        min-height: 18px;
+        margin: 10px 2px 8px;
+        color: #55757a;
+        font-size: 12px;
+    }
+
+    .dashboard-inventory-chart-stage {
+        position: relative;
+        overflow-x: auto;
+        perspective: 1200px;
+        perspective-origin: center center;
+        padding: 14px 12px 8px;
+        border: 1px solid #9fc5cb;
+        border-radius: 15px;
+        background:
+            linear-gradient(145deg, rgba(255, 255, 255, 0.65), rgba(232, 247, 248, 0.45)),
+            linear-gradient(135deg, #d6edf0, #c0dfe4);
+        box-shadow:
+            inset 0 2px 8px rgba(43, 109, 119, 0.12),
+            inset 0 0 0 4px rgba(255,  255, 255, 0.25),
+            0 5px 0 #9abfc5,
+            0 9px 18px rgba(41, 96, 108, 0.12);
+    }
+
+    #dashboard-inventory-chart-svg {
+        display: block;
+        width: 100%;
+        min-width: 620px;
+        height: auto;
+        overflow: visible;
+        cursor: grab;
+        touch-action: none;
+        transform-origin: center center;
+        transform-style: preserve-3d;
+        transition: transform 160ms ease-out;
+        will-change: transform;
+    }
+
+    #dashboard-inventory-chart-svg.is-rotating {
+        cursor: grabbing;
+        transition: none;
+    }
+
+    .dashboard-chart-gridline {
+        stroke: #cfe0e2;
+        stroke-width: 1;
+        stroke-dasharray: 4 5;
+    }
+
+    .dashboard-chart-baseline {
+        stroke: #557a80;
+        stroke-width: 1.5;
+    }
+
+    .dashboard-chart-axis-label {
+        fill: #688489;
+        font-size: 12px;
+    }
+
+    .dashboard-chart-bar-group {
+        outline: none;
+    }
+
+    .dashboard-chart-bar-group:focus .dashboard-chart-bar-front,
+    .dashboard-chart-bar-group:hover .dashboard-chart-bar-front {
+        filter: brightness(1.08);
+    }
+
+    .dashboard-chart-bar-top {
+        filter: brightness(1.3);
+    }
+
+    .dashboard-chart-bar-side {
+        filter: brightness(0.7);
+    }
+
+    .dashboard-chart-value-label {
+        fill: #23484d;
+        font-size: 12px;
+        font-weight: 700;
+    }
+
+    .dashboard-chart-category-label {
+        fill: #30595e;
+        font-size: 13px;
+        font-weight: 600;
+    }
+
+    .dashboard-inventory-chart-footnote {
+        padding-top: 5px;
+    }
+
+    .dashboard-inventory-chart-help {
+        padding: 11px 2px 0;
+        color: #52777d;
+        font-size: 12px;
+    }
+
+    .dashboard-inventory-chart-help i {
+        margin-right: 4px;
+        color: #168f94;
+    }
+
+    .dashboard-chart-progress-copy {
+        margin: 0 0 12px;
+        color: #58777c;
+        font-size: 14px;
+    }
+
+    .dashboard-chart-progress-track {
+        width: 100%;
+        height: 9px;
+        overflow: hidden;
+        border-radius: 10px;
+        background: #e4eff0;
+        box-shadow: inset 0 1px 2px rgba(32, 83, 91, 0.14);
+    }
+
+    .dashboard-chart-progress-track span {
+        display: block;
+        width: 38%;
+        height: 100%;
+        border-radius: inherit;
+        background: linear-gradient(90deg, #18a6a1, #66c7b1);
+        animation: dashboard-chart-progress 1.15s ease-in-out infinite;
+    }
+
+    @keyframes dashboard-chart-progress {
+        from {
+            transform: translateX(-110%);
+        }
+
+        to {
+            transform: translateX(280%);
+        }
+    }
+
+    @media (max-width: 767px) {
+        section.content > .row > .col-xs-12 {
+            min-width: 0;
+        }
+
+        .dashboard-inventory-chart {
+            width: 90%;
+            max-width: 90vw;
+            margin: 12px auto 20px;
+            padding: 16px 12px 14px;
+            border-radius: 15px;
+        }
+
+        .dashboard-inventory-chart-filters {
+            width: 100%;
+            flex-wrap: wrap;
+        }
+
+        .dashboard-inventory-chart-filters select {
+            flex: 1;
+        }
+
+        .dashboard-inventory-chart-actions {
+            width: 100%;
+            justify-content: flex-end;
+            margin-left: 0;
+        }
+
+        .dashboard-inventory-chart-stage {
+            padding: 10px 8px 7px;
+            border-radius: 11px;
+        }
+
+        #dashboard-inventory-chart-svg {
+            min-width: 0;
+        }
+
+        .dashboard-chart-axis-label {
+            font-size: 14px;
+        }
+
+        .dashboard-chart-value-label {
+            font-size: 16px;
+        }
+
+        .dashboard-chart-category-label {
+            font-size: 17px;
+        }
+    }
+
+    @media print {
+        @page {
+            size: landscape;
+            margin: 12mm;
+        }
+
+        body * {
+            visibility: hidden !important;
+        }
+
+        .dashboard-inventory-chart,
+        .dashboard-inventory-chart * {
+            visibility: visible !important;
+        }
+
+        .dashboard-inventory-chart {
+            position: absolute !important;
+            top: 0 !important;
+            left: 0 !important;
+            width: 100% !important;
+            max-width: 100% !important;
+            margin: 0 !important;
+            padding: 12px !important;
+            border: 1px solid #9fc5cb !important;
+            border-radius: 0 !important;
+            background: #fff !important;
+            box-shadow: none !important;
+            break-inside: avoid;
+        }
+
+        .dashboard-inventory-chart-actions,
+        .dashboard-inventory-chart-help {
+            display: none !important;
+        }
+
+        .dashboard-inventory-chart-stage {
+            overflow: visible !important;
+            padding: 8px !important;
+            border: 1px solid #9fc5cb !important;
+            border-radius: 0 !important;
+            background: #fff !important;
+            box-shadow: none !important;
+        }
+
+        #dashboard-inventory-chart-svg {
+            width: 100% !important;
+            min-width: 0 !important;
+            transform: none !important;
+        }
+    }
+
     .dashboard-dt-card {
         border: none;
         border-radius: 12px;
