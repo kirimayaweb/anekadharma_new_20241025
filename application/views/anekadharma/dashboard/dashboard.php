@@ -3,11 +3,6 @@
         <div class="row">
             <div class="col-xs-12">
                 <div class="box box-warning box-solid">
-                    <div class="box-header">
-                        <h3 class="box-title">DASHBOARD </h3>
-
-                    </div>
-
                     <?php if (!empty($can_view_inventory_chart)) { ?>
                         <?php
                         $dashboard_chart_month_names = array(
@@ -64,7 +59,7 @@
                                 Memuat data grafik...
                             </div>
                             <div class="dashboard-inventory-chart-stage">
-                                <svg id="dashboard-inventory-chart-svg" viewBox="0 0 1000 390" role="img" aria-label="Grafik 3D ringkasan nilai persediaan dan transaksi"></svg>
+                                <svg id="dashboard-inventory-chart-svg" viewBox="0 0 1000 340" role="img" aria-label="Grafik 3D ringkasan nilai persediaan dan transaksi"></svg>
                             </div>
                             <div class="dashboard-inventory-chart-help">
                                 <i class="fa fa-hand-paper-o"></i>
@@ -143,8 +138,8 @@
                                     var minimum = Math.min.apply(null, data.map(function(item) { return item.value; }).concat([0]));
                                     var maximum = Math.max.apply(null, data.map(function(item) { return item.value; }).concat([0]));
                                     var range = maximum - minimum || 1;
-                                    var plotTop = 64;
-                                    var plotBottom = 300;
+                                    var plotTop = 46;
+                                    var plotBottom = 260;
                                     var plotHeight = plotBottom - plotTop;
                                     var zeroY = maximum === 0 && minimum === 0 ?
                                         plotBottom :
@@ -242,7 +237,7 @@
                                         var categoryX = x + (barWidth + barDepth) / 2;
                                         var categoryLabel = svgElement('text', {
                                             x: categoryX,
-                                            y: 338,
+                                            y: 296,
                                             'text-anchor': 'middle',
                                             class: 'dashboard-chart-category-label'
                                         });
@@ -254,7 +249,7 @@
                                             }, labelParts[0]));
                                             categoryLabel.appendChild(svgElement('tspan', {
                                                 x: categoryX,
-                                                dy: 15
+                                                dy: 14
                                             }, labelParts.slice(1).join(' ')));
                                         } else {
                                             categoryLabel.textContent = item.label;
@@ -423,7 +418,6 @@
                         </script>
                     <?php } ?>
 
-                    <br />
                     <form action="<?php echo $action; ?>" method="post">
 
 
@@ -1359,8 +1353,8 @@
     .dashboard-inventory-chart {
         position: relative;
         width: 90%;
-        margin: 22px auto 30px;
-        padding: 24px 26px 18px;
+        margin: 4px auto 18px;
+        padding: 16px 22px 12px;
         border: 1px solid transparent;
         border-radius: 20px;
         background:
@@ -1388,14 +1382,14 @@
         justify-content: space-between;
         align-items: flex-start;
         flex-wrap: wrap;
-        gap: 16px;
-        padding: 1px 2px 4px;
+        gap: 12px;
+        padding: 0 2px 2px;
     }
 
     .dashboard-inventory-chart-header h4 {
         margin: 0 0 5px;
         color: #174e57;
-        font-size: 20px;
+        font-size: 18px;
         font-weight: 700;
         letter-spacing: 0.1px;
     }
@@ -1446,8 +1440,8 @@
     }
 
     .dashboard-inventory-chart-status {
-        min-height: 18px;
-        margin: 10px 2px 8px;
+        min-height: 16px;
+        margin: 5px 2px 5px;
         color: #55757a;
         font-size: 12px;
     }
@@ -1457,7 +1451,7 @@
         overflow-x: auto;
         perspective: 1200px;
         perspective-origin: center center;
-        padding: 14px 12px 8px;
+        padding: 8px 12px 5px;
         border: 1px solid #9fc5cb;
         border-radius: 15px;
         background:
@@ -1539,7 +1533,7 @@
     }
 
     .dashboard-inventory-chart-help {
-        padding: 11px 2px 0;
+        padding: 7px 2px 0;
         color: #52777d;
         font-size: 12px;
     }
@@ -1591,8 +1585,8 @@
         .dashboard-inventory-chart {
             width: 90%;
             max-width: 90vw;
-            margin: 12px auto 20px;
-            padding: 16px 12px 14px;
+            margin: 4px auto 14px;
+            padding: 12px 10px 10px;
             border-radius: 15px;
         }
 
@@ -1612,7 +1606,7 @@
         }
 
         .dashboard-inventory-chart-stage {
-            padding: 10px 8px 7px;
+            padding: 7px 8px 5px;
             border-radius: 11px;
         }
 
