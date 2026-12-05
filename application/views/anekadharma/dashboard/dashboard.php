@@ -1415,12 +1415,14 @@
 
     .dashboard-inventory-chart-filters select {
         min-width: 125px;
-        height: 34px;
-        padding: 5px 9px;
+        height: 32px;
+        padding: 4px 8px;
         border: 1px solid #b8d4d7;
         border-radius: 8px;
         background-color: #fff;
         box-shadow: 0 2px 6px rgba(36, 90, 101, 0.06);
+        font-size: 13px !important;
+        line-height: 1.2 !important;
     }
 
     #dashboard-chart-year {
