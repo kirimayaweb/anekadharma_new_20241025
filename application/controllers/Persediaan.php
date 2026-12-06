@@ -7917,6 +7917,7 @@ class Persediaan extends CI_Controller
 
 		$saldo_awal_updated_rows = $this->generate_persediaan_snapshot_bulan($tanggal_beli_target);
 		$pembelian_apply = $this->proses_generate_apply_pembelian_ke_beli($bulan_target);
+		$this->generate_persediaan_recalculate_total_10_bulan($tanggal_beli_target, 'pembelian');
 		$pembelian_updated_rows = $this->generate_persediaan_snapshot_bulan($tanggal_beli_target);
 		$pembelian_saldo_negatif_rows = $this->generate_persediaan_build_saldo_negatif_rows(
 			$saldo_awal_updated_rows,
@@ -7926,6 +7927,7 @@ class Persediaan extends CI_Controller
 		);
 		$produksi_apply = $this->proses_generate_apply_produksi_unit_produk($bulan_target);
 		$bahan_apply = $this->proses_generate_apply_bahan_produksi($bulan_target);
+		$this->generate_persediaan_recalculate_total_10_bulan($tanggal_beli_target, 'produksi');
 		$produksi_updated_rows = $this->generate_persediaan_snapshot_bulan($tanggal_beli_target);
 		$produksi_saldo_negatif_rows = $this->generate_persediaan_build_saldo_negatif_rows(
 			$pembelian_updated_rows,
@@ -7934,6 +7936,7 @@ class Persediaan extends CI_Controller
 			'Bahan produksi'
 		);
 		$pecah_apply = $this->proses_generate_apply_pecah_satuan($bulan_target);
+		$this->generate_persediaan_recalculate_total_10_bulan($tanggal_beli_target, 'pecah_satuan');
 		$pecah_satuan_updated_rows = $this->generate_persediaan_snapshot_bulan($tanggal_beli_target);
 		$pecah_satuan_saldo_negatif_rows = $this->generate_persediaan_build_saldo_negatif_rows(
 			$produksi_updated_rows,
@@ -7942,6 +7945,7 @@ class Persediaan extends CI_Controller
 			'Pecah satuan'
 		);
 		$penjualan_apply = $this->proses_generate_apply_penjualan($bulan_target);
+		$this->generate_persediaan_recalculate_total_10_bulan($tanggal_beli_target, 'final');
 		$penjualan_updated_rows = $this->generate_persediaan_snapshot_bulan($tanggal_beli_target);
 		$penjualan_saldo_negatif_rows = $this->generate_persediaan_build_saldo_negatif_rows(
 			$pecah_satuan_updated_rows,
@@ -8182,6 +8186,67 @@ class Persediaan extends CI_Controller
 		}
 
 		return $query->result_array();
+	}
+
+	private function generate_persediaan_recalculate_total_10_bulan($tanggal_beli_target, $fase)
+	{
+		$phase_order = array('pembelian', 'produksi', 'pecah_satuan', 'final');
+		if (!in_array($fase, $phase_order, true)) {
+			throw new Exception('Fase perhitungan total_10 tidak valid.');
+		}
+
+		$ts = strtotime((string) $tanggal_beli_target);
+		if ($ts === false) {
+			throw new Exception('Tanggal target perhitungan total_10 tidak valid.');
+		}
+		$tanggal_mulai = date('Y-m-01', $ts);
+		$tanggal_berikutnya = date('Y-m-01', strtotime('+1 month', $ts));
+		$query = $this->db->query(
+			"SELECT * FROM `persediaan`
+			 WHERE `tgl_persediaan` >= ? AND `tgl_persediaan` < ?
+			 ORDER BY `id` ASC",
+			array($tanggal_mulai, $tanggal_berikutnya)
+		);
+		if ($query === false) {
+			$error = $this->db->error();
+			throw new Exception('Gagal membaca data untuk perhitungan total_10: '
+				. (!empty($error['message']) ? $error['message'] : 'kesalahan database.'));
+		}
+
+		foreach ($query->result() as $row) {
+			$total_10 = $this->parse_angka_persediaan(isset($row->sa) ? $row->sa : 0)
+				+ $this->parse_angka_persediaan(isset($row->beli) ? $row->beli : 0);
+			if ($fase !== 'pembelian') {
+				$total_10 += $this->parse_angka_persediaan(isset($row->produksi) ? $row->produksi : 0)
+					+ $this->parse_angka_persediaan(isset($row->pecah_satuan_masuk) ? $row->pecah_satuan_masuk : 0)
+					- $this->parse_angka_persediaan(isset($row->bahan_produksi) ? $row->bahan_produksi : 0);
+			}
+			if ($fase === 'pecah_satuan' || $fase === 'final') {
+				$total_10 -= $this->parse_angka_persediaan(isset($row->pecah_satuan) ? $row->pecah_satuan : 0);
+			}
+			if ($fase === 'final') {
+				$total_10 -= $this->parse_angka_persediaan(isset($row->penjualan) ? $row->penjualan : 0);
+			}
+
+			$update = array(
+				'total_10' => $this->format_angka_persediaan($total_10),
+			);
+			if ($this->db->field_exists('tuj', 'persediaan')) {
+				$update['tuj'] = $this->format_angka_persediaan($total_10);
+			}
+			if ($this->db->field_exists('nilai_persediaan', 'persediaan')) {
+				$hpp = $this->parse_angka_persediaan(isset($row->hpp) ? $row->hpp : 0);
+				$update['nilai_persediaan'] = $this->format_angka_persediaan($total_10 * $hpp);
+			}
+			$this->db->where('id', (int) $row->id);
+			if (!$this->db->update('persediaan', $update)) {
+				$error = $this->db->error();
+				throw new Exception('Gagal menyimpan total_10 persediaan id=' . (int) $row->id . ': '
+					. (!empty($error['message']) ? $error['message'] : 'kesalahan database.'));
+			}
+		}
+
+		return true;
 	}
 
 	private function generate_persediaan_build_saldo_negatif_rows($rows_sebelum, $rows_sesudah, $transaksi_rows, $fase)

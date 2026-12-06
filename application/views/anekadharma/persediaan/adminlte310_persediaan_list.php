@@ -876,7 +876,7 @@
                                                 <i class="fas fa-file-excel mr-1"></i> Cetak ke Excel
                                             </button>
                                         </div>
-                                        <p class="text-muted small mb-2">Snapshot seluruh persediaan setelah fase pembelian. SA tetap saldo awal; total SA tabel ini mencakup semua barang bulan target.</p>
+                                        <p class="text-muted small mb-2">Snapshot setelah fase pembelian. Rumus per record: <code>total_10 = SA + Beli</code>; produksi, pecah satuan, dan penjualan belum diterapkan.</p>
                                         <ul class="nav nav-tabs mb-2" role="tablist">
                                             <li class="nav-item"><a class="nav-link active" data-toggle="tab" href="#gen-tab-pembelian-normal" role="tab">1. Data hasil proses</a></li>
                                             <li class="nav-item"><a class="nav-link" data-toggle="tab" href="#gen-tab-pembelian-negative" role="tab">2. Informasi saldo negatif <span id="gen-negative-count-pembelian" class="badge badge-secondary">0</span></a></li>
@@ -918,14 +918,14 @@
                                             <table id="tbl-gen-rekap-produksi" class="table table-sm table-bordered table-striped table-hover display nowrap" style="width:100%;">
                                                 <thead><tr>
                                                     <th>ID Unit Produk</th><th>Tgl Produksi</th><th>Kode Barang</th><th>Nama Barang</th>
-                                                    <th>Satuan</th><th>HPP</th><th>Jumlah Produksi</th><th>Aksi</th><th>ID Persediaan</th>
+                                                    <th>Satuan</th><th>HPP</th><th>Jumlah Produksi</th><th>Nominal Produksi</th><th>Aksi</th><th>ID Persediaan</th>
                                                     <th>SA Lama</th><th>SA Baru</th><th>Total 10 Lama</th><th>Total 10 Baru</th><th>Jumlah Bahan</th>
                                                     <th>Pemeriksaan Bahan Produksi</th><th>Keterangan</th>
                                                 </tr></thead>
                                                 <tbody></tbody>
                                                 <tfoot><tr>
                                                     <th>TOTAL</th><th></th><th></th><th></th><th></th><th></th><th></th><th></th>
-                                                    <th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th>
+                                                    <th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th>
                                                 </tr></tfoot>
                                             </table>
                                         </div>
@@ -937,7 +937,7 @@
                                                 <i class="fas fa-file-excel mr-1"></i> Cetak ke Excel
                                             </button>
                                         </div>
-                                        <p class="text-muted small mb-2">Snapshot seluruh persediaan setelah fase produksi; SA tetap, total_10 mencakup produksi dan bahan produksi.</p>
+                                        <p class="text-muted small mb-2">Snapshot setelah fase produksi. Rumus per record: <code>total_10 = SA + Beli + Produksi + Pecah Masuk - Bahan Produksi</code>.</p>
                                         <ul class="nav nav-tabs mb-2" role="tablist">
                                             <li class="nav-item"><a class="nav-link active" data-toggle="tab" href="#gen-tab-produksi-normal" role="tab">1. Data hasil proses</a></li>
                                             <li class="nav-item"><a class="nav-link" data-toggle="tab" href="#gen-tab-produksi-negative" role="tab">2. Informasi saldo negatif <span id="gen-negative-count-produksi" class="badge badge-secondary">0</span></a></li>
@@ -997,7 +997,7 @@
                                                 <i class="fas fa-file-excel mr-1"></i> Cetak ke Excel
                                             </button>
                                         </div>
-                                        <p class="text-muted small mb-2">Snapshot seluruh persediaan setelah fase pecah satuan; SA tetap dan stok hasil pecah menambah total_10.</p>
+                                        <p class="text-muted small mb-2">Snapshot setelah fase pecah satuan. Rumus per record: <code>total_10 = SA + Beli + Produksi + Pecah Masuk - Bahan Produksi - Pecah Satuan</code>.</p>
                                         <ul class="nav nav-tabs mb-2" role="tablist">
                                             <li class="nav-item"><a class="nav-link active" data-toggle="tab" href="#gen-tab-pecah-normal" role="tab">1. Data hasil proses</a></li>
                                             <li class="nav-item"><a class="nav-link" data-toggle="tab" href="#gen-tab-pecah-negative" role="tab">2. Informasi saldo negatif <span id="gen-negative-count-pecah" class="badge badge-secondary">0</span></a></li>
@@ -1056,7 +1056,7 @@
                                                 <i class="fas fa-file-excel mr-1"></i> Cetak ke Excel
                                             </button>
                                         </div>
-                                        <p class="text-muted small mb-2">Penjualan hanya diproses bila stok total_10 mencukupi; transaksi yang berisiko membuat saldo negatif tercatat di DataTable 10.</p>
+                                        <p class="text-muted small mb-2">Rumus akhir per record: <code>total_10 = SA + Beli + Produksi + Pecah Masuk - Bahan Produksi - Pecah Satuan - Penjualan</code>. Penjualan yang stoknya tidak cukup dicatat di DataTable 10.</p>
                                         <ul class="nav nav-tabs mb-2" role="tablist">
                                             <li class="nav-item"><a class="nav-link active" data-toggle="tab" href="#gen-tab-penjualan-normal" role="tab">1. Data hasil proses</a></li>
                                             <li class="nav-item"><a class="nav-link" data-toggle="tab" href="#gen-tab-penjualan-negative" role="tab">2. Informasi saldo negatif <span id="gen-negative-count-penjualan" class="badge badge-secondary">0</span></a></li>
@@ -13589,9 +13589,11 @@ window.addEventListener('load', function() {
             ];
         });
         var productionRows = (result.produksi_rows || []).map(function(row) {
+            var hpp = Number(row.hpp) || 0;
+            var jumlahProduksi = Number(row.jumlah_produksi) || 0;
             return [
                 row.id_unit_produk, row.tgl_transaksi, row.kode_barang, row.namabarang,
-                row.satuan, Number(row.hpp) || 0, Number(row.jumlah_produksi) || 0,
+                row.satuan, hpp, jumlahProduksi, jumlahProduksi * hpp,
                 row.status || row.aksi || '', Number(row.id_persediaan) || 0,
                 Number(row.sa_lama) || 0, Number(row.sa_baru) || 0,
                 Number(row.total_10_lama) || 0, Number(row.total_10_baru) || 0,
@@ -13704,11 +13706,11 @@ window.addEventListener('load', function() {
         initializeGenerateRekapTable('#tbl-gen-rekap-produksi', productionRows, [
             generateRekapNumberColumn(0), generateRekapTextColumn(1), generateRekapTextColumn(2),
             generateRekapTextColumn(3), generateRekapTextColumn(4), generateRekapNumberColumn(5),
-            generateRekapNumberColumn(6), generateRekapTextColumn(7), generateRekapNumberColumn(8),
+            generateRekapNumberColumn(6), generateRekapNumberColumn(7), generateRekapTextColumn(8),
             generateRekapNumberColumn(9), generateRekapNumberColumn(10), generateRekapNumberColumn(11),
-            generateRekapNumberColumn(12), generateRekapNumberColumn(13),
-            generateRekapTextColumn(14), generateRekapTextColumn(15)
-        ], [6], [1, 'asc']);
+            generateRekapNumberColumn(12), generateRekapNumberColumn(13), generateRekapNumberColumn(14),
+            generateRekapTextColumn(15), generateRekapTextColumn(16)
+        ], [6, 7], [1, 'asc']);
         initializeGenerateRekapTable('#tbl-gen-rekap-produksi-updated', productionInventoryRows, [
             generateRekapNumberColumn(0), generateRekapTextColumn(1), generateRekapTextColumn(2),
             generateRekapTextColumn(3), generateRekapNumberColumn(4), generateRekapNumberColumn(5),
@@ -16226,16 +16228,18 @@ window.addEventListener('load', function() {
             },
             {
                 title: '4. Data Produksi ' + (data.bulan_target_label || bulanKey),
-                headers: ['ID Unit Produk', 'Tgl Produksi', 'Kode Barang', 'Nama Barang', 'Satuan', 'HPP', 'Jumlah Produksi', 'Aksi', 'ID Persediaan', 'SA Lama', 'SA Baru', 'Total 10 Lama', 'Total 10 Baru', 'Jumlah Bahan', 'Pemeriksaan Bahan Produksi', 'Keterangan'],
+                headers: ['ID Unit Produk', 'Tgl Produksi', 'Kode Barang', 'Nama Barang', 'Satuan', 'HPP', 'Jumlah Produksi', 'Nominal Produksi', 'Aksi', 'ID Persediaan', 'SA Lama', 'SA Baru', 'Total 10 Lama', 'Total 10 Baru', 'Jumlah Bahan', 'Pemeriksaan Bahan Produksi', 'Keterangan'],
                 rows: (data.produksi_rows || []).map(function(row) {
+                    var hpp = Number(row.hpp) || 0;
+                    var jumlahProduksi = Number(row.jumlah_produksi) || 0;
                     return [row.id_unit_produk, row.tgl_transaksi, row.kode_barang, row.namabarang,
-                        row.satuan, Number(row.hpp) || 0, Number(row.jumlah_produksi) || 0,
+                        row.satuan, hpp, jumlahProduksi, jumlahProduksi * hpp,
                         row.status || row.aksi || '', Number(row.id_persediaan) || 0,
                         Number(row.sa_lama) || 0, Number(row.sa_baru) || 0,
                         Number(row.total_10_lama) || 0, Number(row.total_10_baru) || 0,
                         Number(row.jumlah_bahan) || 0, row.pemeriksaan_bahan || '', row.keterangan || ''];
                 }),
-                numeric: [0, 5, 6, 8, 9, 10, 11, 12, 13], sums: [6], order: [1, 'asc']
+                numeric: [0, 5, 6, 7, 9, 10, 11, 12, 13, 14], sums: [6, 7], order: [1, 'asc']
             },
             {
                 title: '5. Hasil Produksi ke Persediaan ' + (data.bulan_target_label || bulanKey),
