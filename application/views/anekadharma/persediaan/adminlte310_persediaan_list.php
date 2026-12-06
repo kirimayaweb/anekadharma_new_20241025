@@ -13500,7 +13500,7 @@ window.addEventListener('load', function() {
         $table.DataTable({
             data: rows,
             columns: columnDefs,
-            pageLength: 25,
+            pageLength: 10,
             lengthMenu: [[10, 25, 50, 100, -1], [10, 25, 50, 100, 'Semua']],
             order: [order],
             ordering: true,
