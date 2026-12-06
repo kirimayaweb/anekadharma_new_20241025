@@ -919,13 +919,13 @@
                                                 <thead><tr>
                                                     <th>ID Unit Produk</th><th>Tgl Produksi</th><th>Kode Barang</th><th>Nama Barang</th>
                                                     <th>Satuan</th><th>HPP</th><th>Jumlah Produksi</th><th>Nominal Produksi</th><th>Aksi</th><th>ID Persediaan</th>
-                                                    <th>SA Lama</th><th>SA Baru</th><th>Total 10 Lama</th><th>Total 10 Baru</th><th>Jumlah Bahan</th>
+                                                    <th>SA Lama</th><th>SA Baru</th><th>Total 10 Lama</th><th>Total 10 Baru</th><th>Jumlah Bahan</th><th>Nominal Bahan</th>
                                                     <th>Pemeriksaan Bahan Produksi</th><th>Keterangan</th>
                                                 </tr></thead>
                                                 <tbody></tbody>
                                                 <tfoot><tr>
                                                     <th>TOTAL</th><th></th><th></th><th></th><th></th><th></th><th></th><th></th>
-                                                    <th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th>
+                                                    <th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th>
                                                 </tr></tfoot>
                                             </table>
                                         </div>
@@ -937,7 +937,7 @@
                                                 <i class="fas fa-file-excel mr-1"></i> Cetak ke Excel
                                             </button>
                                         </div>
-                                        <p class="text-muted small mb-2">Snapshot setelah fase produksi. Rumus per record: <code>total_10 = SA + Beli + Produksi + Pecah Masuk - Bahan Produksi</code>.</p>
+                                        <p class="text-muted small mb-2">Snapshot setelah fase produksi. Rumus per record: <code>total_10 = (SA + Beli + Jumlah Produksi) - Bahan Produksi</code>.</p>
                                         <ul class="nav nav-tabs mb-2" role="tablist">
                                             <li class="nav-item"><a class="nav-link active" data-toggle="tab" href="#gen-tab-produksi-normal" role="tab">1. Data hasil proses</a></li>
                                             <li class="nav-item"><a class="nav-link" data-toggle="tab" href="#gen-tab-produksi-negative" role="tab">2. Informasi saldo negatif <span id="gen-negative-count-produksi" class="badge badge-secondary">0</span></a></li>
@@ -948,12 +948,12 @@
                                                     <table id="tbl-gen-rekap-produksi-updated" class="table table-sm table-bordered table-striped table-hover display nowrap" style="width:100%;">
                                                 <thead><tr>
                                                     <th>ID</th><th>Tanggal</th><th>Nama Barang</th><th>Satuan</th><th>HPP</th>
-                                                    <th>SA</th><th>Beli</th><th>Total 10</th><th>Nilai Persediaan</th>
+                                                    <th>SA</th><th>Beli</th><th>Jumlah Produksi</th><th>Bahan Produksi</th><th>Total 10</th><th>Nilai Persediaan</th>
                                                 </tr></thead>
                                                 <tbody></tbody>
                                                 <tfoot><tr>
                                                     <th>TOTAL</th><th></th><th></th><th></th><th></th>
-                                                    <th></th><th></th><th></th><th></th>
+                                                    <th></th><th></th><th></th><th></th><th></th><th></th>
                                                 </tr></tfoot>
                                                     </table>
                                                 </div>
@@ -979,13 +979,13 @@
                                             <table id="tbl-gen-rekap-pecah-satuan" class="table table-sm table-bordered table-striped table-hover display nowrap" style="width:100%;">
                                                 <thead><tr>
                                                     <th>ID Pecah</th><th>Tanggal Proses</th><th>Barang Asal</th><th>Satuan</th><th>HPP Asal</th>
-                                                    <th>Jumlah Pecah</th><th>Barang Hasil</th><th>Satuan Hasil</th><th>HPP Hasil</th><th>Jumlah Hasil</th>
+                                                    <th>Jumlah Pecah</th><th>Barang Hasil</th><th>Satuan Hasil</th><th>HPP Hasil</th><th>Jumlah Hasil</th><th>Nominal Pecah Satuan</th>
                                                     <th>ID Persediaan Asal</th><th>ID Persediaan Hasil</th><th>Status</th><th>Keterangan</th>
                                                 </tr></thead>
                                                 <tbody></tbody>
                                                 <tfoot><tr>
                                                     <th>TOTAL</th><th></th><th></th><th></th><th></th><th></th><th></th>
-                                                    <th></th><th></th><th></th><th></th><th></th><th></th><th></th>
+                                                    <th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th>
                                                 </tr></tfoot>
                                             </table>
                                         </div>
@@ -997,7 +997,7 @@
                                                 <i class="fas fa-file-excel mr-1"></i> Cetak ke Excel
                                             </button>
                                         </div>
-                                        <p class="text-muted small mb-2">Snapshot setelah fase pecah satuan. Rumus per record: <code>total_10 = SA + Beli + Produksi + Pecah Masuk - Bahan Produksi - Pecah Satuan</code>.</p>
+                                        <p class="text-muted small mb-2">Snapshot setelah fase pecah satuan. Rumus per record: <code>total_10 = (SA + Beli + Produksi + Jumlah Pecah Satuan) - (Bahan Produksi + Bahan Pecah Satuan)</code>. Footer menampilkan total tiap komponen untuk pemeriksaan.</p>
                                         <ul class="nav nav-tabs mb-2" role="tablist">
                                             <li class="nav-item"><a class="nav-link active" data-toggle="tab" href="#gen-tab-pecah-normal" role="tab">1. Data hasil proses</a></li>
                                             <li class="nav-item"><a class="nav-link" data-toggle="tab" href="#gen-tab-pecah-negative" role="tab">2. Informasi saldo negatif <span id="gen-negative-count-pecah" class="badge badge-secondary">0</span></a></li>
@@ -1008,12 +1008,12 @@
                                                     <table id="tbl-gen-rekap-pecah-satuan-updated" class="table table-sm table-bordered table-striped table-hover display nowrap" style="width:100%;">
                                                 <thead><tr>
                                                     <th>ID</th><th>Tanggal</th><th>Nama Barang</th><th>Satuan</th><th>HPP</th>
-                                                    <th>SA</th><th>Beli</th><th>Pecah Satuan</th><th>Total 10</th><th>Nilai Persediaan</th>
+                                                    <th>SA</th><th>Beli</th><th>Produksi</th><th>Bahan Produksi</th><th>Jumlah Pecah Satuan</th><th>Bahan Pecah Satuan</th><th>Total 10</th><th>Nilai Persediaan</th>
                                                 </tr></thead>
                                                 <tbody></tbody>
                                                 <tfoot><tr>
                                                     <th>TOTAL</th><th></th><th></th><th></th><th></th>
-                                                    <th></th><th></th><th></th><th></th><th></th>
+                                                    <th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th>
                                                 </tr></tfoot>
                                                     </table>
                                                 </div>
@@ -1056,7 +1056,7 @@
                                                 <i class="fas fa-file-excel mr-1"></i> Cetak ke Excel
                                             </button>
                                         </div>
-                                        <p class="text-muted small mb-2">Rumus akhir per record: <code>total_10 = SA + Beli + Produksi + Pecah Masuk - Bahan Produksi - Pecah Satuan - Penjualan</code>. Penjualan yang stoknya tidak cukup dicatat di DataTable 10.</p>
+                                        <p class="text-muted small mb-2">Rumus akhir per record: <code>total_10 = (SA + Beli + Produksi + Pecah Satuan) - (Bahan Produksi + Bahan Satuan + Penjualan)</code>. Penjualan yang stoknya tidak cukup dicatat di DataTable 10.</p>
                                         <ul class="nav nav-tabs mb-2" role="tablist">
                                             <li class="nav-item"><a class="nav-link active" data-toggle="tab" href="#gen-tab-penjualan-normal" role="tab">1. Data hasil proses</a></li>
                                             <li class="nav-item"><a class="nav-link" data-toggle="tab" href="#gen-tab-penjualan-negative" role="tab">2. Informasi saldo negatif <span id="gen-negative-count-penjualan" class="badge badge-secondary">0</span></a></li>
@@ -13591,13 +13591,14 @@ window.addEventListener('load', function() {
         var productionRows = (result.produksi_rows || []).map(function(row) {
             var hpp = Number(row.hpp) || 0;
             var jumlahProduksi = Number(row.jumlah_produksi) || 0;
+            var jumlahBahan = Number(row.jumlah_bahan) || 0;
             return [
                 row.id_unit_produk, row.tgl_transaksi, row.kode_barang, row.namabarang,
                 row.satuan, hpp, jumlahProduksi, jumlahProduksi * hpp,
                 row.status || row.aksi || '', Number(row.id_persediaan) || 0,
                 Number(row.sa_lama) || 0, Number(row.sa_baru) || 0,
                 Number(row.total_10_lama) || 0, Number(row.total_10_baru) || 0,
-                Number(row.jumlah_bahan) || 0, row.pemeriksaan_bahan || '', row.keterangan || ''
+                jumlahBahan, jumlahBahan * hpp, row.pemeriksaan_bahan || '', row.keterangan || ''
             ];
         });
         var purchasedInventoryRows = (result.pembelian_updated_rows || []).map(function(row) {
@@ -13610,15 +13611,19 @@ window.addEventListener('load', function() {
         var productionInventoryRows = (result.produksi_updated_rows || []).map(function(row) {
             return [
                 row.id, row.tanggal_beli, row.namabarang, row.satuan, Number(row.hpp) || 0,
-                Number(row.sa) || 0, Number(row.beli) || 0, Number(row.total_10) || 0,
+                Number(row.sa) || 0, Number(row.beli) || 0, Number(row.produksi) || 0,
+                Number(row.bahan_produksi) || 0,
+                Number(row.total_10) || 0,
                 Number(row.nilai_persediaan) || 0
             ];
         });
         var pecahRows = (result.pecah_satuan_rows || []).map(function(row) {
+            var hppBarangBaru = Number(row.hpp_barang_baru) || 0;
+            var jumlahBarangBaru = Number(row.jumlah_barang_baru) || 0;
             return [
                 row.id_pecah, row.tgl_proses, row.uraian, row.satuan, Number(row.hpp) || 0,
                 Number(row.jumlah_pecah) || 0, row.nama_barang_baru, row.satuan_barang_baru,
-                Number(row.hpp_barang_baru) || 0, Number(row.jumlah_barang_baru) || 0,
+                hppBarangBaru, jumlahBarangBaru, hppBarangBaru * jumlahBarangBaru,
                 Number(row.id_persediaan_sumber) || 0, Number(row.id_persediaan_target) || 0,
                 row.status || '', row.keterangan || ''
             ];
@@ -13626,7 +13631,9 @@ window.addEventListener('load', function() {
         var pecahInventoryRows = (result.pecah_satuan_updated_rows || []).map(function(row) {
             return [
                 row.id, row.tanggal_beli, row.namabarang, row.satuan, Number(row.hpp) || 0,
-                Number(row.sa) || 0, Number(row.beli) || 0, Number(row.pecah_satuan) || 0,
+                Number(row.sa) || 0, Number(row.beli) || 0,
+                Number(row.produksi) || 0, Number(row.bahan_produksi) || 0,
+                Number(row.pecah_satuan_masuk) || 0, Number(row.pecah_satuan) || 0,
                 Number(row.total_10) || 0, Number(row.nilai_persediaan) || 0
             ];
         });
@@ -13656,27 +13663,15 @@ window.addEventListener('load', function() {
             ];
         });
         var salesInventoryData = result.penjualan_updated_rows || [];
-        if (isJanuaryMaster) {
-            var processedSalesInventoryIds = {};
-            (result.penjualan_rows || []).forEach(function(row) {
-                var inventoryId = Number(row.id_persediaan) || 0;
-                if (row.status === 'COCOK' && inventoryId > 0) {
-                    processedSalesInventoryIds[inventoryId] = true;
-                }
-            });
-            salesInventoryData = salesInventoryData.filter(function(row) {
-                var inventoryId = Number(row.id) || 0;
-                return (Number(row.total_10) || 0) !== 0 || !!processedSalesInventoryIds[inventoryId];
-            });
-        }
         var salesInventoryRows = salesInventoryData.map(function(row) {
             var data = [
                 row.id, row.tanggal_beli, row.namabarang, row.satuan, Number(row.hpp) || 0,
                 Number(row.sa) || 0, Number(row.beli) || 0
             ];
             if (isJanuaryMaster) {
-                data.push(Number(row.penjualan) || 0, Number(row.pecah_satuan) || 0,
-                    Number(row.bahan_produksi) || 0);
+                data.push(Number(row.produksi) || 0, Number(row.bahan_produksi) || 0,
+                    Number(row.pecah_satuan_masuk) || 0, Number(row.pecah_satuan) || 0,
+                    Number(row.penjualan) || 0);
             }
             unitColumns.forEach(function(field) {
                 data.push(Number(row[field]) || 0);
@@ -13709,26 +13704,28 @@ window.addEventListener('load', function() {
             generateRekapNumberColumn(6), generateRekapNumberColumn(7), generateRekapTextColumn(8),
             generateRekapNumberColumn(9), generateRekapNumberColumn(10), generateRekapNumberColumn(11),
             generateRekapNumberColumn(12), generateRekapNumberColumn(13), generateRekapNumberColumn(14),
-            generateRekapTextColumn(15), generateRekapTextColumn(16)
-        ], [6, 7], [1, 'asc']);
+            generateRekapNumberColumn(15), generateRekapTextColumn(16), generateRekapTextColumn(17)
+        ], [6, 7, 14, 15], [1, 'asc']);
         initializeGenerateRekapTable('#tbl-gen-rekap-produksi-updated', productionInventoryRows, [
             generateRekapNumberColumn(0), generateRekapTextColumn(1), generateRekapTextColumn(2),
             generateRekapTextColumn(3), generateRekapNumberColumn(4), generateRekapNumberColumn(5),
-            generateRekapNumberColumn(6), generateRekapNumberColumn(7), generateRekapNumberColumn(8)
-        ], [5, 6, 7, 8], [2, 'asc']);
+            generateRekapNumberColumn(6), generateRekapNumberColumn(7), generateRekapNumberColumn(8),
+            generateRekapNumberColumn(9), generateRekapNumberColumn(10)
+        ], [5, 6, 7, 8, 9, 10], [2, 'asc']);
         initializeGenerateRekapTable('#tbl-gen-rekap-pecah-satuan', pecahRows, [
             generateRekapNumberColumn(0), generateRekapTextColumn(1), generateRekapTextColumn(2),
             generateRekapTextColumn(3), generateRekapNumberColumn(4), generateRekapNumberColumn(5),
             generateRekapTextColumn(6), generateRekapTextColumn(7), generateRekapNumberColumn(8),
             generateRekapNumberColumn(9), generateRekapNumberColumn(10), generateRekapNumberColumn(11),
-            generateRekapTextColumn(12), generateRekapTextColumn(13)
-        ], [5, 9], [1, 'asc']);
+            generateRekapNumberColumn(12), generateRekapTextColumn(13), generateRekapTextColumn(14)
+        ], [5, 9, 10], [1, 'asc']);
         initializeGenerateRekapTable('#tbl-gen-rekap-pecah-satuan-updated', pecahInventoryRows, [
             generateRekapNumberColumn(0), generateRekapTextColumn(1), generateRekapTextColumn(2),
             generateRekapTextColumn(3), generateRekapNumberColumn(4), generateRekapNumberColumn(5),
             generateRekapNumberColumn(6), generateRekapNumberColumn(7), generateRekapNumberColumn(8),
-            generateRekapNumberColumn(9)
-        ], [5, 6, 7, 8, 9], [2, 'asc']);
+            generateRekapNumberColumn(9), generateRekapNumberColumn(10), generateRekapNumberColumn(11),
+            generateRekapNumberColumn(12)
+        ], [5, 6, 7, 8, 9, 10, 11, 12], [2, 'asc']);
         initializeGenerateRekapTable('#tbl-gen-rekap-penjualan', penjualanRows, [
             generateRekapNumberColumn(0), generateRekapTextColumn(1), generateRekapTextColumn(2),
             generateRekapTextColumn(3), generateRekapTextColumn(4), generateRekapNumberColumn(5),
@@ -13739,7 +13736,7 @@ window.addEventListener('load', function() {
 
         var salesInventoryHeaders = ['ID', 'Tanggal Beli', 'Nama Barang', 'Satuan', 'HPP', 'SA', 'Beli'];
         if (isJanuaryMaster) {
-            salesInventoryHeaders.push('Penjualan', 'Pecah Satuan', 'Bahan Produksi');
+            salesInventoryHeaders.push('Produksi', 'Bahan Produksi', 'Pecah Satuan', 'Bahan Satuan', 'Penjualan');
             $('#gen-rekap-penjualan-updated-title').text('9. Hasil Akhir Persediaan Setelah Semua Proses');
         } else {
             $('#gen-rekap-penjualan-updated-title').text('9. Hasil Update Penjualan ke Persediaan');
@@ -13760,8 +13757,8 @@ window.addEventListener('load', function() {
         var salesSums = [5, 6];
         var firstUnitColumn = 7;
         if (isJanuaryMaster) {
-            salesSums = salesSums.concat([7, 8, 9]);
-            firstUnitColumn = 10;
+            salesSums = salesSums.concat([7, 8, 9, 10, 11]);
+            firstUnitColumn = 12;
         }
         for (var unitIndex = 0; unitIndex < unitColumns.length; unitIndex++) {
             salesSums.push(firstUnitColumn + unitIndex);
@@ -16183,13 +16180,6 @@ window.addEventListener('load', function() {
         var unmatchedRows = salesRows.filter(function(row) {
             return row && row.status !== 'COCOK' && String(row.status || '').indexOf('JASA - ') !== 0;
         });
-        var processedSalesInventoryIds = {};
-        salesRows.forEach(function(row) {
-            var inventoryId = Number(row && row.id_persediaan) || 0;
-            if (row && row.status === 'COCOK' && inventoryId > 0) {
-                processedSalesInventoryIds[inventoryId] = true;
-            }
-        });
         var tables = [
             {
                 title: '1. Saldo ' + (data.bulan_sumber_label || ''),
@@ -16228,54 +16218,65 @@ window.addEventListener('load', function() {
             },
             {
                 title: '4. Data Produksi ' + (data.bulan_target_label || bulanKey),
-                headers: ['ID Unit Produk', 'Tgl Produksi', 'Kode Barang', 'Nama Barang', 'Satuan', 'HPP', 'Jumlah Produksi', 'Nominal Produksi', 'Aksi', 'ID Persediaan', 'SA Lama', 'SA Baru', 'Total 10 Lama', 'Total 10 Baru', 'Jumlah Bahan', 'Pemeriksaan Bahan Produksi', 'Keterangan'],
+                headers: ['ID Unit Produk', 'Tgl Produksi', 'Kode Barang', 'Nama Barang', 'Satuan', 'HPP', 'Jumlah Produksi', 'Nominal Produksi', 'Aksi', 'ID Persediaan', 'SA Lama', 'SA Baru', 'Total 10 Lama', 'Total 10 Baru', 'Jumlah Bahan', 'Nominal Bahan', 'Pemeriksaan Bahan Produksi', 'Keterangan'],
                 rows: (data.produksi_rows || []).map(function(row) {
                     var hpp = Number(row.hpp) || 0;
                     var jumlahProduksi = Number(row.jumlah_produksi) || 0;
+                    var jumlahBahan = Number(row.jumlah_bahan) || 0;
                     return [row.id_unit_produk, row.tgl_transaksi, row.kode_barang, row.namabarang,
                         row.satuan, hpp, jumlahProduksi, jumlahProduksi * hpp,
                         row.status || row.aksi || '', Number(row.id_persediaan) || 0,
                         Number(row.sa_lama) || 0, Number(row.sa_baru) || 0,
                         Number(row.total_10_lama) || 0, Number(row.total_10_baru) || 0,
-                        Number(row.jumlah_bahan) || 0, row.pemeriksaan_bahan || '', row.keterangan || ''];
+                        jumlahBahan, jumlahBahan * hpp,
+                        row.pemeriksaan_bahan || '', row.keterangan || ''];
                 }),
-                numeric: [0, 5, 6, 7, 9, 10, 11, 12, 13, 14], sums: [6, 7], order: [1, 'asc']
+                numeric: [0, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15],
+                sums: [6, 7, 14, 15], order: [1, 'asc']
             },
             {
                 title: '5. Hasil Produksi ke Persediaan ' + (data.bulan_target_label || bulanKey),
-                headers: ['ID', 'Tanggal', 'Nama Barang', 'Satuan', 'HPP', 'SA', 'Beli', 'Total 10', 'Nilai Persediaan'],
+                headers: ['ID', 'Tanggal', 'Nama Barang', 'Satuan', 'HPP', 'SA', 'Beli', 'Jumlah Produksi', 'Bahan Produksi', 'Total 10', 'Nilai Persediaan'],
                 rows: (data.produksi_updated_rows || []).map(function(row) {
                     return [row.id, row.tanggal_beli, row.namabarang, row.satuan, Number(row.hpp) || 0,
-                        Number(row.sa) || 0, Number(row.beli) || 0, Number(row.total_10) || 0,
+                        Number(row.sa) || 0, Number(row.beli) || 0,
+                        Number(row.produksi) || 0, Number(row.bahan_produksi) || 0,
+                        Number(row.total_10) || 0,
                         Number(row.nilai_persediaan) || 0];
                 }),
                 negativeRows: data.produksi_saldo_negatif_rows || [],
                 negativeReportAvailable: Number(data.saldo_negatif_report_version) >= 1,
-                numeric: [0, 4, 5, 6, 7, 8], sums: [5, 6, 7, 8], order: [2, 'asc']
+                numeric: [0, 4, 5, 6, 7, 8, 9, 10],
+                sums: [5, 6, 7, 8, 9, 10], order: [2, 'asc']
             },
             {
                 title: '6. Data Pecah Satuan ' + (data.bulan_target_label || bulanKey),
-                headers: ['ID Pecah', 'Tanggal Proses', 'Barang Asal', 'Satuan', 'HPP Asal', 'Jumlah Pecah', 'Barang Hasil', 'Satuan Hasil', 'HPP Hasil', 'Jumlah Hasil', 'ID Persediaan Asal', 'ID Persediaan Hasil', 'Status', 'Keterangan'],
+                headers: ['ID Pecah', 'Tanggal Proses', 'Barang Asal', 'Satuan', 'HPP Asal', 'Jumlah Pecah', 'Barang Hasil', 'Satuan Hasil', 'HPP Hasil', 'Jumlah Hasil', 'Nominal Pecah Satuan', 'ID Persediaan Asal', 'ID Persediaan Hasil', 'Status', 'Keterangan'],
                 rows: (data.pecah_satuan_rows || []).map(function(row) {
+                    var hppBarangBaru = Number(row.hpp_barang_baru) || 0;
+                    var jumlahBarangBaru = Number(row.jumlah_barang_baru) || 0;
                     return [row.id_pecah, row.tgl_proses, row.uraian, row.satuan, Number(row.hpp) || 0,
                         Number(row.jumlah_pecah) || 0, row.nama_barang_baru, row.satuan_barang_baru,
-                        Number(row.hpp_barang_baru) || 0, Number(row.jumlah_barang_baru) || 0,
+                        hppBarangBaru, jumlahBarangBaru, hppBarangBaru * jumlahBarangBaru,
                         Number(row.id_persediaan_sumber) || 0, Number(row.id_persediaan_target) || 0,
                         row.status || '', row.keterangan || ''];
                 }),
-                numeric: [0, 4, 5, 8, 9, 10, 11], sums: [5, 9], order: [1, 'asc']
+                numeric: [0, 4, 5, 8, 9, 10, 11, 12], sums: [5, 9, 10], order: [1, 'asc']
             },
             {
                 title: '7. Hasil Update Pecah Satuan ke Persediaan ' + (data.bulan_target_label || bulanKey),
-                headers: ['ID', 'Tanggal', 'Nama Barang', 'Satuan', 'HPP', 'SA', 'Beli', 'Pecah Satuan', 'Total 10', 'Nilai Persediaan'],
+                headers: ['ID', 'Tanggal', 'Nama Barang', 'Satuan', 'HPP', 'SA', 'Beli', 'Produksi', 'Bahan Produksi', 'Jumlah Pecah Satuan', 'Bahan Pecah Satuan', 'Total 10', 'Nilai Persediaan'],
                 rows: (data.pecah_satuan_updated_rows || []).map(function(row) {
                     return [row.id, row.tanggal_beli, row.namabarang, row.satuan, Number(row.hpp) || 0,
-                        Number(row.sa) || 0, Number(row.beli) || 0, Number(row.pecah_satuan) || 0,
+                        Number(row.sa) || 0, Number(row.beli) || 0,
+                        Number(row.produksi) || 0, Number(row.bahan_produksi) || 0,
+                        Number(row.pecah_satuan_masuk) || 0, Number(row.pecah_satuan) || 0,
                         Number(row.total_10) || 0, Number(row.nilai_persediaan) || 0];
                 }),
                 negativeRows: data.pecah_satuan_saldo_negatif_rows || [],
                 negativeReportAvailable: Number(data.saldo_negatif_report_version) >= 1,
-                numeric: [0, 4, 5, 6, 7, 8, 9], sums: [5, 6, 7, 8, 9], order: [2, 'asc']
+                numeric: [0, 4, 5, 6, 7, 8, 9, 10, 11, 12],
+                sums: [5, 6, 7, 8, 9, 10, 11, 12], order: [2, 'asc']
             },
             {
                 title: '8. Data Penjualan ' + (data.bulan_target_label || bulanKey),
@@ -16291,23 +16292,18 @@ window.addEventListener('load', function() {
         ];
         var salesInventoryHeaders = ['ID', 'Tanggal Beli', 'Nama Barang', 'Satuan', 'HPP', 'SA', 'Beli'];
         if (isJanuaryMaster) {
-            salesInventoryHeaders.push('Penjualan', 'Pecah Satuan', 'Bahan Produksi');
+            salesInventoryHeaders.push('Produksi', 'Bahan Produksi', 'Pecah Satuan', 'Bahan Satuan', 'Penjualan');
         }
         unitColumns.forEach(function(field) { salesInventoryHeaders.push(field); });
         salesInventoryHeaders.push('Total 10', 'Nilai Persediaan');
         var salesInventoryData = data.penjualan_updated_rows || [];
-        if (isJanuaryMaster) {
-            salesInventoryData = salesInventoryData.filter(function(row) {
-                var inventoryId = Number(row.id) || 0;
-                return (Number(row.total_10) || 0) !== 0 || !!processedSalesInventoryIds[inventoryId];
-            });
-        }
         var salesInventoryRows = salesInventoryData.map(function(row) {
             var values = [row.id, row.tanggal_beli, row.namabarang, row.satuan,
                 Number(row.hpp) || 0, Number(row.sa) || 0, Number(row.beli) || 0];
             if (isJanuaryMaster) {
-                values.push(Number(row.penjualan) || 0, Number(row.pecah_satuan) || 0,
-                    Number(row.bahan_produksi) || 0);
+                values.push(Number(row.produksi) || 0, Number(row.bahan_produksi) || 0,
+                    Number(row.pecah_satuan_masuk) || 0, Number(row.pecah_satuan) || 0,
+                    Number(row.penjualan) || 0);
             }
             unitColumns.forEach(function(field) { values.push(Number(row[field]) || 0); });
             values.push(Number(row.total_10) || 0, Number(row.nilai_persediaan) || 0);
@@ -16316,8 +16312,8 @@ window.addEventListener('load', function() {
         var salesInventorySums = [5, 6];
         var firstUnitColumn = 7;
         if (isJanuaryMaster) {
-            salesInventorySums = salesInventorySums.concat([7, 8, 9]);
-            firstUnitColumn = 10;
+            salesInventorySums = salesInventorySums.concat([7, 8, 9, 10, 11]);
+            firstUnitColumn = 12;
         }
         unitColumns.forEach(function(field, index) { salesInventorySums.push(firstUnitColumn + index); });
         salesInventorySums.push(salesInventoryHeaders.length - 2, salesInventoryHeaders.length - 1);
