@@ -13569,7 +13569,6 @@ window.addEventListener('load', function() {
 
     function renderGenerateRekapTables(result) {
         clearGenerateRekapTables();
-        var isJanuaryMaster = result.bulan_target === '2026-01';
         var saldoRows = (result.saldo_rows || []).map(function(row) {
             return [
                 row.id, row.tgl_persediaan || row.tanggal_beli, row.namabarang, row.satuan,
@@ -13668,11 +13667,9 @@ window.addEventListener('load', function() {
                 row.id, row.tanggal_beli, row.namabarang, row.satuan, Number(row.hpp) || 0,
                 Number(row.sa) || 0, Number(row.beli) || 0
             ];
-            if (isJanuaryMaster) {
-                data.push(Number(row.produksi) || 0, Number(row.bahan_produksi) || 0,
-                    Number(row.pecah_satuan_masuk) || 0, Number(row.pecah_satuan) || 0,
-                    Number(row.penjualan) || 0);
-            }
+            data.push(Number(row.produksi) || 0, Number(row.bahan_produksi) || 0,
+                Number(row.pecah_satuan_masuk) || 0, Number(row.pecah_satuan) || 0,
+                Number(row.penjualan) || 0);
             unitColumns.forEach(function(field) {
                 data.push(Number(row[field]) || 0);
             });
@@ -13735,12 +13732,8 @@ window.addEventListener('load', function() {
         ], [5, 8], [1, 'asc']);
 
         var salesInventoryHeaders = ['ID', 'Tanggal Beli', 'Nama Barang', 'Satuan', 'HPP', 'SA', 'Beli'];
-        if (isJanuaryMaster) {
-            salesInventoryHeaders.push('Produksi', 'Bahan Produksi', 'Pecah Satuan', 'Bahan Satuan', 'Penjualan');
-            $('#gen-rekap-penjualan-updated-title').text('9. Hasil Akhir Persediaan Setelah Semua Proses');
-        } else {
-            $('#gen-rekap-penjualan-updated-title').text('9. Hasil Update Penjualan ke Persediaan');
-        }
+        salesInventoryHeaders.push('Produksi', 'Bahan Produksi', 'Pecah Satuan', 'Bahan Satuan', 'Penjualan');
+        $('#gen-rekap-penjualan-updated-title').text('9. Hasil Akhir Persediaan Setelah Semua Proses');
         unitColumns.forEach(function(field) {
             salesInventoryHeaders.push(field);
         });
@@ -13755,11 +13748,8 @@ window.addEventListener('load', function() {
         $salesInventoryTable.find('thead').append($salesHeadRow);
         $salesInventoryTable.find('tfoot').append($salesFootRow);
         var salesSums = [5, 6];
-        var firstUnitColumn = 7;
-        if (isJanuaryMaster) {
-            salesSums = salesSums.concat([7, 8, 9, 10, 11]);
-            firstUnitColumn = 12;
-        }
+        salesSums = salesSums.concat([7, 8, 9, 10, 11]);
+        var firstUnitColumn = 12;
         for (var unitIndex = 0; unitIndex < unitColumns.length; unitIndex++) {
             salesSums.push(firstUnitColumn + unitIndex);
         }
@@ -16173,8 +16163,6 @@ window.addEventListener('load', function() {
     function renderCekDataGenerateRekapHistory(res, bulanKey) {
         var $results = $('#cekdata-generate-results');
         var data = res.rekap_data || {};
-        var historyTargetMonth = data.bulan_target || (res.header && res.header.bulan_target) || '';
-        var isJanuaryMaster = historyTargetMonth === '2026-01';
         var unitColumns = Array.isArray(data.unit_columns) ? data.unit_columns : [];
         var salesRows = Array.isArray(data.penjualan_rows) ? data.penjualan_rows : [];
         var unmatchedRows = salesRows.filter(function(row) {
@@ -16291,30 +16279,23 @@ window.addEventListener('load', function() {
             }
         ];
         var salesInventoryHeaders = ['ID', 'Tanggal Beli', 'Nama Barang', 'Satuan', 'HPP', 'SA', 'Beli'];
-        if (isJanuaryMaster) {
-            salesInventoryHeaders.push('Produksi', 'Bahan Produksi', 'Pecah Satuan', 'Bahan Satuan', 'Penjualan');
-        }
+        salesInventoryHeaders.push('Produksi', 'Bahan Produksi', 'Pecah Satuan', 'Bahan Satuan', 'Penjualan');
         unitColumns.forEach(function(field) { salesInventoryHeaders.push(field); });
         salesInventoryHeaders.push('Total 10', 'Nilai Persediaan');
         var salesInventoryData = data.penjualan_updated_rows || [];
         var salesInventoryRows = salesInventoryData.map(function(row) {
             var values = [row.id, row.tanggal_beli, row.namabarang, row.satuan,
                 Number(row.hpp) || 0, Number(row.sa) || 0, Number(row.beli) || 0];
-            if (isJanuaryMaster) {
-                values.push(Number(row.produksi) || 0, Number(row.bahan_produksi) || 0,
-                    Number(row.pecah_satuan_masuk) || 0, Number(row.pecah_satuan) || 0,
-                    Number(row.penjualan) || 0);
-            }
+            values.push(Number(row.produksi) || 0, Number(row.bahan_produksi) || 0,
+                Number(row.pecah_satuan_masuk) || 0, Number(row.pecah_satuan) || 0,
+                Number(row.penjualan) || 0);
             unitColumns.forEach(function(field) { values.push(Number(row[field]) || 0); });
             values.push(Number(row.total_10) || 0, Number(row.nilai_persediaan) || 0);
             return values;
         });
         var salesInventorySums = [5, 6];
-        var firstUnitColumn = 7;
-        if (isJanuaryMaster) {
-            salesInventorySums = salesInventorySums.concat([7, 8, 9, 10, 11]);
-            firstUnitColumn = 12;
-        }
+        salesInventorySums = salesInventorySums.concat([7, 8, 9, 10, 11]);
+        var firstUnitColumn = 12;
         unitColumns.forEach(function(field, index) { salesInventorySums.push(firstUnitColumn + index); });
         salesInventorySums.push(salesInventoryHeaders.length - 2, salesInventoryHeaders.length - 1);
         var salesInventoryNumeric = [];
@@ -16324,9 +16305,7 @@ window.addEventListener('load', function() {
             }
         }
         tables.push({
-            title: (isJanuaryMaster
-                ? '9. Hasil Akhir Persediaan Setelah Semua Proses '
-                : '9. Hasil Update Penjualan ke Persediaan ')
+            title: '9. Hasil Akhir Persediaan Setelah Semua Proses '
                 + (data.bulan_target_label || bulanKey),
             headers: salesInventoryHeaders,
             rows: salesInventoryRows,

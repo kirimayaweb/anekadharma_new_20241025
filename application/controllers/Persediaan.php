@@ -2485,7 +2485,7 @@ class Persediaan extends CI_Controller
 			$insert['total_10'] = $this->format_angka_persediaan($sa);
 			$insert['nilai_persediaan'] = $this->format_angka_persediaan($sa * $hpp);
 			$insert['tuj'] = $this->format_angka_persediaan($sa);
-			foreach (array('penjualan', 'pecah_satuan', 'bahan_produksi') as $field) {
+			foreach (array('produksi', 'pecah_satuan_masuk', 'penjualan', 'pecah_satuan', 'bahan_produksi') as $field) {
 				if (isset($field_lookup[$field])) {
 					$insert[$field_lookup[$field]] = '0';
 				}
@@ -2578,6 +2578,12 @@ class Persediaan extends CI_Controller
 					'nilai_persediaan' => '0',
 					'spop' => isset($purchase->spop) ? (string) $purchase->spop : '0',
 				);
+				if (isset($field_lookup['produksi'])) {
+					$insert[$field_lookup['produksi']] = '0';
+				}
+				if (isset($field_lookup['pecah_satuan_masuk'])) {
+					$insert[$field_lookup['pecah_satuan_masuk']] = '0';
+				}
 				if (isset($field_lookup['penjualan'])) {
 					$insert[$field_lookup['penjualan']] = '0';
 				}
@@ -3174,7 +3180,7 @@ class Persediaan extends CI_Controller
 			}
 		}
 
-		// Keep zero-balance rows that had sales in the result while preserving carry-forward totals.
+		// Include every inventory record in the final tracking table.
 		$final_inventory_query = $this->db->query(
 			"SELECT * FROM `persediaan`
 			WHERE `tgl_persediaan` >= ? AND `tgl_persediaan` < ?
@@ -3196,9 +3202,7 @@ class Persediaan extends CI_Controller
 				isset($record['total_10']) ? $record['total_10'] : 0
 			);
 			$has_carry_forward_balance = abs($total_10) > 0.0000001;
-			if ($has_carry_forward_balance || isset($sales_totals[$id])) {
-				$sales_updated_rows[] = $this->generate_januari_2026_row_payload($record, $unit_columns);
-			}
+			$sales_updated_rows[] = $this->generate_januari_2026_row_payload($record, $unit_columns);
 			if ($has_carry_forward_balance) {
 				$carry_forward_count++;
 				$carry_forward_total_10 += $total_10;
@@ -9178,6 +9182,7 @@ class Persediaan extends CI_Controller
 				'produksi' => $sa_t,
 				'beli' => '0',
 				'penjualan' => 0,
+				'pecah_satuan_masuk' => 0,
 				'pecah_satuan' => 0,
 				'bahan_produksi' => 0,
 				'total_10' => $total_t,
