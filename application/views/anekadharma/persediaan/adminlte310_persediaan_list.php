@@ -13426,6 +13426,7 @@ window.addEventListener('load', function() {
             '#tbl-gen-rekap-saldo',
             '#tbl-gen-rekap-pembelian',
             '#tbl-gen-rekap-pembelian-updated',
+            '#tbl-gen-rekap-pembelian-updated-negative',
             '#tbl-gen-rekap-produksi',
             '#tbl-gen-rekap-produksi-updated',
             '#tbl-gen-rekap-produksi-updated-negative',
