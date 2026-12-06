@@ -59,6 +59,30 @@ class Persediaan extends CI_Controller
 					'direction' => isset($order['dir']) && is_string($order['dir']) && strtolower($order['dir']) === 'desc' ? 'desc' : 'asc',
 				);
 			}
+			if (!$is_mode_data_dasar_des2025) {
+				foreach ($rows_sumber as $source_row) {
+					$source_stock = $this->parse_angka_persediaan(
+						isset($source_row->total_10) ? $source_row->total_10 : 0
+					);
+					if ($source_stock < -0.0000001) {
+						return array(
+							'ok' => false,
+							'message' => 'Generate ' . $label_target . ' dihentikan: saldo sumber '
+								. $label_sumber . ' masih memiliki total_10 negatif pada persediaan id='
+								. (isset($source_row->id) ? (int) $source_row->id : 0)
+								. ' (' . $this->format_angka_persediaan($source_stock)
+								. '). Generate ulang bulan sumber setelah perbaikan penjualan; saldo negatif tidak disalin.',
+							'deleted' => 0,
+							'bulan_target' => $bulan_target,
+							'bulan_sumber' => $bulan_sumber_key,
+							'label_sumber' => $label_sumber,
+							'label_target' => $label_target,
+							'mode_data_dasar' => $is_mode_data_dasar_des2025,
+							'rows' => array(),
+						);
+					}
+				}
+			}
 		}
 		if (empty($order_specs)) {
 			$order_specs[] = array('field' => 'nama_barang', 'direction' => 'asc');
@@ -2286,19 +2310,17 @@ class Persediaan extends CI_Controller
 				);
 			}
 
-			$inventory_name = strtolower(preg_replace('/\s+/', ' ', trim((string) $inventory->namabarang)));
-			$sale_name = strtolower(preg_replace('/\s+/', ' ', trim((string) $sale->nama_barang)));
-			if ($inventory_name === '' || $sale_name === '') {
-				throw new Exception('Nama barang pada penjualan atau persediaan kosong.');
-			}
-			if (persediaan_gen_v2_text_similarity_score($sale_name, $inventory_name) < 65) {
-				throw new Exception('Nama barang penjualan tidak cukup mirip dengan record persediaan terpilih.');
-			}
-			if (!persediaan_satuan_cocok_referensi(
-				isset($sale->satuan) ? $sale->satuan : '',
-				isset($inventory->satuan) ? $inventory->satuan : ''
+			$match_ref = persediaan_source_row_effective_match_ref($sale, array(
+				'nama_keys' => array('nama_barang'),
+				'hpp_keys' => array('hpp_persediaan', 'hpp', 'harga_satuan_referensi', 'harga_satuan'),
+			));
+			if (!persediaan_generate_identity_matches(
+				$inventory,
+				$match_ref['nama_barang'],
+				$match_ref['hpp'],
+				$match_ref['satuan']
 			)) {
-				throw new Exception('Satuan penjualan tidak sesuai dengan satuan record persediaan terpilih.');
+				throw new Exception('Nama barang, satuan, dan HPP penjualan tidak sama persis dengan persediaan terpilih.');
 			}
 
 			$penjualan_baru = $current_sales + $qty;
@@ -2390,6 +2412,19 @@ class Persediaan extends CI_Controller
 		$master_rows = $master_rows->result();
 		if (empty($master_rows)) {
 			throw new Exception('Tabel master persediaan Desember 2025 kosong; data Januari tidak diubah.');
+		}
+		foreach ($master_rows as $master_row) {
+			$master_stock = $this->parse_angka_persediaan(
+				isset($master_row->total_10) ? $master_row->total_10 : 0
+			);
+			if ($master_stock < -0.0000001) {
+				throw new Exception(
+					'Generate Januari dihentikan: master Desember 2025 memiliki total_10 negatif '
+					. '(id=' . (isset($master_row->id) ? (int) $master_row->id : 0)
+					. ', total_10=' . $this->format_angka_persediaan($master_stock)
+					. '). Perbaiki saldo sumber sebelum generate.'
+				);
+			}
 		}
 
 		$delete = $this->db->query(
@@ -3526,8 +3561,14 @@ class Persediaan extends CI_Controller
 							$inventory_row = isset($target_rows_by_id[$id_persediaan])
 								? $target_rows_by_id[$id_persediaan]
 								: array();
+							$entry_status = isset($entry['status']) ? (string) $entry['status'] : '';
+							if ($entry_status === '' && isset($entry['aksi']) && $entry['aksi'] === 'STOK_KURANG') {
+								$entry_status = 'STOK KURANG';
+							}
 							$sales_status_by_id[$id_penjualan] = array(
-								'status' => $sales_key === 'penjualan_matched' ? 'COCOK' : 'TIDAK COCOK',
+								'status' => $sales_key === 'penjualan_matched'
+									? 'COCOK'
+									: ($entry_status !== '' ? $entry_status : 'TIDAK COCOK'),
 								'detail' => isset($entry['keterangan']) ? $entry['keterangan'] : '',
 								'unit_column' => isset($entry['kolom_unit']) ? $entry['kolom_unit'] : '',
 								'hpp_persediaan' => isset($inventory_row['hpp']) ? $inventory_row['hpp'] : 0,
@@ -7734,7 +7775,7 @@ class Persediaan extends CI_Controller
 				'keterangan' => $ket_fix,
 			);
 
-			// Saldo negatif juga dibawa agar total SA target sama dengan total_10 sumber.
+			// Saldo sumber yang bernilai nol tidak disalin; saldo negatif ditolak sebelum proses ini.
 			if (!$will_copy) {
 				$skipped++;
 				continue;
@@ -9541,10 +9582,28 @@ class Persediaan extends CI_Controller
 		$tgl_akhir = date('Y-m-t', $ts);
 
 		$barang_sql = penjualan_sql_where_hanya_barang($this, 'tbl_penjualan');
+		$optional_match_fields = array(
+			'uuid_persediaan_refered_manual',
+			'nama_barang_refered_manual',
+			'satuan_refered_manual',
+			'hpp_refered_manual',
+			'hpp_persediaan',
+			'hpp',
+			'harga_satuan_referensi',
+		);
+		$select_match_fields = array();
+		foreach ($optional_match_fields as $field) {
+			if ($this->db->field_exists($field, 'tbl_penjualan')) {
+				$select_match_fields[] = '`' . $field . '`';
+			}
+		}
+		$select_match_sql = empty($select_match_fields)
+			? ''
+			: ', ' . implode(', ', $select_match_fields);
 		$sumber_rows = $this->db->query(
 			"SELECT `id`, `tgl_jual`, `uuid_persediaan`, `uuid_unit`, `unit`, `uuid_konsumen`,
 				`konsumen_nama`, `nama_barang`, `jumlah`, `satuan`, `nmrkirim`, `nmrpesan`,
-				`barang_jasa`, `kode_barang`, `harga_satuan`, `verified_persediaan`
+				`barang_jasa`, `kode_barang`, `harga_satuan`, `verified_persediaan`{$select_match_sql}
 			 FROM `tbl_penjualan`
 			 WHERE `tgl_jual` IS NOT NULL AND `tgl_jual` <> '0000-00-00'
 			   AND DATE(`tgl_jual`) >= ? AND DATE(`tgl_jual`) <= ?
@@ -9586,10 +9645,18 @@ class Persediaan extends CI_Controller
 		$agg = array();
 		$matched = array();
 		$pending = array();
+		$reserved_stock_by_id = array();
 		$no_m = 0;
 
 		foreach ($sumber_rows as $r) {
-			$uuid = isset($r->uuid_persediaan) ? trim((string) $r->uuid_persediaan) : '';
+			$match_ref = persediaan_source_row_effective_match_ref($r, array(
+				'nama_keys' => array('nama_barang'),
+				'hpp_keys' => array('hpp_persediaan', 'hpp', 'harga_satuan_referensi', 'harga_satuan'),
+			));
+			$uuid = isset($match_ref['uuid_persediaan']) ? trim((string) $match_ref['uuid_persediaan']) : '';
+			$match_name = isset($match_ref['nama_barang']) ? (string) $match_ref['nama_barang'] : '';
+			$match_unit = isset($match_ref['satuan']) ? (string) $match_ref['satuan'] : '';
+			$match_hpp = isset($match_ref['hpp']) ? $match_ref['hpp'] : 0;
 			$jumlah = $this->parse_angka_persediaan(isset($r->jumlah) ? $r->jumlah : 0);
 			$konsumen = isset($r->konsumen_nama) ? trim((string) $r->konsumen_nama) : '';
 			$kolom_unit = $this->generate_resolve_kolom_unit_dari_penjualan($r);
@@ -9601,6 +9668,10 @@ class Persediaan extends CI_Controller
 				'nama_barang' => isset($r->nama_barang) ? (string) $r->nama_barang : '',
 				'satuan' => isset($r->satuan) ? (string) $r->satuan : '',
 				'jumlah' => $this->format_angka_persediaan($jumlah),
+				'harga_satuan' => isset($r->harga_satuan) ? $this->format_angka_persediaan($r->harga_satuan) : '0',
+				'match_nama_barang' => $match_name,
+				'match_satuan' => $match_unit,
+				'match_hpp' => $this->format_angka_persediaan($match_hpp),
 				'konsumen_nama' => $konsumen,
 				'unit' => isset($r->unit) ? (string) $r->unit : '',
 				'kolom_unit' => $kolom_unit ? $kolom_unit : '',
@@ -9612,13 +9683,24 @@ class Persediaan extends CI_Controller
 			if ($uuid !== '' && isset($by_uuid[$uuid]) && count($by_uuid[$uuid]) > 0) {
 				$pers = $by_uuid[$uuid][0];
 			}
+			if ($pers && $jumlah > 0 && !persediaan_generate_identity_matches(
+				$pers,
+				$match_name,
+				$match_hpp,
+				$match_unit
+			)) {
+				$base['keterangan'] = 'UUID persediaan ditemukan, tetapi nama barang, satuan, atau HPP tidak sama persis; penjualan perlu pemeriksaan manual.';
+				$pers = null;
+			}
 
 			if (!$pers || $jumlah <= 0) {
-				$base['keterangan'] = ($jumlah <= 0)
-					? 'jumlah <= 0'
-					: (($uuid === '')
+				if ($jumlah <= 0) {
+					$base['keterangan'] = 'jumlah <= 0';
+				} elseif (empty($base['keterangan'])) {
+					$base['keterangan'] = ($uuid === '')
 						? 'uuid_persediaan kosong'
-						: 'uuid_persediaan tidak ditemukan di persediaan bulan target');
+						: 'uuid_persediaan tidak ditemukan di persediaan bulan target';
+				}
 				$pending[] = $base;
 				continue;
 			}
@@ -9630,6 +9712,26 @@ class Persediaan extends CI_Controller
 			}
 
 			$pid = (int) $pers->id;
+			$stock_before_sales = $this->parse_angka_persediaan(
+				isset($pers->total_10) ? $pers->total_10 : 0
+			);
+			$already_reserved = isset($reserved_stock_by_id[$pid])
+				? $reserved_stock_by_id[$pid]
+				: 0.0;
+			$available_stock = $stock_before_sales - $already_reserved;
+			if ($available_stock + 0.0000001 < $jumlah) {
+				$base['status'] = 'STOK KURANG';
+				$base['id_persediaan'] = $pid;
+				$base['total_10_tersedia'] = $this->format_angka_persediaan($available_stock);
+				$base['keterangan'] = 'Record penjualan cocok ke persediaan, tetapi stok total_10 yang tersedia ('
+					. $this->format_angka_persediaan($available_stock)
+					. ') kurang dari jumlah penjualan ('
+					. $this->format_angka_persediaan($jumlah)
+					. '). Penjualan tidak diproses agar saldo tidak minus.';
+				$pending[] = $base;
+				continue;
+			}
+			$reserved_stock_by_id[$pid] = $already_reserved + $jumlah;
 			if (!isset($agg[$pid])) {
 				$agg[$pid] = array(
 					'jumlah' => 0.0,
@@ -9670,6 +9772,12 @@ class Persediaan extends CI_Controller
 			}
 			$penjualan_baru = $info['penjualan_lama'] + $info['jumlah'];
 			$total_baru = $info['total_10_lama'] - $info['jumlah'];
+			if ($total_baru < -0.0000001) {
+				throw new Exception('Pemeriksaan stok gagal: penjualan akan membuat total_10 persediaan id=' . (int) $pid . ' menjadi minus.');
+			}
+			if ($total_baru < 0) {
+				$total_baru = 0;
+			}
 			$data_upd = array(
 				'penjualan' => (int) round($penjualan_baru),
 				'total_10' => $this->format_angka_persediaan($total_baru),
@@ -9701,6 +9809,14 @@ class Persediaan extends CI_Controller
 		foreach ($pending as $base) {
 			$jumlah = $this->parse_angka_persediaan(isset($base['jumlah']) ? $base['jumlah'] : 0);
 			$kolom_unit = isset($base['kolom_unit']) ? (string) $base['kolom_unit'] : '';
+			if (isset($base['status']) && $base['status'] === 'STOK KURANG') {
+				$no_u++;
+				$base['no'] = $no_u;
+				$base['penjualan'] = '';
+				$base['total_10'] = isset($base['total_10_tersedia']) ? $base['total_10_tersedia'] : '';
+				$unmatched[] = $base;
+				continue;
+			}
 			if ($jumlah <= 0) {
 				$no_u++;
 				$base['no'] = $no_u;
@@ -9713,33 +9829,72 @@ class Persediaan extends CI_Controller
 			}
 
 			$ns = $this->generate_nama_satuan_key(
-				isset($base['nama_barang']) ? $base['nama_barang'] : '',
-				isset($base['satuan']) ? $base['satuan'] : ''
+				isset($base['match_nama_barang']) ? $base['match_nama_barang'] : '',
+				isset($base['match_satuan']) ? $base['match_satuan'] : ''
 			);
-			$pers = null;
+			$pers_candidates = array();
 			if ($ns !== '' && isset($by_nama_satuan[$ns]) && count($by_nama_satuan[$ns]) > 0) {
-				$pers = $by_nama_satuan[$ns][0];
+				$pers_candidates = persediaan_generate_identity_filter_candidates(
+					$by_nama_satuan[$ns],
+					isset($base['match_nama_barang']) ? $base['match_nama_barang'] : '',
+					isset($base['match_hpp']) ? $base['match_hpp'] : 0,
+					isset($base['match_satuan']) ? $base['match_satuan'] : ''
+				);
 			}
 
-			if (!$pers) {
+			if (empty($pers_candidates)) {
 				$no_u++;
 				$base['no'] = $no_u;
-				$base['status'] = 'UNMATCHED';
+				$base['status'] = 'TIDAK COCOK';
 				$base['id_persediaan'] = '';
 				$base['penjualan'] = '';
 				$base['total_10'] = '';
-				$base['keterangan'] = (isset($base['keterangan']) ? $base['keterangan'] . '; ' : '')
-					. 'nama_barang+satuan tidak ditemukan di persediaan bulan target';
+				$base['keterangan'] = (isset($base['keterangan']) ? $base['keterangan'] . ' ' : '')
+					. 'Tidak ditemukan persediaan dengan nama barang, satuan, dan HPP yang sama persis.';
 				$unmatched[] = $base;
 				continue;
 			}
 
-			$applied = $this->generate_apply_penjualan_qty_ke_persediaan_row((int) $pers->id, $jumlah, $kolom_unit);
+			$applied = null;
+			$pers = null;
+			$insufficient_stock = null;
+			$apply_error = '';
+			foreach ($pers_candidates as $candidate) {
+				$candidate_apply = $this->generate_apply_penjualan_qty_ke_persediaan_row(
+					(int) $candidate->id,
+					$jumlah,
+					$kolom_unit
+				);
+				if ($candidate_apply && empty($candidate_apply['insufficient_stock'])) {
+					$applied = $candidate_apply;
+					$pers = $candidate;
+					break;
+				}
+				if (!empty($candidate_apply['insufficient_stock'])
+					&& ($insufficient_stock === null
+						|| $this->parse_angka_persediaan($candidate_apply['total_10']) > $this->parse_angka_persediaan($insufficient_stock['total_10']))) {
+					$insufficient_stock = $candidate_apply;
+					$pers = $candidate;
+				} elseif (!empty($candidate_apply['update_error'])) {
+					$apply_error = isset($candidate_apply['message']) ? (string) $candidate_apply['message'] : '';
+				}
+			}
 			if (!$applied) {
 				$no_u++;
 				$base['no'] = $no_u;
-				$base['status'] = 'UNMATCHED';
-				$base['id_persediaan'] = '';
+				$base['status'] = $insufficient_stock ? 'STOK KURANG' : 'TIDAK COCOK';
+				$base['id_persediaan'] = $insufficient_stock && !empty($insufficient_stock['id_persediaan'])
+					? (int) $insufficient_stock['id_persediaan']
+					: '';
+				if ($insufficient_stock) {
+					$base['keterangan'] = isset($insufficient_stock['message'])
+						? $insufficient_stock['message']
+						: 'Stok total_10 kurang dari jumlah penjualan; penjualan tidak diproses.';
+				} else {
+					$base['keterangan'] = $apply_error !== ''
+						? 'Gagal memperbarui persediaan: ' . $apply_error
+						: 'Persediaan yang cocok tidak dapat diperbarui; penjualan belum diproses.';
+				}
 				$unmatched[] = $base;
 				continue;
 			}
@@ -9765,8 +9920,8 @@ class Persediaan extends CI_Controller
 			'ok' => true,
 			'matched' => $matched,
 			'unmatched' => $unmatched,
-			'matched_count' => isset($sync_info['refered']) ? (int) $sync_info['refered'] : count($matched),
-			'unmatched_count' => isset($sync_info['belum']) ? (int) $sync_info['belum'] : count($unmatched),
+			'matched_count' => count($matched),
+			'unmatched_count' => count($unmatched),
 			'updated' => $updated,
 			'total_sumber' => count($sumber_rows),
 			'sync_verified' => $sync_info,
@@ -9804,7 +9959,21 @@ class Persediaan extends CI_Controller
 			return null;
 		}
 		$penjualan_baru = $this->parse_angka_persediaan(isset($pers->penjualan) ? $pers->penjualan : 0) + $jumlah;
-		$total_baru = $this->parse_angka_persediaan(isset($pers->total_10) ? $pers->total_10 : 0) - $jumlah;
+		$total_lama = $this->parse_angka_persediaan(isset($pers->total_10) ? $pers->total_10 : 0);
+		if ($total_lama + 0.0000001 < $jumlah) {
+			return array(
+				'insufficient_stock' => true,
+				'id_persediaan' => $id_persediaan,
+				'total_10' => $this->format_angka_persediaan($total_lama),
+				'message' => 'Stok total_10 yang tersedia (' . $this->format_angka_persediaan($total_lama)
+					. ') kurang dari jumlah penjualan (' . $this->format_angka_persediaan($jumlah)
+					. '). Penjualan tidak diproses agar saldo tidak minus.',
+			);
+		}
+		$total_baru = $total_lama - $jumlah;
+		if ($total_baru < 0) {
+			$total_baru = 0;
+		}
 		$data_upd = array(
 			'penjualan' => (int) round($penjualan_baru),
 			'total_10' => $this->format_angka_persediaan($total_baru),
@@ -9817,7 +9986,13 @@ class Persediaan extends CI_Controller
 				: $this->format_angka_persediaan($nilai);
 		}
 		$this->db->where('id', $id_persediaan);
-		$this->db->update('persediaan', $data_upd);
+		if (!$this->db->update('persediaan', $data_upd)) {
+			$error = $this->db->error();
+			return array(
+				'update_error' => true,
+				'message' => !empty($error['message']) ? $error['message'] : 'Gagal memperbarui persediaan.',
+			);
+		}
 
 		return array(
 			'id_persediaan' => $id_persediaan,

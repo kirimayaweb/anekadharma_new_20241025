@@ -736,42 +736,38 @@ function persediaan_live_stock_rebuild_2026($CI, $progress_callback = null)
 			$unit = (string) (isset($sale->satuan) ? $sale->satuan : '');
 			$hpp = persediaan_parse_angka(isset($sale->harga_satuan) ? $sale->harga_satuan : 0);
 			$stock = persediaan_live_stock_2026_pick($map, $uuid, $name, $unit, $hpp);
-			$stock_inserted = false;
-			if (!$stock && trim($name) !== '' && $qty > 0) {
-				if ($uuid === '') {
-					$uuid = bin2hex(random_bytes(16));
-				}
-				$row_data = array(
-					'uuid_persediaan' => $uuid,
-					'tanggal_beli' => $year_start,
-					'namabarang' => $name,
-					'satuan' => $unit,
-					'hpp' => (string) $hpp,
-					'sa' => '0',
-					'beli' => '0',
-					'penjualan' => '0',
-					'total_10' => '0',
-					'nilai_persediaan' => '0',
-					'tuj' => '0',
-					'kategori' => isset($sale->barang_jasa) ? (string) $sale->barang_jasa : '',
-				);
-				if (in_array('pecah_satuan', $fields, true)) {
-					$row_data['pecah_satuan'] = '0';
-				}
-				if (in_array('bahan_produksi', $fields, true)) {
-					$row_data['bahan_produksi'] = '0';
-				}
-				$stock = persediaan_live_stock_2026_insert_row($CI, $map, $fields, $row_data, true);
-				$stock_inserted = true;
-			}
 			if (!$stock || $qty <= 0) {
-				$sale_unverified[] = array('id' => $id, 'tanggal' => $sale->tgl_jual, 'nama' => $name, 'jumlah' => $qty, 'uuid' => $uuid, 'keterangan' => !$stock ? 'Nama barang/jasa kosong atau gagal dibuat pada persediaan live.' : 'Jumlah penjualan tidak positif.');
+				$sale_unverified[] = array(
+					'id' => $id,
+					'tanggal' => $sale->tgl_jual,
+					'nama' => $name,
+					'jumlah' => $qty,
+					'uuid' => $uuid,
+					'keterangan' => !$stock
+						? 'Record persediaan tidak ditemukan; penjualan tidak diproses karena tidak ada stok.'
+						: 'Jumlah penjualan tidak positif.',
+				);
+				$stats['sale_unverified']++;
+				continue;
+			}
+			$stock_available = max(0, (int) floor(persediaan_parse_angka($stock->total_10)));
+			if ($stock_available < $qty) {
+				$sale_unverified[] = array(
+					'id' => $id,
+					'tanggal' => $sale->tgl_jual,
+					'nama' => $name,
+					'jumlah' => $qty,
+					'uuid' => $uuid,
+					'keterangan' => 'Stok total_10 yang tersedia (' . $stock_available
+						. ') kurang dari jumlah penjualan (' . $qty
+						. '); penjualan tidak diproses agar saldo tidak minus.',
+				);
 				$stats['sale_unverified']++;
 				continue;
 			}
 			$uuid = persediaan_generate_ensure_persediaan_uuid($CI, (int) $stock->id);
 			$stock->uuid_persediaan = $uuid;
-			$total_new = (int) floor(persediaan_parse_angka($stock->total_10)) - $qty;
+			$total_new = max(0, $stock_available - $qty);
 			$penjualan_new = (int) floor(persediaan_parse_angka($stock->penjualan)) + $qty;
 			$update = array('penjualan' => (string) $penjualan_new, 'total_10' => (string) $total_new);
 			if (in_array('tuj', $fields, true)) {
@@ -802,12 +798,12 @@ function persediaan_live_stock_rebuild_2026($CI, $progress_callback = null)
 				$id,
 				(int) $stock->id,
 				$uuid,
-				$stock_inserted ? 'terproses insert' : 'terproses update'
+				'terproses update'
 			);
 			$stats['sale_processed']++;
 			$stats['sale_qty_processed'] += $qty;
 			if (($index + 1) % 100 === 0 || $index + 1 === $sale_total) {
-				persediaan_live_stock_2026_write_progress($progress_callback, 'sales', 'Tahap 6/6 — Penjualan', $index + 1, $sale_total, 'Memproses penjualan barang/jasa dan mengizinkan saldo negatif.');
+				persediaan_live_stock_2026_write_progress($progress_callback, 'sales', 'Tahap 6/6 — Penjualan', $index + 1, $sale_total, 'Memproses penjualan barang/jasa dengan pemeriksaan ketersediaan stok.');
 			}
 		}
 

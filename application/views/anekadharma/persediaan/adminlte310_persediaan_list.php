@@ -1056,7 +1056,7 @@
                                                 <i class="fas fa-file-excel mr-1"></i> Cetak ke Excel
                                             </button>
                                         </div>
-                                        <p class="text-muted small mb-2">Snapshot seluruh persediaan setelah fase penjualan; SA tetap dan penjualan mengurangi total_10.</p>
+                                        <p class="text-muted small mb-2">Penjualan hanya diproses bila stok total_10 mencukupi; transaksi yang berisiko membuat saldo negatif tercatat di DataTable 10.</p>
                                         <ul class="nav nav-tabs mb-2" role="tablist">
                                             <li class="nav-item"><a class="nav-link active" data-toggle="tab" href="#gen-tab-penjualan-normal" role="tab">1. Data hasil proses</a></li>
                                             <li class="nav-item"><a class="nav-link" data-toggle="tab" href="#gen-tab-penjualan-negative" role="tab">2. Informasi saldo negatif <span id="gen-negative-count-penjualan" class="badge badge-secondary">0</span></a></li>

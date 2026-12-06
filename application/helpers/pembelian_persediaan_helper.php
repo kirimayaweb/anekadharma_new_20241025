@@ -7599,14 +7599,7 @@ function persediaan_recalculate_refresh_total_10_penjualan_bulan($CI, $ctx)
 		if (persediaan_row_tanpa_sumber_stok_masuk($row)) {
 			$jml_penjualan = 0;
 		} else {
-			$jml_field = max(0, (int) floor(persediaan_parse_angka($row->penjualan)));
-			$jml_tbl = persediaan_recalculate_sum_penjualan_for_row(
-				$CI,
-				$ctx['tgl_awal'],
-				$ctx['tgl_akhir'],
-				$row
-			);
-			$jml_penjualan = max($jml_field, $jml_tbl);
+			$jml_penjualan = max(0, (int) floor(persediaan_parse_angka($row->penjualan)));
 		}
 
 		if ($jml_penjualan > 0) {
@@ -8149,6 +8142,30 @@ function persediaan_recalculate_penjualan_phase_once($CI, $ctx)
 			continue;
 		}
 
+		$source_ref = persediaan_source_row_effective_match_ref($row_penjualan, array(
+			'nama_keys' => array('nama_barang'),
+			'hpp_keys' => array('hpp_persediaan', 'hpp', 'harga_satuan_referensi', 'harga_satuan'),
+		));
+		if (!persediaan_generate_identity_matches(
+			$match['row'],
+			$source_ref['nama_barang'],
+			$source_ref['hpp'],
+			$source_ref['satuan']
+		)) {
+			$batch_skip++;
+			if (count($batch_items) < 20) {
+				$batch_items[] = array(
+					'status' => 'TIDAK COCOK',
+					'fase' => 'penjualan',
+					'id_penjualan' => (int) $row_penjualan->id,
+					'id_persediaan' => (int) $match['row']->id,
+					'nama_barang' => $row_penjualan->nama_barang,
+					'keterangan' => 'Nama barang, satuan, dan HPP pada persediaan tidak sama persis; penjualan tidak diproses.',
+				);
+			}
+			continue;
+		}
+
 		$kolom_unit = penjualan_resolve_kolom_persediaan_unit_dari_penjualan($CI, $row_penjualan, false);
 		$pers_row = $match['row'];
 		$pers_id = (int) $pers_row->id;
@@ -8173,14 +8190,48 @@ function persediaan_recalculate_penjualan_phase_once($CI, $ctx)
 
 		if (!isset($accum[$pers_id])) {
 			$cur = $CI->db->where('id', $pers_id)->limit(1)->get('persediaan')->row();
+			if (!$cur) {
+				$batch_skip++;
+				continue;
+			}
+			$gross_stock = persediaan_parse_angka(isset($cur->sa) ? $cur->sa : 0)
+				+ persediaan_parse_angka(isset($cur->beli) ? $cur->beli : 0)
+				+ persediaan_parse_angka(isset($cur->produksi) ? $cur->produksi : 0)
+				+ persediaan_parse_angka(isset($cur->pecah_satuan_masuk) ? $cur->pecah_satuan_masuk : 0);
+			$other_outgoing = persediaan_parse_angka(isset($cur->pecah_satuan) ? $cur->pecah_satuan : 0)
+				+ persediaan_parse_angka(isset($cur->bahan_produksi) ? $cur->bahan_produksi : 0);
 			$accum[$pers_id] = array(
 				'penjualan' => 0,
+				'available_stock' => max(0, $gross_stock - $other_outgoing),
 				'units' => array(),
 			);
 			foreach (penjualan_persediaan_kolom_unit_existing($CI) as $kolom) {
 				$db_col = persediaan_resolve_db_field_name($CI, $kolom);
 				$accum[$pers_id]['units'][$db_col] = penjualan_get_nilai_kolom_unit($cur, $db_col);
 			}
+		}
+
+		$stock_remaining = $accum[$pers_id]['available_stock'] - $accum[$pers_id]['penjualan'];
+		if ($stock_remaining + 0.0000001 < $jumlah) {
+			$batch_skip++;
+			if ($row_penjualan->id > 0 && function_exists('tbl_penjualan_set_verified_persediaan')) {
+				tbl_penjualan_set_verified_persediaan($CI, (int) $row_penjualan->id, null);
+			}
+			if (count($batch_items) < 20) {
+				$batch_items[] = array(
+					'status' => 'STOK KURANG',
+					'fase' => 'penjualan',
+					'id_penjualan' => (int) $row_penjualan->id,
+					'id_persediaan' => $pers_id,
+					'nama_barang' => $row_penjualan->nama_barang,
+					'jumlah' => $jumlah,
+					'stok_tersedia' => max(0, $stock_remaining),
+					'keterangan' => 'Stok total_10 yang tersedia (' . max(0, $stock_remaining)
+						. ') kurang dari jumlah penjualan (' . $jumlah
+						. '); penjualan tidak diproses agar saldo tidak minus.',
+				);
+			}
+			continue;
 		}
 
 		$accum[$pers_id]['penjualan'] += $jumlah;
@@ -11670,11 +11721,37 @@ function persediaan_generate_recalculate_allocate_penjualan($CI, $row_penjualan,
 	}
 
 	$candidates = persediaan_generate_recalculate_kumpulkan_kandidat_penjualan($row_penjualan, $map, true);
+	$match_ref = persediaan_source_row_effective_match_ref($row_penjualan, array(
+		'nama_keys' => array('nama_barang'),
+		'hpp_keys' => array('hpp_persediaan', 'hpp', 'harga_satuan_referensi', 'harga_satuan'),
+	));
+	$candidates = persediaan_generate_identity_filter_candidates(
+		$candidates,
+		$match_ref['nama_barang'],
+		$match_ref['hpp'],
+		$match_ref['satuan']
+	);
 	if (empty($candidates)) {
 		return array('allocated' => 0, 'remaining' => $jumlah, 'rows' => array());
 	}
 
 	$candidates = persediaan_generate_recalculate_urut_kandidat_penjualan($candidates, $row_penjualan, $accum);
+	$available_total = 0;
+	foreach ($candidates as $candidate) {
+		$row_fresh = persediaan_recalculate_map_row_fresh($map, $candidate);
+		if (!$row_fresh) {
+			$row_fresh = $candidate;
+		}
+		$available_total += persediaan_generate_recalculate_stok_tersedia_accum(
+			$row_fresh,
+			$accum,
+			$use_net_stock
+		);
+	}
+	if ($available_total < $jumlah) {
+		return array('allocated' => 0, 'remaining' => $jumlah, 'rows' => array());
+	}
+
 	$remaining = $jumlah;
 	$allocated = 0;
 	$rows_hit = array();
@@ -12394,19 +12471,16 @@ function persediaan_generate_recalculate_build_penjualan_queue($CI, $ctx)
 	return $queue;
 }
 
-function persediaan_generate_recalculate_tambah_penjualan_row($CI, $row, $tambah_jumlah, $row_penjualan, $allow_negative = false)
+function persediaan_generate_recalculate_tambah_penjualan_row($CI, $row, $tambah_jumlah, $row_penjualan)
 {
 	$CI->load->helper('persediaan_display');
 
 	$tambah = max(0, (int) floor(persediaan_parse_angka($tambah_jumlah)));
 	$penjualan_lama = max(0, (int) floor(persediaan_parse_angka(isset($row->penjualan) ? $row->penjualan : 0)));
-	$total_10_lama = (int) floor(persediaan_parse_angka(isset($row->total_10) ? $row->total_10 : 0));
-	if (!$allow_negative) {
-		$total_10_lama = max(0, $total_10_lama);
-	}
+	$total_10_lama = max(0, (int) floor(persediaan_parse_angka(isset($row->total_10) ? $row->total_10 : 0)));
 	$hpp = persediaan_parse_angka(isset($row->hpp) ? $row->hpp : 0);
 
-	if (!$allow_negative && persediaan_row_tanpa_sumber_stok_masuk($row)) {
+	if (persediaan_row_tanpa_sumber_stok_masuk($row)) {
 		return array(
 			'skipped' => true,
 			'update_ok' => true,
@@ -12423,7 +12497,7 @@ function persediaan_generate_recalculate_tambah_penjualan_row($CI, $row, $tambah
 			'tambah' => '0',
 		);
 	}
-	if (!$allow_negative && $tambah > 0 && $total_10_lama < $tambah) {
+	if ($tambah > 0 && $total_10_lama < $tambah) {
 		return array(
 			'insufficient_stock' => true,
 			'update_ok' => false,
@@ -12437,7 +12511,7 @@ function persediaan_generate_recalculate_tambah_penjualan_row($CI, $row, $tambah
 	}
 
 	$penjualan_baru = $penjualan_lama + $tambah;
-	$total_10 = $allow_negative ? $total_10_lama - $tambah : max(0, $total_10_lama - $tambah);
+	$total_10 = max(0, $total_10_lama - $tambah);
 	$hpp = persediaan_parse_angka(isset($row->hpp) ? $row->hpp : 0);
 	$nilai = (int) floor($total_10 * $hpp);
 
@@ -12684,12 +12758,16 @@ function persediaan_generate_recalculate_proses_penjualan_row($CI, $ctx, $queue_
 	}
 
 	$jumlah = persediaan_recalculate_parse_jumlah_penjualan(isset($row->jumlah) ? $row->jumlah : 0);
-	$nama = isset($row->nama_barang) ? $row->nama_barang : '';
-	$satuan = isset($row->satuan) ? $row->satuan : '';
-	$harga = isset($row->harga_satuan) ? $row->harga_satuan : '';
+	$effective_ref = persediaan_source_row_effective_match_ref($row, array(
+		'nama_keys' => array('nama_barang'),
+		'hpp_keys' => array('hpp_persediaan', 'hpp', 'harga_satuan_referensi', 'harga_satuan'),
+	));
+	$nama = $effective_ref['nama_barang'];
+	$satuan = $effective_ref['satuan'];
+	$harga = $effective_ref['hpp'];
 	$spop = isset($row->spop) ? $row->spop : '';
 	$nama_unit = isset($row->unit) ? trim((string) $row->unit) : '';
-	$uuid_p = isset($row->uuid_persediaan) ? trim((string) $row->uuid_persediaan) : '';
+	$uuid_p = $effective_ref['uuid_persediaan'];
 	if ($uuid_p === '' && isset($queue_item['uuid_persediaan'])) {
 		$uuid_p = trim((string) $queue_item['uuid_persediaan']);
 	}
@@ -33252,11 +33330,14 @@ function persediaan_gen_v2_proses_penjualan_row($CI, $ctx, $row_penjualan, &$map
 		);
 	}
 
-	$eff = persediaan_source_row_effective_match_ref($row_penjualan, array('nama_keys' => array('nama_barang')));
+	$eff = persediaan_source_row_effective_match_ref($row_penjualan, array(
+		'nama_keys' => array('nama_barang'),
+		'hpp_keys' => array('hpp_persediaan', 'hpp', 'harga_satuan_referensi', 'harga_satuan'),
+	));
 	$uuid_p = $eff['uuid_persediaan'];
-	$nama = isset($row_penjualan->nama_barang) ? (string) $row_penjualan->nama_barang : '';
-	$satuan = isset($row_penjualan->satuan) ? (string) $row_penjualan->satuan : '';
-	$harga = isset($row_penjualan->harga_satuan) ? $row_penjualan->harga_satuan : '';
+	$nama = $eff['nama_barang'];
+	$satuan = $eff['satuan'];
+	$harga = $eff['hpp'];
 	$unit_txt = isset($row_penjualan->unit) ? trim((string) $row_penjualan->unit) : '';
 	$jumlah = persediaan_recalculate_parse_jumlah_penjualan(isset($row_penjualan->jumlah) ? $row_penjualan->jumlah : 0);
 
@@ -33418,19 +33499,19 @@ function persediaan_gen_v2_proses_penjualan_row($CI, $ctx, $row_penjualan, &$map
 		));
 	}
 
-	if ($match_via === 'nama_barang+satuan' && !persediaan_gen_v2_persediaan_row_matches_penjualan($existing, $nama, $satuan, $harga)) {
+	if (!persediaan_generate_identity_matches($existing, $nama, $harga, $satuan)) {
 		if ($id > 0) {
 			tbl_penjualan_set_verified_persediaan($CI, $id, null);
 		}
 		return array_merge($base, array(
-			'aksi' => 'MANUAL',
-			'kategori' => 'manual',
+			'aksi' => 'TIDAK_COCOK',
+			'kategori' => 'tidak_masuk',
 			'id_persediaan' => (int) $existing->id,
-			'keterangan' => 'Data persediaan ditemukan via nama+satuan saja tetapi tidak cocok — perlu verifikasi manual',
+			'keterangan' => 'Nama barang, satuan, dan HPP pada persediaan tidak sama persis; penjualan tidak diproses.',
 		));
 	}
 
-	$upd = persediaan_generate_recalculate_tambah_penjualan_row($CI, $existing, $jumlah, $row_penjualan, true);
+	$upd = persediaan_generate_recalculate_tambah_penjualan_row($CI, $existing, $jumlah, $row_penjualan);
 	if (!empty($upd['insufficient_stock'])) {
 		if ($id > 0) {
 			tbl_penjualan_set_verified_persediaan($CI, $id, null);
