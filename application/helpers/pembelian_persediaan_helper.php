@@ -963,6 +963,9 @@ function penjualan_ensure_persediaan_kolom_unit($CI, $uuid_unit)
 	if (!$CI->db->table_exists('persediaan')) {
 		return array('ok' => false, 'message' => 'Tabel persediaan tidak ditemukan.');
 	}
+	if (!$CI->db->table_exists('sys_unit') || !$CI->db->field_exists('uuid_unit', 'sys_unit')) {
+		return array('ok' => false, 'message' => 'Tabel sys_unit atau kolom uuid_unit tidak tersedia untuk pemetaan unit.');
+	}
 
 	$row_unit = $CI->db->where('uuid_unit', $uuid_unit)->limit(1)->get('sys_unit')->row();
 	if (empty($row_unit)) {
@@ -1039,7 +1042,9 @@ function penjualan_ensure_persediaan_kolom_unit_dari_teks($CI, $unit_txt)
 		);
 	}
 
-	if ($CI->db->table_exists('sys_unit')) {
+	if ($CI->db->table_exists('sys_unit')
+		&& $CI->db->field_exists('nama_unit', 'sys_unit')
+		&& $CI->db->field_exists('kode_unit', 'sys_unit')) {
 		$row_unit = $CI->db->query(
 			"SELECT * FROM `sys_unit`
 			WHERE LOWER(TRIM(COALESCE(`nama_unit`, ''))) = LOWER(?)
@@ -1121,7 +1126,14 @@ function penjualan_resolve_kolom_persediaan_unit($CI, $uuid_unit, $ensure_column
 	}
 
 	if ($ensure_column) {
-		penjualan_ensure_persediaan_kolom_unit($CI, $uuid_unit);
+		$ensure_result = penjualan_ensure_persediaan_kolom_unit($CI, $uuid_unit);
+		if (empty($ensure_result['ok'])) {
+			return null;
+		}
+	}
+
+	if (!$CI->db->table_exists('sys_unit') || !$CI->db->field_exists('uuid_unit', 'sys_unit')) {
+		return null;
 	}
 
 	$row = $CI->db->where('uuid_unit', $uuid_unit)->limit(1)->get('sys_unit')->row();
@@ -6799,7 +6811,9 @@ function penjualan_resolve_kolom_persediaan_unit_dari_penjualan($CI, $row_penjua
 		return $kolom_langsung;
 	}
 
-	if ($CI->db->table_exists('sys_unit')) {
+	if ($CI->db->table_exists('sys_unit')
+		&& $CI->db->field_exists('nama_unit', 'sys_unit')
+		&& $CI->db->field_exists('kode_unit', 'sys_unit')) {
 		$row_unit = $CI->db->query(
 			"SELECT * FROM `sys_unit`
 			WHERE LOWER(TRIM(COALESCE(`nama_unit`, ''))) = LOWER(?)
@@ -6856,7 +6870,7 @@ function persediaan_recalculate_reset_penjualan_persediaan_bulan($CI, $tanggal_b
 }
 
 /**
- * Kembalikan total_10 ke stok kotor (sa + beli) sebelum recalculate penjualan.
+ * Kembalikan total_10 ke stok sebelum transaksi keluar dihitung ulang.
  */
 function persediaan_recalculate_restore_gross_total_10_bulan($CI, $tanggal_beli)
 {
@@ -6864,7 +6878,7 @@ function persediaan_recalculate_restore_gross_total_10_bulan($CI, $tanggal_beli)
 	$tgl_awal = date('Y-m-01', strtotime((string) $tanggal_beli));
 
 	$rows = $CI->db->query(
-		"SELECT `id`, `sa`, `beli`, `hpp` FROM `persediaan`
+		"SELECT `id`, `sa`, `beli`, `produksi`, `pecah_satuan_masuk`, `hpp` FROM `persediaan`
 		WHERE `tanggal_beli` >= ? AND `tanggal_beli` < DATE_ADD(?, INTERVAL 1 MONTH)
 		ORDER BY `id` ASC",
 		array($tgl_awal, $tgl_awal)
@@ -6874,8 +6888,10 @@ function persediaan_recalculate_restore_gross_total_10_bulan($CI, $tanggal_beli)
 	foreach ($rows as $row) {
 		$sa = max(0, (int) floor(persediaan_parse_angka(isset($row->sa) ? $row->sa : 0)));
 		$beli = max(0, (int) floor(persediaan_parse_angka(isset($row->beli) ? $row->beli : 0)));
+		$produksi = max(0, (int) floor(persediaan_parse_angka(isset($row->produksi) ? $row->produksi : 0)));
+		$pecah_masuk = max(0, (int) floor(persediaan_parse_angka(isset($row->pecah_satuan_masuk) ? $row->pecah_satuan_masuk : 0)));
 		$hpp = persediaan_parse_angka(isset($row->hpp) ? $row->hpp : 0);
-		$total_10 = max(0, $sa + $beli);
+		$total_10 = max(0, $sa + $beli + $produksi + $pecah_masuk);
 		$nilai = (int) floor($total_10 * $hpp);
 
 		$update = array(
@@ -6981,6 +6997,8 @@ function persediaan_recalculate_flush_accum_to_db($CI, $accum)
 
 		$sa = max(0, (int) floor(persediaan_parse_angka(isset($cur->sa) ? $cur->sa : 0)));
 		$beli = max(0, (int) floor(persediaan_parse_angka(isset($cur->beli) ? $cur->beli : 0)));
+		$produksi_masuk = max(0, (int) floor(persediaan_parse_angka(isset($cur->produksi) ? $cur->produksi : 0)));
+		$pecah_masuk = max(0, (int) floor(persediaan_parse_angka(isset($cur->pecah_satuan_masuk) ? $cur->pecah_satuan_masuk : 0)));
 		$hpp = persediaan_parse_angka(isset($cur->hpp) ? $cur->hpp : 0);
 		$penj = max(0, (int) floor(isset($data['penjualan']) ? $data['penjualan'] : 0));
 		if (persediaan_row_tanpa_sumber_stok_masuk($cur)) {
@@ -6988,7 +7006,7 @@ function persediaan_recalculate_flush_accum_to_db($CI, $accum)
 		}
 		$pecah = max(0, (int) floor(persediaan_parse_angka(isset($cur->pecah_satuan) ? $cur->pecah_satuan : 0)));
 		$produksi = max(0, (int) floor(persediaan_parse_angka(isset($cur->bahan_produksi) ? $cur->bahan_produksi : 0)));
-		$gross = $sa + $beli;
+		$gross = $sa + $beli + $produksi_masuk + $pecah_masuk;
 		$penj = min($penj, $gross);
 		$sisa_setelah_penj = max(0, $gross - $penj);
 		$pecah = min($pecah, $sisa_setelah_penj);
@@ -7197,7 +7215,7 @@ function persediaan_generate_recalculate_build_keluar_agg_by_pers_id($CI, $ctx, 
 
 /**
  * Finalisasi keluar stok per baris persediaan (nama+satuan+hpp+spop):
- * total_10 = (sa+beli) - (penjualan + pecah_satuan + bahan_produksi).
+ * total_10 = (sa+beli+produksi+pecah_satuan_masuk) - (penjualan + pecah_satuan + bahan_produksi).
  */
 function persediaan_generate_recalculate_finalize_keluar_per_persediaan_bulan($CI, $ctx, $penjualan_accum = null)
 {
@@ -7232,8 +7250,10 @@ function persediaan_generate_recalculate_finalize_keluar_per_persediaan_bulan($C
 		$pers_id = (int) $row->id;
 		$sa = max(0, (int) floor(persediaan_parse_angka(isset($row->sa) ? $row->sa : 0)));
 		$beli = max(0, (int) floor(persediaan_parse_angka(isset($row->beli) ? $row->beli : 0)));
+		$produksi_masuk = max(0, (int) floor(persediaan_parse_angka(isset($row->produksi) ? $row->produksi : 0)));
+		$pecah_masuk = max(0, (int) floor(persediaan_parse_angka(isset($row->pecah_satuan_masuk) ? $row->pecah_satuan_masuk : 0)));
 		$hpp = persediaan_parse_angka(isset($row->hpp) ? $row->hpp : 0);
-		$gross = $sa + $beli;
+		$gross = $sa + $beli + $produksi_masuk + $pecah_masuk;
 
 		if (persediaan_row_tanpa_sumber_stok_masuk($row)) {
 			$penj = 0;
@@ -7375,12 +7395,15 @@ function persediaan_generate_recalculate_apply_pecah_satuan_targets_bulan($CI, $
 		$sa_lama = max(0, (int) floor(persediaan_parse_angka(isset($tgt->sa) ? $tgt->sa : 0)));
 		$total_tgt_lama = max(0, (int) floor(persediaan_parse_angka(isset($tgt->total_10) ? $tgt->total_10 : 0)));
 		$hpp_tgt = persediaan_parse_angka(isset($tgt->hpp) ? $tgt->hpp : 0);
-		$sa_baru = $sa_lama + $jumlah_baru;
+		$pecah_masuk_lama = max(0, (int) floor(persediaan_parse_angka(
+			isset($tgt->pecah_satuan_masuk) ? $tgt->pecah_satuan_masuk : 0
+		)));
+		$pecah_masuk_baru = $pecah_masuk_lama + $jumlah_baru;
 		$total_tgt_baru = $total_tgt_lama + $jumlah_baru;
 		$nilai_tgt = (int) floor($total_tgt_baru * $hpp_tgt);
 
 		$upd_tgt = array(
-			'sa' => (string) $sa_baru,
+			'pecah_satuan_masuk' => (string) $pecah_masuk_baru,
 			'total_10' => (string) $total_tgt_baru,
 			'nilai_persediaan' => (string) $nilai_tgt,
 		);
@@ -7545,7 +7568,7 @@ function persediaan_generate_recalculate_valid_uuid_persediaan_bulan($CI, $tangg
 
 /**
  * Update total_10 persediaan setelah recalculate penjualan:
- * total_10 = sa + beli - penjualan - pecah_satuan - bahan_produksi.
+ * total_10 = sa + beli + produksi + pecah_satuan_masuk - penjualan - pecah_satuan - bahan_produksi.
  */
 function persediaan_recalculate_refresh_total_10_penjualan_bulan($CI, $ctx)
 {
@@ -8139,7 +8162,7 @@ function persediaan_recalculate_penjualan_phase_once($CI, $ctx)
 					'id_penjualan' => (int) $row_penjualan->id,
 					'id_persediaan' => $pers_id,
 					'nama_barang' => $row_penjualan->nama_barang,
-					'keterangan' => 'Lewati update penjualan: persediaan SA=0 & Beli=0 — verifikasi manual',
+					'keterangan' => 'Lewati update penjualan: persediaan tidak memiliki sumber stok masuk — verifikasi manual',
 				);
 			}
 			continue;
@@ -8222,7 +8245,7 @@ function persediaan_recalculate_penjualan_phase_once($CI, $ctx)
 			. $batch_ok . ' berhasil di-update, ' . $batch_skip . ' dilewati'
 			. ($batch_created > 0 ? ', ' . $batch_created . ' baris persediaan baru ditambahkan' : '') . '. '
 			. $with_penjualan . ' baris persediaan dapat penjualan > 0.'
-			. ' Update total_10 (sa+beli-penjualan): ' . (int) $total_10_info['updated'] . ' baris.'
+			. ' Update total_10 dengan saldo awal dan seluruh pergerakan: ' . (int) $total_10_info['updated'] . ' baris.'
 			. $import_pesan
 			. ' Sinkron uuid penjualan: ' . (int) $sync_uuid['updated'] . ' di-update, '
 			. (int) $sync_uuid['sudah_sesuai'] . ' sudah sesuai, '
@@ -8511,7 +8534,7 @@ function persediaan_recalculate_full_analisa($CI, $bulan)
 	if ($ctx['has_penjualan']) {
 		$penjelasan[] = 'Update kolom <strong>penjualan</strong> + kolom <strong>unit</strong> dari tbl_penjualan ('
 			. $ctx['total_penjualan'] . ' record, filter tgl_jual bulan ini) — cocokkan nama_barang+satuan+harga_satuan = namabarang+satuan+hpp, jumlah per kolom unit (field unit). '
-			. 'total_10 = sa + beli - penjualan.';
+			. 'total_10 = saldo awal + stok masuk - stok keluar.';
 	}
 	if (!empty($ctx['has_produksi'])) {
 		$penjelasan[] = 'Update kolom <strong>bahan_produksi</strong> dari sys_unit_produk_bahan ('
@@ -10189,9 +10212,8 @@ function persediaan_generate_recalculate_sumber_layak_generate($row)
 	}
 
 	$total_10 = persediaan_generate_recalculate_sumber_total10_field_val($row);
-	$sa = persediaan_parse_angka(isset($row->sa) ? $row->sa : 0);
 
-	return $total_10 != 0 || $sa != 0;
+	return $total_10 != 0.0;
 }
 
 /**
@@ -10275,13 +10297,13 @@ function persediaan_generate_recalculate_kosongkan_bulan_target($CI, $tanggal_be
 }
 
 /**
- * SQL tambahan: baris sumber layak generate (kolom total_10 > 0).
+ * SQL tambahan: baris sumber layak generate (kolom total_10 bukan nol).
  */
 function persediaan_generate_recalculate_sql_filter_total10_positif()
 {
 	$total = persediaan_generate_recalculate_sql_cast_decimal('total_10');
 
-	return " AND {$total} > 0";
+	return " AND {$total} <> 0";
 }
 
 /**
@@ -10408,9 +10430,7 @@ function persediaan_generate_recalculate_hitung_jumlah_unit_row($row, $CI = null
 }
 
 /**
- * Saldo awal bulan target dari record sumber (per baris/spop yang sama):
- * sisa stok akhir bulan sebelumnya = total_10 net = (sa + beli) - penjualan - pecah_satuan - bahan_produksi.
- * Bukan nilai total_10 kotor di DB yang belum dikurangi penjualan.
+ * Saldo awal bulan target mengikuti total_10 yang tersimpan pada bulan sumber.
  */
 function persediaan_generate_recalculate_hitung_sa_dari_sumber($row)
 {
@@ -10418,35 +10438,9 @@ function persediaan_generate_recalculate_hitung_sa_dari_sumber($row)
 		return 0;
 	}
 
-	$CI = function_exists('get_instance') ? get_instance() : null;
-	if ($CI) {
-		$CI->load->helper('persediaan_display');
-	}
-
 	$obj = is_array($row) ? (object) $row : $row;
-	$saldo_akhir = persediaan_hitung_total_10_kalkulasi($obj);
-	if ($saldo_akhir > 0) {
-		return $saldo_akhir;
-	}
 
-	$saldo_net = persediaan_hitung_total_10_net($obj);
-	if ($saldo_net > 0) {
-		return $saldo_net;
-	}
-
-	$kategori = persediaan_generate_recalculate_resolve_kategori_sumber($CI, $obj);
-	if (penjualan_is_kategori_jasa($kategori)) {
-		$sum_unit = persediaan_generate_recalculate_hitung_jumlah_unit_row($obj, $CI);
-		if ($sum_unit > 0) {
-			$parts = persediaan_gen_recalc_total_10_formula_parts($obj);
-			$saldo_unit = $sum_unit - (int) $parts['penjualan'] - (int) $parts['pecah_satuan'] - (int) $parts['bahan_produksi'];
-			if ($saldo_unit > 0) {
-				return max(0, (int) $saldo_unit);
-			}
-		}
-	}
-
-	return 0;
+	return persediaan_generate_recalculate_sumber_total10_field_val($obj);
 }
 
 /**
@@ -10460,13 +10454,13 @@ function persediaan_generate_recalculate_insert_copy_simple($CI, $ctx, $row_sumb
 	$tanggal_beli_target = $ctx['tanggal_beli_target'];
 	$id_sumber = isset($row_sumber->id) ? (int) $row_sumber->id : 0;
 	$total_10_src = persediaan_generate_recalculate_sumber_total10_field_val($row_sumber);
-	if ($total_10_src <= 0) {
+	if ($total_10_src == 0.0) {
 		return array(
 			'fase' => 'copy_persediaan',
 			'aksi' => 'SKIP',
 			'id_sumber' => $id_sumber,
 			'namabarang' => isset($row_sumber->namabarang) ? $row_sumber->namabarang : '',
-			'keterangan' => 'Dilewati — total_10 bulan sumber tidak lebih dari 0',
+			'keterangan' => 'Dilewati — total_10 bulan sumber sama dengan 0',
 		);
 	}
 	$nama = persediaan_recalculate_sanitize_nama_persediaan(isset($row_sumber->namabarang) ? $row_sumber->namabarang : '');
@@ -10508,6 +10502,12 @@ function persediaan_generate_recalculate_insert_copy_simple($CI, $ctx, $row_sumb
 	}
 	$data_insert['sa'] = $sa_t;
 	$data_insert['beli'] = $beli_t;
+	if ($CI->db->field_exists('produksi', 'persediaan')) {
+		$data_insert['produksi'] = '0';
+	}
+	if ($CI->db->field_exists('pecah_satuan_masuk', 'persediaan')) {
+		$data_insert['pecah_satuan_masuk'] = '0';
+	}
 	$data_insert['penjualan'] = '0';
 	if ($CI->db->field_exists('pecah_satuan', 'persediaan')) {
 		$data_insert['pecah_satuan'] = '0';
@@ -10569,10 +10569,8 @@ function persediaan_generate_recalculate_upsert_from_sumber($CI, $ctx, $row_sumb
 	if (!persediaan_generate_recalculate_sumber_layak_generate($row_sumber)) {
 		$nama_skip = persediaan_recalculate_sanitize_nama_persediaan(isset($row_sumber->namabarang) ? $row_sumber->namabarang : '');
 		$total10_field = persediaan_generate_recalculate_sumber_total10_field_val($row_sumber);
-		$status_skip = ($total10_field < 0) ? 'NEGATIF' : 'SKIP';
-		$ket_skip = ($total10_field < 0)
-			? 'Lewati: total_10 minus (' . $total10_field . ') — tidak di-copy ke bulan target'
-			: 'Lewati: total_10 <= 0 / kosong — tidak di-copy ke bulan target';
+		$status_skip = 'SKIP';
+		$ket_skip = 'Lewati: total_10 = 0 / kosong — tidak di-copy ke bulan target';
 		return array(
 			'fase' => 'generate',
 			'aksi' => 'SKIP',
@@ -10867,10 +10865,12 @@ function persediaan_generate_recalculate_tambah_beli_row($CI, $row, $tambah_juml
 	$sa = max(0, (int) floor(persediaan_parse_angka(isset($row->sa) ? $row->sa : 0)));
 	$beli_lama = max(0, (int) floor(persediaan_parse_angka(isset($row->beli) ? $row->beli : 0)));
 	$beli_baru = $beli_lama + $tambah;
+	$produksi = max(0, (int) floor(persediaan_parse_angka(isset($row->produksi) ? $row->produksi : 0)));
+	$pecah_masuk = max(0, (int) floor(persediaan_parse_angka(isset($row->pecah_satuan_masuk) ? $row->pecah_satuan_masuk : 0)));
 	$penj = max(0, (int) floor(persediaan_parse_angka(isset($row->penjualan) ? $row->penjualan : 0)));
 	$pecah = max(0, (int) floor(persediaan_parse_angka(isset($row->pecah_satuan) ? $row->pecah_satuan : 0)));
 	$produksi = max(0, (int) floor(persediaan_parse_angka(isset($row->bahan_produksi) ? $row->bahan_produksi : 0)));
-	$gross = $sa + $beli_baru;
+	$gross = $sa + $beli_baru + $produksi + $pecah_masuk;
 	$penj = min($penj, $gross);
 	$sisa_setelah_penj = max(0, $gross - $penj);
 	$pecah = min($pecah, $sisa_setelah_penj);
@@ -11066,7 +11066,7 @@ function persediaan_generate_recalculate_proses_pembelian_spop_group($CI, $ctx, 
 			'total_10' => $total_10_tampil,
 			'keterangan_check' => $keterangan_check,
 			'keterangan' => $ket_grup . 'beli ' . $upd['beli_lama'] . ' + ' . $jumlah_total . ' = ' . $upd['beli_baru']
-				. ' | total_10 = (sa+beli)-(penj+pecah+prod) = ' . $total_10_tampil,
+				. ' | total_10 = (sa+beli+produksi+pecah_masuk)-(penj+pecah+bahan) = ' . $total_10_tampil,
 		);
 	}
 
@@ -11342,7 +11342,7 @@ function persediaan_generate_recalculate_proses_pembelian_row($CI, $ctx, $queue_
 			'total_10' => $total_10_tampil,
 			'keterangan_check' => $keterangan_check,
 			'keterangan' => 'Update beli (SPOP+uraian atau nama+satuan+hpp+spop cocok): beli ' . $upd['beli_lama'] . ' + ' . $jumlah . ' = ' . $upd['beli_baru']
-				. ' | total_10 = (sa+beli)-(penj+pecah+prod) = ' . $total_10_tampil,
+				. ' | total_10 = (sa+beli+produksi+pecah_masuk)-(penj+pecah+bahan) = ' . $total_10_tampil,
 		);
 	}
 
@@ -11391,7 +11391,7 @@ function persediaan_generate_recalculate_proses_pembelian_row($CI, $ctx, $queue_
 		'total_10' => $total_10_tampil,
 		'keterangan_check' => $keterangan_check,
 		'keterangan' => 'Insert record persediaan baru dari pembelian (spop berbeda / belum ada di bulan target), beli=' . $upd['beli_baru']
-			. ', total_10 = (sa+beli)-(penj+pecah+prod) = ' . $total_10_tampil,
+			. ', total_10 = (sa+beli+produksi+pecah_masuk)-(penj+pecah+bahan) = ' . $total_10_tampil,
 	);
 }
 
@@ -11426,7 +11426,7 @@ function persediaan_generate_recalculate_filter_kandidat_spop_penjualan($candida
 }
 
 /**
- * Stok tersedia penjualan: sa+beli-penj_accum (gross) atau total_10-penj_accum (net setelah produksi/pecah).
+ * Stok tersedia penjualan: seluruh stok masuk dikurangi penjualan terakumulasi, atau total_10 bersih.
  */
 function persediaan_generate_recalculate_stok_tersedia_accum($row, &$accum, $use_net_stock = false)
 {
@@ -11446,7 +11446,9 @@ function persediaan_generate_recalculate_stok_tersedia_accum($row, &$accum, $use
 
 	$sa = max(0, (int) floor(persediaan_parse_angka(isset($row->sa) ? $row->sa : 0)));
 	$beli = max(0, (int) floor(persediaan_parse_angka(isset($row->beli) ? $row->beli : 0)));
-	$gross = $sa + $beli;
+	$produksi = max(0, (int) floor(persediaan_parse_angka(isset($row->produksi) ? $row->produksi : 0)));
+	$pecah_masuk = max(0, (int) floor(persediaan_parse_angka(isset($row->pecah_satuan_masuk) ? $row->pecah_satuan_masuk : 0)));
+	$gross = $sa + $beli + $produksi + $pecah_masuk;
 
 	return max(0, $gross - $penj_accum);
 }
@@ -11474,7 +11476,7 @@ function persediaan_generate_recalculate_accum_init_pers($CI, &$accum, $row)
 }
 
 /**
- * Tambah penjualan ke akumulator dengan batas stok tersedia (tidak melebihi sa+beli).
+ * Tambah penjualan ke akumulator dengan batas stok tersedia.
  */
 function persediaan_generate_recalculate_accum_tambah_penjualan($CI, &$accum, $row, $jumlah, $row_penjualan, $use_net_stock = false)
 {
@@ -11654,7 +11656,7 @@ function persediaan_generate_recalculate_urut_kandidat_penjualan($candidates, $r
 }
 
 /**
- * Alokasikan jumlah penjualan ke satu/lebih baris persediaan (maks = stok sa+beli per baris).
+ * Alokasikan jumlah penjualan ke satu/lebih baris persediaan (maks = stok masuk bersih per baris).
  */
 function persediaan_generate_recalculate_allocate_penjualan($CI, $row_penjualan, $jumlah, $map, &$accum, $use_net_stock = false)
 {
@@ -11733,7 +11735,7 @@ function persediaan_generate_recalculate_pick_persediaan_penjualan($candidates, 
 }
 
 /**
- * Pastikan penjualan/total_10/tuj/kolom unit konsisten: total_10 = sa+beli-penjualan-pecah_satuan-bahan_produksi.
+ * Pastikan penjualan/total_10/tuj/kolom unit konsisten dengan seluruh kolom stok masuk dan keluar.
  */
 function persediaan_generate_recalculate_reconcile_persediaan_bulan($CI, $tanggal_beli)
 {
@@ -11750,9 +11752,11 @@ function persediaan_generate_recalculate_reconcile_persediaan_bulan($CI, $tangga
 	foreach ($rows as $row) {
 		$sa = max(0, (int) floor(persediaan_parse_angka(isset($row->sa) ? $row->sa : 0)));
 		$beli = max(0, (int) floor(persediaan_parse_angka(isset($row->beli) ? $row->beli : 0)));
+		$produksi_masuk = max(0, (int) floor(persediaan_parse_angka(isset($row->produksi) ? $row->produksi : 0)));
+		$pecah_masuk = max(0, (int) floor(persediaan_parse_angka(isset($row->pecah_satuan_masuk) ? $row->pecah_satuan_masuk : 0)));
 		$pecah = max(0, (int) floor(persediaan_parse_angka(isset($row->pecah_satuan) ? $row->pecah_satuan : 0)));
 		$produksi = max(0, (int) floor(persediaan_parse_angka(isset($row->bahan_produksi) ? $row->bahan_produksi : 0)));
-		$gross = $sa + $beli;
+		$gross = $sa + $beli + $produksi_masuk + $pecah_masuk;
 		$penj = max(0, (int) floor(persediaan_parse_angka(isset($row->penjualan) ? $row->penjualan : 0)));
 		$penj_lama = $penj;
 
@@ -12330,7 +12334,7 @@ function persediaan_generate_recalculate_init_penjualan_phase($CI, $ctx, &$state
 }
 
 /**
- * Stok tersedia penjualan generate: total_10 saat ini (setelah restore sa+beli).
+ * Stok tersedia penjualan generate: total_10 saat ini.
  */
 function persediaan_generate_recalculate_stok_tersedia_penjualan($row)
 {
@@ -12799,7 +12803,7 @@ function persediaan_generate_recalculate_proses_penjualan_row($CI, $ctx, $queue_
 			'spop' => $spop,
 			'uuid_persediaan' => $uuid_p,
 			'jumlah_penjualan' => (string) $jumlah,
-			'keterangan' => 'Lewati update penjualan: persediaan SA=0 & Beli=0 (tanpa sumber stok) — verifikasi/referensi manual di tab penjualan',
+			'keterangan' => 'Lewati update penjualan: persediaan tidak memiliki sumber stok masuk — verifikasi/referensi manual di tab penjualan',
 		);
 	}
 
@@ -13131,27 +13135,29 @@ function persediaan_generate_recalculate_tambah_sa_unit_produk_row($CI, $row, $t
 	$CI->load->helper('persediaan_display');
 	$tambah = max(0, (int) floor(persediaan_parse_angka($tambah_jumlah)));
 	$sa_lama = max(0, (int) floor(persediaan_parse_angka(isset($row->sa) ? $row->sa : 0)));
-	$sa_baru = $sa_lama + $tambah;
+	$produksi_lama = max(0, (int) floor(persediaan_parse_angka(isset($row->produksi) ? $row->produksi : 0)));
+	$produksi_baru = $produksi_lama + $tambah;
 	$beli = max(0, (int) floor(persediaan_parse_angka(isset($row->beli) ? $row->beli : 0)));
 	$penj = max(0, (int) floor(persediaan_parse_angka(isset($row->penjualan) ? $row->penjualan : 0)));
 	$pecah = max(0, (int) floor(persediaan_parse_angka(isset($row->pecah_satuan) ? $row->pecah_satuan : 0)));
-	$produksi = max(0, (int) floor(persediaan_parse_angka(isset($row->bahan_produksi) ? $row->bahan_produksi : 0)));
-	$gross = $sa_baru + $beli;
+	$pecah_masuk = max(0, (int) floor(persediaan_parse_angka(isset($row->pecah_satuan_masuk) ? $row->pecah_satuan_masuk : 0)));
+	$bahan = max(0, (int) floor(persediaan_parse_angka(isset($row->bahan_produksi) ? $row->bahan_produksi : 0)));
+	$gross = $sa_lama + $beli + $produksi_baru + $pecah_masuk;
 	$penj = min($penj, $gross);
 	$sisa_setelah_penj = max(0, $gross - $penj);
 	$pecah = min($pecah, $sisa_setelah_penj);
 	$sisa_setelah_pecah = max(0, $sisa_setelah_penj - $pecah);
-	$produksi = min($produksi, $sisa_setelah_pecah);
-	$total_10 = max(0, $gross - $penj - $pecah - $produksi);
+	$bahan = min($bahan, $sisa_setelah_pecah);
+	$total_10 = max(0, $gross - $penj - $pecah - $bahan);
 	$hpp = persediaan_parse_angka(isset($row->hpp) ? $row->hpp : 0);
 	$nilai = (int) floor($total_10 * $hpp);
 
-	$sa_t = (string) (int) floor($sa_baru);
+	$sa_t = (string) (int) floor($sa_lama);
 	$total_t = (string) (int) floor($total_10);
 	$nilai_t = (string) $nilai;
 
 	$upd = array(
-		'sa' => $sa_t,
+		'produksi' => (string) (int) floor($produksi_baru),
 		'total_10' => $total_t,
 		'nilai_persediaan' => $nilai_t,
 		'tuj' => $total_t,
@@ -13165,6 +13171,7 @@ function persediaan_generate_recalculate_tambah_sa_unit_produk_row($CI, $row, $t
 		'sa_lama' => (string) (int) floor($sa_lama),
 		'sa_baru' => $sa_t,
 		'tambah' => (string) $tambah,
+		'produksi_baru' => (string) (int) floor($produksi_baru),
 		'total_10' => $total_t,
 		'nilai_persediaan' => $nilai_t,
 	);
@@ -13235,7 +13242,9 @@ function persediaan_generate_recalculate_insert_persediaan_from_unit_produk($CI,
 		'namabarang' => $nama,
 		'satuan' => $satuan,
 		'hpp' => (string) (int) floor($hpp),
-		'sa' => (string) $jumlah,
+		'sa' => '0',
+		'produksi' => (string) $jumlah,
+		'pecah_satuan_masuk' => '0',
 		'beli' => '0',
 		'penjualan' => '0',
 		'spop' => $spop,
@@ -13353,7 +13362,7 @@ function persediaan_generate_recalculate_proses_unit_produk_row($CI, $ctx, $queu
 
 		return array(
 			'fase' => 'unit_produk',
-			'aksi' => 'UPDATE_SA',
+			'aksi' => 'UPDATE_PRODUKSI',
 			'id_unit_produk' => implode(',', $source_ids),
 			'id_persediaan' => (int) $existing->id,
 			'namabarang' => $nama,
@@ -13366,9 +13375,10 @@ function persediaan_generate_recalculate_proses_unit_produk_row($CI, $ctx, $queu
 			'sa_baru' => $upd['sa_baru'],
 			'total_10' => $total_10_tampil,
 			'keterangan_check' => $keterangan_check,
-			'keterangan' => 'Update SA (' . ($match_via !== '' ? $match_via : 'cocok') . '): sa ' . $upd['sa_lama'] . ' + ' . $jumlah . ' = ' . $upd['sa_baru']
+			'keterangan' => 'Update produksi (' . ($match_via !== '' ? $match_via : 'cocok') . '): produksi=' . $upd['produksi_baru']
+				. ' | SA tetap ' . $upd['sa_baru']
 				. ($uuid_p !== '' ? ' | uuid_persediaan=' . $uuid_p : '')
-				. ' | total_10 = (sa+beli)-(penj+pecah+prod) = ' . $total_10_tampil
+				. ' | total_10 = (sa+beli+produksi+pecah_masuk)-(penj+pecah+bahan) = ' . $total_10_tampil
 				. (count($source_ids) > 1 ? ' | agregasi ' . count($source_ids) . ' baris sys_unit_produk' : ''),
 		);
 	}
@@ -13408,8 +13418,8 @@ function persediaan_generate_recalculate_proses_unit_produk_row($CI, $ctx, $queu
 		'sa_baru' => $row_p ? (string) (isset($row_p->sa) ? $row_p->sa : $jumlah) : (string) $jumlah,
 		'total_10' => $total_10_tampil,
 		'keterangan_check' => $keterangan_check,
-		'keterangan' => 'Insert record persediaan baru dari sys_unit_produk, sa=' . $jumlah
-			. ', total_10 = (sa+beli)-(penj+pecah+prod) = ' . $total_10_tampil
+		'keterangan' => 'Insert record persediaan baru dari sys_unit_produk, SA=0, produksi=' . $jumlah
+			. ', total_10 = (sa+beli+produksi+pecah_masuk)-(penj+pecah+bahan) = ' . $total_10_tampil
 			. (count($source_ids) > 1 ? ' | agregasi ' . count($source_ids) . ' baris sys_unit_produk' : ''),
 	);
 }
@@ -13671,15 +13681,17 @@ function persediaan_recalculate_flush_produksi_accum_to_db($CI, $accum, $allow_n
 
 		$sa = (int) floor(persediaan_parse_angka(isset($cur->sa) ? $cur->sa : 0));
 		$beli = (int) floor(persediaan_parse_angka(isset($cur->beli) ? $cur->beli : 0));
+		$produksi_masuk = (int) floor(persediaan_parse_angka(isset($cur->produksi) ? $cur->produksi : 0));
+		$pecah_masuk = (int) floor(persediaan_parse_angka(isset($cur->pecah_satuan_masuk) ? $cur->pecah_satuan_masuk : 0));
 		$penj = (int) floor(persediaan_parse_angka(isset($cur->penjualan) ? $cur->penjualan : 0));
 		$pecah = (int) floor(persediaan_parse_angka(isset($cur->pecah_satuan) ? $cur->pecah_satuan : 0));
-		$gross = $sa + $beli;
+		$gross = $sa + $beli + $produksi_masuk + $pecah_masuk;
 		if ($allow_negative) {
 			$total_10 = $gross - $penj - $pecah - $bahan;
 		} else {
 			$sa = max(0, $sa);
 			$beli = max(0, $beli);
-			$gross = $sa + $beli;
+			$gross = $sa + $beli + $produksi_masuk + $pecah_masuk;
 			$penj = min(max(0, $penj), $gross);
 			$pecah = min(max(0, $pecah), max(0, $gross - $penj));
 			$bahan = min($bahan, max(0, $gross - $penj - $pecah));
@@ -13994,9 +14006,11 @@ function persediaan_generate_recalculate_proses_produksi_row($CI, $ctx, $queue_i
 	$fresh_calc = $CI->db->where('id', $pers_id)->limit(1)->get('persediaan')->row();
 	$sa = $fresh_calc ? (int) floor(persediaan_parse_angka(isset($fresh_calc->sa) ? $fresh_calc->sa : 0)) : (int) floor(persediaan_parse_angka(isset($row_pers->sa) ? $row_pers->sa : 0));
 	$beli = $fresh_calc ? (int) floor(persediaan_parse_angka(isset($fresh_calc->beli) ? $fresh_calc->beli : 0)) : (int) floor(persediaan_parse_angka(isset($row_pers->beli) ? $row_pers->beli : 0));
+	$produksi_masuk = $fresh_calc ? (int) floor(persediaan_parse_angka(isset($fresh_calc->produksi) ? $fresh_calc->produksi : 0)) : (int) floor(persediaan_parse_angka(isset($row_pers->produksi) ? $row_pers->produksi : 0));
+	$pecah_masuk = $fresh_calc ? (int) floor(persediaan_parse_angka(isset($fresh_calc->pecah_satuan_masuk) ? $fresh_calc->pecah_satuan_masuk : 0)) : (int) floor(persediaan_parse_angka(isset($row_pers->pecah_satuan_masuk) ? $row_pers->pecah_satuan_masuk : 0));
 	$penj = $fresh_calc ? (int) floor(persediaan_parse_angka(isset($fresh_calc->penjualan) ? $fresh_calc->penjualan : 0)) : (int) floor(persediaan_parse_angka(isset($row_pers->penjualan) ? $row_pers->penjualan : 0));
 	$pecah = $fresh_calc ? (int) floor(persediaan_parse_angka(isset($fresh_calc->pecah_satuan) ? $fresh_calc->pecah_satuan : 0)) : (int) floor(persediaan_parse_angka(isset($row_pers->pecah_satuan) ? $row_pers->pecah_satuan : 0));
-	$gross = $sa + $beli;
+	$gross = $sa + $beli + $produksi_masuk + $pecah_masuk;
 	if ($allow_negative) {
 		$bahan_efektif = $bahan_baru;
 		$total_10_baru = $gross - $penj - $pecah - $bahan_efektif;
@@ -14005,7 +14019,7 @@ function persediaan_generate_recalculate_proses_produksi_row($CI, $ctx, $queue_i
 		$beli = max(0, $beli);
 		$penj = max(0, $penj);
 		$pecah = max(0, $pecah);
-		$gross = $sa + $beli;
+		$gross = $sa + $beli + $produksi_masuk + $pecah_masuk;
 		$penj = min($penj, $gross);
 		$sisa_setelah_penj = max(0, $gross - $penj);
 		$pecah = min($pecah, $sisa_setelah_penj);
@@ -14016,7 +14030,9 @@ function persediaan_generate_recalculate_proses_produksi_row($CI, $ctx, $queue_i
 	$produksi_accum[$pers_id]['total_10'] = $total_10_baru;
 
 	$nilai = (int) floor($total_10_baru * persediaan_parse_angka(isset($row_pers->hpp) ? $row_pers->hpp : 0));
-	$keterangan_check = persediaan_gen_recalc_check_total_10_from_values($sa, $beli, $penj, $pecah, $bahan_efektif, $total_10_baru);
+	$keterangan_check = persediaan_gen_recalc_check_total_10_from_values(
+		$sa, $beli, $penj, $pecah, $bahan_efektif, $total_10_baru, $produksi_masuk, $pecah_masuk
+	);
 
 	return array(
 		'fase' => 'produksi',
@@ -14038,7 +14054,7 @@ function persediaan_generate_recalculate_proses_produksi_row($CI, $ctx, $queue_i
 		'total_10' => (string) $total_10_baru,
 		'sisa_stock' => (string) $total_10_baru,
 		'nilai_persediaan' => (string) $nilai,
-		'keterangan' => 'bahan_produksi+=' . $jumlah . ' → total_10=(sa+beli)-(penj+pecah+prod)=' . $total_10_baru
+		'keterangan' => 'bahan_produksi+=' . $jumlah . ' → total_10=(sa+beli+produksi+pecah_masuk)-(penj+pecah+bahan)=' . $total_10_baru
 			. (count($source_ids) > 1 ? ' | agregasi ' . count($source_ids) . ' baris sys_unit_produk_bahan' : ''),
 		'keterangan_check' => $keterangan_check,
 	);
@@ -14618,6 +14634,8 @@ function pecah_satuan_update_target_meta_persediaan($CI, $row_tgt, $row_pecah, $
  */
 function pecah_satuan_set_target_stok_awal_persediaan($CI, $row_tgt, $row_pecah, $jumlah_baru, $tanggal_beli_tgt)
 {
+	persediaan_generate_recalculate_ensure_movement_columns($CI);
+
 	$id_tgt = (int) (isset($row_tgt->id) ? $row_tgt->id : 0);
 	$jumlah_baru = max(0, (int) floor(persediaan_parse_angka($jumlah_baru)));
 	if ($id_tgt <= 0 || $jumlah_baru <= 0) {
@@ -14625,7 +14643,10 @@ function pecah_satuan_set_target_stok_awal_persediaan($CI, $row_tgt, $row_pecah,
 	}
 
 	$hpp_baru = persediaan_parse_angka(isset($row_pecah->harga_satuan_barang_baru) ? $row_pecah->harga_satuan_barang_baru : 0);
-	$nilai = (int) floor($jumlah_baru * $hpp_baru);
+	$pecah_masuk = (object) array_merge((array) $row_tgt, array('pecah_satuan_masuk' => $jumlah_baru));
+	$parts = persediaan_gen_recalc_total_10_formula_parts($pecah_masuk);
+	$total_10 = (int) $parts['total_10_kalkulasi'];
+	$nilai = (int) floor($total_10 * $hpp_baru);
 	$tanggal_beli = trim((string) $tanggal_beli_tgt);
 	if ($tanggal_beli === '') {
 		$tanggal_beli = pecah_satuan_tanggal_beli_dari_record($row_pecah);
@@ -14635,13 +14656,12 @@ function pecah_satuan_set_target_stok_awal_persediaan($CI, $row_tgt, $row_pecah,
 		'tanggal' => $tanggal_beli,
 		'tanggal_beli' => $tanggal_beli,
 		'hpp' => (string) $hpp_baru,
-		'sa' => (string) $jumlah_baru,
-		'beli' => (string) $jumlah_baru,
-		'total_10' => (string) $jumlah_baru,
+		'pecah_satuan_masuk' => (string) $jumlah_baru,
+		'total_10' => (string) $total_10,
 		'nilai_persediaan' => (string) $nilai,
 	);
 	if ($CI->db->field_exists('tuj', 'persediaan')) {
-		$upd['tuj'] = (string) $jumlah_baru;
+		$upd['tuj'] = (string) $total_10;
 	}
 
 	return (bool) $CI->db->where('id', $id_tgt)->update('persediaan', $upd);
@@ -14649,7 +14669,7 @@ function pecah_satuan_set_target_stok_awal_persediaan($CI, $row_tgt, $row_pecah,
 
 /**
  * Terapkan stok target persediaan dari record pecah satuan (insert baru / update existing).
- * Mode set: tulis ulang sa/beli/total_10 = jumlah_barang_baru (untuk verifikasi manual).
+ * Mode set: tulis jumlah barang baru sebagai pergerakan pecah_satuan_masuk.
  */
 function pecah_satuan_apply_target_persediaan_dari_pecah($CI, $row_tgt, $row_pecah, $jumlah_baru, $tanggal_beli_tgt, $is_new_tgt = false, $mode_set = false)
 {
@@ -14671,13 +14691,13 @@ function pecah_satuan_apply_target_persediaan_dari_pecah($CI, $row_tgt, $row_pec
 		return pecah_satuan_set_target_stok_awal_persediaan($CI, $row, $row_pecah, $jumlah_baru, $tanggal_beli_tgt);
 	}
 
-	$sa_cur = max(0, (int) floor(persediaan_parse_angka(isset($row->sa) ? $row->sa : 0)));
+	$pecah_masuk_cur = max(0, (int) floor(persediaan_parse_angka(isset($row->pecah_satuan_masuk) ? $row->pecah_satuan_masuk : 0)));
 	$total_cur = max(0, (int) floor(persediaan_parse_angka(isset($row->total_10) ? $row->total_10 : 0)));
 
-	if ($is_new_tgt && $sa_cur >= $jumlah_baru && $total_cur >= $jumlah_baru) {
+	if ($is_new_tgt && $pecah_masuk_cur >= $jumlah_baru && $total_cur >= $jumlah_baru) {
 		return pecah_satuan_update_target_meta_persediaan($CI, $row, $row_pecah, $tanggal_beli_tgt);
 	}
-	if ($sa_cur <= 0 && $total_cur <= 0) {
+	if ($pecah_masuk_cur <= 0 && $total_cur <= 0) {
 		return pecah_satuan_set_target_stok_awal_persediaan($CI, $row, $row_pecah, $jumlah_baru, $tanggal_beli_tgt);
 	}
 
@@ -14850,7 +14870,9 @@ function pecah_satuan_insert_target_persediaan_verifikasi($CI, $ctx, $row_pecah,
 		'namabarang' => $nama,
 		'satuan' => $satuan,
 		'hpp' => (string) $hpp,
-		'sa' => (string) $jumlah,
+		'sa' => '0',
+		'produksi' => (string) $jumlah,
+		'pecah_satuan_masuk' => '0',
 		'beli' => (string) $jumlah,
 		'spop' => 'pecahsatuan',
 		'total_10' => (string) $jumlah,
@@ -14899,8 +14921,10 @@ function pecah_satuan_insert_target_persediaan_verifikasi($CI, $ctx, $row_pecah,
 /**
  * Tambah stok target barang baru (existing row) — sama pola pecah_satuan_action update.
  */
-function pecah_satuan_tambah_stok_target_persediaan($CI, $row_tgt, $row_pecah, $jumlah_baru, $tanggal_beli_bulan, $count_as_beli = true)
+function pecah_satuan_tambah_stok_target_persediaan($CI, $row_tgt, $row_pecah, $jumlah_baru, $tanggal_beli_bulan, $count_as_beli = false)
 {
+	persediaan_generate_recalculate_ensure_movement_columns($CI);
+
 	$id_tgt = (int) (isset($row_tgt->id) ? $row_tgt->id : 0);
 	$jumlah_baru = max(0, (int) floor(persediaan_parse_angka($jumlah_baru)));
 	if ($id_tgt <= 0 || $jumlah_baru <= 0) {
@@ -14914,12 +14938,16 @@ function pecah_satuan_tambah_stok_target_persediaan($CI, $row_tgt, $row_pecah, $
 
 	$sa_lama = max(0, (int) floor(persediaan_parse_angka(isset($row->sa) ? $row->sa : 0)));
 	$beli_lama = max(0, (int) floor(persediaan_parse_angka(isset($row->beli) ? $row->beli : 0)));
-	$total_lama = max(0, (int) floor(persediaan_parse_angka(isset($row->total_10) ? $row->total_10 : 0)));
+	$pecah_masuk_lama = max(0, (int) floor(persediaan_parse_angka(isset($row->pecah_satuan_masuk) ? $row->pecah_satuan_masuk : 0)));
 	$hpp_lama = persediaan_parse_angka(isset($row->hpp) ? $row->hpp : 0);
 
-	$sa_baru = $sa_lama + $jumlah_baru;
+	$pecah_masuk_baru = $pecah_masuk_lama + $jumlah_baru;
 	$beli_baru = $count_as_beli ? $beli_lama + $jumlah_baru : $beli_lama;
-	$total_baru = $total_lama + $jumlah_baru;
+	$parts = persediaan_gen_recalc_total_10_formula_parts((object) array_merge(
+		(array) $row,
+		array('beli' => $beli_baru, 'pecah_satuan_masuk' => $pecah_masuk_baru)
+	));
+	$total_baru = (int) $parts['total_10_kalkulasi'];
 	$nilai_baru = (int) floor($total_baru * $hpp_lama);
 	$hpp_final = $hpp_lama;
 
@@ -14927,7 +14955,7 @@ function pecah_satuan_tambah_stok_target_persediaan($CI, $row_tgt, $row_pecah, $
 		'tanggal' => date('Y-m-d H:i:s'),
 		'tanggal_beli' => $tanggal_beli_bulan,
 		'hpp' => (string) $hpp_final,
-		'sa' => (string) $sa_baru,
+		'pecah_satuan_masuk' => (string) $pecah_masuk_baru,
 		'beli' => (string) $beli_baru,
 		'total_10' => (string) $total_baru,
 		'nilai_persediaan' => (string) (int) floor($nilai_baru),
@@ -15219,7 +15247,7 @@ function persediaan_generate_recalculate_reapply_pecah_satuan_bulan($CI, $ctx)
 		}
 
 		$tanggal_beli_tgt = isset($ctx['tanggal_beli_target']) ? $ctx['tanggal_beli_target'] : $ctx['tanggal_beli'];
-		$count_as_beli = !array_key_exists('count_split_as_beli', $ctx) || !empty($ctx['count_split_as_beli']);
+		$count_as_beli = !empty($ctx['count_split_as_beli']);
 		if (!pecah_satuan_tambah_stok_target_persediaan(
 			$CI,
 			$tgt,
@@ -15386,9 +15414,11 @@ function persediaan_generate_recalculate_proses_pecah_satuan_row($CI, $ctx, $que
 	$fresh_src = $CI->db->where('id', $src_id)->limit(1)->get('persediaan')->row();
 	$sa = $fresh_src ? (int) floor(persediaan_parse_angka(isset($fresh_src->sa) ? $fresh_src->sa : 0)) : 0;
 	$beli = $fresh_src ? (int) floor(persediaan_parse_angka(isset($fresh_src->beli) ? $fresh_src->beli : 0)) : 0;
+	$produksi_masuk = $fresh_src ? (int) floor(persediaan_parse_angka(isset($fresh_src->produksi) ? $fresh_src->produksi : 0)) : 0;
+	$pecah_masuk = $fresh_src ? (int) floor(persediaan_parse_angka(isset($fresh_src->pecah_satuan_masuk) ? $fresh_src->pecah_satuan_masuk : 0)) : 0;
 	$penj = $fresh_src ? (int) floor(persediaan_parse_angka(isset($fresh_src->penjualan) ? $fresh_src->penjualan : 0)) : 0;
 	$produksi = $fresh_src ? (int) floor(persediaan_parse_angka(isset($fresh_src->bahan_produksi) ? $fresh_src->bahan_produksi : 0)) : 0;
-	$gross = $sa + $beli;
+	$gross = $sa + $beli + $produksi_masuk + $pecah_masuk;
 	if ($allow_negative) {
 		$pecah_efektif = $pecah_baru;
 		$total_src_baru = $gross - $penj - $pecah_efektif - $produksi;
@@ -15397,7 +15427,7 @@ function persediaan_generate_recalculate_proses_pecah_satuan_row($CI, $ctx, $que
 		$beli = max(0, $beli);
 		$penj = max(0, $penj);
 		$produksi = max(0, $produksi);
-		$gross = $sa + $beli;
+		$gross = $sa + $beli + $produksi_masuk + $pecah_masuk;
 		$penj = min($penj, $gross);
 		$sisa_setelah_penj = max(0, $gross - $penj);
 		$pecah_efektif = min($pecah_baru, $sisa_setelah_penj);
@@ -15407,7 +15437,9 @@ function persediaan_generate_recalculate_proses_pecah_satuan_row($CI, $ctx, $que
 	}
 	$pecah_accum['src'][$src_id]['total_10'] = $total_src_baru;
 
-	$keterangan_check = persediaan_gen_recalc_check_total_10_from_values($sa, $beli, $penj, $pecah_efektif, $produksi, $total_src_baru);
+	$keterangan_check = persediaan_gen_recalc_check_total_10_from_values(
+		$sa, $beli, $penj, $pecah_efektif, $produksi, $total_src_baru, $produksi_masuk, $pecah_masuk
+	);
 
 	$pick_tgt = $match_by_name_only
 		? persediaan_gen_v2_find_persediaan_by_name($CI, $ctx['tanggal_beli_target'], $nama_tgt, $satuan_tgt, $harga_tgt, $src_id)
@@ -15433,12 +15465,14 @@ function persediaan_generate_recalculate_proses_pecah_satuan_row($CI, $ctx, $que
 			$fresh_t = $CI->db->where('id', $tgt_id)->limit(1)->get('persediaan')->row();
 			$pecah_accum['tgt'][$tgt_id] = array(
 				'sa' => $fresh_t ? max(0, (int) floor(persediaan_parse_angka($fresh_t->sa))) : 0,
+				'pecah_satuan_masuk' => $fresh_t ? max(0, (int) floor(persediaan_parse_angka($fresh_t->pecah_satuan_masuk))) : 0,
 				'total_10' => $fresh_t ? max(0, (int) floor(persediaan_parse_angka($fresh_t->total_10))) : 0,
 			);
 		}
-		$sa_baru = (string) ((int) $pecah_accum['tgt'][$tgt_id]['sa'] + $jumlah_baru);
+		$sa_baru = (string) (int) $pecah_accum['tgt'][$tgt_id]['sa'];
+		$pecah_masuk_baru = (string) ((int) $pecah_accum['tgt'][$tgt_id]['pecah_satuan_masuk'] + $jumlah_baru);
 		$total_tgt_baru = (string) ((int) $pecah_accum['tgt'][$tgt_id]['total_10'] + $jumlah_baru);
-		$pecah_accum['tgt'][$tgt_id]['sa'] = (int) $sa_baru;
+		$pecah_accum['tgt'][$tgt_id]['pecah_satuan_masuk'] = (int) $pecah_masuk_baru;
 		$pecah_accum['tgt'][$tgt_id]['total_10'] = (int) $total_tgt_baru;
 	}
 
@@ -15459,9 +15493,10 @@ function persediaan_generate_recalculate_proses_pecah_satuan_row($CI, $ctx, $que
 		'hpp_barang_baru' => $harga_tgt,
 		'jumlah_barang_baru' => (string) $jumlah_baru,
 		'sa_target' => $sa_baru,
+		'pecah_satuan_masuk_target' => isset($pecah_masuk_baru) ? $pecah_masuk_baru : '',
 		'total_10_target' => $total_tgt_baru,
-		'keterangan' => 'sumber pecah_satuan+=' . $jumlah_pecah . ', total_10=(sa+beli)-(penj+pecah+prod)=' . $total_src_baru
-			. ($pick_tgt ? '; target sa/total_10+=' . $jumlah_baru : '; target belum ada di persediaan'),
+		'keterangan' => 'sumber pecah_satuan+=' . $jumlah_pecah . ', total_10=(sa+beli+produksi+pecah_masuk)-(penj+pecah+bahan)=' . $total_src_baru
+			. ($pick_tgt ? '; target pecah_satuan_masuk/total_10+=' . $jumlah_baru . ', SA tetap' : '; target belum ada di persediaan'),
 		'keterangan_check' => $keterangan_check,
 	);
 }
@@ -15560,22 +15595,7 @@ function persediaan_generate_recalculate_build_masalah_generate($CI, $ctx, $veri
 
 	foreach ($rows_sumber as $row_sumber) {
 		$total10 = persediaan_generate_recalculate_sumber_total10_field_val($row_sumber);
-		if ($total10 < 0) {
-			$stats['negatif']++;
-			$items[] = array(
-				'fase' => 'generate_masalah',
-				'status' => 'NEGATIF',
-				'waktu_generate' => $generated_at,
-				'id_sumber' => (int) $row_sumber->id,
-				'id_target' => 0,
-				'namabarang' => persediaan_recalculate_sanitize_nama_persediaan(isset($row_sumber->namabarang) ? $row_sumber->namabarang : ''),
-				'satuan' => isset($row_sumber->satuan) ? $row_sumber->satuan : '',
-				'hpp' => isset($row_sumber->hpp) ? $row_sumber->hpp : '',
-				'spop' => isset($row_sumber->spop) ? $row_sumber->spop : '',
-				'total_10_sumber' => (string) $total10,
-				'keterangan' => 'total_10 minus — tidak di-copy ke bulan target',
-			);
-		} elseif ($total10 <= 0) {
+		if ($total10 == 0.0) {
 			$stats['skip_total10']++;
 			$items[] = array(
 				'fase' => 'generate_masalah',
@@ -15588,7 +15608,7 @@ function persediaan_generate_recalculate_build_masalah_generate($CI, $ctx, $veri
 				'hpp' => isset($row_sumber->hpp) ? $row_sumber->hpp : '',
 				'spop' => isset($row_sumber->spop) ? $row_sumber->spop : '',
 				'total_10_sumber' => isset($row_sumber->total_10) ? (string) $row_sumber->total_10 : '0',
-				'keterangan' => 'total_10 <= 0 / kosong — tidak di-copy ke bulan target',
+				'keterangan' => 'total_10 = 0 / kosong — tidak di-copy ke bulan target',
 			);
 		}
 	}
@@ -15627,7 +15647,7 @@ function persediaan_generate_recalculate_build_masalah_generate($CI, $ctx, $veri
 }
 
 /**
- * Bandingkan record bulan target hasil generate dengan kolom total_10 bulan sumber (> 0).
+ * Bandingkan record bulan target hasil generate dengan saldo total_10 bukan nol.
  */
 function persediaan_generate_recalculate_build_verifikasi_generate($CI, $ctx)
 {
@@ -15700,10 +15720,10 @@ function persediaan_generate_recalculate_build_verifikasi_generate($CI, $ctx)
 		if ($row_target) {
 			$id_target = (int) $row_target->id;
 			$matched_target_ids[$id_target] = true;
-			$sa_target = max(0, (int) floor(persediaan_parse_angka(isset($row_target->sa) ? $row_target->sa : 0)));
+			$sa_target = (int) floor(persediaan_parse_angka(isset($row_target->sa) ? $row_target->sa : 0));
 			$beli_target = max(0, (int) floor(persediaan_parse_angka(isset($row_target->beli) ? $row_target->beli : 0)));
 			$penjualan_target = max(0, (int) floor(persediaan_parse_angka(isset($row_target->penjualan) ? $row_target->penjualan : 0)));
-			$total_10_target = max(0, (int) floor(persediaan_parse_angka(isset($row_target->total_10) ? $row_target->total_10 : 0)));
+			$total_10_target = (int) floor(persediaan_parse_angka(isset($row_target->total_10) ? $row_target->total_10 : 0));
 
 			$cocok = ($sa_target === (int) $sa_sumber)
 				&& ($beli_target === 0)
@@ -15862,7 +15882,7 @@ function persediaan_generate_recalculate_finish_generate_only($CI, $bulan, $ctx,
 			|| ((int) $summary_done['verifikasi_beda'] > 0)
 			|| ((int) $summary_done['verifikasi_tidak_ada_target'] > 0)
 			|| ((int) $summary_done['verifikasi_target_ekstra'] > 0),
-		'pesan' => 'Selesai fase generate: salin 1:1 dari bulan sumber (kolom total_10 > 0) ke bulan target.'
+		'pesan' => 'Selesai fase generate: salin saldo total_10 bukan nol dari bulan sumber ke bulan target.'
 			. ' Beli=0, penjualan=0 di target. Fase pembelian/recalculate belum dijalankan.'
 			. $pesan_ver
 			. $pesan_masalah,
@@ -16886,6 +16906,8 @@ function persediaan_generate_recalculate_phase_transition_response($CI, &$state,
 
 function persediaan_generate_recalculate_batch($CI, $bulan, $offset, $limit, $start = false)
 {
+	persediaan_generate_recalculate_ensure_movement_columns($CI);
+
 	$limit = persediaan_generate_recalculate_normalize_batch_limit($limit);
 	$max_loops = 10;
 	$time_budget_sec = 22.0;
@@ -16922,6 +16944,35 @@ function persediaan_generate_recalculate_batch($CI, $bulan, $offset, $limit, $st
 	return $result;
 }
 
+function persediaan_generate_recalculate_ensure_movement_columns($CI)
+{
+	if (!$CI->db->table_exists('persediaan')) {
+		throw new Exception('Tabel persediaan tidak ditemukan.');
+	}
+
+	foreach (array('produksi', 'pecah_satuan_masuk') as $column) {
+		if ($CI->db->field_exists($column, 'persediaan')) {
+			continue;
+		}
+
+		$db_debug = $CI->db->db_debug;
+		$CI->db->db_debug = false;
+		$ok = $CI->db->query(
+			"ALTER TABLE `persediaan` ADD COLUMN `{$column}` DECIMAL(18,4) NOT NULL DEFAULT 0"
+		);
+		$CI->db->db_debug = $db_debug;
+		if (!$ok) {
+			$error = $CI->db->error();
+			throw new Exception(!empty($error['message'])
+				? $error['message']
+				: 'Gagal menambahkan kolom pergerakan ' . $column . ' pada tabel persediaan.');
+		}
+		if (isset($CI->db->data_cache['field_data']['persediaan'])) {
+			unset($CI->db->data_cache['field_data']['persediaan']);
+		}
+	}
+}
+
 /**
  * Hitung sumber dan target untuk konfirmasi copy-only tanpa mengubah database.
  */
@@ -16934,7 +16985,7 @@ function persediaan_generate_copy_only_januari_2026_preview($CI, $bulan)
 	$total_expr = persediaan_generate_recalculate_sql_cast_decimal('total_10');
 	$row_sumber = $CI->db->query(
 		"SELECT COUNT(*) AS jml FROM `persediaan`
-		WHERE `tanggal_beli` = ? AND {$total_expr} > 0",
+		WHERE `tanggal_beli` = ? AND {$total_expr} <> 0",
 		array('2025-12-01')
 	)->row();
 	$row_target = $CI->db->query(
@@ -16957,7 +17008,7 @@ function persediaan_generate_copy_only_januari_2026_preview($CI, $bulan)
 }
 
 /**
- * Ganti persediaan Januari 2026 hanya dengan saldo positif dari Desember 2025.
+ * Ganti persediaan Januari 2026 dengan semua saldo bukan nol dari Desember 2025.
  * Operasi delete dan copy satu transaksi supaya target tidak tertinggal setengah jalan.
  */
 function persediaan_generate_copy_only_januari_2026($CI, $bulan)
@@ -16975,7 +17026,7 @@ function persediaan_generate_copy_only_januari_2026($CI, $bulan)
 	$total_expr = persediaan_generate_recalculate_sql_cast_decimal('total_10');
 	$rows_sumber = $CI->db->query(
 		"SELECT * FROM `persediaan`
-		WHERE `tanggal_beli` = ? AND {$total_expr} > 0
+		WHERE `tanggal_beli` = ? AND {$total_expr} <> 0
 		ORDER BY `namabarang` ASC, `id` ASC",
 		array($tanggal_beli_sumber)
 	)->result();
@@ -16983,7 +17034,7 @@ function persediaan_generate_copy_only_januari_2026($CI, $bulan)
 	if (empty($rows_sumber)) {
 		return array(
 			'ok' => false,
-			'message' => 'Tidak ada persediaan Desember 2025 dengan total_10 lebih dari 0. Januari 2026 tidak diubah.',
+			'message' => 'Tidak ada persediaan Desember 2025 dengan total_10 bukan nol. Januari 2026 tidak diubah.',
 			'count_sumber' => 0,
 			'count_target_deleted' => 0,
 		);
@@ -17469,9 +17520,9 @@ function persediaan_generate_recalculate_batch_legacy($CI, $bulan, $offset, $lim
 			'items_persediaan' => $items_persediaan,
 			'stats' => $state['stats'],
 			'pesan' => 'Generate fase 1: ' . $offset_selesai . ' / ' . $count_sumber_all . ' record sumber dipindai'
-				. ' (' . $count_sumber . ' layak generate: kolom total_10 > 0)'
+				. ' (' . $count_sumber . ' layak generate: kolom total_10 bukan nol)'
 				. (isset($ctx['count_sumber_skip_total10']) && (int) $ctx['count_sumber_skip_total10'] > 0
-					? ', lewati ' . (int) $ctx['count_sumber_skip_total10'] . ' record total_10 <= 0 / kosong' : '')
+					? ', lewati ' . (int) $ctx['count_sumber_skip_total10'] . ' record total_10 = 0 / kosong' : '')
 				. ((int) (isset($state['reset_target']) ? $state['reset_target'] : 0) > 0 && $offset_selesai <= (int) $limit
 					? ' | Hapus data bulan target: ' . (int) $state['reset_target'] . ' record (tanggal_beli kosong diverifikasi)' : ''),
 		), persediaan_generate_recalculate_batch_response_meta($state));
@@ -17722,7 +17773,7 @@ function persediaan_generate_recalculate_batch_legacy($CI, $bulan, $offset, $lim
 
 			if ($item['aksi'] === 'SKIP') {
 				$state['stats']['unit_produk_skip']++;
-			} elseif ($item['aksi'] === 'UPDATE_SA') {
+			} elseif ($item['aksi'] === 'UPDATE_PRODUKSI') {
 				$state['stats']['unit_produk_update']++;
 				$items_unit_produk_update[] = $item;
 			} elseif ($item['aksi'] === 'INSERT_BARU') {
@@ -29152,7 +29203,7 @@ function persediaan_gen_recalc_summary_tables_load($CI, $bulan)
 	$unit_produk_update_totals = array('jumlah_produksi' => 0, 'sa_baru' => 0, 'total_10' => 0);
 	$n = 0;
 	foreach ($items_unit_produk_update as $item) {
-		if (!is_array($item) || !in_array(isset($item['aksi']) ? $item['aksi'] : '', array('UPDATE_SA', 'INSERT_BARU'), true)) {
+		if (!is_array($item) || !in_array(isset($item['aksi']) ? $item['aksi'] : '', array('UPDATE_PRODUKSI', 'INSERT_BARU'), true)) {
 			continue;
 		}
 		$unit_row = persediaan_gen_recalc_rekap_unit_produk_item_row($item, ++$n);
@@ -31976,7 +32027,7 @@ function persediaan_gen_v2_build_verifikasi_cache($CI, $tgl_awal = '', $tgl_akhi
 			$rows_p = $tanggal_beli_sumber !== ''
 				? $CI->db->query(
 					"SELECT DISTINCT TRIM(COALESCE(`uuid_persediaan`, '')) AS u FROM `persediaan`
-					WHERE `tanggal_beli` = ? AND {$total_expr} > 0
+					WHERE `tanggal_beli` = ? AND {$total_expr} <> 0
 					AND TRIM(COALESCE(`uuid_persediaan`, '')) <> ''",
 					array($tanggal_beli_sumber)
 				)->result()
@@ -32569,6 +32620,8 @@ function persediaan_gen_v2_source_ledger_save($CI, $bulan, $tabel, $id_sumber, $
 
 function persediaan_gen_v2_merge_source_stock($CI, $ctx, $tabel, $row_sumber, $jumlah, $row_persediaan)
 {
+	persediaan_generate_recalculate_ensure_movement_columns($CI);
+
 	$id_sumber = isset($row_sumber->id) ? (int) $row_sumber->id : 0;
 	$id_persediaan = isset($row_persediaan->id) ? (int) $row_persediaan->id : 0;
 	$bulan = isset($ctx['bulan']) ? (string) $ctx['bulan'] : '';
@@ -32607,13 +32660,15 @@ function persediaan_gen_v2_merge_source_stock($CI, $ctx, $tabel, $row_sumber, $j
 	$is_produksi = ($tabel === 'sys_unit_produk');
 	$sa_lama = (int) floor(persediaan_parse_angka(isset($row_persediaan->sa) ? $row_persediaan->sa : 0));
 	$beli_lama = (int) floor(persediaan_parse_angka(isset($row_persediaan->beli) ? $row_persediaan->beli : 0));
+	$produksi_lama = (int) floor(persediaan_parse_angka(isset($row_persediaan->produksi) ? $row_persediaan->produksi : 0));
 	$total_lama = (int) floor(persediaan_parse_angka(isset($row_persediaan->total_10) ? $row_persediaan->total_10 : 0));
 	$hpp = persediaan_parse_angka(isset($row_persediaan->hpp) ? $row_persediaan->hpp : 0);
-	$sa_baru = $is_produksi ? $sa_lama + $jumlah : $sa_lama;
+	$sa_baru = $sa_lama;
+	$produksi_baru = $is_produksi ? $produksi_lama + $jumlah : $produksi_lama;
 	$beli_baru = $is_produksi ? $beli_lama : $beli_lama + $jumlah;
 	$total_baru = $total_lama + $jumlah;
 	$update = array(
-		'sa' => (string) $sa_baru,
+		'produksi' => (string) $produksi_baru,
 		'beli' => (string) $beli_baru,
 		'total_10' => (string) $total_baru,
 		'nilai_persediaan' => (string) (int) floor($total_baru * $hpp),
@@ -32640,9 +32695,10 @@ function persediaan_gen_v2_merge_source_stock($CI, $ctx, $tabel, $row_sumber, $j
 		'uuid_persediaan' => $source_uuid,
 		'sa' => (string) $sa_baru,
 		'beli' => (string) $beli_baru,
+		'produksi' => (string) $produksi_baru,
 		'total_10' => (string) $total_baru,
 		'keterangan' => $is_produksi
-			? 'Hasil produksi ditambahkan ke sa; kolom beli tetap khusus tbl_pembelian.'
+			? 'Hasil produksi ditambahkan ke kolom produksi; SA tetap.'
 			: 'Pembelian ditambahkan ke beli persediaan.',
 	);
 }
@@ -34543,7 +34599,7 @@ function persediaan_generate_v2_batch($CI, $bulan, $offset, $limit, $start = fal
 				"SELECT COUNT(*) AS jml FROM `persediaan` AS p
 				WHERE " . persediaan_generate_recalculate_month_inventory_sql($CI, 'p')
 				. persediaan_generate_sql_filter_barang($CI, 'p') . "
-				AND {$total_expr} > 0",
+				AND {$total_expr} <> 0",
 				array($tanggal_beli_sumber, date('Y-m-t', strtotime($tanggal_beli_sumber)))
 			)->row();
 			$state['copy_total_layak'] = $row_cnt_copy ? (int) $row_cnt_copy->jml : 0;
@@ -34556,7 +34612,7 @@ function persediaan_generate_v2_batch($CI, $bulan, $offset, $limit, $start = fal
 			"SELECT * FROM `persediaan` AS p WHERE "
 			. persediaan_generate_recalculate_month_inventory_sql($CI, 'p')
 			. persediaan_generate_sql_filter_barang($CI, 'p')
-			. " AND {$total_expr} > 0"
+			. " AND {$total_expr} <> 0"
 			. " ORDER BY `namabarang` ASC, `id` ASC LIMIT "
 			. (int) $limit . ' OFFSET ' . (int) $offset,
 			array($tanggal_beli_sumber, date('Y-m-t', strtotime($tanggal_beli_sumber)))
@@ -36822,7 +36878,7 @@ function persediaan_gen_v2_penyesuaian_pecah_satuan_dari_penjualan($CI, $bulan, 
 }
 
 /**
- * Penyesuaian produksi dari modal generate penjualan — tambah SA lalu proses penjualan.
+ * Penyesuaian produksi dari modal generate penjualan — tambah produksi lalu proses penjualan.
  */
 function persediaan_gen_v2_penyesuaian_produksi_dari_penjualan($CI, $bulan, array $payload)
 {
@@ -36871,14 +36927,16 @@ function persediaan_gen_v2_penyesuaian_produksi_dari_penjualan($CI, $bulan, arra
 		return array('ok' => false, 'message' => 'Persediaan bukan milik bulan target ' . $ctx['bulan_label'] . '.');
 	}
 
-	$sa_lama = max(0, (int) floor(persediaan_parse_angka(isset($row_pers->sa) ? $row_pers->sa : 0)));
+	persediaan_generate_recalculate_ensure_movement_columns($CI);
+	$row_pers = $CI->db->where('id', $id_persediaan)->limit(1)->get('persediaan')->row();
+	$produksi_lama = max(0, (int) floor(persediaan_parse_angka(isset($row_pers->produksi) ? $row_pers->produksi : 0)));
 	$total_lama = max(0, (int) floor(persediaan_parse_angka(isset($row_pers->total_10) ? $row_pers->total_10 : 0)));
 	$hpp = persediaan_parse_angka(isset($row_pers->hpp) ? $row_pers->hpp : 0);
-	$sa_baru = $sa_lama + $jumlah_produksi;
+	$produksi_baru = $produksi_lama + $jumlah_produksi;
 	$total_baru = $total_lama + $jumlah_produksi;
 
 	$upd = array(
-		'sa' => (string) $sa_baru,
+		'produksi' => (string) $produksi_baru,
 		'total_10' => (string) $total_baru,
 		'nilai_persediaan' => (string) (int) floor($total_baru * $hpp),
 	);
@@ -36895,7 +36953,7 @@ function persediaan_gen_v2_penyesuaian_produksi_dari_penjualan($CI, $bulan, arra
 	return array_merge($apply, array(
 		'produksi_ok' => true,
 		'jumlah_produksi' => $jumlah_produksi,
-		'message' => 'Produksi (SA+=' . $jumlah_produksi . ') disimpan dan penjualan diproses ke persediaan id=' . $id_persediaan . '.',
+		'message' => 'Produksi (kolom produksi+=' . $jumlah_produksi . ') disimpan tanpa mengubah SA, lalu penjualan diproses ke persediaan id=' . $id_persediaan . '.',
 	));
 }
 
@@ -37077,9 +37135,11 @@ function persediaan_gen_v2_pecah_satuan_proses_record($CI, $bulan, $id_pecah_sat
 	$pecah_lama = max(0, (int) floor(persediaan_parse_angka(isset($row_src->pecah_satuan) ? $row_src->pecah_satuan : 0)));
 	$sa = max(0, (int) floor(persediaan_parse_angka(isset($row_src->sa) ? $row_src->sa : 0)));
 	$beli = max(0, (int) floor(persediaan_parse_angka(isset($row_src->beli) ? $row_src->beli : 0)));
+	$produksi_masuk = max(0, (int) floor(persediaan_parse_angka(isset($row_src->produksi) ? $row_src->produksi : 0)));
+	$pecah_masuk = max(0, (int) floor(persediaan_parse_angka(isset($row_src->pecah_satuan_masuk) ? $row_src->pecah_satuan_masuk : 0)));
 	$penj = max(0, (int) floor(persediaan_parse_angka(isset($row_src->penjualan) ? $row_src->penjualan : 0)));
 	$produksi = max(0, (int) floor(persediaan_parse_angka(isset($row_src->bahan_produksi) ? $row_src->bahan_produksi : 0)));
-	$gross = $sa + $beli;
+	$gross = $sa + $beli + $produksi_masuk + $pecah_masuk;
 	$penj = min($penj, $gross);
 	$sisa_setelah_penj = max(0, $gross - $penj);
 	$pecah_baru = $pecah_lama + $jumlah_pecah;
@@ -37130,11 +37190,11 @@ function persediaan_gen_v2_pecah_satuan_proses_record($CI, $bulan, $id_pecah_sat
 	}
 
 	$row_tgt = $CI->db->where('id', $id_tgt)->limit(1)->get('persediaan')->row();
-	$sa_after = $row_tgt ? max(0, (int) floor(persediaan_parse_angka(isset($row_tgt->sa) ? $row_tgt->sa : 0))) : 0;
-	if ($sa_after < $jumlah_baru) {
+	$pecah_masuk_after = $row_tgt ? max(0, (int) floor(persediaan_parse_angka(isset($row_tgt->pecah_satuan_masuk) ? $row_tgt->pecah_satuan_masuk : 0))) : 0;
+	if ($pecah_masuk_after < $jumlah_baru) {
 		if (!pecah_satuan_set_target_stok_awal_persediaan($CI, $row_tgt, $row_pecah, $jumlah_baru, $tanggal_beli_tgt)) {
 			$CI->db->trans_rollback();
-			return array('ok' => false, 'message' => 'Stok target persediaan belum tersimpan (sa=' . $sa_after . ', butuh ' . $jumlah_baru . ').');
+			return array('ok' => false, 'message' => 'Stok target persediaan belum tersimpan (pecah_satuan_masuk=' . $pecah_masuk_after . ', butuh ' . $jumlah_baru . ').');
 		}
 		$row_tgt = $CI->db->where('id', $id_tgt)->limit(1)->get('persediaan')->row();
 	}

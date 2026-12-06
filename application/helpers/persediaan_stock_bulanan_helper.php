@@ -69,7 +69,7 @@ function persediaan_stock_bulanan_month_sql($CI, $tabel, $alias = null)
 		. $prefix . '`' . $date_field . '`) <= ?';
 }
 
-function persediaan_stock_bulanan_count_month($CI, $tabel, $tanggal_beli, $positive_only = false)
+function persediaan_stock_bulanan_count_month($CI, $tabel, $tanggal_beli, $nonzero_only = false)
 {
 	if (!$CI->db->table_exists($tabel)) {
 		return 0;
@@ -77,8 +77,8 @@ function persediaan_stock_bulanan_count_month($CI, $tabel, $tanggal_beli, $posit
 
 	$sql = "SELECT COUNT(*) AS jml FROM `{$tabel}`
 		WHERE " . persediaan_stock_bulanan_month_sql($CI, $tabel) ;
-	if ($positive_only) {
-		$sql .= " AND CAST(COALESCE(NULLIF(TRIM(`total_10`), ''), '0') AS DECIMAL(18,4)) > 0";
+	if ($nonzero_only) {
+		$sql .= " AND CAST(COALESCE(NULLIF(TRIM(`total_10`), ''), '0') AS DECIMAL(18,4)) <> 0";
 	}
 	$row = $CI->db->query($sql, array($tanggal_beli, date('Y-m-t', strtotime($tanggal_beli))))->row();
 	return $row ? (int) $row->jml : 0;
@@ -348,7 +348,7 @@ function persediaan_stock_bulanan_generate($CI, $bulan_target, $progress_callbac
 	$source_rows = $CI->db->query(
 		"SELECT * FROM `{$tabel_sumber}`
 		WHERE " . persediaan_stock_bulanan_month_sql($CI, $tabel_sumber) . "
-		AND CAST(COALESCE(NULLIF(TRIM(`total_10`), ''), '0') AS DECIMAL(18,4)) > 0
+		AND CAST(COALESCE(NULLIF(TRIM(`total_10`), ''), '0') AS DECIMAL(18,4)) <> 0
 		ORDER BY `id` ASC",
 		array($meta['tanggal_sumber'], date('Y-m-t', strtotime($meta['tanggal_sumber'])))
 	)->result();

@@ -71,6 +71,8 @@ function persediaan_hitung_total_10_net($row)
 	$penjualan = persediaan_parse_angka(persediaan_row_get($row, 'penjualan'));
 	$pecah_satuan = persediaan_parse_angka(persediaan_row_get($row, 'pecah_satuan'));
 	$bahan_produksi = persediaan_parse_angka(persediaan_row_get($row, 'bahan_produksi'));
+	$produksi = persediaan_parse_angka(persediaan_row_get($row, 'produksi'));
+	$pecah_satuan_masuk = persediaan_parse_angka(persediaan_row_get($row, 'pecah_satuan_masuk'));
 	$deductions = $penjualan + $pecah_satuan + $bahan_produksi;
 
 	if ($deductions <= 0) {
@@ -79,7 +81,7 @@ function persediaan_hitung_total_10_net($row)
 
 	$sa = persediaan_parse_angka(persediaan_row_get($row, 'sa'));
 	$beli = persediaan_parse_angka(persediaan_row_get($row, 'beli'));
-	$gross = $sa + $beli;
+	$gross = $sa + $beli + $produksi + $pecah_satuan_masuk;
 	$net_expected = max(0, (int) floor($gross - $deductions));
 
 	if ($gross > 0 && abs($total_10 - $gross) < 0.01) {
@@ -99,7 +101,8 @@ function persediaan_tampil_total_10_net_row($row)
 }
 
 /**
- * Halaman Stock: total_10 = (sa + beli) - (penjualan + pecah_satuan + bahan_produksi).
+ * total_10 = (sa + beli + produksi + pecah_satuan_masuk)
+ * - (penjualan + pecah_satuan + bahan_produksi).
  */
 function persediaan_hitung_total_10_kalkulasi($row)
 {
@@ -108,16 +111,18 @@ function persediaan_hitung_total_10_kalkulasi($row)
 }
 
 /**
- * Komponen rumus total_10: (sa + beli) - (penjualan + pecah_satuan + bahan_produksi).
+ * Komponen rumus total_10: saldo awal + transaksi masuk - transaksi keluar.
  */
 function persediaan_gen_recalc_total_10_formula_parts($row)
 {
 	$sa = max(0, (int) floor(persediaan_parse_angka(persediaan_row_get($row, 'sa'))));
 	$beli = max(0, (int) floor(persediaan_parse_angka(persediaan_row_get($row, 'beli'))));
+	$produksi = max(0, (int) floor(persediaan_parse_angka(persediaan_row_get($row, 'produksi'))));
+	$pecah_satuan_masuk = max(0, (int) floor(persediaan_parse_angka(persediaan_row_get($row, 'pecah_satuan_masuk'))));
 	$penjualan = max(0, (int) floor(persediaan_parse_angka(persediaan_row_get($row, 'penjualan'))));
 	$pecah_satuan = max(0, (int) floor(persediaan_parse_angka(persediaan_row_get($row, 'pecah_satuan'))));
 	$bahan_produksi = max(0, (int) floor(persediaan_parse_angka(persediaan_row_get($row, 'bahan_produksi'))));
-	$gross = $sa + $beli;
+	$gross = $sa + $beli + $produksi + $pecah_satuan_masuk;
 
 	$penjualan = min($penjualan, $gross);
 	$sisa_setelah_penj = max(0, $gross - $penjualan);
@@ -128,6 +133,8 @@ function persediaan_gen_recalc_total_10_formula_parts($row)
 	return array(
 		'sa' => $sa,
 		'beli' => $beli,
+		'produksi' => $produksi,
+		'pecah_satuan_masuk' => $pecah_satuan_masuk,
 		'penjualan' => $penjualan,
 		'pecah_satuan' => $pecah_satuan,
 		'bahan_produksi' => $bahan_produksi,
@@ -152,15 +159,18 @@ function persediaan_gen_recalc_check_total_10_keterangan($row, $total_10_aktual 
 	}
 
 	return 'SELISIH total_10: nilai=' . $aktual . ', kalkulasi=' . $kalk
-		. ' | (sa ' . $parts['sa'] . ' + beli ' . $parts['beli'] . ')'
+		. ' | (sa ' . $parts['sa'] . ' + beli ' . $parts['beli']
+		. ' + produksi ' . $parts['produksi'] . ' + pecah masuk ' . $parts['pecah_satuan_masuk'] . ')'
 		. ' - (penj ' . $parts['penjualan'] . ' + pecah ' . $parts['pecah_satuan'] . ' + prod ' . $parts['bahan_produksi'] . ')';
 }
 
-function persediaan_gen_recalc_check_total_10_from_values($sa, $beli, $penjualan, $pecah_satuan, $bahan_produksi, $total_10_aktual)
+function persediaan_gen_recalc_check_total_10_from_values($sa, $beli, $penjualan, $pecah_satuan, $bahan_produksi, $total_10_aktual, $produksi = 0, $pecah_satuan_masuk = 0)
 {
 	$row = (object) array(
 		'sa' => $sa,
 		'beli' => $beli,
+		'produksi' => $produksi,
+		'pecah_satuan_masuk' => $pecah_satuan_masuk,
 		'penjualan' => $penjualan,
 		'pecah_satuan' => $pecah_satuan,
 		'bahan_produksi' => $bahan_produksi,
@@ -188,7 +198,7 @@ function persediaan_tampil_total_10_stock_row($row)
 
 /**
  * Tab Data Persediaan: baris ditampilkan/di-export jika namabarang terisi
- * dan minimal salah satu sa, beli, atau total_10 bernilai lebih dari 0.
+ * dan minimal salah satu sa, beli, atau total_10 bernilai bukan nol.
  */
 function persediaan_row_layak_tampil_tab_data($row)
 {
@@ -204,7 +214,14 @@ function persediaan_row_layak_tampil_tab_data($row)
 	$penjualan = persediaan_parse_angka(persediaan_row_get($row, 'penjualan'));
 	$pecah_satuan = persediaan_parse_angka(persediaan_row_get($row, 'pecah_satuan'));
 
-	return ($sa > 0 || $beli > 0 || $total_10 > 0 || $bahan_produksi > 0 || $penjualan > 0 || $pecah_satuan > 0);
+	return (
+		$sa != 0.0
+		|| $beli != 0.0
+		|| $total_10 != 0.0
+		|| $bahan_produksi != 0.0
+		|| $penjualan != 0.0
+		|| $pecah_satuan != 0.0
+	);
 }
 
 function persediaan_filter_rows_tab_data($rows)
@@ -224,25 +241,29 @@ function persediaan_filter_rows_tab_data($rows)
 }
 
 /**
- * Record tanpa sumber stok masuk (SA=0 dan Beli=0).
+ * Record tanpa sumber stok masuk.
  * Generate/recalculate tidak boleh mengisi field penjualan pada kondisi ini.
  */
 function persediaan_row_tanpa_sumber_stok_masuk($row)
 {
 	$sa = max(0, (int) floor(persediaan_parse_angka(persediaan_row_get($row, 'sa'))));
 	$beli = max(0, (int) floor(persediaan_parse_angka(persediaan_row_get($row, 'beli'))));
+	$produksi = max(0, (int) floor(persediaan_parse_angka(persediaan_row_get($row, 'produksi'))));
+	$pecah_satuan_masuk = max(0, (int) floor(persediaan_parse_angka(persediaan_row_get($row, 'pecah_satuan_masuk'))));
 
-	return ($sa <= 0 && $beli <= 0);
+	return ($sa <= 0 && $beli <= 0 && $produksi <= 0 && $pecah_satuan_masuk <= 0);
 }
 
 /**
- * Record tanpa sumber stok (SA=0 dan Beli=0) tetapi ada stok/keluar — kemungkinan tidak normal.
+ * Record tanpa sumber stok masuk tetapi ada stok/keluar — kemungkinan tidak normal.
  */
 function persediaan_row_is_verifikasi_tanpa_sumber($row)
 {
 	$sa = persediaan_parse_angka(persediaan_row_get($row, 'sa'));
 	$beli = persediaan_parse_angka(persediaan_row_get($row, 'beli'));
-	if ($sa > 0 || $beli > 0) {
+	$produksi_masuk = persediaan_parse_angka(persediaan_row_get($row, 'produksi'));
+	$pecah_satuan_masuk = persediaan_parse_angka(persediaan_row_get($row, 'pecah_satuan_masuk'));
+	if ($sa > 0 || $beli > 0 || $produksi_masuk > 0 || $pecah_satuan_masuk > 0) {
 		return false;
 	}
 
@@ -287,7 +308,10 @@ function persediaan_verifikasi_tanpa_sumber_keterangan($row)
 		$flags[] = 'bahan_produksi=' . persediaan_format_angka_tampil($parts['bahan_produksi']);
 	}
 
-	$ket = 'Tanpa sumber (SA=' . persediaan_format_angka_tampil($sa) . ', Beli=' . persediaan_format_angka_tampil($beli) . ')';
+	$ket = 'Tanpa sumber stok masuk (SA=' . persediaan_format_angka_tampil($sa)
+		. ', Beli=' . persediaan_format_angka_tampil($beli)
+		. ', Produksi=' . persediaan_format_angka_tampil($parts['produksi'])
+		. ', Pecah masuk=' . persediaan_format_angka_tampil($parts['pecah_satuan_masuk']) . ')';
 	if (!empty($flags)) {
 		$ket .= ' — ada: ' . implode(', ', $flags);
 	}
@@ -301,7 +325,7 @@ function persediaan_verifikasi_tanpa_sumber_keterangan($row)
 }
 
 /**
- * Filter baris persediaan yang SA=0 & Beli=0 tetapi ada total_10 / penjualan / pecah / produksi.
+ * Filter baris persediaan tanpa stok masuk tetapi memiliki total_10 atau transaksi keluar.
  */
 function persediaan_filter_rows_verifikasi_tanpa_sumber($rows)
 {

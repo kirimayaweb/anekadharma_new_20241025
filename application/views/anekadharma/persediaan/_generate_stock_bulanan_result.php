@@ -138,7 +138,7 @@ $bahan_table = function ($rows, $table_id, $empty_text) {
 		<p class="small text-muted mb-2">
 			Sumber: <code><?php echo htmlspecialchars($tabel_sumber, ENT_QUOTES, 'UTF-8'); ?></code>
 			(<?php echo htmlspecialchars($bulan_sumber_label, ENT_QUOTES, 'UTF-8'); ?>),
-			hanya record dengan <code>total_10 &gt; 0</code>. Nilai ini merupakan stock awal sebelum pembelian bulan target.
+			semua record dengan <code>total_10</code> bukan nol, termasuk saldo negatif. Nilai ini merupakan stock awal sebelum pembelian bulan target.
 		</p>
 		<div class="table-responsive">
 			<table id="table-stock-bulanan-sumber" class="table table-bordered table-striped table-sm persediaan-tab-dt gen-stock-bulanan-dt" style="width:100%;" data-money-cols="[]" data-fixed-left="0" data-order-col="3">

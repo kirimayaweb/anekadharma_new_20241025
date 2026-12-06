@@ -50,6 +50,13 @@ $total_terjual_nominal = 0;
 $total_pecah_nominal = 0;
 $total_bahan_nominal = 0;
 $excel_jenis = isset($excel_jenis) ? trim((string) $excel_jenis) : '';
+$format_table9_number = function ($value) {
+	$number = persediaan_parse_angka($value);
+	if (floor($number) == $number) {
+		return number_format($number, 0, ',', '.');
+	}
+	return rtrim(rtrim(number_format($number, 2, ',', '.'), '0'), ',');
+};
 ?>
 <?php if ($excel_jenis !== '') {
 	$this->load->view('anekadharma/persediaan/_gen_proses_excel_btn', array(
@@ -58,7 +65,66 @@ $excel_jenis = isset($excel_jenis) ? trim((string) $excel_jenis) : '';
 	));
 } ?>
 <div class="persediaan-tab-dt-wrap">
-<table id="<?php echo htmlspecialchars($table_id, ENT_QUOTES, 'UTF-8'); ?>" class="table table-bordered table-striped persediaan-tab-dt<?php echo $is_jasa_tab ? ' persediaan-jasa-dt' : ''; ?>" style="width:100%;font-size:16px;" data-stock-table="<?php echo $is_stock_tab ? '1' : '0'; ?>" data-money-cols="<?php echo htmlspecialchars(json_encode($is_stock_tab ? array() : array_values($money_col_indexes)), ENT_QUOTES, 'UTF-8'); ?>" data-fixed-left="<?php echo $is_stock_tab ? 6 : (int) $fixed_left_columns; ?>" data-order-col="<?php echo $is_stock_tab ? 2 : (int) $nama_col_index; ?>">
+<table id="<?php echo htmlspecialchars($table_id, ENT_QUOTES, 'UTF-8'); ?>" class="table table-bordered table-striped persediaan-tab-dt<?php echo $is_jasa_tab ? ' persediaan-jasa-dt' : ''; ?>" style="width:100%;font-size:16px;" data-stock-table="<?php echo $is_stock_tab ? '1' : '0'; ?>" data-money-cols="<?php echo htmlspecialchars(json_encode($is_stock_tab ? array() : array_values($money_col_indexes)), ENT_QUOTES, 'UTF-8'); ?>" data-fixed-left="<?php echo $is_stock_tab ? 3 : (int) $fixed_left_columns; ?>" data-order-col="<?php echo $is_stock_tab ? 2 : (int) $nama_col_index; ?>">
+	<?php if ($is_stock_tab) { ?>
+	<thead>
+		<tr>
+			<th>ID</th>
+			<th>Tanggal Beli</th>
+			<th>Nama Barang</th>
+			<th>Satuan</th>
+			<th class="text-right">HPP</th>
+			<th>SA</th>
+			<th>Beli</th>
+			<?php foreach (persediaan_list_unit_columns() as $unit_field) { ?>
+				<th><?php echo htmlspecialchars($unit_field, ENT_QUOTES, 'UTF-8'); ?></th>
+			<?php } ?>
+			<th>Total 10</th>
+			<th class="text-right">Nilai Persediaan</th>
+		</tr>
+	</thead>
+	<tbody>
+		<?php foreach ($Persediaan_rows as $persediaan) { ?>
+		<tr>
+			<td class="text-right" data-order="<?php echo (int) $persediaan->id; ?>"><?php echo $format_table9_number($persediaan->id); ?></td>
+			<td><?php echo htmlspecialchars(isset($persediaan->tanggal_beli) ? (string) $persediaan->tanggal_beli : '', ENT_QUOTES, 'UTF-8'); ?></td>
+			<td><?php echo htmlspecialchars(isset($persediaan->namabarang) ? (string) $persediaan->namabarang : '', ENT_QUOTES, 'UTF-8'); ?></td>
+			<td><?php echo htmlspecialchars(isset($persediaan->satuan) ? (string) $persediaan->satuan : '', ENT_QUOTES, 'UTF-8'); ?></td>
+			<td class="text-right"><?php echo $format_table9_number(isset($persediaan->hpp) ? $persediaan->hpp : 0); ?></td>
+			<?php foreach (array('sa', 'beli') as $stock_field) {
+				$stock_value = persediaan_parse_angka(persediaan_row_get($persediaan, $stock_field));
+			?>
+				<td class="text-right stock-total-value" data-total="<?php echo htmlspecialchars((string) $stock_value, ENT_QUOTES, 'UTF-8'); ?>"><?php echo $format_table9_number($stock_value); ?></td>
+			<?php } ?>
+			<?php foreach (persediaan_list_unit_columns() as $unit_field) {
+				$unit_value = persediaan_parse_angka(persediaan_row_get($persediaan, $unit_field));
+			?>
+				<td class="text-right stock-total-value" data-total="<?php echo htmlspecialchars((string) $unit_value, ENT_QUOTES, 'UTF-8'); ?>"><?php echo $format_table9_number($unit_value); ?></td>
+			<?php } ?>
+			<?php $total_10_value = persediaan_parse_angka(persediaan_row_get($persediaan, 'total_10')); ?>
+			<td class="text-right stock-total-value" data-total="<?php echo htmlspecialchars((string) $total_10_value, ENT_QUOTES, 'UTF-8'); ?>"><?php echo $format_table9_number($total_10_value); ?></td>
+			<?php $nilai_persediaan_value = persediaan_parse_angka(persediaan_row_get($persediaan, 'nilai_persediaan')); ?>
+			<td class="text-right stock-total-value" data-total="<?php echo htmlspecialchars((string) $nilai_persediaan_value, ENT_QUOTES, 'UTF-8'); ?>"><?php echo $format_table9_number($nilai_persediaan_value); ?></td>
+		</tr>
+		<?php } ?>
+	</tbody>
+	<tfoot>
+		<tr>
+			<th>TOTAL</th>
+			<th></th>
+			<th></th>
+			<th></th>
+			<th></th>
+			<th class="stock-total-footer"></th>
+			<th class="stock-total-footer"></th>
+			<?php foreach (persediaan_list_unit_columns() as $unit_field) { ?>
+				<th class="stock-total-footer"></th>
+			<?php } ?>
+			<th class="stock-total-footer"></th>
+			<th class="stock-total-footer"></th>
+		</tr>
+	</tfoot>
+	<?php } else { ?>
 	<thead>
 		<tr>
 			<th width="50px">No</th>
@@ -375,6 +441,7 @@ $excel_jenis = isset($excel_jenis) ? trim((string) $excel_jenis) : '';
 			?>
 		</tr>
 	</tfoot>
+	<?php } ?>
 	<?php } ?>
 </table>
 </div>

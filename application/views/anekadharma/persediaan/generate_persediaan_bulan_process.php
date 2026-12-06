@@ -49,9 +49,10 @@
 	<p><strong>tanggal_beli baru:</strong> <?php echo htmlspecialchars($tanggal_beli_target); ?></p>
 	<p><strong>Salin dari tanggal_beli:</strong> <?php echo htmlspecialchars($tanggal_beli_sumber); ?></p>
 	<p><strong>Total data sumber:</strong> <?php echo (int) $total_sumber; ?></p>
-	<p><em>sa = total_10 - penjualan - pecah_satuan - bahan_produksi (bulan sumber)</em></p>
+	<p><em>sa = total_10 bulan sumber (nilai disalin apa adanya)</em></p>
 	<p><em>beli record baru = 0 (tidak dari bulan sumber)</em></p>
-	<p><em>total_10 = sa + beli | nilai_persediaan = total_10 × hpp | tuj = sa + beli</em></p>
+	<p><em>total_10 = sa + beli + produksi + pecah_satuan_masuk - penjualan - pecah_satuan - bahan_produksi</em></p>
+	<p><em>nilai_persediaan = total_10 × hpp; SA tetap sebagai saldo awal bulan sebelumnya</em></p>
 	<p><em>Kolom setelah tuj sampai sebelum total_10 = 0 (tidak disalin dari bulan sumber)</em></p>
 	<p><em>Awal proses: (1) isi <code>uuid_barang</code> kosong di bulan sumber (uuid baru unik tiap baris); (2) perbaiki uuid ganda; (3) kosongkan bulan target; (4) salin semua record (INSERT).</em></p>
 	<p><em>Record di <code>tbl_pembelian</code> / <code>tbl_pembelian_jasa</code> tetap di-copy; kolom <strong>beli</strong> diisi dari pembelian bulan target (0 jika tidak ada).</em></p>
