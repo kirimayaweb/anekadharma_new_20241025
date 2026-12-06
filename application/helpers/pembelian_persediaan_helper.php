@@ -16951,6 +16951,9 @@ function persediaan_generate_recalculate_ensure_movement_columns($CI)
 	}
 
 	foreach (array('produksi', 'pecah_satuan_masuk') as $column) {
+		if (isset($CI->db->data_cache['field_names']['persediaan'])) {
+			unset($CI->db->data_cache['field_names']['persediaan']);
+		}
 		if ($CI->db->field_exists($column, 'persediaan')) {
 			continue;
 		}
@@ -16963,12 +16966,18 @@ function persediaan_generate_recalculate_ensure_movement_columns($CI)
 		$CI->db->db_debug = $db_debug;
 		if (!$ok) {
 			$error = $CI->db->error();
+			if (isset($CI->db->data_cache['field_names']['persediaan'])) {
+				unset($CI->db->data_cache['field_names']['persediaan']);
+			}
+			if ($CI->db->field_exists($column, 'persediaan')) {
+				continue;
+			}
 			throw new Exception(!empty($error['message'])
 				? $error['message']
 				: 'Gagal menambahkan kolom pergerakan ' . $column . ' pada tabel persediaan.');
 		}
-		if (isset($CI->db->data_cache['field_data']['persediaan'])) {
-			unset($CI->db->data_cache['field_data']['persediaan']);
+		if (isset($CI->db->data_cache['field_names']['persediaan'])) {
+			unset($CI->db->data_cache['field_names']['persediaan']);
 		}
 	}
 }
