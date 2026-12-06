@@ -1056,7 +1056,7 @@
                                                 <i class="fas fa-file-excel mr-1"></i> Cetak ke Excel
                                             </button>
                                         </div>
-                                        <p class="text-muted small mb-2">Rumus akhir per record: <code>total_10 = (SA + Beli + Produksi + Pecah Satuan) - (Bahan Produksi + Bahan Satuan + Penjualan)</code>. Penjualan yang stoknya tidak cukup dicatat di DataTable 10.</p>
+                                        <p class="text-muted small mb-2">Rumus akhir per record: <code>total_10 = (SA + Beli + Produksi + Pecah Satuan) - (Bahan Produksi + Bahan Pecah Satuan + Penjualan)</code>. Penjualan yang stoknya tidak cukup dicatat di DataTable 10.</p>
                                         <ul class="nav nav-tabs mb-2" role="tablist">
                                             <li class="nav-item"><a class="nav-link active" data-toggle="tab" href="#gen-tab-penjualan-normal" role="tab">1. Data hasil proses</a></li>
                                             <li class="nav-item"><a class="nav-link" data-toggle="tab" href="#gen-tab-penjualan-negative" role="tab">2. Informasi saldo negatif <span id="gen-negative-count-penjualan" class="badge badge-secondary">0</span></a></li>
@@ -13732,7 +13732,7 @@ window.addEventListener('load', function() {
         ], [5, 8], [1, 'asc']);
 
         var salesInventoryHeaders = ['ID', 'Tanggal Beli', 'Nama Barang', 'Satuan', 'HPP', 'SA', 'Beli'];
-        salesInventoryHeaders.push('Produksi', 'Bahan Produksi', 'Pecah Satuan', 'Bahan Satuan', 'Penjualan');
+        salesInventoryHeaders.push('Produksi', 'Bahan Produksi', 'Pecah Satuan', 'Bahan Pecah Satuan', 'Penjualan');
         $('#gen-rekap-penjualan-updated-title').text('9. Hasil Akhir Persediaan Setelah Semua Proses');
         unitColumns.forEach(function(field) {
             salesInventoryHeaders.push(field);
@@ -16279,7 +16279,7 @@ window.addEventListener('load', function() {
             }
         ];
         var salesInventoryHeaders = ['ID', 'Tanggal Beli', 'Nama Barang', 'Satuan', 'HPP', 'SA', 'Beli'];
-        salesInventoryHeaders.push('Produksi', 'Bahan Produksi', 'Pecah Satuan', 'Bahan Satuan', 'Penjualan');
+        salesInventoryHeaders.push('Produksi', 'Bahan Produksi', 'Pecah Satuan', 'Bahan Pecah Satuan', 'Penjualan');
         unitColumns.forEach(function(field) { salesInventoryHeaders.push(field); });
         salesInventoryHeaders.push('Total 10', 'Nilai Persediaan');
         var salesInventoryData = data.penjualan_updated_rows || [];
