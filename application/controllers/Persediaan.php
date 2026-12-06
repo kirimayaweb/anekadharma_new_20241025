@@ -12,7 +12,7 @@ class Persediaan extends CI_Controller
 		$this->load->model(array('Persediaan_model', 'Sys_konsumen_model'));
 		$this->load->library('form_validation');
 		$this->load->library('datatables');
-		$this->load->helper('pembelian_persediaan');
+		$this->load->helper(array('pembelian_persediaan', 'menu_tab_access', 'login_security'));
 	}
 
 	public function ajax_tracking_data_barang()
@@ -1500,6 +1500,8 @@ class Persediaan extends CI_Controller
 			$ts_gen_default = time();
 		}
 		$can_generate = $this->persediaan_user_can_generate();
+		$can_compare = $this->persediaan_user_can_compare();
+		$can_view_cek_data = $this->persediaan_user_can_view_cek_data();
 		$draft_data = array();
 		$draft_bulan_sumber = '';
 		if ($can_generate) {
@@ -1609,7 +1611,8 @@ class Persediaan extends CI_Controller
 			'gen_tahun_min' => 2020,
 			'gen_tahun_max' => (int) date('Y') + 2,
 			'can_generate_persediaan' => $can_generate,
-			'can_compare_persediaan' => $this->persediaan_user_can_compare(),
+			'can_compare_persediaan' => $can_compare,
+			'can_view_cek_data' => $can_view_cek_data,
 			'can_view_persediaan_restricted_tabs' => $can_generate,
 			'rekap_total_steps' => $this->get_rekap_total_steps(),
 			'Persediaan_data_draft_referensi' => $draft_data,
@@ -1618,7 +1621,7 @@ class Persediaan extends CI_Controller
 	}
 
 	/**
-	 * Email login yang boleh Generate & Recalculate serta Compare (tab Persediaan).
+	 * Legacy email used to seed default level grants when tab access is first enabled.
 	 */
 	private function persediaan_allowed_restricted_emails()
 	{
@@ -1668,29 +1671,56 @@ class Persediaan extends CI_Controller
 	}
 
 	/**
-	 * Tab Generate & Recalculate: hanya email terdaftar di persediaan_allowed_restricted_emails().
+	 * Tab Generate & Recalculate follows the selected level's tab grant.
 	 */
 	private function persediaan_user_can_generate()
 	{
 		$email = $this->persediaan_current_user_email();
-		if ($email === '') {
-			return false;
+		$fallback = $email !== '' && in_array($email, $this->persediaan_allowed_restricted_emails(), true);
+		$level = $this->session->userdata('sess_id_user_level');
+		if (!$level) {
+			$level = $this->session->userdata('id_user_level');
 		}
 
-		return in_array($email, $this->persediaan_allowed_restricted_emails(), true);
+		return menu_tab_access_is_enabled($this, (int) $level, 'generate_persediaan', $fallback);
 	}
 
 	/**
-	 * Tab Compare Data Manual — Online: whitelist sama dengan generate.
+	 * Tab Compare Data Manual — Online memiliki hak akses terpisah dari Generate.
 	 */
 	private function persediaan_user_can_compare()
 	{
-		return $this->persediaan_user_can_generate();
+		$email = $this->persediaan_current_user_email();
+		$fallback = $email !== '' && in_array($email, $this->persediaan_allowed_restricted_emails(), true);
+		$level = $this->session->userdata('sess_id_user_level');
+		if (!$level) {
+			$level = $this->session->userdata('id_user_level');
+		}
+
+		return menu_tab_access_is_enabled($this, (int) $level, 'compare_manual_online', $fallback);
+	}
+
+	private function persediaan_user_can_view_cek_data()
+	{
+		$email = $this->persediaan_current_user_email();
+		$level = $this->session->userdata('sess_id_user_level');
+		if (!$level) {
+			$level = $this->session->userdata('id_user_level');
+		}
+		$fallback = login_is_admin_level($level)
+			|| ($email !== '' && in_array($email, $this->persediaan_allowed_restricted_emails(), true));
+
+		return menu_tab_access_is_enabled($this, (int) $level, 'cek_data', $fallback);
+	}
+
+	private function persediaan_user_can_view_compare_results()
+	{
+		return $this->persediaan_user_can_compare() || $this->persediaan_user_can_view_cek_data();
 	}
 
 	private function persediaan_restricted_access_message($action_label = 'fitur ini')
 	{
-		return $action_label . ' hanya untuk user <strong>iwanesia.id@gmail.com</strong>.';
+		return 'Hak akses ' . $action_label . ' belum diberikan untuk level pengguna Anda. Hubungi admin.';
 	}
 
 	/**
@@ -10804,7 +10834,7 @@ class Persediaan extends CI_Controller
 	{
 		$this->load->helper('pembelian_persediaan');
 
-		if (!$this->persediaan_user_can_compare()) {
+		if (!$this->persediaan_user_can_view_compare_results()) {
 			persediaan_ajax_json_output($this, array(
 				'ok' => false,
 				'message' => strip_tags($this->persediaan_restricted_access_message('Cek Data')),
@@ -10825,13 +10855,13 @@ class Persediaan extends CI_Controller
 	}
 
 	/**
-	 * AJAX: baca snapshot Generate terakhir yang selesai untuk bulan terpilih.
+	 * AJAX: baca snapshot Generate yang dipilih, atau yang terakhir, untuk bulan terpilih.
 	 */
 	public function ajax_cek_data_generate_load()
 	{
 		$this->load->helper(array('pembelian_persediaan', 'persediaan_display'));
 
-		if (!$this->persediaan_user_can_compare()) {
+		if (!$this->persediaan_user_can_view_cek_data()) {
 			persediaan_ajax_json_output($this, array(
 				'ok' => false,
 				'message' => strip_tags($this->persediaan_restricted_access_message('Cek Data')),
@@ -10850,25 +10880,129 @@ class Persediaan extends CI_Controller
 
 		@ini_set('memory_limit', '512M');
 		@set_time_limit(300);
-		$history = persediaan_history_generate_list($this, $bulan, 300);
+		if (!persediaan_history_generate_ensure_tables($this)) {
+			persediaan_ajax_json_output($this, array(
+				'ok' => false,
+				'message' => 'Tabel riwayat Generate tidak tersedia. Periksa konfigurasi database dan log aplikasi.',
+			));
+			return;
+		}
+
+		$history = persediaan_history_generate_list($this, $bulan, 500);
+		$history_options = array();
+		$selected_history = null;
+		$requested_history_id = (int) $this->input->post('history_id', TRUE);
+		$urutan = 0;
 		foreach ($history as $row) {
 			if (strtolower(trim((string) $row->status)) !== 'selesai') {
 				continue;
 			}
 
-			$result = persediaan_history_generate_load($this, (int) $row->id);
-			$result['found'] = !empty($result['ok']);
-			$result['table_labels'] = array(
-				'summary' => persediaan_history_generate_rekap_jenis_definitions(),
-				'process' => array(),
-				'verify' => array(),
+			$urutan++;
+			$option = array(
+				'id' => (int) $row->id,
+				'urutan' => $urutan,
+				'tanggal_generate' => $row->tanggal_klik_generate,
+				'tanggal_selesai' => $row->tanggal_selesai,
+				'nama_user' => isset($row->nama_user) ? $row->nama_user : '',
 			);
-			foreach (persediaan_gen_recalc_jenis_definitions() as $key => $definition) {
-				$result['table_labels']['process'][$key] = isset($definition['sheet']) ? $definition['sheet'] : $key;
+			$history_options[] = $option;
+			if ($requested_history_id > 0 && (int) $row->id === $requested_history_id) {
+				$selected_history = $row;
 			}
-			foreach (generate_hasil_datatable_definitions() as $key => $definition) {
-				$result['table_labels']['verify'][$key] = isset($definition['label']) ? $definition['label'] : $key;
+			if ($requested_history_id < 1 && $selected_history === null) {
+				$selected_history = $row;
 			}
+		}
+
+		$table_labels = array(
+			'summary' => persediaan_history_generate_rekap_jenis_definitions(),
+			'process' => array(),
+			'verify' => array(),
+		);
+		foreach (persediaan_gen_recalc_jenis_definitions() as $key => $definition) {
+			$table_labels['process'][$key] = isset($definition['sheet']) ? $definition['sheet'] : $key;
+		}
+		foreach (generate_hasil_datatable_definitions() as $key => $definition) {
+			$table_labels['verify'][$key] = isset($definition['label']) ? $definition['label'] : $key;
+		}
+
+		$latest_run = null;
+		if ($requested_history_id < 1 && generate_hasil_datatable_ensure_tables($this)) {
+			$run_query = $this->db
+				->where('bulan_target', $bulan)
+				->where_in('status', array('selesai', 'gagal'))
+				->order_by('id', 'DESC')
+				->limit(1)
+				->get('generate_run');
+			$latest_run = generate_hasil_datatable_safe_row($run_query);
+		}
+
+		$run_is_newest = $latest_run && !$selected_history;
+		if ($latest_run && $selected_history && !empty($latest_run->waktu_mulai)) {
+			$run_time = strtotime($latest_run->waktu_mulai);
+			$history_time = strtotime($selected_history->tanggal_klik_generate);
+			$run_is_newest = $run_time !== false
+				&& ($history_time === false || $run_time >= $history_time);
+		}
+		if ($run_is_newest) {
+			$verify = generate_hasil_datatable_build_verify_from_run($this, $latest_run);
+			if (is_array($verify) && !empty($verify['ok'])) {
+				$run_status = strtolower(trim((string) $latest_run->status));
+				persediaan_ajax_json_output($this, array(
+					'ok' => true,
+					'found' => true,
+					'bulan' => $bulan,
+					'history_options' => array(),
+					'selected_history_id' => 0,
+					'selected_history_order' => 1,
+					'history_id' => 0,
+					'run_id' => (int) $latest_run->id,
+					'run_status' => $run_status,
+					'snapshot_source' => 'generate_run',
+					'has_v2_snapshot' => true,
+					'v2_verify' => $verify,
+					'summary_tables' => array(),
+					'proses_data' => array(),
+					'header' => array(
+						'id' => 0,
+						'bulan_target' => $bulan,
+						'tanggal_klik_generate' => isset($latest_run->waktu_mulai) ? $latest_run->waktu_mulai : '',
+						'tanggal_selesai' => isset($latest_run->waktu_selesai) ? $latest_run->waktu_selesai : '',
+						'nama_user' => isset($latest_run->nama_user) ? $latest_run->nama_user : '',
+						'status' => $run_status,
+					),
+					'table_labels' => $table_labels,
+					'message' => 'Snapshot hasil Generate terbaru dimuat dari tabel generate_*.',
+				));
+				return;
+			}
+		}
+
+		if ($requested_history_id > 0 && $selected_history === null) {
+			persediaan_ajax_json_output($this, array(
+				'ok' => true,
+				'found' => false,
+				'bulan' => $bulan,
+				'history_options' => $history_options,
+				'message' => 'Riwayat Generate yang dipilih tidak ditemukan untuk bulan ' . $bulan . '.',
+			));
+			return;
+		}
+
+		if ($selected_history) {
+			$result = persediaan_history_generate_load($this, (int) $selected_history->id);
+			$result['found'] = !empty($result['ok']);
+			$result['history_options'] = $history_options;
+			$result['selected_history_id'] = (int) $selected_history->id;
+			$result['selected_history_order'] = 0;
+			foreach ($history_options as $option) {
+				if ((int) $option['id'] === (int) $selected_history->id) {
+					$result['selected_history_order'] = (int) $option['urutan'];
+					break;
+				}
+			}
+			$result['table_labels'] = $table_labels;
 			persediaan_ajax_json_output($this, $result);
 			return;
 		}
@@ -10877,14 +11011,16 @@ class Persediaan extends CI_Controller
 			'ok' => true,
 			'found' => false,
 			'bulan' => $bulan,
-			'message' => 'Belum ada hasil Generate yang selesai untuk bulan ' . $bulan . '.',
+			'history_options' => $history_options,
+			'message' => 'Belum ada hasil Generate yang selesai tersimpan untuk bulan ' . $bulan
+				. '. Jalankan Generate Persediaan untuk bulan tersebut atau pilih bulan yang sudah memiliki riwayat.',
 		));
 	}
 
 	public function ajax_compare_sales_unit_options()
 	{
 		$this->load->helper('pembelian_persediaan');
-		if (!$this->persediaan_user_can_compare()) {
+		if (!$this->persediaan_user_can_view_compare_results()) {
 			persediaan_ajax_json_output($this, array(
 				'ok' => false,
 				'message' => strip_tags($this->persediaan_restricted_access_message('Rekap Compare Penjualan per Unit')),
@@ -10907,7 +11043,7 @@ class Persediaan extends CI_Controller
 	public function ajax_compare_sales_unit_load()
 	{
 		$this->load->helper('pembelian_persediaan');
-		if (!$this->persediaan_user_can_compare()) {
+		if (!$this->persediaan_user_can_view_compare_results()) {
 			persediaan_ajax_json_output($this, array(
 				'ok' => false,
 				'message' => strip_tags($this->persediaan_restricted_access_message('Rekap Compare Penjualan per Unit')),
@@ -10932,7 +11068,7 @@ class Persediaan extends CI_Controller
 	public function excel_compare_sales_unit()
 	{
 		$this->load->helper(array('exportexcel', 'pembelian_persediaan', 'persediaan_display'));
-		if (!$this->persediaan_user_can_compare()) {
+		if (!$this->persediaan_user_can_view_compare_results()) {
 			show_error(strip_tags($this->persediaan_restricted_access_message('Export Excel Compare Penjualan per Unit')), 403);
 			return;
 		}
@@ -10974,7 +11110,7 @@ class Persediaan extends CI_Controller
 	{
 		$this->load->helper(array('exportexcel', 'pembelian_persediaan', 'persediaan_display'));
 
-		if (!$this->persediaan_user_can_compare()) {
+		if (!$this->persediaan_user_can_view_compare_results()) {
 			show_error(strip_tags($this->persediaan_restricted_access_message('Export Excel Cek Data')), 403);
 			return;
 		}

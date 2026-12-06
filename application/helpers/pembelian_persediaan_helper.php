@@ -5470,6 +5470,20 @@ function persediaan_generate_ensure_all_refered_manual_audit_columns($CI)
 /**
  * True jika bulan target sudah punya data persediaan (mode preserve UUID).
  */
+function persediaan_generate_recalculate_month_inventory_sql($CI, $alias = 'p')
+{
+	$alias = preg_replace('/[^a-z0-9_]/i', '', (string) $alias);
+	if ($alias === '') {
+		$alias = 'p';
+	}
+
+	$date_field = $CI->db->field_exists('tgl_persediaan', 'persediaan')
+		? 'tgl_persediaan'
+		: 'tanggal_beli';
+
+	return "DATE({$alias}.`{$date_field}`) >= ? AND DATE({$alias}.`{$date_field}`) <= ?";
+}
+
 function persediaan_gen_v2_target_bulan_has_persediaan($CI, $tgl_awal, $tgl_akhir)
 {
 	if (!$CI->db->table_exists('persediaan')) {
@@ -5477,7 +5491,7 @@ function persediaan_gen_v2_target_bulan_has_persediaan($CI, $tgl_awal, $tgl_akhi
 	}
 	$row = $CI->db->query(
 		"SELECT COUNT(*) AS jml FROM `persediaan` AS p
-		WHERE DATE(p.`tanggal_beli`) >= ? AND DATE(p.`tanggal_beli`) <= ?"
+		WHERE " . persediaan_generate_recalculate_month_inventory_sql($CI, 'p')
 			. persediaan_generate_sql_filter_barang($CI, 'p'),
 		array(trim((string) $tgl_awal), trim((string) $tgl_akhir))
 	)->row();
@@ -6533,12 +6547,13 @@ function persediaan_generate_recalculate_build_map_persediaan_target_month($CI, 
 	}
 	$tgl_awal = date('Y-m-01', $ts);
 
+	$sql = "SELECT * FROM `persediaan` AS p WHERE "
+		. persediaan_generate_recalculate_month_inventory_sql($CI, 'p')
+		. persediaan_generate_sql_filter_barang($CI, 'p')
+		. " ORDER BY p.`id` ASC";
 	$rows = $CI->db->query(
-		"SELECT * FROM `persediaan` AS p
-		WHERE p.`tanggal_beli` >= ? AND p.`tanggal_beli` < DATE_ADD(?, INTERVAL 1 MONTH)"
-			. persediaan_generate_sql_filter_barang($CI, 'p') . "
-		ORDER BY `tanggal_beli` ASC, `id` ASC",
-		array($tgl_awal, $tgl_awal)
+		$sql,
+		array($tgl_awal, date('Y-m-t', $ts))
 	)->result();
 	$map = array(
 		'by_id' => array(),
@@ -6868,7 +6883,7 @@ function persediaan_recalculate_restore_gross_total_10_bulan($CI, $tanggal_beli)
 			'nilai_persediaan' => (string) $nilai,
 		);
 		if ($CI->db->field_exists('tuj', 'persediaan')) {
-			$update['tuj'] = (string) $total_10;
+			$update['tuj'] = '0';
 		}
 
 		$CI->db->where('id', (int) $row->id);
@@ -10226,7 +10241,7 @@ function persediaan_generate_recalculate_kosongkan_bulan_target($CI, $tanggal_be
 
 	$row_cnt = $CI->db->query(
 		"SELECT COUNT(*) AS jml FROM `persediaan` AS p
-		WHERE DATE(p.`tanggal_beli`) >= ? AND DATE(p.`tanggal_beli`) <= ?"
+		WHERE " . persediaan_generate_recalculate_month_inventory_sql($CI, 'p')
 			. persediaan_generate_sql_filter_barang($CI, 'p'),
 		array($tgl_awal, $tgl_akhir)
 	)->row();
@@ -10235,7 +10250,7 @@ function persediaan_generate_recalculate_kosongkan_bulan_target($CI, $tanggal_be
 	if ($deleted > 0) {
 		$CI->db->query(
 			"DELETE p FROM `persediaan` AS p
-			WHERE DATE(p.`tanggal_beli`) >= ? AND DATE(p.`tanggal_beli`) <= ?"
+			WHERE " . persediaan_generate_recalculate_month_inventory_sql($CI, 'p')
 				. persediaan_generate_sql_filter_barang($CI, 'p'),
 			array($tgl_awal, $tgl_akhir)
 		);
@@ -10243,7 +10258,7 @@ function persediaan_generate_recalculate_kosongkan_bulan_target($CI, $tanggal_be
 
 	$row_after = $CI->db->query(
 		"SELECT COUNT(*) AS jml FROM `persediaan` AS p
-		WHERE DATE(p.`tanggal_beli`) >= ? AND DATE(p.`tanggal_beli`) <= ?"
+		WHERE " . persediaan_generate_recalculate_month_inventory_sql($CI, 'p')
 			. persediaan_generate_sql_filter_barang($CI, 'p'),
 		array($tgl_awal, $tgl_akhir)
 	)->row();
@@ -10444,7 +10459,16 @@ function persediaan_generate_recalculate_insert_copy_simple($CI, $ctx, $row_sumb
 
 	$tanggal_beli_target = $ctx['tanggal_beli_target'];
 	$id_sumber = isset($row_sumber->id) ? (int) $row_sumber->id : 0;
-	$total_10_src = (int) floor(persediaan_generate_recalculate_sumber_total10_field_val($row_sumber));
+	$total_10_src = persediaan_generate_recalculate_sumber_total10_field_val($row_sumber);
+	if ($total_10_src <= 0) {
+		return array(
+			'fase' => 'copy_persediaan',
+			'aksi' => 'SKIP',
+			'id_sumber' => $id_sumber,
+			'namabarang' => isset($row_sumber->namabarang) ? $row_sumber->namabarang : '',
+			'keterangan' => 'Dilewati — total_10 bulan sumber tidak lebih dari 0',
+		);
+	}
 	$nama = persediaan_recalculate_sanitize_nama_persediaan(isset($row_sumber->namabarang) ? $row_sumber->namabarang : '');
 	$satuan = persediaan_recalculate_sanitize_satuan_persediaan(isset($row_sumber->satuan) ? $row_sumber->satuan : '');
 	$hpp_raw = isset($row_sumber->hpp) ? trim((string) $row_sumber->hpp) : '0';
@@ -10454,7 +10478,7 @@ function persediaan_generate_recalculate_insert_copy_simple($CI, $ctx, $row_sumb
 	$sa_t = (string) $total_10_src;
 	$beli_t = '0';
 	$total_t = $sa_t;
-	$nilai_t = (string) (int) floor($total_10_src * $hpp_angka);
+	$nilai_t = (string) ($total_10_src * $hpp_angka);
 	$kategori_sumber = persediaan_generate_recalculate_resolve_kategori_sumber($CI, $row_sumber);
 
 	$new_id = (int) $next_id;
@@ -16424,9 +16448,10 @@ function persediaan_gen_v2_prefetch_pembelian_markers($CI, $tgl_awal, $tgl_akhir
 	}
 
 	$rows = $CI->db->query(
-		"SELECT `id`, `uuid_persediaan_lama` FROM `persediaan`
-		WHERE `uuid_persediaan_lama` IN (" . implode(',', array_fill(0, count($markers), '?')) . ")
-		AND DATE(`tanggal_beli`) >= ? AND DATE(`tanggal_beli`) <= ?",
+		"SELECT p.`id`, p.`uuid_persediaan_lama` FROM `persediaan` AS p
+		WHERE p.`uuid_persediaan_lama` IN (" . implode(',', array_fill(0, count($markers), '?')) . ")
+		AND " . persediaan_generate_recalculate_month_inventory_sql($CI, 'p')
+			. "",
 		array_merge($markers, array(trim((string) $tgl_awal), trim((string) $tgl_akhir)))
 	)->result();
 
@@ -16557,10 +16582,10 @@ function persediaan_gen_v2_reset_penjualan_target_month($CI, $tgl_awal, $tgl_akh
 	$rows = $CI->db->query(
 		"SELECT p.`id`, p.`sa`, p.`beli`, {$pecah_sql}, {$produksi_sql}, p.`hpp`
 		FROM `persediaan` AS p
-		WHERE p.`tanggal_beli` >= ? AND p.`tanggal_beli` < DATE_ADD(?, INTERVAL 1 MONTH)"
+		WHERE " . persediaan_generate_recalculate_month_inventory_sql($CI, 'p')
 			. persediaan_generate_sql_filter_barang($CI, 'p') . "
-		ORDER BY p.`tanggal_beli` ASC, p.`id` ASC",
-		array($tgl_awal, $tgl_awal)
+		ORDER BY p.`id` ASC",
+		array($tgl_awal, $tgl_akhir)
 	)->result();
 	$unit_columns = function_exists('persediaan_list_unit_columns')
 		? persediaan_list_unit_columns($CI)
@@ -16617,10 +16642,10 @@ function persediaan_gen_v2_reset_pembelian_target_month($CI, $tgl_awal, $tgl_akh
 	$rows = $CI->db->query(
 		"SELECT p.`id`, p.`sa`, p.`penjualan`, {$pecah_sql}, {$produksi_sql}, p.`hpp`
 		FROM `persediaan` AS p
-		WHERE p.`tanggal_beli` >= ? AND p.`tanggal_beli` < DATE_ADD(?, INTERVAL 1 MONTH)"
+		WHERE " . persediaan_generate_recalculate_month_inventory_sql($CI, 'p')
 			. persediaan_generate_sql_filter_barang($CI, 'p') . "
-		ORDER BY p.`tanggal_beli` ASC, p.`id` ASC",
-		array($tgl_awal, $tgl_awal)
+		ORDER BY p.`id` ASC",
+		array($tgl_awal, $tgl_akhir)
 	)->result();
 
 	$updates = array();
@@ -16640,7 +16665,7 @@ function persediaan_gen_v2_reset_pembelian_target_month($CI, $tgl_awal, $tgl_akh
 			$update['nilai_persediaan'] = (string) (int) floor($total_10 * persediaan_parse_angka($row->hpp));
 		}
 		if ($CI->db->field_exists('tuj', 'persediaan')) {
-			$update['tuj'] = (string) $total_10;
+			$update['tuj'] = '0';
 		}
 		$updates[] = $update;
 	}
@@ -17137,16 +17162,18 @@ function persediaan_generate_recalculate_batch_legacy($CI, $bulan, $offset, $lim
 		$count_sumber = $row_cnt ? (int) $row_cnt->jml : 0;
 
 		$row_cnt_all = $CI->db->query(
-			"SELECT COUNT(*) AS jml FROM `persediaan` AS p WHERE p.`tanggal_beli` = ?"
+			"SELECT COUNT(*) AS jml FROM `persediaan` AS p WHERE "
+			. persediaan_generate_recalculate_month_inventory_sql($CI, 'p')
 			. persediaan_generate_sql_filter_barang($CI, 'p'),
-			array($tanggal_beli_sumber)
+			array($tanggal_beli_sumber, date('Y-m-t', strtotime($tanggal_beli_sumber)))
 		)->row();
 		$count_sumber_all = $row_cnt_all ? (int) $row_cnt_all->jml : 0;
 
 		$row_cnt_target = $CI->db->query(
-			"SELECT COUNT(*) AS jml FROM `persediaan` AS p WHERE p.`tanggal_beli` = ?"
+			"SELECT COUNT(*) AS jml FROM `persediaan` AS p WHERE "
+			. persediaan_generate_recalculate_month_inventory_sql($CI, 'p')
 			. persediaan_generate_sql_filter_barang($CI, 'p'),
-			array($tanggal_beli_target)
+			array($tanggal_beli_target, date('Y-m-t', $ts_target))
 		)->row();
 		$count_target = $row_cnt_target ? (int) $row_cnt_target->jml : 0;
 	}
@@ -19403,6 +19430,7 @@ function generate_hasil_datatable_save_from_verify($CI, $id_history, $bulan_targ
 	}
 
 	$row_counts = array();
+	$save_errors = array();
 	foreach ($map_rows as $table_name => $rows) {
 		$def = isset($defs[$table_name]) ? $defs[$table_name] : array('status_field' => 'status', 'default_status' => 'OK');
 		$cnt = generate_hasil_datatable_insert_rows(
@@ -19419,9 +19447,44 @@ function generate_hasil_datatable_save_from_verify($CI, $id_history, $bulan_targ
 			isset($def['default_status']) ? $def['default_status'] : 'OK'
 		);
 		$row_counts[$table_name] = $cnt;
+
+		$db_debug = isset($CI->db->db_debug) ? $CI->db->db_debug : false;
+		$CI->db->db_debug = false;
+		$count_query = $CI->db->query(
+			"SELECT COUNT(*) AS `row_count` FROM `{$table_name}` WHERE `id_generate_run` = ?",
+			array($id_run)
+		);
+		$count_row = $count_query ? $count_query->row() : null;
+		$count_error = '';
+		if (!$count_query) {
+			$db_error = $CI->db->error();
+			$count_error = isset($db_error['message']) ? $db_error['message'] : 'query gagal';
+		}
+		$CI->db->db_debug = $db_debug;
+
+		$expected_count = count(array_filter($rows, 'is_array'));
+		if (!$count_row || (int) $count_row->row_count !== $expected_count) {
+			$actual_count = $count_row ? (int) $count_row->row_count : -1;
+			$save_errors[] = $table_name . ' (harus ' . $expected_count . ', tersimpan ' . $actual_count
+				. ($count_error !== '' ? ': ' . $count_error : '') . ')';
+		}
 	}
 
 	$counts_json = persediaan_history_generate_json_encode($row_counts);
+	if (!empty($save_errors)) {
+		$CI->db->where('id', $id_run)->update('generate_run', array(
+			'waktu_selesai' => date('Y-m-d H:i:s'),
+			'status' => 'gagal',
+			'row_counts_json' => ($counts_json === false) ? null : $counts_json,
+		));
+		return array(
+			'ok' => false,
+			'id_generate_run' => $id_run,
+			'row_counts' => $row_counts,
+			'message' => 'Snapshot tidak lengkap, gagal menyimpan semua baris: ' . implode('; ', $save_errors),
+		);
+	}
+
 	$CI->db->where('id', $id_run)->update('generate_run', array(
 		'waktu_selesai' => date('Y-m-d H:i:s'),
 		'status' => 'selesai',
@@ -19737,7 +19800,11 @@ function persediaan_history_generate_save_v2_snapshot($CI, $bulan_target, array 
 		}
 
 		if (empty($saved['ok'])) {
-			return (int) $history_id;
+			$CI->db->where('id', $history_id)->update('persediaan_history_generate', array(
+				'status' => 'gagal',
+				'fase_terakhir' => 'gagal',
+			));
+			return 0;
 		}
 
 		return (int) $history_id;
@@ -32110,7 +32177,7 @@ function persediaan_gen_v2_insert_copy_from_sumber($CI, $ctx, $row_sumber, &$nex
 		);
 	}
 
-	$total_10_src = (int) floor(persediaan_generate_recalculate_sumber_total10_field_val($row_sumber));
+	$total_10_src = persediaan_generate_recalculate_sumber_total10_field_val($row_sumber);
 	$nama = persediaan_recalculate_sanitize_nama_persediaan(isset($row_sumber->namabarang) ? $row_sumber->namabarang : '');
 	$satuan = persediaan_recalculate_sanitize_satuan_persediaan(isset($row_sumber->satuan) ? $row_sumber->satuan : '');
 	$hpp_raw = isset($row_sumber->hpp) ? trim((string) $row_sumber->hpp) : '0';
@@ -32121,13 +32188,8 @@ function persediaan_gen_v2_insert_copy_from_sumber($CI, $ctx, $row_sumber, &$nex
 	$sa_t = (string) $total_10_src;
 	$beli_t = '0';
 	$total_t = $sa_t;
-	$nilai_t = (string) (int) floor($total_10_src * $hpp_angka);
+	$nilai_t = (string) ($total_10_src * $hpp_angka);
 	$kategori_sumber = persediaan_generate_recalculate_resolve_kategori_sumber($CI, $row_sumber);
-	$tanggal_baru = persediaan_gen_v2_adjust_tanggal_ke_bulan_target(
-		isset($row_sumber->tanggal) ? $row_sumber->tanggal : $row_sumber->tanggal_beli,
-		$tanggal_beli_target
-	);
-
 	$new_id = (int) $next_id;
 	$next_id = $new_id + 1;
 
@@ -32145,8 +32207,11 @@ function persediaan_gen_v2_insert_copy_from_sumber($CI, $ctx, $row_sumber, &$nex
 	}
 
 	$data_insert['id'] = $new_id;
-	$data_insert['tanggal_beli'] = $tanggal_beli_target;
-	$data_insert['tanggal'] = $tanggal_baru;
+	if ($CI->db->field_exists('tgl_persediaan', 'persediaan')) {
+		$data_insert['tgl_persediaan'] = $tanggal_beli_target;
+	} else {
+		$data_insert['tanggal_beli'] = $tanggal_beli_target;
+	}
 	$data_insert['namabarang'] = $nama;
 	$data_insert['satuan'] = $satuan;
 	$data_insert['hpp'] = $hpp_t;
@@ -32167,7 +32232,13 @@ function persediaan_gen_v2_insert_copy_from_sumber($CI, $ctx, $row_sumber, &$nex
 		$data_insert['nilai_persediaan'] = $nilai_t;
 	}
 	if ($CI->db->field_exists('tuj', 'persediaan')) {
-		$data_insert['tuj'] = $total_t;
+		$data_insert['tuj'] = '0';
+	}
+	$unit_columns = function_exists('persediaan_list_unit_columns')
+		? persediaan_list_unit_columns($CI)
+		: array();
+	foreach (array_intersect($unit_columns, $fields_pers) as $unit_column) {
+		$data_insert[$unit_column] = '0';
 	}
 	if ($CI->db->field_exists('uuid_persediaan_lama', 'persediaan')) {
 		$data_insert['uuid_persediaan_lama'] = 'gen_src:' . $id_sumber;
@@ -32220,11 +32291,11 @@ function persediaan_gen_v2_insert_copy_from_sumber($CI, $ctx, $row_sumber, &$nex
 		'hpp' => $hpp_t,
 		'spop' => $spop,
 		'sa' => $sa_t,
-		'tuj' => $total_t,
+		'tuj' => '0',
 		'beli' => $beli_t,
 		'total_10' => $total_t,
 		'nilai_persediaan' => $nilai_t,
-		'tanggal' => $tanggal_baru,
+		'tanggal_beli' => isset($row_sumber->tanggal_beli) ? (string) $row_sumber->tanggal_beli : '',
 		'keterangan' => 'Salin dari bulan sumber (ID ' . $id_sumber . ', sa/tuj/total_10=' . $total_t . ')',
 	);
 }
@@ -32518,7 +32589,6 @@ function persediaan_gen_v2_merge_source_stock($CI, $ctx, $tabel, $row_sumber, $j
 	$ledger = persediaan_gen_v2_source_ledger_get($CI, $bulan, $ledger_tabel, $id_sumber);
 	if ($ledger) {
 		$linked = $CI->db->where('id', (int) $ledger->id_persediaan)
-			->where('tanggal_beli', (string) $ctx['tanggal_beli_target'])
 			->limit(1)
 			->get('persediaan')
 			->row();
@@ -32583,10 +32653,18 @@ function persediaan_gen_v2_find_persediaan_by_name($CI, $tanggal_beli, $nama, $s
 		return null;
 	}
 
-	$rows = $CI->db->where('tanggal_beli', (string) $tanggal_beli)
-		->order_by('id', 'ASC')
-		->get('persediaan')
-		->result();
+	$ts = strtotime((string) $tanggal_beli);
+	if ($ts === false) {
+		return null;
+	}
+	$tgl_awal = date('Y-m-01', $ts);
+	$tgl_akhir = date('Y-m-t', $ts);
+	$rows = $CI->db->query(
+		"SELECT * FROM `persediaan` AS p WHERE "
+			. persediaan_generate_recalculate_month_inventory_sql($CI, 'p')
+			. " ORDER BY p.`id` ASC",
+		array($tgl_awal, $tgl_akhir)
+	)->result();
 	foreach ($rows as $row) {
 		if ((int) $row->id === (int) $exclude_id) {
 			continue;
@@ -32627,6 +32705,9 @@ function persediaan_gen_v2_insert_empty_persediaan_by_name($CI, $ctx, $nama, $sa
 		'nilai_persediaan' => '0',
 		'tuj' => '0',
 	);
+	if ($CI->db->field_exists('tgl_persediaan', 'persediaan')) {
+		$data['tgl_persediaan'] = $tanggal_beli;
+	}
 	if ($CI->db->field_exists('kategori', 'persediaan')) {
 		$data['kategori'] = (string) $kategori;
 	}
@@ -32859,6 +32940,9 @@ function persediaan_gen_v2_insert_unit_produk_row($CI, $ctx, $row_unit, &$next_i
 		'nilai_persediaan' => $nilai_t,
 		'tuj' => $total_t,
 	);
+	if ($CI->db->field_exists('tgl_persediaan', 'persediaan')) {
+		$data_insert['tgl_persediaan'] = $tanggal_beli;
+	}
 
 	if ($CI->db->field_exists('kategori', 'persediaan')) {
 		$data_insert['kategori'] = 'produk';
@@ -33538,7 +33622,6 @@ function persediaan_gen_v2_insert_pembelian_row($CI, $ctx, $row_pembelian, $tabe
 		$id_pem_marker = (int) $id_pembelian;
 		if (isset($marker_map[$id_pem_marker]) && (int) $marker_map[$id_pem_marker] > 0) {
 			$marked_stock = $CI->db->where('id', (int) $marker_map[$id_pem_marker])
-				->where('tanggal_beli', $tanggal_beli)
 				->limit(1)
 				->get('persediaan')
 				->row();
@@ -33568,7 +33651,6 @@ function persediaan_gen_v2_insert_pembelian_row($CI, $ctx, $row_pembelian, $tabe
 	$ledger = persediaan_gen_v2_source_ledger_get($CI, $ctx['bulan'], $tabel, $id_pembelian);
 	if ($ledger) {
 		$linked = $CI->db->where('id', (int) $ledger->id_persediaan)
-			->where('tanggal_beli', $tanggal_beli)
 			->limit(1)
 			->get('persediaan')
 			->row();
@@ -33986,16 +34068,18 @@ function persediaan_generate_v2_batch($CI, $bulan, $offset, $limit, $start = fal
 		$count_unit_produk = (int) (isset($state_probe['ctx_counts']['count_unit_produk']) ? $state_probe['ctx_counts']['count_unit_produk'] : 0);
 	} else {
 		$row_cnt_all = $CI->db->query(
-			"SELECT COUNT(*) AS jml FROM `persediaan` AS p WHERE p.`tanggal_beli` = ?"
+			"SELECT COUNT(*) AS jml FROM `persediaan` AS p WHERE "
+				. persediaan_generate_recalculate_month_inventory_sql($CI, 'p')
 				. persediaan_generate_sql_filter_barang($CI, 'p'),
-			array($tanggal_beli_sumber)
+			array($tanggal_beli_sumber, date('Y-m-t', strtotime($tanggal_beli_sumber)))
 		)->row();
 		$count_sumber_all = $row_cnt_all ? (int) $row_cnt_all->jml : 0;
 
 		$row_cnt_target = $CI->db->query(
-			"SELECT COUNT(*) AS jml FROM `persediaan` AS p WHERE p.`tanggal_beli` = ?"
+			"SELECT COUNT(*) AS jml FROM `persediaan` AS p WHERE "
+				. persediaan_generate_recalculate_month_inventory_sql($CI, 'p')
 				. persediaan_generate_sql_filter_barang($CI, 'p'),
-			array($tanggal_beli_target)
+			array($tanggal_beli_target, date('Y-m-t', $ts_target))
 		)->row();
 		$count_target = $row_cnt_target ? (int) $row_cnt_target->jml : 0;
 
@@ -34033,7 +34117,8 @@ function persediaan_generate_v2_batch($CI, $bulan, $offset, $limit, $start = fal
 		'match_by_name_only' => 1,
 	);
 
-	$preserve_target = persediaan_gen_v2_target_bulan_has_persediaan($CI, $tgl_awal, $tgl_akhir);
+	$preserve_target = !$CI->db->field_exists('tgl_persediaan', 'persediaan')
+		&& persediaan_gen_v2_target_bulan_has_persediaan($CI, $tgl_awal, $tgl_akhir);
 	$ctx['preserve_target_persediaan'] = $preserve_target ? 1 : 0;
 
 	$state = $CI->session->userdata($state_key);
@@ -34456,10 +34541,10 @@ function persediaan_generate_v2_batch($CI, $bulan, $offset, $limit, $start = fal
 			$total_expr = persediaan_generate_recalculate_sql_cast_decimal('total_10');
 			$row_cnt_copy = $CI->db->query(
 				"SELECT COUNT(*) AS jml FROM `persediaan` AS p
-				WHERE p.`tanggal_beli` = ?"
+				WHERE " . persediaan_generate_recalculate_month_inventory_sql($CI, 'p')
 				. persediaan_generate_sql_filter_barang($CI, 'p') . "
-				AND ({$sa_expr} <> 0 OR {$total_expr} <> 0)",
-				array($tanggal_beli_sumber)
+				AND {$total_expr} > 0",
+				array($tanggal_beli_sumber, date('Y-m-t', strtotime($tanggal_beli_sumber)))
 			)->row();
 			$state['copy_total_layak'] = $row_cnt_copy ? (int) $row_cnt_copy->jml : 0;
 		}
@@ -34468,12 +34553,13 @@ function persediaan_generate_v2_batch($CI, $bulan, $offset, $limit, $start = fal
 		$sa_expr = persediaan_generate_recalculate_sql_cast_decimal('sa');
 		$total_expr = persediaan_generate_recalculate_sql_cast_decimal('total_10');
 		$list_batch = $CI->db->query(
-			"SELECT * FROM `persediaan` AS p WHERE p.`tanggal_beli` = ?"
+			"SELECT * FROM `persediaan` AS p WHERE "
+			. persediaan_generate_recalculate_month_inventory_sql($CI, 'p')
 			. persediaan_generate_sql_filter_barang($CI, 'p')
-			. " AND ({$sa_expr} <> 0 OR {$total_expr} <> 0)"
+			. " AND {$total_expr} > 0"
 			. " ORDER BY `namabarang` ASC, `id` ASC LIMIT "
 			. (int) $limit . ' OFFSET ' . (int) $offset,
-			array($tanggal_beli_sumber)
+			array($tanggal_beli_sumber, date('Y-m-t', strtotime($tanggal_beli_sumber)))
 		)->result();
 
 		$map = persediaan_generate_recalculate_get_map_cached(

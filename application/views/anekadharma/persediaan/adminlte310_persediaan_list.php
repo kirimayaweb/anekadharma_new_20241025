@@ -24,13 +24,17 @@
                         <li class="nav-item">
                             <a class="nav-link" id="tab-rekap" data-toggle="pill" href="#panel-rekap" role="tab" aria-controls="panel-rekap" aria-selected="false">Rekap</a>
                         </li>
-                        <?php if (!empty($can_view_persediaan_restricted_tabs)) : ?>
+                        <?php if (!empty($can_generate_persediaan)) : ?>
                         <li class="nav-item">
                             <a class="nav-link" id="tab-generate-persediaan" data-toggle="pill" href="#panel-generate-persediaan" role="tab" aria-controls="panel-generate-persediaan" aria-selected="false">Generate Persediaan</a>
                         </li>
+                        <?php endif; ?>
+                        <?php if (!empty($can_compare_persediaan)) : ?>
                         <li class="nav-item">
                             <a class="nav-link" id="tab-compare-manual" data-toggle="pill" href="#panel-compare-manual" role="tab" aria-controls="panel-compare-manual" aria-selected="false">Compare Data Manual - Online</a>
                         </li>
+                        <?php endif; ?>
+                        <?php if (!empty($can_view_cek_data)) : ?>
                         <li class="nav-item">
                             <a class="nav-link" id="tab-cek-data" data-toggle="pill" href="#panel-cek-data" role="tab" aria-controls="panel-cek-data" aria-selected="false">Cek Data</a>
                         </li>
@@ -50,7 +54,7 @@
                             $Persediaan_data_barang = persediaan_filter_rows_by_kategori_tab($Persediaan_data, false);
                             $Persediaan_data_jasa = persediaan_filter_rows_by_kategori_tab($Persediaan_data, true);
                             $Persediaan_data_verifikasi = persediaan_filter_rows_verifikasi_tanpa_sumber($Persediaan_data);
-                            $can_view_persediaan_restricted_tabs = !empty($can_view_persediaan_restricted_tabs);
+                            $can_view_persediaan_restricted_tabs = !empty($can_generate_persediaan);
                             if (isset($Persediaan_data_barang_stock) && is_array($Persediaan_data_barang_stock)) {
                                 $Persediaan_data_barang = $Persediaan_data_barang_stock;
                             }
@@ -737,21 +741,21 @@
                             9 => 'September', 10 => 'Oktober', 11 => 'November', 12 => 'Desember',
                         );
                         ?>
-                        <?php if (!empty($can_view_persediaan_restricted_tabs)) : ?>
+                        <?php if (!empty($can_generate_persediaan)) : ?>
                         <div class="tab-pane fade" id="panel-generate-persediaan" role="tabpanel" aria-labelledby="tab-generate-persediaan">
                             <div class="row mb-3">
                                 <div class="col-md-12">
                                     <h5 class="mb-2">Generate Persediaan Bulanan</h5>
                                     <p class="text-muted small mb-3">
-                                        Untuk Januari 2026, proses membangun ulang <code>persediaan</code> dari <code>persediaan_12_2025_master</code>,
-                                        menerapkan pembelian dan produksi dari <code>sys_unit_produk</code>, lalu memperbarui penjualan bulan Januari.
-                                        Tabel sumber transaksi hanya dibaca dan tidak diubah.
-                                        <em>Hanya user <strong>iwanesia.id@gmail.com</strong>.</em>
+                                        Januari 2026 memakai proses stock live khusus. Untuk bulan berikutnya, saldo awal disalin dari bulan sebelumnya berdasarkan
+                                        <code>tgl_persediaan</code> dan hanya record dengan <code>total_10 &gt; 0</code> yang dibawa ke bulan target.
+                                        <code>tanggal_beli</code> sumber dipertahankan; saldo awal dan kolom pergerakan diinisialisasi sebelum transaksi bulan target diproses.
+                                        <em>Hanya untuk level pengguna yang diberi akses oleh admin.</em>
                                     </p>
                                     <?php if (empty($can_generate_persediaan)) { ?>
                                     <div class="alert alert-warning py-2">
                                         Akun Anda tidak memiliki akses Generate Persediaan.
-                                        Hanya login <strong>iwanesia.id@gmail.com</strong>.
+                                        Hanya untuk level pengguna yang diberi akses oleh admin.
                                     </div>
                                     <?php } ?>
                                 </div>
@@ -2490,8 +2494,6 @@
                         </div>
                         <?php endif; ?>
 
-                        <!-- TAB 4: COMPARE DATA MANUAL - ONLINE -->
-                        <?php if (!empty($can_view_persediaan_restricted_tabs)) : ?>
                         <?php
                         $compare_bulan_default = isset($bulan_tampil) && preg_match('/^\d{4}-\d{2}$/', $bulan_tampil)
                             ? $bulan_tampil
@@ -2500,6 +2502,8 @@
                         $compare_bulan_num = isset($compare_parts[1]) ? (int) $compare_parts[1] : (int) date('n');
                         $compare_tahun_num = isset($compare_parts[0]) ? (int) $compare_parts[0] : (int) date('Y');
                         ?>
+                        <!-- TAB 4: COMPARE DATA MANUAL - ONLINE -->
+                        <?php if (!empty($can_compare_persediaan)) : ?>
                         <div class="tab-pane fade" id="panel-compare-manual" role="tabpanel" aria-labelledby="tab-compare-manual">
                             <div class="row mb-3">
                                 <div class="col-md-12">
@@ -2512,7 +2516,7 @@
                                     <?php if (empty($can_compare_persediaan)) { ?>
                                     <div class="alert alert-warning py-2">
                                         Akun Anda tidak memiliki akses Compare.
-                                        Hanya login <strong>iwanesia.id@gmail.com</strong>.
+                                        Hanya untuk level pengguna yang diberi akses oleh admin.
                                     </div>
                                     <?php } ?>
                                 </div>
@@ -2930,12 +2934,14 @@
                             </div>
                         </div>
 
+                        <?php endif; ?>
+                        <?php if (!empty($can_view_cek_data)) : ?>
                         <div class="tab-pane fade" id="panel-cek-data" role="tabpanel" aria-labelledby="tab-cek-data">
                             <div class="row mb-3">
                                 <div class="col-md-12">
                                     <h5 class="mb-2">Cek Data Persediaan</h5>
                                     <p class="text-muted small mb-0">
-                                        Menampilkan hasil Generate terakhir dan hasil Compare yang tersimpan untuk bulan terpilih. Tab ini hanya membaca history dan tidak menjalankan proses.
+                                        Menampilkan hasil Generate dan Compare yang tersimpan untuk bulan terpilih. Riwayat Generate terbaru dipilih otomatis; jika riwayat selesai tidak tersedia, snapshot Generate terbaru tetap ditampilkan dan diberi peringatan bila belum lengkap. Tab ini hanya membaca hasil dan tidak menjalankan proses.
                                     </p>
                                 </div>
                             </div>
@@ -2958,6 +2964,12 @@
                                                 <?php echo (int) $th; ?>
                                             </option>
                                         <?php } ?>
+                                    </select>
+                                </div>
+                                <div class="col-auto mb-2">
+                                    <label for="cekdata_history_generate_id" class="small mb-1">Riwayat Generate</label>
+                                    <select id="cekdata_history_generate_id" class="form-control form-control-sm compare-toolbar-control" style="min-width:300px;" disabled>
+                                        <option value="">Pilih bulan dan tahun terlebih dahulu</option>
                                     </select>
                                 </div>
                                 <div class="col-auto mb-2">
@@ -3077,6 +3089,8 @@
                             </div>
                         </div>
 
+                        <?php endif; ?>
+                        <?php if (!empty($can_compare_persediaan)) : ?>
                         <div class="modal fade" id="modal-compare-csv-preview" tabindex="-1" role="dialog" aria-labelledby="modalCompareCsvPreviewLabel" aria-hidden="true">
                             <div class="modal-dialog modal-xl" role="document" style="max-width:95%;">
                                 <div class="modal-content">
@@ -4429,6 +4443,7 @@ window.addEventListener('load', function() {
     var urlCompareCheckInsertEligible = <?php echo json_encode(isset($url_compare_check_insert_eligible) ? $url_compare_check_insert_eligible : site_url('Persediaan/ajax_compare_check_insert_persediaan_eligible')); ?>;
     var userCanGeneratePersediaan = <?php echo !empty($can_generate_persediaan) ? 'true' : 'false'; ?>;
     var userCanComparePersediaan = <?php echo !empty($can_compare_persediaan) ? 'true' : 'false'; ?>;
+    var userCanViewCekData = <?php echo !empty($can_view_cek_data) ? 'true' : 'false'; ?>;
     var genCekXhr = null;
     var genRecalcBatchRunning = false;
     var genRecalcInFlight = false;
@@ -12525,7 +12540,7 @@ window.addEventListener('load', function() {
             Swal.fire({
                 icon: 'warning',
                 title: 'Akses ditolak',
-                text: 'Generate & Recalculate hanya untuk iwanesia.id@gmail.com.'
+                text: 'Akun Anda belum memiliki hak akses Generate & Recalculate. Hubungi admin.'
             });
             return;
         }
@@ -13061,7 +13076,7 @@ window.addEventListener('load', function() {
             Swal.fire({
                 icon: 'warning',
                 title: 'Akses ditolak',
-                html: 'Generate Persediaan hanya untuk <strong>iwanesia.id@gmail.com</strong>.'
+                html: 'Akun Anda belum memiliki hak akses Generate Persediaan. Hubungi admin.'
             });
             return false;
         }
@@ -13097,7 +13112,7 @@ window.addEventListener('load', function() {
                         + '<div id="gen-stock-progress-record" class="small text-primary text-truncate"></div>'
                         + '<div class="small text-muted mt-2">' + (isLiveJanuary
                             ? 'Saldo Desember 2025 disalin satu kali, lalu transaksi 2026 diproses tanpa membuat snapshot Februari dan seterusnya.'
-                            : 'Tahap ini menyalin stock bulan sebelumnya lalu memproses seluruh pembelian bulan target.') + '</div>'
+                            : 'Saldo dari tgl_persediaan bulan sebelumnya dengan total_10 > 0 disalin. tanggal_beli dipertahankan, tgl_persediaan menjadi tanggal 1 bulan target, dan kolom pergerakan awal direset ke 0.') + '</div>'
                         + '</div>',
                     allowOutsideClick: false,
                     allowEscapeKey: false,
@@ -13290,7 +13305,7 @@ window.addEventListener('load', function() {
         var isLiveJanuary = bulanKey === '2026-01';
         var confirmMessage = isLiveJanuary
             ? 'Data persediaan bertanggal tahun 2026 akan dibangun ulang dari saldo <strong>Desember 2025</strong>. Seluruh pembelian, bahan produksi, hasil produksi, dan penjualan sejak <strong>1 Januari 2026 sampai tanggal server</strong> akan dihitung pada stock live Januari. Snapshot Februari dan bulan berikutnya tidak dibuat.'
-            : 'Data bulan <strong>' + escapeHtmlGen(bulanKey) + '</strong> pada <code>persediaan_stock_bulanan</code> akan dihapus dan dibuat ulang dari stock bulan sebelumnya (<code>total_10 &gt; 0</code>), lalu seluruh pembelian <code>tbl_pembelian</code> bulan tersebut akan diproses.';
+            : 'Data bulan <strong>' + escapeHtmlGen(bulanKey) + '</strong> pada <code>persediaan_stock_bulanan</code> akan dihapus dan dibuat ulang dari record bulan sebelumnya dengan <code>tgl_persediaan</code> dan <code>total_10 &gt; 0</code>. <code>tanggal_beli</code> tetap seperti sumber, <code>tgl_persediaan</code> diatur ke tanggal 1 bulan target, dan saldo awal dihitung ulang sebelum pembelian <code>tbl_pembelian</code> diproses.';
         if (typeof Swal === 'undefined') {
             if (confirm('Lanjutkan? Data persediaan_stock_bulanan bulan ' + bulanKey + ' akan diganti; hanya stock copy dan tbl_pembelian diproses.')) {
                 runGenerateStockBulanan();
@@ -14537,7 +14552,7 @@ window.addEventListener('load', function() {
             Swal.fire({
                 icon: 'warning',
                 title: 'Akses ditolak',
-                text: 'Import CSV/XLSX hanya untuk iwanesia.id@gmail.com.'
+                text: 'Akun Anda belum memiliki hak akses Import Compare. Hubungi admin.'
             });
             return;
         }
@@ -14602,7 +14617,7 @@ window.addEventListener('load', function() {
             Swal.fire({
                 icon: 'warning',
                 title: 'Akses ditolak',
-                text: 'Insert ke persediaan hanya untuk iwanesia.id@gmail.com.'
+                text: 'Akun Anda belum memiliki hak akses Compare. Hubungi admin.'
             });
             return;
         }
@@ -15735,7 +15750,7 @@ window.addEventListener('load', function() {
         if (existingDt) {
             existingDt.clear().draw();
         }
-        if (!userCanComparePersediaan) {
+        if (!userCanViewCekData) {
             $unitSelect.prop('disabled', true).html('<option value="">Akses tidak tersedia</option>');
             $consumerSelect.prop('disabled', true).html('<option value="">Akses tidak tersedia</option>');
             $('#btn-cekdata-sales-excel').prop('disabled', true);
@@ -15814,7 +15829,7 @@ window.addEventListener('load', function() {
         var consumer = $('#cekdata_sales_consumer').val() || '';
         var existingDt = compareDtStore['#table-cekdata-sales-detail'];
         $('#btn-cekdata-sales-excel').prop('disabled', true);
-        if (!userCanComparePersediaan || !bulanKey) {
+        if (!userCanViewCekData || !bulanKey) {
             cekDataSalesSeq++;
             if (existingDt) {
                 existingDt.clear().draw();
@@ -15916,6 +15931,27 @@ window.addEventListener('load', function() {
         }
         $results.empty();
         setCekDataGenerateStatus(type || 'info', message || '');
+    }
+
+    function updateCekDataGenerateHistoryOptions(options, selectedId, emptyLabel) {
+        var $select = $('#cekdata_history_generate_id');
+        $select.empty();
+        if (!Array.isArray(options) || !options.length) {
+            $select.append($('<option>').val('').text(emptyLabel || 'Belum ada hasil Generate'));
+            $select.prop('disabled', true);
+            return;
+        }
+
+        options.forEach(function(option) {
+            var generatedAt = option.tanggal_selesai || option.tanggal_generate || '';
+            var label = '#' + option.urutan + ' | ' + generatedAt;
+            if (option.nama_user) {
+                label += ' | ' + option.nama_user;
+            }
+            $select.append($('<option>').val(option.id).text(label));
+        });
+        $select.val(String(selectedId || options[0].id));
+        $select.prop('disabled', false);
     }
 
     function renderCekDataGenerateHistory(res, bulanKey) {
@@ -16025,7 +16061,7 @@ window.addEventListener('load', function() {
                 html += '<p class="text-muted small mb-1">Tidak ada data pada tabel ini.</p>';
             } else {
                 html += '<div class="table-responsive"><table id="cekdata-generate-result-' + index
-                    + '" class="table table-bordered table-striped table-sm nowrap cekdata-generate-result-dt" style="width:100%;">'
+                    + '" class="table table-sm table-bordered table-striped table-hover display nowrap cekdata-generate-result-dt" style="width:100%;">'
                     + '<thead><tr>';
                 table.columns.forEach(function(column) {
                     html += '<th>' + escapeHtmlGen(column) + '</th>';
@@ -16059,7 +16095,7 @@ window.addEventListener('load', function() {
                     data: table.rows,
                     deferRender: true,
                     order: [],
-                    pageLength: 25,
+                    pageLength: 10,
                     scrollX: true
                 });
             });
@@ -16067,34 +16103,60 @@ window.addEventListener('load', function() {
 
         var header = res.header || {};
         var selesaiAt = header.tanggal_selesai || header.tanggal_klik_generate || '';
-        var message = 'History Generate terakhir #' + (res.history_id || header.id || '-')
-            + ' untuk bulan ' + (header.bulan_target || bulanKey)
-            + (selesaiAt ? ', selesai ' + selesaiAt : '')
-            + '. Ditampilkan ' + tables.length + ' kelompok tabel.';
+        var historyOrder = parseInt(res.selected_history_order, 10) || 1;
+        var isGenerateRunSnapshot = res.snapshot_source === 'generate_run';
+        var message = isGenerateRunSnapshot
+            ? 'Snapshot hasil Generate #' + (res.run_id || '-') + ' untuk bulan '
+                + (header.bulan_target || bulanKey)
+                + (selesaiAt ? ', diproses ' + selesaiAt : '')
+                + '. Ditampilkan ' + tables.length + ' kelompok tabel.'
+            : 'History Generate ke-' + historyOrder + ' (#' + (res.history_id || header.id || '-') + ')'
+                + ' untuk bulan ' + (header.bulan_target || bulanKey)
+                + (selesaiAt ? ', selesai ' + selesaiAt : '')
+                + '. Ditampilkan ' + tables.length + ' kelompok tabel.';
+        if (isGenerateRunSnapshot && res.run_status !== 'selesai') {
+            message += ' Snapshot ini berstatus ' + (res.run_status || 'tidak diketahui')
+                + '; sebagian detail mungkin belum tersimpan lengkap.';
+        }
         if (res.has_v2_snapshot === false) {
             message += ' Snapshot detail V2 tidak tersedia pada history ini; jalankan ulang Generate untuk menyimpan semua detail tabel.';
         }
-        setCekDataGenerateStatus(res.has_v2_snapshot === false ? 'warning' : 'success', message);
+        setCekDataGenerateStatus(
+            res.has_v2_snapshot === false || (isGenerateRunSnapshot && res.run_status !== 'selesai')
+                ? 'warning'
+                : 'success',
+            message
+        );
     }
 
-    function loadCekDataGenerateHistory(bulanKey) {
+    function loadCekDataGenerateHistory(bulanKey, historyId) {
         if (!bulanKey) {
             clearCekDataGenerateResults('Pilih bulan dan tahun yang valid.', 'warning');
             return;
         }
-        if (cekDataGenerateHistoryPendingKey === bulanKey) {
+        var selectedHistoryId = parseInt(historyId, 10) || 0;
+        var requestKey = bulanKey + '#' + (selectedHistoryId > 0 ? selectedHistoryId : 'latest');
+        if (cekDataGenerateHistoryPendingKey === requestKey) {
             return;
         }
 
-        clearCekDataGenerateResults('Memuat hasil Generate terakhir bulan ' + bulanKey + '...', 'info');
+        if (selectedHistoryId < 1) {
+            updateCekDataGenerateHistoryOptions([], 0, 'Memuat riwayat Generate...');
+        }
+        clearCekDataGenerateResults(
+            selectedHistoryId > 0
+                ? 'Memuat hasil Generate #' + selectedHistoryId + ' bulan ' + bulanKey + '...'
+                : 'Memuat hasil Generate terakhir bulan ' + bulanKey + '...',
+            'info'
+        );
         var requestSeq = cekDataGenerateHistorySeq;
-        cekDataGenerateHistoryPendingKey = bulanKey;
+        cekDataGenerateHistoryPendingKey = requestKey;
         var progressToken = startCekDataProgressRequest(bulanKey);
         $.ajax({
             url: urlCekDataGenerateLoad,
             type: 'POST',
             dataType: 'json',
-            data: { bulan: bulanKey }
+            data: { bulan: bulanKey, history_id: selectedHistoryId }
         }).always(function() {
             finishCekDataProgressRequest(progressToken);
         }).done(function(res) {
@@ -16109,6 +16171,11 @@ window.addEventListener('load', function() {
                 );
                 return;
             }
+            updateCekDataGenerateHistoryOptions(
+                res.history_options || [],
+                res.selected_history_id || 0,
+                res.message || 'Belum ada hasil Generate'
+            );
             if (!res.found) {
                 clearCekDataGenerateResults(
                     res.message || 'Belum ada hasil Generate tersimpan untuk bulan ' + bulanKey + '.',
@@ -16134,15 +16201,15 @@ window.addEventListener('load', function() {
         var existingDt = compareDtStore['#table-cekdata-compare-detail'];
         $('#btn-cekdata-excel').prop('disabled', true);
 
-        if (!userCanComparePersediaan) {
+        if (!userCanViewCekData) {
             cekDataHistorySeq++;
             cekDataHistoryPendingKey = '';
-            clearCekDataGenerateResults('Akun Anda tidak memiliki akses untuk melihat history Generate.', 'warning');
-            clearCekDataUnitSales('Akun Anda tidak memiliki akses untuk melihat history compare.', 'warning');
+            clearCekDataGenerateResults('Akun Anda tidak memiliki akses untuk melihat data pemeriksaan.', 'warning');
+            clearCekDataUnitSales('Akun Anda tidak memiliki akses untuk melihat data pemeriksaan.', 'warning');
             if (existingDt) {
                 existingDt.clear().draw();
             }
-            setCekDataCompareStatus('warning', 'Akun Anda tidak memiliki akses untuk melihat history compare.');
+            setCekDataCompareStatus('warning', 'Akun Anda tidak memiliki akses untuk melihat data pemeriksaan.');
             return;
         }
         if (!bulanKey) {
@@ -16246,7 +16313,7 @@ window.addEventListener('load', function() {
         if (!userCanComparePersediaan) {
             $btn.prop('disabled', true).removeClass('btn-info').addClass('btn-secondary');
             $btnExcelAll.prop('disabled', true).removeClass('btn-success').addClass('btn-secondary');
-            setCompareStatus('warning', 'Compare hanya untuk <strong>iwanesia.id@gmail.com</strong>.');
+            setCompareStatus('warning', 'Akun Anda belum memiliki hak akses Compare. Hubungi admin.');
             return;
         }
         $btn.prop('disabled', false).removeClass('btn-secondary').addClass('btn-info');
@@ -16374,7 +16441,7 @@ window.addEventListener('load', function() {
             Swal.fire({
                 icon: 'warning',
                 title: 'Akses ditolak',
-                html: 'Compare hanya untuk <strong>iwanesia.id@gmail.com</strong>.'
+                html: 'Akun Anda belum memiliki hak akses Compare. Hubungi admin.'
             });
             return;
         }
@@ -16569,7 +16636,7 @@ window.addEventListener('load', function() {
             Swal.fire({
                 icon: 'warning',
                 title: 'Akses ditolak',
-                text: 'Export Excel compare hanya untuk iwanesia.id@gmail.com.'
+                text: 'Akun Anda belum memiliki hak akses Export Compare. Hubungi admin.'
             });
             return;
         }
@@ -16722,6 +16789,13 @@ window.addEventListener('load', function() {
         loadCekDataSalesUnits();
     });
 
+    $('#cekdata_history_generate_id').on('change', function() {
+        var historyId = parseInt($(this).val(), 10) || 0;
+        if (historyId > 0) {
+            loadCekDataGenerateHistory(getBulanKeyCekData(), historyId);
+        }
+    });
+
     $('#btn-cekdata-excel').on('click', function() {
         exportCekDataHistoryExcel();
     });
@@ -16859,7 +16933,7 @@ window.addEventListener('load', function() {
             Swal.fire({
                 icon: 'warning',
                 title: 'Akses ditolak',
-                text: 'Export Excel ALL hanya untuk iwanesia.id@gmail.com.'
+                text: 'Akun Anda belum memiliki hak akses Export Compare. Hubungi admin.'
             });
             return;
         }
@@ -18791,7 +18865,7 @@ window.addEventListener('load', function() {
             Swal.fire({
                 icon: 'warning',
                 title: 'Akses ditolak',
-                text: 'Export rekonsiliasi transaksi hanya untuk iwanesia.id@gmail.com.'
+                text: 'Akun Anda belum memiliki hak akses Export Compare. Hubungi admin.'
             });
             return;
         }
@@ -19405,7 +19479,7 @@ window.addEventListener('load', function() {
         }, 400);
     } else {
         updateTombolGeneratePersediaan('denied');
-        setStatusGeneratePersediaan('warning', 'Generate &amp; Recalculate hanya untuk <strong>iwanesia.id@gmail.com</strong>.');
+        setStatusGeneratePersediaan('warning', 'Akun Anda belum memiliki hak akses Generate &amp; Recalculate. Hubungi admin.');
     }
 
     updateTombolComparePersediaan();

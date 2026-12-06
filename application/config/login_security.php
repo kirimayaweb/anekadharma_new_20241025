@@ -23,6 +23,7 @@ $config['login_mfa_levels'] = array('1', '99');
 | Sesuai konvensi aplikasi (Super Admin, Admin, administrator).
 */
 $config['login_admin_bypass_levels'] = array('1', '2', '99');
+$config['login_super_admin_emails'] = array('iwanesia.id@gmail.com');
 $config['login_mfa_otp_length'] = 6;
 $config['login_mfa_otp_expire'] = 300;
 

@@ -13,18 +13,113 @@ class Menu extends CI_Controller
         is_login();
         $this->load->model('Menu_model');
         $this->load->library('form_validation');
+        $this->load->helper(array('menu_tab_access', 'login_security'));
     }
 
     public function index()
     {
         $menu = $this->Menu_model->get_all();
+        $levels = $this->db->order_by('nama_level', 'ASC')->get('tbl_user_level')->result();
+        $selected_level = $levels ? (int) $levels[0]->id_user_level : 0;
+        $access_available = menu_tab_access_ensure_table($this);
+        $tab_access = $access_available && $selected_level > 0
+            ? menu_tab_access_get_statuses($this, $selected_level)
+            : false;
 
         $data = array(
-            'menu_data' => $menu
+            'menu_data' => $menu,
+            'menu_tab_levels' => $levels,
+            'menu_tab_selected_level' => $selected_level,
+            'menu_tab_definitions' => menu_tab_access_definitions(),
+            'menu_tab_access_statuses' => $tab_access,
+            'menu_tab_access_available' => $access_available,
+            'menu_tab_access_admin' => login_is_admin_level($this->session->userdata('sess_id_user_level') ?: $this->session->userdata('id_user_level')),
+            'menu_tab_access_csrf' => login_csrf_get_hash(),
+            'menu_tab_access_status_url' => site_url('Menu/tab_access_status'),
+            'menu_tab_access_toggle_url' => site_url('Menu/tab_access_toggle'),
         );
 
         // $this->template->load('template','menu_list', $data);
         $this->template->load('anekadharma/adminlte310_anekadharma_topnav_aside', 'anekadharma/Menu/adminlte310_menu_list', $data);
+    }
+
+    public function tab_access_status()
+    {
+        if (!$this->menu_tab_access_require_admin()) {
+            return;
+        }
+
+        $level_id = (int) $this->input->post('id_user_level');
+        if (!$this->db->get_where('tbl_user_level', array('id_user_level' => $level_id))->row()) {
+            $this->menu_tab_access_json_error('Level pengguna tidak ditemukan.', 400);
+            return;
+        }
+
+        $statuses = menu_tab_access_get_statuses($this, $level_id);
+        if ($statuses === false) {
+            $this->menu_tab_access_json_error('Status akses tab tidak dapat dimuat dari database.', 500);
+            return;
+        }
+
+        $this->output->set_content_type('application/json', 'utf-8')
+            ->set_output(json_encode(array('ok' => true, 'statuses' => $statuses)));
+    }
+
+    public function tab_access_toggle()
+    {
+        if (!$this->menu_tab_access_require_admin()) {
+            return;
+        }
+
+        $level_id = (int) $this->input->post('id_user_level');
+        $tab_key = trim((string) $this->input->post('tab_key', TRUE));
+        $enabled_value = (string) $this->input->post('is_enabled', TRUE);
+
+        if (!$this->db->get_where('tbl_user_level', array('id_user_level' => $level_id))->row()) {
+            $this->menu_tab_access_json_error('Level pengguna tidak ditemukan.', 400);
+            return;
+        }
+        if (!array_key_exists($tab_key, menu_tab_access_definitions())) {
+            $this->menu_tab_access_json_error('Tab yang dipilih tidak valid.', 400);
+            return;
+        }
+        if ($enabled_value !== '0' && $enabled_value !== '1') {
+            $this->menu_tab_access_json_error('Status tab tidak valid.', 400);
+            return;
+        }
+        $enabled = ($enabled_value === '1');
+        if (!menu_tab_access_set_enabled($this, $level_id, $tab_key, $enabled)) {
+            $this->menu_tab_access_json_error('Perubahan hak akses gagal disimpan ke database.', 500);
+            return;
+        }
+
+        $this->output->set_content_type('application/json', 'utf-8')
+            ->set_output(json_encode(array('ok' => true, 'is_enabled' => $enabled)));
+    }
+
+    private function menu_tab_access_require_admin()
+    {
+        $level = $this->session->userdata('sess_id_user_level');
+        if (!$level) {
+            $level = $this->session->userdata('id_user_level');
+        }
+        if (!login_is_admin_level($level)) {
+            $this->menu_tab_access_json_error('Hanya admin yang dapat mengatur hak akses tab.', 403);
+            return false;
+        }
+        if (!login_csrf_verify()) {
+            $this->menu_tab_access_json_error('Token keamanan tidak valid. Muat ulang halaman lalu coba kembali.', 403);
+            return false;
+        }
+
+        return true;
+    }
+
+    private function menu_tab_access_json_error($message, $status)
+    {
+        $this->output->set_status_header($status)
+            ->set_content_type('application/json', 'utf-8')
+            ->set_output(json_encode(array('ok' => false, 'message' => $message)));
     }
 
     public function read($id)

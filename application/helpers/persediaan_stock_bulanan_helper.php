@@ -20,7 +20,8 @@ function persediaan_stock_bulanan_month_meta($CI, $bulan_target)
 		$count_stock_sumber = persediaan_stock_bulanan_count_month(
 			$CI,
 			'persediaan_stock_bulanan',
-			$tanggal_sumber
+			$tanggal_sumber,
+			true
 		);
 		if ($count_stock_sumber > 0) {
 			$tabel_sumber = 'persediaan_stock_bulanan';
@@ -55,6 +56,19 @@ function persediaan_stock_bulanan_month_meta($CI, $bulan_target)
 	);
 }
 
+function persediaan_stock_bulanan_month_sql($CI, $tabel, $alias = null)
+{
+	$date_field = $CI->db->field_exists('tgl_persediaan', $tabel)
+		? 'tgl_persediaan'
+		: 'tanggal_beli';
+	$prefix = ($alias !== null && trim((string) $alias) !== '')
+		? '`' . preg_replace('/[^a-z0-9_]/i', '', (string) $alias) . '`.'
+		: '';
+
+	return 'DATE(' . $prefix . '`' . $date_field . '`) >= ? AND DATE('
+		. $prefix . '`' . $date_field . '`) <= ?';
+}
+
 function persediaan_stock_bulanan_count_month($CI, $tabel, $tanggal_beli, $positive_only = false)
 {
 	if (!$CI->db->table_exists($tabel)) {
@@ -62,14 +76,11 @@ function persediaan_stock_bulanan_count_month($CI, $tabel, $tanggal_beli, $posit
 	}
 
 	$sql = "SELECT COUNT(*) AS jml FROM `{$tabel}`
-		WHERE `tanggal_beli` >= ? AND `tanggal_beli` < DATE_ADD(?, INTERVAL 1 MONTH)";
+		WHERE " . persediaan_stock_bulanan_month_sql($CI, $tabel) ;
 	if ($positive_only) {
-		$sql .= " AND (
-			CAST(COALESCE(NULLIF(TRIM(`total_10`), ''), '0') AS DECIMAL(18,4)) <> 0
-			OR CAST(COALESCE(NULLIF(TRIM(`sa`), ''), '0') AS DECIMAL(18,4)) <> 0
-		)";
+		$sql .= " AND CAST(COALESCE(NULLIF(TRIM(`total_10`), ''), '0') AS DECIMAL(18,4)) > 0";
 	}
-	$row = $CI->db->query($sql, array($tanggal_beli, $tanggal_beli))->row();
+	$row = $CI->db->query($sql, array($tanggal_beli, date('Y-m-t', strtotime($tanggal_beli))))->row();
 	return $row ? (int) $row->jml : 0;
 }
 
@@ -156,9 +167,9 @@ function persediaan_stock_bulanan_sync_produksi_bahan($CI, $bulan_target, $progr
 
 	$stock_rows = $CI->db->query(
 		"SELECT * FROM `persediaan_stock_bulanan`
-		WHERE `tanggal_beli` >= ? AND `tanggal_beli` < DATE_ADD(?, INTERVAL 1 MONTH)
+		WHERE " . persediaan_stock_bulanan_month_sql($CI, 'persediaan_stock_bulanan') . "
 		ORDER BY `id` ASC",
-		array($tgl_awal, $tgl_awal)
+		array($tgl_awal, $tgl_akhir)
 	)->result();
 
 	$by_uuid = array();
@@ -336,13 +347,10 @@ function persediaan_stock_bulanan_generate($CI, $bulan_target, $progress_callbac
 	$tabel_sumber = $meta['tabel_sumber'];
 	$source_rows = $CI->db->query(
 		"SELECT * FROM `{$tabel_sumber}`
-		WHERE `tanggal_beli` >= ? AND `tanggal_beli` < DATE_ADD(?, INTERVAL 1 MONTH)
-		AND (
-			CAST(COALESCE(NULLIF(TRIM(`total_10`), ''), '0') AS DECIMAL(18,4)) <> 0
-			OR CAST(COALESCE(NULLIF(TRIM(`sa`), ''), '0') AS DECIMAL(18,4)) <> 0
-		)
+		WHERE " . persediaan_stock_bulanan_month_sql($CI, $tabel_sumber) . "
+		AND CAST(COALESCE(NULLIF(TRIM(`total_10`), ''), '0') AS DECIMAL(18,4)) > 0
 		ORDER BY `id` ASC",
-		array($meta['tanggal_sumber'], $meta['tanggal_sumber'])
+		array($meta['tanggal_sumber'], date('Y-m-t', strtotime($meta['tanggal_sumber'])))
 	)->result();
 	$purchases = $CI->db->query(
 		"SELECT * FROM `tbl_pembelian`
@@ -375,8 +383,8 @@ function persediaan_stock_bulanan_generate($CI, $bulan_target, $progress_callbac
 	try {
 		$CI->db->query(
 			"DELETE FROM `persediaan_stock_bulanan`
-			WHERE `tanggal_beli` >= ? AND `tanggal_beli` < DATE_ADD(?, INTERVAL 1 MONTH)",
-			array($meta['tanggal_target'], $meta['tanggal_target'])
+			WHERE " . persediaan_stock_bulanan_month_sql($CI, 'persediaan_stock_bulanan') ,
+			array($meta['tanggal_target'], $meta['tanggal_akhir'])
 		);
 		$count_deleted = (int) $CI->db->affected_rows();
 
@@ -389,11 +397,7 @@ function persediaan_stock_bulanan_generate($CI, $bulan_target, $progress_callbac
 		foreach ($source_rows as $source_row) {
 			$data = (array) $source_row;
 			unset($data['id']);
-			$data['tanggal_beli'] = $meta['tanggal_target'];
-			$data['tgl_persediaan'] = $meta['tanggal_akhir'];
-			if (in_array('tanggal', $fields, true)) {
-				$data['tanggal'] = $meta['tanggal_target'];
-			}
+			$data['tgl_persediaan'] = $meta['tanggal_target'];
 
 			$total_awal = persediaan_parse_angka(isset($source_row->total_10) ? $source_row->total_10 : 0);
 			$hpp = persediaan_parse_angka(isset($source_row->hpp) ? $source_row->hpp : 0);
@@ -401,7 +405,7 @@ function persediaan_stock_bulanan_generate($CI, $bulan_target, $progress_callbac
 			$data['beli'] = 0;
 			$data['total_10'] = $total_awal;
 			if (in_array('tuj', $fields, true)) {
-				$data['tuj'] = $total_awal;
+				$data['tuj'] = 0;
 			}
 			if (in_array('nilai_persediaan', $fields, true)) {
 				$data['nilai_persediaan'] = $total_awal * $hpp;
@@ -461,9 +465,9 @@ function persediaan_stock_bulanan_generate($CI, $bulan_target, $progress_callbac
 
 		$copied_stock_rows = $CI->db->query(
 			"SELECT * FROM `persediaan_stock_bulanan`
-			WHERE `tanggal_beli` >= ? AND `tanggal_beli` < DATE_ADD(?, INTERVAL 1 MONTH)
+			WHERE " . persediaan_stock_bulanan_month_sql($CI, 'persediaan_stock_bulanan') . "
 			ORDER BY `id` ASC",
-			array($meta['tanggal_target'], $meta['tanggal_target'])
+			array($meta['tanggal_target'], $meta['tanggal_akhir'])
 		)->result();
 		if (count($copied_stock_rows) !== count($copy_data_rows)) {
 			throw new Exception('Jumlah record hasil copy tidak sama dengan jumlah stock sumber.');
@@ -538,7 +542,7 @@ function persediaan_stock_bulanan_generate($CI, $bulan_target, $progress_callbac
 				$hpp = persediaan_parse_angka(isset($purchase->harga_satuan) ? $purchase->harga_satuan : 0);
 				$data = array(
 					'tanggal_beli' => $meta['tanggal_target'],
-					'tgl_persediaan' => $meta['tanggal_akhir'],
+					'tgl_persediaan' => $meta['tanggal_target'],
 					'tanggal' => isset($purchase->tgl_po) ? substr((string) $purchase->tgl_po, 0, 10) : $meta['tanggal_target'],
 					'namabarang' => $nama,
 					'satuan' => $satuan,
@@ -671,9 +675,9 @@ function persediaan_stock_bulanan_generate($CI, $bulan_target, $progress_callbac
 
 		$target_stock_rows = $CI->db->query(
 			"SELECT * FROM `persediaan_stock_bulanan`
-			WHERE `tanggal_beli` >= ? AND `tanggal_beli` < DATE_ADD(?, INTERVAL 1 MONTH)
+			WHERE " . persediaan_stock_bulanan_month_sql($CI, 'persediaan_stock_bulanan') . "
 			ORDER BY `id` ASC",
-			array($meta['tanggal_target'], $meta['tanggal_target'])
+			array($meta['tanggal_target'], $meta['tanggal_akhir'])
 		)->result();
 		$stock_by_id = array();
 		$stock_id_by_uuid = array();

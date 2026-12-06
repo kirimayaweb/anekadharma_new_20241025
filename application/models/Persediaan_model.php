@@ -98,13 +98,19 @@ class Persediaan_model extends CI_Model
         }
         $start = date('Y-m-01', $ts);
         $end = date('Y-m-t', $ts);
-        $sql = "SELECT * FROM `persediaan`
-            WHERE COALESCE(
+        $month_field = $this->db->field_exists('tgl_persediaan', $this->table)
+            ? 'tgl_persediaan'
+            : 'tanggal';
+        $date_expression = $month_field === 'tgl_persediaan'
+            ? 'DATE(`tgl_persediaan`)'
+            : "COALESCE(
                 STR_TO_DATE(`tanggal`, '%d/%m/%Y'),
                 STR_TO_DATE(`tanggal`, '%e/%c/%Y'),
                 STR_TO_DATE(`tanggal`, '%Y-%m-%d'),
                 STR_TO_DATE(`tanggal`, '%d-%m-%Y')
-            ) BETWEEN ? AND ?
+            )";
+        $sql = "SELECT * FROM `persediaan`
+            WHERE {$date_expression} BETWEEN ? AND ?
             ORDER BY `namabarang` ASC, `id` ASC";
         return $this->db->query($sql, array($start, $end))->result();
     }
