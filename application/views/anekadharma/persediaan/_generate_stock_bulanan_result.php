@@ -205,4 +205,10 @@ $bahan_table = function ($rows, $table_id, $empty_text) {
 		<p class="small text-muted">Record sumber ditampilkan di sini bila UUID kosong/tidak ditemukan, recalculate live belum selesai, atau jumlah bahan tidak menghasilkan pengurangan stock.</p>
 		<?php $bahan_table($rows_bahan_tidak_terproses, 'table-stock-bulanan-bahan-tidak-terproses', 'Semua record bahan produksi terkonfirmasi terproses pada kedua tabel.'); ?>
 	</section>
+	<?php $this->load->view('anekadharma/persediaan/_generate_jasa_rekap_tables', array(
+		'bulan_target_label' => $bulan_target_label,
+		'jasa_rekap_rows' => isset($jasa_rekap_rows) ? $jasa_rekap_rows : array(),
+		'jasa_unmatched_rows' => isset($jasa_unmatched_rows) ? $jasa_unmatched_rows : array(),
+		'jasa_source_message' => isset($jasa_source_message) ? $jasa_source_message : '',
+	)); ?>
 </div>

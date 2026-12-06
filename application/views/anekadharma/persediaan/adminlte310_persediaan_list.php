@@ -1104,6 +1104,50 @@
                                             </table>
                                         </div>
                                     </div>
+                                    <div class="mt-4">
+                                        <div class="d-flex flex-wrap justify-content-between align-items-center mb-2">
+                                            <h5 class="mb-2">11. Datatabel transaksi jasa <span class="gen-rekap-target-label"></span></h5>
+                                            <button type="button" class="btn btn-sm btn-success btn-cetak-excel-gen-verify mb-2" data-table="#tbl-gen-rekap-jasa" data-filename="Rekap_Transaksi_Jasa">
+                                                <i class="fas fa-file-excel mr-1"></i> Cetak ke Excel
+                                            </button>
+                                        </div>
+                                        <p class="text-muted small">Pencocokan persis berdasarkan nama jasa, satuan, dan unit; kolom <code>tbl_pembelian_jasa.konsumen</code> dicocokkan dengan <code>tbl_penjualan.unit</code>. Supplier menampilkan daftar supplier pembelian unik; jumlah tetap direkap per nama jasa, satuan, dan unit. Harga satuan merupakan rata-rata tertimbang.</p>
+                                        <div class="table-responsive">
+                                            <table id="tbl-gen-rekap-jasa" class="table table-sm table-bordered table-striped table-hover display nowrap" style="width:100%;">
+                                                <thead><tr>
+                                                    <th>No</th><th>Nama Barang / Jasa</th><th>Satuan</th><th>Supplier</th><th>Unit</th><th>Konsumen Penjualan</th>
+                                                    <th>Harga Satuan Beli</th><th>Jumlah Beli</th><th>Nominal Beli</th>
+                                                    <th>Harga Satuan Jual</th><th>Jumlah Jual</th><th>Nominal Jual</th><th>Status Jumlah</th>
+                                                </tr></thead>
+                                                <tbody></tbody>
+                                                <tfoot><tr>
+                                                    <th colspan="7">TOTAL</th><th></th><th></th><th></th><th></th><th></th><th></th>
+                                                </tr></tfoot>
+                                            </table>
+                                        </div>
+                                    </div>
+                                    <div class="mt-4">
+                                        <div class="d-flex flex-wrap justify-content-between align-items-center mb-2">
+                                            <h5 class="mb-2">12. Datatabel transaksi jasa yang tidak masuk ke rekap <span class="gen-rekap-target-label"></span></h5>
+                                            <span id="gen-rekap-jasa-unmatched-count" class="badge badge-warning mb-2"></span>
+                                            <button type="button" class="btn btn-sm btn-success btn-cetak-excel-gen-verify mb-2" data-table="#tbl-gen-rekap-jasa-unmatched" data-filename="Transaksi_Jasa_Tidak_Masuk_Rekap">
+                                                <i class="fas fa-file-excel mr-1"></i> Cetak ke Excel
+                                            </button>
+                                        </div>
+                                        <p class="text-muted small">Penjualan jasa yang nama, satuan, dan unitnya tidak menemukan pasangan persis di pembelian jasa.</p>
+                                        <div class="table-responsive">
+                                            <table id="tbl-gen-rekap-jasa-unmatched" class="table table-sm table-bordered table-striped table-hover display nowrap" style="width:100%;">
+                                                <thead><tr>
+                                                    <th>No</th><th>Nama Barang / Jasa</th><th>Satuan</th><th>Unit Penjualan</th><th>Konsumen Penjualan</th>
+                                                    <th>Jumlah Jual</th><th>Harga Satuan Jual</th><th>Nominal Jual</th>
+                                                </tr></thead>
+                                                <tbody></tbody>
+                                                <tfoot><tr>
+                                                    <th colspan="5">TOTAL</th><th></th><th></th><th></th>
+                                                </tr></tfoot>
+                                            </table>
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
                             <div class="card card-outline card-warning d-none" id="gen-persediaan-link-wrap">
@@ -4252,6 +4296,11 @@
     #gen-recalc-result-wrap .gen-proses-produksi-dt-wrap .dataTables_wrapper,
     #gen-recalc-result-wrap .gen-proses-penjualan-dt-wrap .dataTables_wrapper {
         font-size: 15px;
+    }
+    .gen-jasa-qty-mismatch {
+        background-color: #f8d7da !important;
+        color: #9a6b00 !important;
+        font-weight: 700;
     }
     #gen-history-generate-wrap .gen-history-generate-dt-wrap .dataTables_wrapper {
         font-size: 13px;
@@ -10589,6 +10638,8 @@ window.addEventListener('load', function() {
         '#table-stock-bulanan-pembelian-baru',
         '#table-stock-bulanan-bahan-proses',
         '#table-stock-bulanan-bahan-tidak-terproses',
+        '#table-stock-bulanan-jasa-rekap',
+        '#table-stock-bulanan-jasa-unmatched',
         '#table-gen-tracking-updated',
         '#table-gen-tracking-untouched',
         '#table-gen-tracking-inserted',
@@ -13436,7 +13487,9 @@ window.addEventListener('load', function() {
             '#tbl-gen-rekap-penjualan',
             '#tbl-gen-rekap-penjualan-updated',
             '#tbl-gen-rekap-penjualan-updated-negative',
-            '#tbl-gen-rekap-penjualan-unmatched'
+            '#tbl-gen-rekap-penjualan-unmatched',
+            '#tbl-gen-rekap-jasa',
+            '#tbl-gen-rekap-jasa-unmatched'
         ].forEach(function(selector) {
             if ($.fn.DataTable && $.fn.DataTable.isDataTable(selector)) {
                 $(selector).DataTable().destroy();
@@ -13445,6 +13498,7 @@ window.addEventListener('load', function() {
             $(selector + ' tfoot th').not(':first').text('');
         });
         $('#gen-rekap-penjualan-unmatched-count').text('');
+        $('#gen-rekap-jasa-unmatched-count').text('');
         $('#gen-negative-count-pembelian, #gen-negative-count-produksi, #gen-negative-count-pecah, #gen-negative-count-penjualan')
             .text('0').removeClass('badge-danger').addClass('badge-secondary');
         $('#gen-negative-count-pembelian, #gen-negative-count-produksi, #gen-negative-count-pecah, #gen-negative-count-penjualan')
@@ -13495,11 +13549,12 @@ window.addEventListener('load', function() {
         };
     }
 
-    function initializeGenerateRekapTable(selector, rows, columnDefs, sumColumns, order) {
+    function initializeGenerateRekapTable(selector, rows, columnDefs, sumColumns, order, createdRow) {
         var $table = $(selector);
         $table.DataTable({
             data: rows,
             columns: columnDefs,
+            createdRow: createdRow || null,
             pageLength: 10,
             lengthMenu: [[10, 25, 50, 100, -1], [10, 25, 50, 100, 'Semua']],
             order: [order],
@@ -13805,12 +13860,52 @@ window.addEventListener('load', function() {
             generateRekapTextColumn(10), generateRekapTextColumn(11)
         ], [5], [2, 'asc']);
 
+        var jasaRows = (result.jasa_rekap_rows || []).map(function(row, index) {
+            return [
+                index + 1, row.nama || '', row.satuan || '', row.supplier || '', row.unit || '', row.konsumen || '',
+                Number(row.harga_beli) || 0, Number(row.jumlah_beli) || 0, Number(row.nilai_beli) || 0,
+                Number(row.harga_jual) || 0, Number(row.jumlah_jual) || 0, Number(row.nilai_jual) || 0,
+                !!row.selisih
+            ];
+        });
+        initializeGenerateRekapTable('#tbl-gen-rekap-jasa', jasaRows, [
+            generateRekapNumberColumn(0), generateRekapTextColumn(1), generateRekapTextColumn(2),
+            generateRekapTextColumn(3), generateRekapTextColumn(4), generateRekapTextColumn(5),
+            generateRekapNumberColumn(6), generateRekapNumberColumn(7), generateRekapNumberColumn(8),
+            generateRekapNumberColumn(9), generateRekapNumberColumn(10), generateRekapNumberColumn(11), {
+                data: 12,
+                render: function(value, type) {
+                    if (type !== 'display') {
+                        return value ? 'Tidak sama' : 'Sama';
+                    }
+                    return value ? 'Tidak sama' : 'Sama';
+                }
+            }
+        ], [7, 8, 10, 11], [1, 'asc'], function(row, data) {
+            if (data[12]) {
+                $('td', row).eq(10).addClass('gen-jasa-qty-mismatch');
+            }
+        });
+
+        var jasaUnmatchedRows = (result.jasa_unmatched_rows || []).map(function(row, index) {
+            return [
+                index + 1, row.nama || '', row.satuan || '', row.unit || '', row.konsumen || '',
+                Number(row.jumlah_jual) || 0, Number(row.harga_jual) || 0, Number(row.nilai_jual) || 0
+            ];
+        });
+        initializeGenerateRekapTable('#tbl-gen-rekap-jasa-unmatched', jasaUnmatchedRows, [
+            generateRekapNumberColumn(0), generateRekapTextColumn(1), generateRekapTextColumn(2),
+            generateRekapTextColumn(3), generateRekapTextColumn(4), generateRekapNumberColumn(5),
+            generateRekapNumberColumn(6), generateRekapNumberColumn(7)
+        ], [5, 7], [1, 'asc']);
+
         $('#gen-rekap-bulanan-label').text('— ' + result.bulan_target_label);
         $('#gen-rekap-saldo-label').text(result.bulan_sumber_label);
         $('#gen-rekap-pembelian-label, #gen-rekap-penjualan-label').text(result.bulan_target_label);
         $('.gen-rekap-target-label').text(result.bulan_target_label);
         $('#gen-rekap-bulanan-baru').removeClass('d-none');
         $('#gen-rekap-penjualan-unmatched-count').text(unmatchedSalesRows.length + ' record');
+        $('#gen-rekap-jasa-unmatched-count').text(jasaUnmatchedRows.length + ' record');
         $('#gen-rekap-penjualan-unmatched-wrap').removeClass('d-none');
         setTimeout(function() {
             $('#gen-rekap-bulanan-baru table').each(function() {

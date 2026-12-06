@@ -2038,6 +2038,7 @@ class Persediaan extends CI_Controller
 		$this->db->db_debug = false;
 		try {
 			$result = $this->proses_generate_januari_2026_dari_master($emit);
+			$result = array_merge($result, $this->generate_jasa_rekap_bulanan('2026-01'));
 			$this->attach_generate_rekap_history($result, '2026-01');
 			$this->db->db_debug = $db_debug;
 			$emit(array_merge(array('type' => 'result', 'ok' => true), $result));
@@ -3632,6 +3633,7 @@ class Persediaan extends CI_Controller
 				'saldo_awal_target_total_value' => $process_result ? $process_result['saldo_awal_target_total_value'] : 0,
 				'saldo_awal_verified' => $process_result ? (bool) $process_result['saldo_awal_verified'] : false,
 			);
+			$result = array_merge($result, $this->generate_jasa_rekap_bulanan($bulan));
 			$this->attach_generate_rekap_history($result, $bulan);
 			$emit(array_merge(array('type' => 'result'), $result));
 		} catch (Throwable $e) {
@@ -3783,6 +3785,145 @@ class Persediaan extends CI_Controller
 		));
 	}
 
+	private function generate_jasa_rekap_bulanan($bulan)
+	{
+		$start = $bulan . '-01';
+		$end = date('Y-m-01', strtotime('+1 month', strtotime($start)));
+		$groups = array();
+		$sales_groups = array();
+		$purchase_keys = array();
+		$messages = array();
+
+		if (!$this->db->table_exists('tbl_pembelian_jasa')) {
+			$messages[] = 'Tabel tbl_pembelian_jasa tidak ditemukan.';
+		} else {
+			$purchases = $this->db->query(
+				"SELECT `uraian`, `satuan`, `konsumen`, `supplier_nama`, `jumlah`, `harga_satuan`
+				 FROM `tbl_pembelian_jasa`
+				 WHERE `tgl_po` >= ? AND `tgl_po` < ?
+				 ORDER BY `uraian`, `satuan`, `konsumen`, `supplier_nama`, `id`",
+				array($start, $end)
+			)->result();
+
+			foreach ($purchases as $purchase) {
+				$name = (string) $purchase->uraian;
+				$unit = (string) $purchase->konsumen;
+				$satuan = (string) $purchase->satuan;
+				$key = serialize(array($name, $satuan, $unit));
+				$purchase_keys[$key] = true;
+				if (!isset($groups[$key])) {
+					$groups[$key] = array(
+						'nama' => $name,
+						'satuan' => $satuan,
+						'supplier' => array(),
+						'unit' => $unit,
+						'konsumen' => array(),
+						'jumlah_beli' => 0,
+						'nilai_beli' => 0,
+						'jumlah_jual' => 0,
+						'nilai_jual' => 0,
+					);
+				}
+				$supplier = (string) $purchase->supplier_nama;
+				$groups[$key]['supplier'][$supplier] = $supplier;
+				$quantity = persediaan_parse_angka($purchase->jumlah);
+				$price = persediaan_parse_angka($purchase->harga_satuan);
+				$groups[$key]['jumlah_beli'] += $quantity;
+				$groups[$key]['nilai_beli'] += $quantity * $price;
+			}
+		}
+
+		if (!$this->db->table_exists('tbl_penjualan')
+			|| !$this->db->field_exists('barang_jasa', 'tbl_penjualan')) {
+			$messages[] = 'Data penjualan jasa tidak tersedia (tabel atau kolom barang_jasa tidak ditemukan).';
+		} else {
+			$sales = $this->db->query(
+				"SELECT `nama_barang`, `satuan`, `unit`, `konsumen_nama`, `jumlah`, `harga_satuan`
+				 FROM `tbl_penjualan`
+				 WHERE `tgl_jual` >= ? AND `tgl_jual` < ? AND `barang_jasa` = 'jasa'
+				 ORDER BY `nama_barang`, `satuan`, `unit`, `konsumen_nama`, `id`",
+				array($start, $end)
+			)->result();
+
+			foreach ($sales as $sale) {
+				$name = (string) $sale->nama_barang;
+				$unit = (string) $sale->unit;
+				$satuan = (string) $sale->satuan;
+				$key = serialize(array($name, $satuan, $unit));
+				if (!isset($sales_groups[$key])) {
+					$sales_groups[$key] = array(
+						'nama' => $name,
+						'satuan' => $satuan,
+						'supplier' => array(),
+						'unit' => $unit,
+						'konsumen' => array(),
+						'jumlah_jual' => 0,
+						'nilai_jual' => 0,
+					);
+				}
+				$consumer = (string) $sale->konsumen_nama;
+				$sales_groups[$key]['konsumen'][$consumer] = $consumer;
+				$quantity = persediaan_parse_angka($sale->jumlah);
+				$price = persediaan_parse_angka($sale->harga_satuan);
+				$sales_groups[$key]['jumlah_jual'] += $quantity;
+				$sales_groups[$key]['nilai_jual'] += $quantity * $price;
+			}
+		}
+
+		foreach ($sales_groups as $key => $sale_group) {
+			if (!isset($groups[$key])) {
+				$groups[$key] = array(
+					'nama' => $sale_group['nama'],
+					'satuan' => $sale_group['satuan'],
+					'supplier' => array(),
+					'unit' => $sale_group['unit'],
+					'konsumen' => array(),
+					'jumlah_beli' => 0,
+					'nilai_beli' => 0,
+					'jumlah_jual' => 0,
+					'nilai_jual' => 0,
+				);
+			}
+			$groups[$key]['konsumen'] = $sale_group['konsumen'];
+			$groups[$key]['jumlah_jual'] = $sale_group['jumlah_jual'];
+			$groups[$key]['nilai_jual'] = $sale_group['nilai_jual'];
+		}
+
+		$rows = array();
+		$unmatched_sales = array();
+		foreach ($groups as $key => $group) {
+			$group['harga_beli'] = $group['jumlah_beli'] != 0
+				? $group['nilai_beli'] / $group['jumlah_beli']
+				: 0;
+			$group['harga_jual'] = $group['jumlah_jual'] != 0
+				? $group['nilai_jual'] / $group['jumlah_jual']
+				: 0;
+			$group['supplier'] = implode(', ', array_values($group['supplier']));
+			$group['konsumen'] = implode(', ', array_values($group['konsumen']));
+			$group['selisih'] = abs($group['jumlah_beli'] - $group['jumlah_jual']) >= 0.00001;
+			$rows[] = $group;
+
+			if (isset($sales_groups[$key]) && !isset($purchase_keys[$key])) {
+				$unmatched_sales[] = $group;
+			}
+		}
+
+		usort($rows, function ($left, $right) {
+			$cmp = strcmp($left['nama'], $right['nama']);
+			if ($cmp !== 0) {
+				return $cmp;
+			}
+			$cmp = strcmp($left['satuan'], $right['satuan']);
+			return $cmp !== 0 ? $cmp : strcmp($left['unit'], $right['unit']);
+		});
+
+		return array(
+			'jasa_rekap_rows' => $rows,
+			'jasa_unmatched_rows' => $unmatched_sales,
+			'jasa_source_message' => implode(' ', $messages),
+		);
+	}
+
 	/**
 	 * Generate snapshot stok bulanan: copy stock bulan sebelumnya, lalu sinkronkan tbl_pembelian.
 	 */
@@ -3903,6 +4044,12 @@ class Persediaan extends CI_Controller
 					. $render_issues('Produk jadi belum terpetakan', isset($live_result['product_unmatched']) ? $live_result['product_unmatched'] : array(), array('id' => 'ID', 'tanggal' => 'Tanggal', 'nama' => 'Produk', 'jumlah' => 'Jumlah', 'uuid' => 'UUID', 'keterangan' => 'Alasan'))
 					. $render_issues('Penjualan belum terverifikasi', isset($live_result['sale_unverified']) ? $live_result['sale_unverified'] : array(), array('id' => 'ID', 'tanggal' => 'Tanggal', 'nama' => 'Barang', 'jumlah' => 'Jumlah', 'uuid' => 'UUID', 'keterangan' => 'Alasan'));
 
+				$jasa_rekap = $this->generate_jasa_rekap_bulanan($bulan);
+				$html .= $this->load->view(
+					'anekadharma/persediaan/_generate_jasa_rekap_tables',
+					array_merge($jasa_rekap, array('bulan_target_label' => date('m/Y', strtotime($bulan . '-01')))),
+					true
+				);
 				$tracking_report = persediaan_generate_tracking_report_load($this, $bulan);
 				$html .= $this->load->view('anekadharma/persediaan/_generate_tracking_summary', array(
 					'tracking_report' => $tracking_report,
@@ -4092,6 +4239,8 @@ class Persediaan extends CI_Controller
 			$result['rows_bahan_tidak_terproses'] = $rows_bahan_tidak_terproses;
 
 
+			$jasa_rekap = $this->generate_jasa_rekap_bulanan($bulan);
+			$result = array_merge($result, $jasa_rekap);
 			$result['bulan_target_label'] = date('m/Y', strtotime($bulan . '-01'));
 			$result['bulan_sumber_label'] = date('m/Y', strtotime($result['bulan_sumber'] . '-01'));
 			$result['persediaan_sync'] = $persediaan_sync;
