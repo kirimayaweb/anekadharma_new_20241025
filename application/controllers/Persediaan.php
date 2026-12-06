@@ -2277,6 +2277,14 @@ class Persediaan extends CI_Controller
 				|| abs($current_total - $expected_total) > 0.0001) {
 				throw new Exception('Persediaan berubah sejak daftar dimuat. Muat ulang daftar kandidat sebelum memproses ulang.');
 			}
+			if ($current_total + 0.0000001 < $qty) {
+				throw new Exception(
+					'Stok total_10 (' . $this->format_angka_persediaan($current_total)
+					. ') kurang dari jumlah penjualan ('
+					. $this->format_angka_persediaan($qty)
+					. '). Penjualan tidak diproses agar saldo tidak minus.'
+				);
+			}
 
 			$inventory_name = strtolower(preg_replace('/\s+/', ' ', trim((string) $inventory->namabarang)));
 			$sale_name = strtolower(preg_replace('/\s+/', ' ', trim((string) $sale->nama_barang)));
@@ -2295,6 +2303,12 @@ class Persediaan extends CI_Controller
 
 			$penjualan_baru = $current_sales + $qty;
 			$total_baru = $current_total - $qty;
+			if ($total_baru < -0.0000001) {
+				throw new Exception('Pemeriksaan stok gagal: jumlah penjualan akan membuat total_10 persediaan menjadi minus.');
+			}
+			if ($total_baru < 0) {
+				$total_baru = 0;
+			}
 			$unit_baru = $this->parse_angka_persediaan(isset($inventory->{$unit_column}) ? $inventory->{$unit_column} : 0) + $qty;
 			$data_update = array(
 				'penjualan' => (int) round($penjualan_baru),
@@ -3016,16 +3030,27 @@ class Persediaan extends CI_Controller
 				}
 			}
 			$status = $is_jasa ? 'JASA - TIDAK MENGUBAH PERSEDIAAN' : 'TIDAK COCOK';
+			$available_stock = null;
 			if (!$is_jasa && $id > 0 && $qty > 0 && $unit_column !== '') {
-				if (!isset($sales_totals[$id])) {
-					$sales_totals[$id] = array('qty' => 0.0, 'units' => array());
+				$inventory_record = isset($inventory_by_id[$id]) ? $inventory_by_id[$id] : array();
+				$stock_before_sales = $this->parse_angka_persediaan(
+					isset($inventory_record['total_10']) ? $inventory_record['total_10'] : 0
+				);
+				$already_reserved = isset($sales_totals[$id]['qty']) ? (float) $sales_totals[$id]['qty'] : 0.0;
+				$available_stock = $stock_before_sales - $already_reserved;
+				if ($available_stock + 0.0000001 >= $qty) {
+					if (!isset($sales_totals[$id])) {
+						$sales_totals[$id] = array('qty' => 0.0, 'units' => array());
+					}
+					$sales_totals[$id]['qty'] += $qty;
+					if (!isset($sales_totals[$id]['units'][$unit_column])) {
+						$sales_totals[$id]['units'][$unit_column] = 0.0;
+					}
+					$sales_totals[$id]['units'][$unit_column] += $qty;
+					$status = 'COCOK';
+				} else {
+					$status = 'STOK KURANG';
 				}
-				$sales_totals[$id]['qty'] += $qty;
-				if (!isset($sales_totals[$id]['units'][$unit_column])) {
-					$sales_totals[$id]['units'][$unit_column] = 0.0;
-				}
-				$sales_totals[$id]['units'][$unit_column] += $qty;
-				$status = 'COCOK';
 			} elseif (!$is_jasa && $qty <= 0) {
 				$status = 'JUMLAH KOSONG';
 			} elseif (!$is_jasa && $id > 0) {
@@ -3040,6 +3065,15 @@ class Persediaan extends CI_Controller
 				$detail = 'Jumlah penjualan harus lebih dari nol.';
 			} elseif ($status === 'UNIT TIDAK TERPETAKAN') {
 				$detail = 'Unit penjualan belum cocok dengan kolom unit persediaan.';
+			} elseif ($status === 'STOK KURANG') {
+				$match_detail = $match_via === 'NAMA + SATUAN + HPP'
+					? 'Nama barang, satuan, dan HPP persis sama, tetapi '
+					: 'Persediaan cocok melalui ' . $match_via . ', tetapi ';
+				$detail = $match_detail . 'stok total_10 yang tersedia ('
+					. $this->format_angka_persediaan($available_stock)
+					. ') kurang dari jumlah penjualan ('
+					. $this->format_angka_persediaan($qty)
+					. '). Penjualan tidak diproses agar saldo tidak minus.';
 			}
 			$sales_rows[] = array(
 				'id' => isset($sale->id) ? (int) $sale->id : 0,
@@ -3078,13 +3112,15 @@ class Persediaan extends CI_Controller
 		foreach ($sales_totals as $id => $sale_total) {
 			$record = $inventory_by_id[$id];
 			$qty = $sale_total['qty'];
-			$sa = $this->parse_angka_persediaan(isset($record['sa']) ? $record['sa'] : 0);
-			$beli = $this->parse_angka_persediaan(isset($record['beli']) ? $record['beli'] : 0);
 			$old_sales = $this->parse_angka_persediaan(isset($record['penjualan']) ? $record['penjualan'] : 0);
 			$hpp = $this->parse_angka_persediaan(isset($record['hpp']) ? $record['hpp'] : 0);
-			$bahan_produksi = $this->parse_angka_persediaan(isset($record['bahan_produksi']) ? $record['bahan_produksi'] : 0);
-			$pecah_satuan = $this->parse_angka_persediaan(isset($record['pecah_satuan']) ? $record['pecah_satuan'] : 0);
-			$total = $sa + $beli - $old_sales - $qty - $bahan_produksi - $pecah_satuan;
+			$total = $this->parse_angka_persediaan(isset($record['total_10']) ? $record['total_10'] : 0) - $qty;
+			if ($total < -0.0001) {
+				throw new Exception('Pemeriksaan stok penjualan gagal: jumlah penjualan akan membuat total_10 persediaan menjadi minus.');
+			}
+			if ($total < 0) {
+				$total = 0;
+			}
 			$values = array(
 				'penjualan' => (int) round($old_sales + $qty),
 				'total_10' => $this->format_angka_persediaan($total),
@@ -3103,11 +3139,10 @@ class Persediaan extends CI_Controller
 			}
 		}
 
-		// Keep the January carry-forward set identical to the next month's source filter.
+		// Keep zero-balance rows that had sales in the result while preserving carry-forward totals.
 		$final_inventory_query = $this->db->query(
 			"SELECT * FROM `persediaan`
 			WHERE `tgl_persediaan` >= ? AND `tgl_persediaan` < ?
-				AND CAST(REPLACE(REPLACE(TRIM(COALESCE(`total_10`, '0')), ',', ''), ' ', '') AS DECIMAL(20,4)) <> 0
 			ORDER BY `namabarang` ASC, `id` ASC",
 			array('2026-01-01', '2026-02-01')
 		);
@@ -3116,17 +3151,26 @@ class Persediaan extends CI_Controller
 				. $this->db->error()['message']);
 		}
 		$sales_updated_rows = array();
+		$carry_forward_count = 0;
 		$carry_forward_total_10 = 0.0;
 		$carry_forward_value = 0.0;
 		foreach ($final_inventory_query->result() as $final_inventory_row) {
 			$record = get_object_vars($final_inventory_row);
-			$sales_updated_rows[] = $this->generate_januari_2026_row_payload($record, $unit_columns);
-			$carry_forward_total_10 += $this->parse_angka_persediaan(
+			$id = isset($record['id']) ? (int) $record['id'] : 0;
+			$total_10 = $this->parse_angka_persediaan(
 				isset($record['total_10']) ? $record['total_10'] : 0
 			);
-			$carry_forward_value += $this->parse_angka_persediaan(
-				isset($record['nilai_persediaan']) ? $record['nilai_persediaan'] : 0
-			);
+			$has_carry_forward_balance = abs($total_10) > 0.0000001;
+			if ($has_carry_forward_balance || isset($sales_totals[$id])) {
+				$sales_updated_rows[] = $this->generate_januari_2026_row_payload($record, $unit_columns);
+			}
+			if ($has_carry_forward_balance) {
+				$carry_forward_count++;
+				$carry_forward_total_10 += $total_10;
+				$carry_forward_value += $this->parse_angka_persediaan(
+					isset($record['nilai_persediaan']) ? $record['nilai_persediaan'] : 0
+				);
+			}
 		}
 		if ($this->db->trans_status() === false) {
 			throw new Exception('Transaksi generate Januari 2026 gagal; perubahan persediaan dibatalkan.');
@@ -3165,7 +3209,9 @@ class Persediaan extends CI_Controller
 			'count_deleted' => (int) $deleted,
 			'count_copied' => count($saldo_rows),
 			'count_purchases' => count($purchase_rows),
-			'count_sales' => count($sales_rows),
+			'count_sales' => count(array_filter($sales_rows, function ($row) {
+				return isset($row['status']) && $row['status'] === 'COCOK';
+			})),
 			'count_purchase_updated' => count($purchase_totals),
 			'count_purchase_inserted' => $purchase_inserted,
 			'count_production' => count($production_rows),
@@ -3182,7 +3228,7 @@ class Persediaan extends CI_Controller
 			'count_purchase_unmatched' => count(array_filter($purchase_rows, function ($row) {
 				return $row['status'] === 'TIDAK COCOK';
 			})),
-			'count_carry_forward' => count($sales_updated_rows),
+			'count_carry_forward' => $carry_forward_count,
 			'carry_forward_total_10' => $carry_forward_total_10,
 			'carry_forward_value' => $carry_forward_value,
 			'count_sales_unmatched' => count(array_filter($sales_rows, function ($row) {

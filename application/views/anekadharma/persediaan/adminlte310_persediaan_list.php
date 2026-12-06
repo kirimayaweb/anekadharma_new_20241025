@@ -5378,7 +5378,7 @@ window.addEventListener('load', function() {
         if ($.fn.DataTable && $table.length) {
             genCopySumberDt = $table.DataTable({
                 data: dtRows,
-                pageLength: 25,
+                pageLength: 10,
                 lengthMenu: [[10, 25, 50, 100, -1], [10, 25, 50, 100, 'Semua']],
                 order: [[0, 'asc']],
                 ordering: true,
@@ -13655,8 +13655,16 @@ window.addEventListener('load', function() {
         });
         var salesInventoryData = result.penjualan_updated_rows || [];
         if (isJanuaryMaster) {
+            var processedSalesInventoryIds = {};
+            (result.penjualan_rows || []).forEach(function(row) {
+                var inventoryId = Number(row.id_persediaan) || 0;
+                if (row.status === 'COCOK' && inventoryId > 0) {
+                    processedSalesInventoryIds[inventoryId] = true;
+                }
+            });
             salesInventoryData = salesInventoryData.filter(function(row) {
-                return (Number(row.total_10) || 0) !== 0;
+                var inventoryId = Number(row.id) || 0;
+                return (Number(row.total_10) || 0) !== 0 || !!processedSalesInventoryIds[inventoryId];
             });
         }
         var salesInventoryRows = salesInventoryData.map(function(row) {
@@ -13730,7 +13738,7 @@ window.addEventListener('load', function() {
         var salesInventoryHeaders = ['ID', 'Tanggal Beli', 'Nama Barang', 'Satuan', 'HPP', 'SA', 'Beli'];
         if (isJanuaryMaster) {
             salesInventoryHeaders.push('Penjualan', 'Pecah Satuan', 'Bahan Produksi');
-            $('#gen-rekap-penjualan-updated-title').text('9. Saldo Akhir Bukan Nol Setelah Semua Proses');
+            $('#gen-rekap-penjualan-updated-title').text('9. Hasil Akhir Persediaan Setelah Semua Proses');
         } else {
             $('#gen-rekap-penjualan-updated-title').text('9. Hasil Update Penjualan ke Persediaan');
         }
@@ -13794,10 +13802,13 @@ window.addEventListener('load', function() {
                         return '';
                     }
                     var row = genJanuaryManualState.salesById[Number(id) || 0];
-                    var canProcess = row && (Number(row.jumlah) || 0) > 0 && row.unit_column;
+                    var stockInsufficient = row && row.status === 'STOK KURANG';
+                    var canProcess = row && (Number(row.jumlah) || 0) > 0 && row.unit_column && !stockInsufficient;
                     return canProcess
                         ? '<button type="button" class="btn btn-primary btn-xs btn-gen-jan-penjualan-manual" data-id-penjualan="' + (Number(id) || 0) + '"><i class="fas fa-hand-pointer mr-1"></i>Proses ke Persediaan</button>'
-                        : '<span class="text-muted small">' + (row && (Number(row.jumlah) || 0) <= 0 ? 'Jumlah tidak valid' : 'Unit belum terpetakan') + '</span>';
+                        : '<span class="text-muted small">' + (stockInsufficient
+                            ? 'Stok tidak cukup'
+                            : (row && (Number(row.jumlah) || 0) <= 0 ? 'Jumlah tidak valid' : 'Unit belum terpetakan')) + '</span>';
                 }
             }, generateRekapTextColumn(2), generateRekapTextColumn(3),
             generateRekapTextColumn(4), generateRekapNumberColumn(5), generateRekapTextColumn(6),
@@ -16170,6 +16181,13 @@ window.addEventListener('load', function() {
         var unmatchedRows = salesRows.filter(function(row) {
             return row && row.status !== 'COCOK' && String(row.status || '').indexOf('JASA - ') !== 0;
         });
+        var processedSalesInventoryIds = {};
+        salesRows.forEach(function(row) {
+            var inventoryId = Number(row && row.id_persediaan) || 0;
+            if (row && row.status === 'COCOK' && inventoryId > 0) {
+                processedSalesInventoryIds[inventoryId] = true;
+            }
+        });
         var tables = [
             {
                 title: '1. Saldo ' + (data.bulan_sumber_label || ''),
@@ -16276,7 +16294,8 @@ window.addEventListener('load', function() {
         var salesInventoryData = data.penjualan_updated_rows || [];
         if (isJanuaryMaster) {
             salesInventoryData = salesInventoryData.filter(function(row) {
-                return (Number(row.total_10) || 0) !== 0;
+                var inventoryId = Number(row.id) || 0;
+                return (Number(row.total_10) || 0) !== 0 || !!processedSalesInventoryIds[inventoryId];
             });
         }
         var salesInventoryRows = salesInventoryData.map(function(row) {
@@ -16306,7 +16325,7 @@ window.addEventListener('load', function() {
         }
         tables.push({
             title: (isJanuaryMaster
-                ? '9. Saldo Akhir Bukan Nol Setelah Semua Proses '
+                ? '9. Hasil Akhir Persediaan Setelah Semua Proses '
                 : '9. Hasil Update Penjualan ke Persediaan ')
                 + (data.bulan_target_label || bulanKey),
             headers: salesInventoryHeaders,
@@ -16417,7 +16436,7 @@ window.addEventListener('load', function() {
             $('#cekdata-generate-rekap-' + index).DataTable({
                 data: table.rows,
                 columns: columns,
-                pageLength: 25,
+                pageLength: 10,
                 lengthMenu: [[10, 25, 50, 100, -1], [10, 25, 50, 100, 'Semua']],
                 order: [table.order],
                 ordering: true,
@@ -16466,7 +16485,7 @@ window.addEventListener('load', function() {
                 $('#cekdata-generate-rekap-negative-table-' + index).DataTable({
                     data: negativeRows,
                     columns: negativeColumns,
-                    pageLength: 25,
+                    pageLength: 10,
                     lengthMenu: [[10, 25, 50, 100, -1], [10, 25, 50, 100, 'Semua']],
                     order: [[1, 'asc']],
                     ordering: true,
