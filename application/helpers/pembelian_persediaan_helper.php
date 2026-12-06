@@ -4606,10 +4606,13 @@ function tbl_penjualan_ensure_kategori_column($CI)
 	$CI->db->db_debug = false;
 
 	$position = '';
-	if ($CI->db->field_exists('kode_barang', 'tbl_penjualan')) {
-		$position = ' BEFORE `kode_barang`';
-	} elseif ($CI->db->field_exists('nama_barang', 'tbl_penjualan')) {
-		$position = ' BEFORE `nama_barang`';
+	$fields = $CI->db->list_fields('tbl_penjualan');
+	foreach (array('kode_barang', 'nama_barang') as $target_field) {
+		$target_index = is_array($fields) ? array_search($target_field, $fields, true) : false;
+		if ($target_index !== false && $target_index > 0) {
+			$position = ' AFTER ' . $CI->db->escape_identifiers($fields[$target_index - 1]);
+			break;
+		}
 	}
 
 	$ok = @$CI->db->query(
