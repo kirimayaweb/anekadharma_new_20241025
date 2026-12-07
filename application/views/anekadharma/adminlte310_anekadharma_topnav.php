@@ -37,7 +37,7 @@ scratch. This page gets rid of all links and provides the needed markup only.
 
 
   <!-- CHAIN COMBO -->
-  <link href="<?php echo base_url();?>assets/offline-vendor/bootstrap/5.2.3/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-rbsA2VBKQhggwzxH7pPCaAqO46MgnOM80zW1RWuH61DGLwZJEdK2Kadq2F9CUG65" crossorigin="anonymous">
+  <link href="<?php echo base_url();?>assets/offline-vendor/bootstrap/5.2.3/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-fcKtRpQj21bARHspfMQtN1EznRGl5WPNOGufXaj9IqPKgQ7ipIe1SP6OFlXVYBmm" crossorigin="anonymous">
   <!-- END OF CHAIN COMBO -->
 
 

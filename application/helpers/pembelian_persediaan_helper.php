@@ -35701,6 +35701,7 @@ function persediaan_gen_v2_cari_persediaan_mirip_penjualan($CI, $ctx, $row_pen, 
 			'score' => $score,
 			'id' => (int) $p->id,
 			'uuid_persediaan' => isset($p->uuid_persediaan) ? (string) $p->uuid_persediaan : '',
+			'can_process' => isset($p->uuid_persediaan) && trim((string) $p->uuid_persediaan) !== '',
 			'namabarang' => $p_nama,
 			'satuan' => $p_satuan,
 			'hpp' => isset($p->hpp) ? $p->hpp : '',
@@ -35741,35 +35742,106 @@ function persediaan_gen_v2_apply_penjualan_ke_persediaan($CI, $bulan, $id_penjua
 	if ($id_penjualan <= 0 || $id_persediaan <= 0) {
 		return array('ok' => false, 'message' => 'ID penjualan atau persediaan tidak valid.');
 	}
+	if (!tbl_penjualan_ensure_verified_persediaan_column($CI)) {
+		return array('ok' => false, 'message' => 'Kolom tbl_penjualan.verified_persediaan tidak tersedia.');
+	}
+	foreach (array('uuid_persediaan', 'id_persediaan_barang', 'hpp_persediaan', 'verified_persediaan') as $field) {
+		if (!$CI->db->field_exists($field, 'tbl_penjualan')) {
+			return array('ok' => false, 'message' => 'Kolom tbl_penjualan.' . $field . ' tidak tersedia.');
+		}
+	}
+	if (!$CI->db->trans_begin()) {
+		return array('ok' => false, 'message' => 'Tidak dapat memulai transaksi proses penjualan.');
+	}
 
-	$row_pen = $CI->db->where('id', $id_penjualan)->limit(1)->get('tbl_penjualan')->row();
+	$sale_query = $CI->db->query(
+		'SELECT * FROM `tbl_penjualan` WHERE `id` = ? LIMIT 1 FOR UPDATE',
+		array($id_penjualan)
+	);
+	if ($sale_query === false) {
+		$error = $CI->db->error();
+		$CI->db->trans_rollback();
+		return array(
+			'ok' => false,
+			'message' => 'Gagal membaca penjualan untuk proses manual.'
+				. (!empty($error['message']) ? ' ' . trim((string) $error['message']) : ''),
+		);
+	}
+	$row_pen = $sale_query->row();
 	if (!$row_pen) {
+		$CI->db->trans_rollback();
 		return array('ok' => false, 'message' => 'Record tbl_penjualan tidak ditemukan.');
 	}
 
-	$row_pers = $CI->db->where('id', $id_persediaan)->limit(1)->get('persediaan')->row();
+	$ts_sale = strtotime(isset($row_pen->tgl_jual) ? $row_pen->tgl_jual : '');
+	if ($ts_sale === false || date('Y-m', $ts_sale) !== $ctx['bulan']) {
+		$CI->db->trans_rollback();
+		return array('ok' => false, 'message' => 'Penjualan bukan milik bulan target ' . $ctx['bulan_label'] . '.');
+	}
+
+	$inventory_query = $CI->db->query(
+		'SELECT * FROM `persediaan` WHERE `id` = ? LIMIT 1 FOR UPDATE',
+		array($id_persediaan)
+	);
+	if ($inventory_query === false) {
+		$error = $CI->db->error();
+		$CI->db->trans_rollback();
+		return array(
+			'ok' => false,
+			'message' => 'Gagal membaca persediaan untuk proses manual.'
+				. (!empty($error['message']) ? ' ' . trim((string) $error['message']) : ''),
+		);
+	}
+	$row_pers = $inventory_query->row();
 	if (!$row_pers) {
+		$CI->db->trans_rollback();
 		return array('ok' => false, 'message' => 'Record persediaan tidak ditemukan.');
 	}
 
 	$ts_pers = strtotime(isset($row_pers->tanggal_beli) ? $row_pers->tanggal_beli : '');
 	$bulan_pers = ($ts_pers !== false) ? date('Y-m', $ts_pers) : '';
 	if ($bulan_pers !== $ctx['bulan']) {
+		$CI->db->trans_rollback();
 		return array('ok' => false, 'message' => 'Persediaan bukan milik bulan target ' . $ctx['bulan_label'] . '.');
+	}
+	$uuid_pers = trim((string) (isset($row_pers->uuid_persediaan) ? $row_pers->uuid_persediaan : ''));
+	if ($uuid_pers === '') {
+		$CI->db->trans_rollback();
+		return array('ok' => false, 'message' => 'UUID persediaan kosong; referensi penjualan tidak dapat disimpan.');
 	}
 
 	$jumlah = persediaan_recalculate_parse_jumlah_penjualan(isset($row_pen->jumlah) ? $row_pen->jumlah : 0);
 	if ($jumlah <= 0) {
+		$CI->db->trans_rollback();
 		return array('ok' => false, 'message' => 'Jumlah penjualan 0 — tidak diproses.');
 	}
 
 	$total_10_before = max(0, (int) floor(persediaan_parse_angka(isset($row_pers->total_10) ? $row_pers->total_10 : 0)));
 	if ($total_10_before < $jumlah) {
+		$CI->db->trans_rollback();
 		return array('ok' => false, 'message' => 'Stok total_10=' . $total_10_before . ' kurang dari jumlah penjualan=' . $jumlah . '.');
 	}
 
+	$penjualan_update = array(
+		'uuid_persediaan' => $uuid_pers,
+		'id_persediaan_barang' => $id_persediaan,
+		'hpp_persediaan' => isset($row_pers->hpp) ? $row_pers->hpp : null,
+	);
+	foreach (array(
+		'uuid_persediaan_refered_manual' => $uuid_pers,
+		'nama_barang_refered_manual' => isset($row_pers->namabarang) ? $row_pers->namabarang : '',
+		'satuan_refered_manual' => isset($row_pers->satuan) ? $row_pers->satuan : '',
+		'hpp_refered_manual' => isset($row_pers->hpp) ? $row_pers->hpp : '',
+	) as $field => $value) {
+		if ($CI->db->field_exists($field, 'tbl_penjualan')) {
+			$penjualan_update[$field] = $value;
+		}
+	}
+	$penjualan_update['verified_persediaan'] = tbl_penjualan_verified_persediaan_manual_value();
+
 	$upd = persediaan_generate_recalculate_tambah_penjualan_row($CI, $row_pers, $jumlah, $row_pen);
 	if (!empty($upd['skipped']) || empty($upd['update_ok'])) {
+		$CI->db->trans_rollback();
 		return array('ok' => false, 'message' => isset($upd['update_error']) ? $upd['update_error'] : 'Update persediaan gagal.');
 	}
 	persediaan_gen_recalc_ensure_total_10_persediaan($CI, $id_persediaan);
@@ -35778,18 +35850,33 @@ function persediaan_gen_v2_apply_penjualan_ke_persediaan($CI, $bulan, $id_penjua
 	if (!$row_baru
 		|| (int) floor(persediaan_parse_angka($row_baru->penjualan)) !== (int) $upd['penjualan_baru']
 		|| (int) floor(persediaan_parse_angka($row_baru->total_10)) !== (int) $upd['total_10']) {
+		$CI->db->trans_rollback();
 		return array('ok' => false, 'message' => 'Verifikasi setelah UPDATE gagal; verified_persediaan tidak diubah.');
 	}
 
-	$uuid_pers = trim((string) $row_pers->uuid_persediaan);
-	if ($uuid_pers !== '' && $CI->db->field_exists('uuid_persediaan', 'tbl_penjualan')) {
-		$CI->db->where('id', $id_penjualan)->update('tbl_penjualan', array('uuid_persediaan' => $uuid_pers));
-		$row_pen->uuid_persediaan = $uuid_pers;
+	$CI->db->where('id', $id_penjualan);
+	if (!$CI->db->update('tbl_penjualan', $penjualan_update)) {
+		$error = $CI->db->error();
+		$CI->db->trans_rollback();
+		return array(
+			'ok' => false,
+			'message' => 'Stok persediaan tidak disimpan karena referensi tbl_penjualan gagal diperbarui.'
+				. (!empty($error['message']) ? ' ' . trim((string) $error['message']) : ''),
+		);
 	}
-
-	// Flag agar tab Belum ke Persediaan / Belum terproses ikut ter-update
-	if (function_exists('tbl_penjualan_set_verified_persediaan')) {
-		tbl_penjualan_set_verified_persediaan($CI, $id_penjualan, tbl_penjualan_verified_persediaan_refered_value());
+	$row_pen_baru = $CI->db->where('id', $id_penjualan)->limit(1)->get('tbl_penjualan')->row();
+	if (!$row_pen_baru
+		|| trim((string) $row_pen_baru->uuid_persediaan) !== $uuid_pers
+		|| (int) $row_pen_baru->id_persediaan_barang !== $id_persediaan
+		|| persediaan_recalculate_angka_match_key($row_pen_baru->hpp_persediaan)
+			!== persediaan_recalculate_angka_match_key(isset($row_pers->hpp) ? $row_pers->hpp : 0)
+		|| $CI->db->trans_status() === false) {
+		$CI->db->trans_rollback();
+		return array('ok' => false, 'message' => 'Verifikasi referensi tbl_penjualan gagal; perubahan persediaan dibatalkan.');
+	}
+	if (!$CI->db->trans_commit()) {
+		$CI->db->trans_rollback();
+		return array('ok' => false, 'message' => 'Gagal menyimpan transaksi penjualan ke persediaan.');
 	}
 
 	return array(
@@ -35798,12 +35885,12 @@ function persediaan_gen_v2_apply_penjualan_ke_persediaan($CI, $bulan, $id_penjua
 			. ' (penjualan+=' . $jumlah . ', total_10 disesuaikan).',
 		'id_penjualan' => $id_penjualan,
 		'id_persediaan' => $id_persediaan,
+		'uuid_persediaan' => $uuid_pers,
+		'hpp_persediaan' => isset($row_pers->hpp) ? $row_pers->hpp : '',
 		'penjualan_baru' => isset($upd['penjualan_baru']) ? $upd['penjualan_baru'] : '',
 		'total_10' => $row_baru ? $row_baru->total_10 : '',
 		'kolom_unit' => isset($upd['kolom_unit']) ? $upd['kolom_unit'] : '',
-		'verified_persediaan' => function_exists('tbl_penjualan_verified_persediaan_refered_value')
-			? tbl_penjualan_verified_persediaan_refered_value()
-			: 'refered',
+		'verified_persediaan' => tbl_penjualan_verified_persediaan_manual_value(),
 	);
 }
 

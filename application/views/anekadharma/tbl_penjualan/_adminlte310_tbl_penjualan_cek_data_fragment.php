@@ -18,7 +18,7 @@
 				<div class="table-responsive">
 					<table class="table table-sm table-bordered table-striped">
 						<thead class="thead-light">
-							<tr><th>Pilih</th><th>Skor</th><th>ID</th><th>Nama Barang</th><th>Satuan</th><th>HPP</th><th>SA</th><th>Beli</th><th>Total 10</th><th>Penjualan</th></tr>
+							<tr><th>Pilih</th><th>Skor</th><th>ID</th><th>UUID Persediaan</th><th>Nama Barang</th><th>Satuan</th><th>HPP</th><th>SA</th><th>Beli</th><th>Total 10</th><th>Penjualan</th></tr>
 						</thead>
 						<tbody id="penjualan-cek-data-manual-candidates"></tbody>
 					</table>
@@ -48,7 +48,7 @@
 	var requestVersion = 0;
 	var loadedMonth = '';
 	var snapshotUnitColumns = [];
-	var manualState = { idPenjualan: 0, idPersediaan: 0, month: '', candidates: {}, sale: null };
+	var manualState = { idPenjualan: 0, idPersediaan: 0, month: '', candidates: {}, sale: null, loadingCandidates: false };
 
 	function escapeHtml(value) {
 		return String(value == null ? '' : value)
@@ -208,12 +208,28 @@
 				.concat(unitColumns.map(function(field) { return Number(row[field]) || 0; }),
 					[Number(row.total_10) || 0, Number(row.nilai_persediaan) || 0]);
 		});
-		var unmatchedSales = salesRows.length
-			? salesRows.filter(function(row) {
-				return row && row.status !== 'COCOK'
-					&& String(row.status || '').indexOf('JASA - ') !== 0;
-			})
+		var manuallyProcessedIds = {};
+		(Array.isArray(res.manual_processed_penjualan_ids) ? res.manual_processed_penjualan_ids : [])
+			.forEach(function(id) {
+				manuallyProcessedIds[parseInt(id, 10) || 0] = true;
+			});
+		var unmatchedSource = salesRows.length
+			? salesRows
 			: (Array.isArray(verify.penjualan_unmatched) ? verify.penjualan_unmatched : []);
+		var unmatchedSales = unmatchedSource.filter(function(row) {
+			if (!row) {
+				return false;
+			}
+			var id = parseInt(row.id || row.id_penjualan, 10) || 0;
+			if (manuallyProcessedIds[id]) {
+				return false;
+			}
+			if (salesRows.length && (row.status === 'COCOK'
+				|| String(row.status || '').indexOf('JASA - ') === 0)) {
+				return false;
+			}
+			return true;
+		});
 		var unmatchedRows = unmatchedSales.map(function(row) {
 			return [row.id || row.id_penjualan || '', '', row.tgl_jual || row.tanggal_jual || '',
 				row.nmrkirim || row.nomor_kirim || '', row.nama_barang || row.namabarang || '',
@@ -254,19 +270,65 @@
 		);
 	}
 
+	function showManualProcessingProgress() {
+		var message = 'Memperbarui stok dan referensi penjualan. Mohon tunggu...';
+		if (typeof Swal === 'undefined') {
+			setStatus(message, 'info');
+			return;
+		}
+		Swal.fire({
+			title: 'Sedang memproses penjualan',
+			html: '<p>' + escapeHtml(message) + '</p>'
+				+ '<div class="progress" style="height:18px;">'
+				+ '<div class="progress-bar progress-bar-striped progress-bar-animated" role="progressbar" '
+				+ 'aria-valuemin="0" aria-valuemax="100" style="width:100%;">Memproses...</div></div>',
+			showConfirmButton: false,
+			allowOutsideClick: false,
+			allowEscapeKey: false,
+			didOpen: function() {
+				Swal.showLoading();
+			}
+		});
+	}
+
+	function showManualProcessSuccess(message) {
+		if (typeof Swal === 'undefined') {
+			setStatus(message, 'success');
+			window.setTimeout(loadSnapshot, 2000);
+			return;
+		}
+		Swal.fire({
+			icon: 'success',
+			title: 'Berhasil diproses',
+			text: message,
+			confirmButtonText: 'OK',
+			timer: 2000,
+			timerProgressBar: true,
+			allowOutsideClick: false,
+			allowEscapeKey: false
+		}).then(function() {
+			loadSnapshot();
+		});
+	}
+
 	function openManualProcess(button) {
+			if (manualState.loadingCandidates) {
+				return;
+			}
 			var id = parseInt($(button).data('id-penjualan'), 10) || 0;
 			manualState = {
 				idPenjualan: id,
 				idPersediaan: 0,
 				month: String($(button).data('bulan') || ''),
 				candidates: {},
+				loadingCandidates: true,
 				sale: {
 					nama: String($(button).data('nama') || ''),
 					satuan: String($(button).data('satuan') || ''),
 					jumlah: String($(button).data('jumlah') || '')
 				}
 			};
+			var $trigger = $(button).prop('disabled', true);
 			$('#penjualan-cek-data-manual-alert').empty();
 			$('#penjualan-cek-data-manual-candidates').empty();
 			$('#penjualan-cek-data-manual-meta').text(
@@ -280,6 +342,7 @@
 				url: candidateUrl,
 				type: 'POST',
 				dataType: 'json',
+				timeout: 30000,
 				data: { bulan: manualState.month, id_penjualan: id }
 			}).done(function(res) {
 				if (!res || !res.ok) {
@@ -293,75 +356,56 @@
 					return;
 				}
 				var html = '';
+				var hasMissingUuid = false;
 				rows.forEach(function(row) {
 					var idPersediaan = parseInt(row.id, 10) || 0;
+					var uuidPersediaan = String(row.uuid_persediaan || '').trim();
+					var canProcess = row.can_process !== false && uuidPersediaan !== '';
+					if (!canProcess) {
+						hasMissingUuid = true;
+					}
 					manualState.candidates[idPersediaan] = row;
 					html += '<tr><td><input type="radio" name="penjualan-cek-data-persediaan" value="'
-						+ idPersediaan + '"></td><td>' + escapeHtml(row.score || '') + '</td><td>'
-						+ idPersediaan + '</td><td>' + escapeHtml(row.namabarang || '') + '</td><td>'
+						+ idPersediaan + '"' + (canProcess ? '' : ' disabled title="UUID persediaan kosong"')
+						+ '></td><td>' + escapeHtml(row.score || '') + '</td><td>'
+						+ idPersediaan + '</td><td>' + (canProcess ? escapeHtml(uuidPersediaan) : '<span class="text-danger">Kosong</span>')
+						+ '</td><td>' + escapeHtml(row.namabarang || '') + '</td><td>'
 						+ escapeHtml(row.satuan || '') + '</td><td class="text-right">' + formatNumber(row.hpp)
 						+ '</td><td class="text-right">' + formatNumber(row.sa) + '</td><td class="text-right">'
 						+ formatNumber(row.beli) + '</td><td class="text-right">' + formatNumber(row.total_10)
 						+ '</td><td class="text-right">' + formatNumber(row.penjualan) + '</td></tr>';
 				});
 				$('#penjualan-cek-data-manual-candidates').html(html);
+				if (hasMissingUuid) {
+					showManualAlert('Kandidat dengan UUID kosong tidak dapat dipilih. UUID kandidat tersebut perlu diperbaiki terlebih dahulu.', 'warning');
+				}
 			}).fail(function(xhr) {
-				var message = xhr.responseJSON && xhr.responseJSON.message
-					? xhr.responseJSON.message
-					: 'Gagal menghubungi server untuk memuat persediaan.';
+				var message = xhr.statusText === 'timeout'
+					? 'Pencarian persediaan terlalu lama. Silakan coba kembali.'
+					: (xhr.responseJSON && xhr.responseJSON.message
+						? xhr.responseJSON.message
+						: 'Gagal menghubungi server untuk memuat persediaan.');
 				showManualAlert(message);
 			}).always(function() {
+				manualState.loadingCandidates = false;
+				$trigger.prop('disabled', false);
 				$('#penjualan-cek-data-manual-loading').addClass('d-none');
 			});
 	}
 
-	function updateSnapshotAfterManualApply(res) {
-			var inventory = res.inventory_row || {};
-			var unitColumns = Array.isArray(res.unit_columns) ? res.unit_columns : snapshotUnitColumns;
-			var stockSelector = '#penjualan-cek-data-final-inventory';
-			if (inventory.id && $.fn.DataTable && $.fn.DataTable.isDataTable(stockSelector)) {
-				var rowData = [
-					inventory.id, inventory.tanggal_beli, inventory.namabarang, inventory.satuan,
-					Number(inventory.hpp) || 0, Number(inventory.sa) || 0, Number(inventory.beli) || 0,
-					Number(inventory.produksi) || 0, Number(inventory.bahan_produksi) || 0,
-					Number(inventory.pecah_satuan_masuk) || 0, Number(inventory.pecah_satuan) || 0,
-					Number(inventory.penjualan) || 0
-				].concat(unitColumns.map(function(field) {
-					return Number(inventory[field]) || 0;
-				}), [Number(inventory.total_10) || 0, Number(inventory.nilai_persediaan) || 0]);
-				var stockTable = $(stockSelector).DataTable();
-				var updated = false;
-				stockTable.rows().every(function() {
-					if ((Number(this.data()[0]) || 0) === (Number(inventory.id) || 0)) {
-						this.data(rowData);
-						updated = true;
-					}
-				});
-				if (!updated) {
-					stockTable.row.add(rowData);
-				}
-				stockTable.draw(false);
-			}
-
-			var unmatchedSelector = '#penjualan-cek-data-unmatched-sales';
-			if ($.fn.DataTable && $.fn.DataTable.isDataTable(unmatchedSelector)) {
-				var unmatchedTable = $(unmatchedSelector).DataTable();
-				unmatchedTable.rows().every(function() {
-					if ((Number(this.data()[0]) || 0) === manualState.idPenjualan) {
-						this.remove();
-					}
-				});
-				unmatchedTable.draw(false);
-				$(unmatchedSelector).closest('.card').find('.card-header .badge').text(unmatchedTable.rows().count());
-			}
-	}
-
 	function applyManualProcess() {
 			var candidate = manualState.candidates[manualState.idPersediaan];
-			if (!candidate) {
+			if (manualState.processing) {
 				return;
 			}
+			if (!candidate || candidate.can_process === false
+				|| String(candidate.uuid_persediaan || '').trim() === '') {
+				showManualAlert('UUID persediaan kosong; kandidat ini tidak dapat diproses.');
+				return;
+			}
+			manualState.processing = true;
 			var $button = $('#penjualan-cek-data-manual-apply').prop('disabled', true);
+			showManualProcessingProgress();
 			$.ajax({
 				url: applyUrl,
 				type: 'POST',
@@ -373,18 +417,25 @@
 				}
 			}).done(function(res) {
 				if (!res || !res.ok) {
+					if (typeof Swal !== 'undefined') {
+						Swal.close();
+					}
+					manualState.processing = false;
 					showManualAlert(res && res.message ? res.message : 'Gagal memproses penjualan.');
 					$button.prop('disabled', false);
 					return;
 				}
-				updateSnapshotAfterManualApply(res);
 				$('#penjualan-cek-data-manual-modal').modal('hide');
-				setStatus((res.message || 'Penjualan berhasil diproses ke persediaan.')
-					+ ' Tabel pada layar diperbarui; snapshot riwayat tersimpan tetap tidak diubah.', 'success');
+				manualState.processing = false;
+				showManualProcessSuccess(res.message || 'Penjualan berhasil diproses ke persediaan.');
 			}).fail(function(xhr) {
 				var message = xhr.responseJSON && xhr.responseJSON.message
 					? xhr.responseJSON.message
 					: 'Gagal menghubungi server untuk memproses penjualan.';
+				if (typeof Swal !== 'undefined') {
+					Swal.close();
+				}
+				manualState.processing = false;
 				showManualAlert(message);
 				$button.prop('disabled', false);
 			});
@@ -438,15 +489,25 @@
 	}
 
 	function initializeCheckData() {
-		$(document).on('click', '.btn-penjualan-cek-data-manual', function() {
+		$(document).off('click.penjualanCekDataManual', '.btn-penjualan-cek-data-manual')
+			.on('click.penjualanCekDataManual', '.btn-penjualan-cek-data-manual', function(event) {
+				event.preventDefault();
+				event.stopPropagation();
 			openManualProcess(this);
 		});
-		$(document).on('change', 'input[name="penjualan-cek-data-persediaan"]', function() {
-			manualState.idPersediaan = parseInt($(this).val(), 10) || 0;
+		$(document).off('change.penjualanCekDataManual', 'input[name="penjualan-cek-data-persediaan"]')
+			.on('change.penjualanCekDataManual', 'input[name="penjualan-cek-data-persediaan"]', function() {
+			var idPersediaan = parseInt($(this).val(), 10) || 0;
+			var candidate = manualState.candidates[idPersediaan];
+			manualState.idPersediaan = candidate && candidate.can_process !== false
+				&& String(candidate.uuid_persediaan || '').trim() !== '' ? idPersediaan : 0;
 			$('#penjualan-cek-data-manual-apply').prop('disabled', manualState.idPersediaan < 1);
 		});
-		$('#penjualan-cek-data-manual-apply').on('click', applyManualProcess);
-		$('#penjualan-proses-bayar-tabs a[href="#tab-penjualan-cek-data"]').on('shown.bs.tab', function() {
+		$('#penjualan-cek-data-manual-apply').off('click.penjualanCekDataManual')
+			.on('click.penjualanCekDataManual', applyManualProcess);
+		$('#penjualan-proses-bayar-tabs a[href="#tab-penjualan-cek-data"]')
+			.off('shown.bs.tab.penjualanCekDataManual')
+			.on('shown.bs.tab.penjualanCekDataManual', function() {
 			if (loadedMonth !== currentMonth()) {
 				loadSnapshot();
 				return;

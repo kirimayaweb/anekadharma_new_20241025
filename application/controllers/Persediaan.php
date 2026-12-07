@@ -2489,6 +2489,16 @@ class Persediaan extends CI_Controller
 			$insert['tanggal_beli'] = '2026-01-01';
 			$insert['tgl_persediaan'] = '2026-01-01';
 			$insert['tanggal'] = '01/01/2026';
+			$uuid_field = $field_lookup['uuid_persediaan'];
+			$uuid = isset($insert[$uuid_field]) ? trim((string) $insert[$uuid_field]) : '';
+			if ($uuid === '') {
+				$uuid = $this->generate_buat_uuid_unik_persediaan('uuid_persediaan');
+			}
+			if ($uuid === '') {
+				throw new Exception('Gagal membuat UUID untuk saldo awal Januari dari master id='
+					. (isset($source['id']) ? (int) $source['id'] : '?') . '.');
+			}
+			$insert[$uuid_field] = $uuid;
 
 			$sa = $this->parse_angka_persediaan(isset($source['total_10']) ? $source['total_10'] : 0);
 			$hpp = $this->parse_angka_persediaan(isset($source['hpp']) ? $source['hpp'] : 0);
@@ -9815,6 +9825,7 @@ class Persediaan extends CI_Controller
 
 		$barang_sql = penjualan_sql_where_hanya_barang($this, 'tbl_penjualan');
 		$optional_match_fields = array(
+			'id_persediaan_barang',
 			'uuid_persediaan_refered_manual',
 			'nama_barang_refered_manual',
 			'satuan_refered_manual',
@@ -9912,10 +9923,19 @@ class Persediaan extends CI_Controller
 			);
 
 			$pers = null;
-			if ($uuid !== '' && isset($by_uuid[$uuid]) && count($by_uuid[$uuid]) > 0) {
-				$pers = $by_uuid[$uuid][0];
+			$id_persediaan_ref = isset($r->id_persediaan_barang) ? (int) $r->id_persediaan_barang : 0;
+			if ($id_persediaan_ref > 0 && isset($by_id[$id_persediaan_ref])) {
+				$id_uuid = trim((string) (isset($by_id[$id_persediaan_ref]->uuid_persediaan)
+					? $by_id[$id_persediaan_ref]->uuid_persediaan
+					: ''));
+				if ($uuid === '' || $id_uuid === $uuid) {
+					$pers = $by_id[$id_persediaan_ref];
+				}
 			}
-			if ($pers && $jumlah > 0 && !persediaan_generate_identity_matches(
+			if ($uuid !== '' && isset($by_uuid[$uuid]) && count($by_uuid[$uuid]) > 0) {
+				$pers = $pers ?: $by_uuid[$uuid][0];
+			}
+			if ($pers && $jumlah > 0 && $uuid === '' && !persediaan_generate_identity_matches(
 				$pers,
 				$match_name,
 				$match_hpp,
@@ -10951,7 +10971,20 @@ class Persediaan extends CI_Controller
 			return;
 		}
 
-		$map = persediaan_gen_v2_build_map_persediaan_bulan_range($this, $ctx['tgl_awal'], $ctx['tgl_akhir']);
+		$persediaan_query = $this->db->query(
+			"SELECT * FROM `persediaan` AS p
+			WHERE p.`tanggal_beli` >= ? AND p.`tanggal_beli` < ?"
+				. persediaan_generate_sql_filter_barang($this, 'p') . "
+			ORDER BY p.`id` ASC",
+			array($ctx['tgl_awal'], $tgl_akhir_exclusive)
+		);
+		if ($persediaan_query === false) {
+			$error = $this->db->error();
+			log_message('error', 'Gagal membaca kandidat persediaan manual: ' . (isset($error['message']) ? $error['message'] : 'query gagal.'));
+			persediaan_ajax_json_output($this, array('ok' => false, 'message' => 'Gagal membaca kandidat persediaan.'));
+			return;
+		}
+		$map = array('by_id' => $persediaan_query->result());
 		$result = persediaan_gen_v2_cari_persediaan_mirip_penjualan($this, $ctx, $row_pen, 25, $map);
 		$result['penjualan'] = array(
 			'id' => (int) $row_pen->id,
@@ -12157,6 +12190,63 @@ class Persediaan extends CI_Controller
 	}
 
 	/**
+	 * IDs manual yang sudah tersimpan dan valid untuk snapshot bulan ini.
+	 */
+	private function _cek_data_manual_processed_penjualan_ids($bulan)
+	{
+		$ids = array();
+		foreach (array('tbl_penjualan', 'persediaan') as $table) {
+			if (!$this->db->table_exists($table)) {
+				return $ids;
+			}
+		}
+		foreach (array('tgl_jual', 'id_persediaan_barang', 'uuid_persediaan', 'verified_persediaan') as $field) {
+			if (!$this->db->field_exists($field, 'tbl_penjualan')) {
+				return $ids;
+			}
+		}
+		foreach (array('id', 'uuid_persediaan', 'tanggal_beli') as $field) {
+			if (!$this->db->field_exists($field, 'persediaan')) {
+				return $ids;
+			}
+		}
+
+		$tgl_awal = $bulan . '-01';
+		$tgl_akhir = date('Y-m-d', strtotime('+1 month', strtotime($tgl_awal)));
+		$query = $this->db->query(
+			"SELECT tp.`id`
+			 FROM `tbl_penjualan` tp
+			 INNER JOIN `persediaan` p
+			   ON p.`id` = CAST(NULLIF(TRIM(tp.`id_persediaan_barang`), '') AS UNSIGNED)
+			  AND TRIM(COALESCE(p.`uuid_persediaan`, '')) = TRIM(COALESCE(tp.`uuid_persediaan`, ''))
+			 WHERE tp.`tgl_jual` >= ? AND tp.`tgl_jual` < ?
+			   AND p.`tanggal_beli` >= ? AND p.`tanggal_beli` < ?
+			   AND LOWER(TRIM(COALESCE(tp.`verified_persediaan`, ''))) IN (?, ?)
+			   AND TRIM(COALESCE(tp.`uuid_persediaan`, '')) <> ''",
+			array(
+				$tgl_awal,
+				$tgl_akhir,
+				$tgl_awal,
+				$tgl_akhir,
+				tbl_penjualan_verified_persediaan_manual_value(),
+				tbl_penjualan_verified_persediaan_manual_legacy_value(),
+			)
+		);
+		if ($query === false) {
+			$error = $this->db->error();
+			log_message('error', 'Gagal memuat referensi penjualan manual untuk Cek Data: ' . (!empty($error['message']) ? $error['message'] : 'query gagal.'));
+			return $ids;
+		}
+		foreach ($query->result_array() as $row) {
+			$id = isset($row['id']) ? (int) $row['id'] : 0;
+			if ($id > 0) {
+				$ids[] = $id;
+			}
+		}
+		return $ids;
+	}
+
+	/**
 	 * AJAX: baca snapshot Generate yang dipilih, atau yang terakhir, untuk bulan terpilih.
 	 */
 	public function ajax_cek_data_generate_load()
@@ -12172,6 +12262,7 @@ class Persediaan extends CI_Controller
 			));
 			return;
 		}
+		$manual_processed_penjualan_ids = $this->_cek_data_manual_processed_penjualan_ids($bulan);
 
 		@ini_set('memory_limit', '512M');
 		@set_time_limit(300);
@@ -12264,6 +12355,7 @@ class Persediaan extends CI_Controller
 					'snapshot_source' => 'generate_run',
 					'has_v2_snapshot' => true,
 					'v2_verify' => $verify,
+					'manual_processed_penjualan_ids' => $manual_processed_penjualan_ids,
 					'summary_tables' => array(),
 					'proses_data' => array(),
 					'rekap_data' => $run_rekap_data,
@@ -12321,6 +12413,9 @@ class Persediaan extends CI_Controller
 					$rekap_data[$table_key] = $table_rows;
 				}
 				$rekap_data = array_merge($meta_rows[0], $rekap_data);
+				if (!empty($manual_processed_penjualan_ids)) {
+					$rekap_data['penjualan_updated_rows'] = $this->generate_persediaan_snapshot_bulan($bulan . '-01');
+				}
 				if (!array_key_exists('jasa_rekap_rows', $rekap_data)
 					|| !array_key_exists('jasa_unmatched_rows', $rekap_data)) {
 					$jasa_data = $this->generate_jasa_rekap_bulanan($bulan);
@@ -12338,12 +12433,14 @@ class Persediaan extends CI_Controller
 					'snapshot_source' => 'generate_rekap_history',
 					'header' => $result['header'],
 					'rekap_data' => $rekap_data,
+					'manual_processed_penjualan_ids' => $manual_processed_penjualan_ids,
 					'message' => 'Snapshot Generate Persediaan dimuat dari history Generate.',
 				);
 				persediaan_ajax_json_output($this, $result);
 				return;
 			}
 			$result['table_labels'] = $table_labels;
+			$result['manual_processed_penjualan_ids'] = $manual_processed_penjualan_ids;
 			persediaan_ajax_json_output($this, $result);
 			return;
 		}
