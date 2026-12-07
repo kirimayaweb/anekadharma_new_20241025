@@ -106,6 +106,15 @@
                 'count' => (int) $penjualan_count_terbayar,
                 'badge_class' => 'badge-success',
             ),
+            array(
+                'tab_id' => 'tab-penjualan-cek-data',
+                'link_id' => 'tab-penjualan-cek-data-link',
+                'label' => 'Cek Data',
+                'table_id' => 'penjualan-cek-data-tables',
+                'data' => array(),
+                'count' => 0,
+                'badge_class' => 'badge-info',
+            ),
         );
         if ($penjualan_can_view_belum_persediaan) {
             $penjualan_tabs_list[] = array(
@@ -366,6 +375,8 @@
                                             Silahkan proses verifikasi semua data di tab: <strong>belum terverifikasi</strong> agar terproses ke tab: <strong>terverifikasi manual</strong> dan agar data penjualan terproses ke persediaan.
                                         </div>
                                         <?php include __DIR__ . '/_adminlte310_tbl_penjualan_belum_persediaan_fragment.php'; ?>
+                                    <?php elseif ($tab_cfg['tab_id'] === 'tab-penjualan-cek-data') : ?>
+                                        <?php include __DIR__ . '/_adminlte310_tbl_penjualan_cek_data_fragment.php'; ?>
                                     <?php else : ?>
                                         <?php include __DIR__ . '/_adminlte310_tbl_penjualan_list_table_fragment.php'; ?>
                                     <?php endif; ?>

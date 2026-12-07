@@ -172,6 +172,7 @@ class Tbl_penjualan extends CI_Controller
 			'tab-penjualan-semua',
 			'tab-penjualan-belum-bayar',
 			'tab-penjualan-terbayar',
+			'tab-penjualan-cek-data',
 		);
 		if ($can_view_belum_persediaan) {
 			$allowed[] = 'tab-penjualan-belum-persediaan';

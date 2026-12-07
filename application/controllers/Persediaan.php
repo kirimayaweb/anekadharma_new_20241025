@@ -10900,22 +10900,19 @@ class Persediaan extends CI_Controller
 	public function ajax_gen_penjualan_cari_persediaan_mirip()
 	{
 		$this->load->helper(array('pembelian_persediaan', 'persediaan_display'));
-
-		if (!$this->persediaan_user_can_generate()) {
-			persediaan_ajax_json_output($this, array(
-				'ok' => false,
-				'message' => $this->persediaan_restricted_access_message('Solusi penjualan'),
-			));
+		// is_login() in the controller constructor protects this read-only/manual workflow.
+		if (strtolower($this->input->method()) !== 'post') {
+			persediaan_ajax_json_output($this, array('ok' => false, 'message' => 'Method tidak valid.'));
 			return;
 		}
 
-		$bulan = trim((string) $this->input->get_post('bulan', TRUE));
+		$bulan = trim((string) $this->input->post('bulan', TRUE));
 		if (!preg_match('/^\d{4}-\d{2}$/', $bulan)) {
 			persediaan_ajax_json_output($this, array('ok' => false, 'message' => 'Format bulan tidak valid (YYYY-MM).'));
 			return;
 		}
 
-		$id_penjualan = (int) $this->input->get_post('id_penjualan', TRUE);
+		$id_penjualan = (int) $this->input->post('id_penjualan', TRUE);
 		if ($id_penjualan <= 0) {
 			persediaan_ajax_json_output($this, array('ok' => false, 'message' => 'ID penjualan tidak valid.'));
 			return;
@@ -10927,9 +10924,30 @@ class Persediaan extends CI_Controller
 			return;
 		}
 
-		$row_pen = $this->db->where('id', $id_penjualan)->limit(1)->get('tbl_penjualan')->row();
+		$tgl_akhir_exclusive = date('Y-m-d', strtotime('+1 month', strtotime($ctx['tgl_awal'])));
+		$sale_query = $this->db->query(
+			"SELECT * FROM `tbl_penjualan`
+			 WHERE `id` = ? AND `tgl_jual` >= ? AND `tgl_jual` < ?
+			   AND LOWER(COALESCE(`nama_barang`, '')) NOT LIKE '%jasa%'",
+			array($id_penjualan, $ctx['tgl_awal'], $tgl_akhir_exclusive)
+		);
+		if ($sale_query === false) {
+			$error = $this->db->error();
+			log_message('error', 'Gagal membaca penjualan untuk kandidat manual persediaan: ' . (isset($error['message']) ? $error['message'] : 'query gagal.'));
+			persediaan_ajax_json_output($this, array('ok' => false, 'message' => 'Gagal membaca data penjualan.'));
+			return;
+		}
+		$row_pen = $sale_query->row();
 		if (!$row_pen) {
-			persediaan_ajax_json_output($this, array('ok' => false, 'message' => 'Record penjualan tidak ditemukan.'));
+			persediaan_ajax_json_output($this, array('ok' => false, 'message' => 'Record penjualan bukan barang atau tidak ditemukan pada bulan terpilih.'));
+			return;
+		}
+		if (function_exists('penjualan_row_is_jasa') && penjualan_row_is_jasa($row_pen)) {
+			persediaan_ajax_json_output($this, array('ok' => false, 'message' => 'Record jasa tidak dapat diproses ke persediaan barang.'));
+			return;
+		}
+		if (persediaan_recalculate_parse_jumlah_penjualan(isset($row_pen->jumlah) ? $row_pen->jumlah : 0) <= 0) {
+			persediaan_ajax_json_output($this, array('ok' => false, 'message' => 'Jumlah penjualan harus lebih dari 0.'));
 			return;
 		}
 
@@ -10953,14 +10971,6 @@ class Persediaan extends CI_Controller
 	{
 		$this->load->helper(array('pembelian_persediaan', 'persediaan_display'));
 
-		if (!$this->persediaan_user_can_generate()) {
-			persediaan_ajax_json_output($this, array(
-				'ok' => false,
-				'message' => $this->persediaan_restricted_access_message('Solusi penjualan'),
-			));
-			return;
-		}
-
 		if (strtolower($this->input->method()) !== 'post') {
 			persediaan_ajax_json_output($this, array('ok' => false, 'message' => 'Method tidak valid.'));
 			return;
@@ -10974,7 +10984,41 @@ class Persediaan extends CI_Controller
 
 		$id_penjualan = (int) $this->input->post('id_penjualan', TRUE);
 		$id_persediaan = (int) $this->input->post('id_persediaan', TRUE);
+		$ctx = persediaan_gen_v2_penjualan_ctx($bulan);
+		if (empty($ctx['ok'])) {
+			persediaan_ajax_json_output($this, $ctx);
+			return;
+		}
+		$tgl_akhir_exclusive = date('Y-m-d', strtotime('+1 month', strtotime($ctx['tgl_awal'])));
+		$sale_query = $this->db->query(
+			"SELECT `id` FROM `tbl_penjualan`
+			 WHERE `id` = ? AND `tgl_jual` >= ? AND `tgl_jual` < ?
+			   AND LOWER(COALESCE(`nama_barang`, '')) NOT LIKE '%jasa%'",
+			array($id_penjualan, $ctx['tgl_awal'], $tgl_akhir_exclusive)
+		);
+		if ($sale_query === false) {
+			$error = $this->db->error();
+			log_message('error', 'Gagal memvalidasi penjualan untuk proses manual persediaan: ' . (isset($error['message']) ? $error['message'] : 'query gagal.'));
+			persediaan_ajax_json_output($this, array('ok' => false, 'message' => 'Gagal memvalidasi data penjualan.'));
+			return;
+		}
+		$sale = $sale_query->row();
+		if (!$sale) {
+			persediaan_ajax_json_output($this, array('ok' => false, 'message' => 'Record penjualan bukan barang atau tidak ditemukan pada bulan terpilih.'));
+			return;
+		}
 		$result = persediaan_gen_v2_apply_penjualan_ke_persediaan($this, $bulan, $id_penjualan, $id_persediaan);
+		if (!empty($result['ok'])) {
+			$inventory_query = $this->db->where('id', $id_persediaan)->limit(1)->get('persediaan');
+			$inventory = $inventory_query ? $inventory_query->row_array() : array();
+			if (!$inventory) {
+				log_message('error', 'Manual penjualan berhasil tetapi persediaan tidak ditemukan saat menyusun respons. id=' . $id_persediaan);
+				$result['message'] .= ' Proses tersimpan, tetapi data hasil tidak dapat dimuat; muat ulang halaman.';
+			} else {
+				$result['inventory_row'] = $inventory;
+				$result['unit_columns'] = persediaan_list_unit_columns($this);
+			}
+		}
 		persediaan_ajax_json_output($this, $result);
 	}
 
@@ -12117,15 +12161,8 @@ class Persediaan extends CI_Controller
 	 */
 	public function ajax_cek_data_generate_load()
 	{
+		// Read-only snapshot access is shared with authenticated users of the Penjualan page.
 		$this->load->helper(array('pembelian_persediaan', 'persediaan_display'));
-
-		if (!$this->persediaan_user_can_view_cek_data()) {
-			persediaan_ajax_json_output($this, array(
-				'ok' => false,
-				'message' => strip_tags($this->persediaan_restricted_access_message('Cek Data')),
-			));
-			return;
-		}
 
 		$bulan = trim((string) $this->input->post('bulan', TRUE));
 		if (!preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $bulan)) {
@@ -12208,11 +12245,17 @@ class Persediaan extends CI_Controller
 			$verify = generate_hasil_datatable_build_verify_from_run($this, $latest_run);
 			if (is_array($verify) && !empty($verify['ok'])) {
 				$run_status = strtolower(trim((string) $latest_run->status));
+				$run_rekap_data = array(
+					'bulan_target' => $bulan,
+					'bulan_target_label' => persediaan_history_generate_bulan_label($bulan),
+					'unit_columns' => persediaan_list_unit_columns($this),
+					'penjualan_updated_rows' => $this->generate_persediaan_snapshot_bulan($bulan . '-01'),
+				);
 				persediaan_ajax_json_output($this, array(
 					'ok' => true,
 					'found' => true,
 					'bulan' => $bulan,
-					'history_options' => array(),
+					'history_options' => $history_options,
 					'selected_history_id' => 0,
 					'selected_history_order' => 1,
 					'history_id' => 0,
@@ -12223,6 +12266,7 @@ class Persediaan extends CI_Controller
 					'v2_verify' => $verify,
 					'summary_tables' => array(),
 					'proses_data' => array(),
+					'rekap_data' => $run_rekap_data,
 					'header' => array(
 						'id' => 0,
 						'bulan_target' => $bulan,
@@ -12309,8 +12353,15 @@ class Persediaan extends CI_Controller
 			'found' => false,
 			'bulan' => $bulan,
 			'history_options' => $history_options,
-			'message' => 'Belum ada hasil Generate yang selesai tersimpan untuk bulan ' . $bulan
-				. '. Jalankan Generate Persediaan untuk bulan tersebut atau pilih bulan yang sudah memiliki riwayat.',
+			'rekap_data' => array(
+				'bulan_target' => $bulan,
+				'bulan_target_label' => persediaan_history_generate_bulan_label($bulan),
+				'unit_columns' => persediaan_list_unit_columns($this),
+				'penjualan_updated_rows' => array(),
+				'penjualan_rows' => array(),
+			),
+			'message' => 'Belum ada snapshot Generate untuk bulan ' . $bulan
+				. '. Tabel 9 dan 10 ditampilkan tanpa data.',
 		));
 	}
 

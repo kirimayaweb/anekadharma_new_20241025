@@ -11341,7 +11341,14 @@ window.addEventListener('load', function() {
         setTimeout(adjustGenerateProsesPenjualanTables, 120);
     });
 
-    var genPjSolusiState = { idPenjualan: 0, idPersediaan: 0, bulanKey: '' };
+    var genPjSolusiState = {
+        idPenjualan: 0,
+        idPersediaan: 0,
+        bulanKey: '',
+        historyTableId: '',
+        inventoryTableId: '',
+        unitColumns: []
+    };
     var genJanuaryManualState = { idPenjualan: 0, idPersediaan: 0, bulanKey: '2026-01', sale: null, candidates: {}, unitColumns: [] };
     var genPjPenyesuaianState = { idPenjualan: 0, idPersediaan: 0, bulanKey: '', jumlahPenj: 0, unitPenj: '', namaPenj: '', satuanPenj: '', hppPenj: '' };
 
@@ -11626,8 +11633,19 @@ window.addEventListener('load', function() {
 
     function openGenPjSolusiModal($btn) {
         var idPenj = parseInt($btn.data('id-penjualan'), 10) || 0;
-        var bulanKey = getBulanTargetGenerateSafe();
-        genPjSolusiState = { idPenjualan: idPenj, idPersediaan: 0, bulanKey: bulanKey };
+        var bulanKey = String($btn.data('bulan') || getBulanTargetGenerateSafe());
+        var unitColumns = [];
+        try {
+            unitColumns = JSON.parse(String($btn.attr('data-unit-columns') || '[]'));
+        } catch (eUnitColumns) {}
+        genPjSolusiState = {
+            idPenjualan: idPenj,
+            idPersediaan: 0,
+            bulanKey: bulanKey,
+            historyTableId: String($btn.data('history-table-id') || ''),
+            inventoryTableId: String($btn.data('inventory-table-id') || ''),
+            unitColumns: Array.isArray(unitColumns) ? unitColumns : []
+        };
         $('#gen-pj-solusi-alert').empty();
         $('#gen-pj-solusi-meta').html(
             'Penjualan ID <strong>' + idPenj + '</strong>: '
@@ -11863,6 +11881,42 @@ window.addEventListener('load', function() {
                 $('#gen-pj-solusi-alert').html('<div class="alert alert-danger py-2 mb-0">' + escapeHtmlGen((res && res.message) ? res.message : 'Gagal memproses penjualan.') + '</div>');
                 $btn.prop('disabled', false);
                 return;
+            }
+            if (genPjSolusiState.historyTableId
+                && $.fn.DataTable.isDataTable('#' + genPjSolusiState.historyTableId)) {
+                var historyTable = $('#' + genPjSolusiState.historyTableId).DataTable();
+                historyTable.rows().every(function() {
+                    var rowData = this.data();
+                    var rowId = Array.isArray(rowData)
+                        ? rowData[0]
+                        : (rowData && (rowData.id || rowData.id_penjualan));
+                    if ((Number(rowId) || 0) === genPjSolusiState.idPenjualan) {
+                        this.remove();
+                    }
+                });
+                historyTable.draw(false);
+            }
+            if (res.inventory_row && genPjSolusiState.inventoryTableId
+                && $.fn.DataTable.isDataTable('#' + genPjSolusiState.inventoryTableId)) {
+                var inventory = res.inventory_row;
+                var inventoryValues = [
+                    inventory.id, inventory.tanggal_beli, inventory.namabarang, inventory.satuan,
+                    Number(inventory.hpp) || 0, Number(inventory.sa) || 0, Number(inventory.beli) || 0,
+                    Number(inventory.produksi) || 0, Number(inventory.bahan_produksi) || 0,
+                    Number(inventory.pecah_satuan_masuk) || 0, Number(inventory.pecah_satuan) || 0,
+                    Number(inventory.penjualan) || 0
+                ];
+                genPjSolusiState.unitColumns.forEach(function(field) {
+                    inventoryValues.push(Number(inventory[field]) || 0);
+                });
+                inventoryValues.push(Number(inventory.total_10) || 0, Number(inventory.nilai_persediaan) || 0);
+                var inventoryTable = $('#' + genPjSolusiState.inventoryTableId).DataTable();
+                inventoryTable.rows().every(function() {
+                    if ((Number(this.data()[0]) || 0) === (Number(inventory.id) || 0)) {
+                        this.data(inventoryValues);
+                    }
+                });
+                inventoryTable.draw(false);
             }
             $('#modal-gen-pj-solusi').modal('hide');
             if (typeof Swal !== 'undefined') {
@@ -16419,6 +16473,10 @@ window.addEventListener('load', function() {
         var unmatchedRows = salesRows.filter(function(row) {
             return row && row.status !== 'COCOK' && String(row.status || '').indexOf('JASA - ') !== 0;
         });
+        var unmatchedSalesById = {};
+        unmatchedRows.forEach(function(row) {
+            unmatchedSalesById[Number(row.id || row.id_penjualan) || 0] = row;
+        });
         var tables = [
             {
                 title: '1. Saldo ' + (data.bulan_sumber_label || ''),
@@ -16556,6 +16614,7 @@ window.addEventListener('load', function() {
                 salesInventoryNumeric.push(inventoryCol);
             }
         }
+        var finalInventoryTableIndex = tables.length;
         tables.push({
             title: '9. Hasil Akhir Persediaan Setelah Semua Proses '
                 + (data.bulan_target_label || bulanKey),
@@ -16572,13 +16631,16 @@ window.addEventListener('load', function() {
             title: '10. Data Penjualan Belum Masuk ke Persediaan ' + (data.bulan_target_label || bulanKey),
             headers: ['ID', 'Aksi', 'Tgl Jual', 'No. Kirim', 'Nama Barang', 'Jumlah', 'Satuan', 'HPP Persediaan', 'Unit', 'UUID Persediaan', 'Status', 'Masalah / Detail'],
             rows: unmatchedRows.map(function(row) {
-                return [row.id, 'Riwayat', row.tgl_jual || '', row.nmrkirim || '', row.nama_barang || '',
+                return [row.id || row.id_penjualan || '', '', row.tgl_jual || '', row.nmrkirim || '', row.nama_barang || '',
                     Number(row.jumlah) || 0, row.satuan || '', Number(row.hpp_persediaan) || 0,
                     row.unit || '', row.uuid_persediaan || '', row.status || '', row.detail || ''];
             }),
             numeric: [0, 5, 7],
             sums: [5],
-            order: [2, 'asc']
+            order: [2, 'asc'],
+            manualSalesMeta: unmatchedSalesById,
+            manualInventoryTableIndex: finalInventoryTableIndex,
+            manualUnitColumns: unitColumns
         });
         tables.push({
             title: '11. Datatabel transaksi jasa ' + (data.bulan_target_label || bulanKey),
@@ -16747,7 +16809,29 @@ window.addEventListener('load', function() {
                 return {
                     data: columnIndex,
                     className: table.numeric.indexOf(columnIndex) >= 0 ? 'text-right' : '',
-                    render: function(value, type) {
+                    render: function(value, type, rowData) {
+                        if (table.manualSalesMeta && columnIndex === 1 && type === 'display') {
+                            var saleId = Number(rowData[0]) || 0;
+                            var sale = table.manualSalesMeta[saleId] || {};
+                            var status = String(sale.status || '').toUpperCase();
+                            var qty = Number(sale.jumlah) || 0;
+                            if (qty <= 0 || status.indexOf('STOK KURANG') >= 0) {
+                                var reason = qty <= 0 ? 'Jumlah tidak valid' : 'Stok tidak cukup';
+                                return '<button type="button" class="btn btn-primary btn-xs" disabled>'
+                                    + reason + '</button>';
+                            }
+                            return '<button type="button" class="btn btn-primary btn-xs btn-gen-pj-solusi"'
+                                + ' data-id-penjualan="' + saleId + '"'
+                                + ' data-nama="' + escapeHtmlGen(sale.nama_barang || '') + '"'
+                                + ' data-satuan="' + escapeHtmlGen(sale.satuan || '') + '"'
+                                + ' data-hpp="' + escapeHtmlGen(sale.hpp_persediaan || '') + '"'
+                                + ' data-jumlah="' + escapeHtmlGen(sale.jumlah || '') + '"'
+                                + ' data-bulan="' + escapeHtmlGen(data.bulan_target || bulanKey) + '"'
+                                + ' data-history-table-id="cekdata-generate-rekap-' + index + '"'
+                                + ' data-inventory-table-id="cekdata-generate-rekap-' + table.manualInventoryTableIndex + '"'
+                                + ' data-unit-columns="' + escapeHtmlGen(JSON.stringify(table.manualUnitColumns || [])) + '">'
+                                + '<i class="fas fa-hand-pointer mr-1"></i>Proses ke Persediaan</button>';
+                        }
                         if (table.numeric.indexOf(columnIndex) < 0) {
                             return type === 'display'
                                 ? escapeHtmlGen(value == null ? '' : String(value))
@@ -16972,7 +17056,28 @@ window.addEventListener('load', function() {
             if (!columns.length && rows.length) {
                 columns.push('nilai');
             }
-            return { label: table.label, rows: rows, columns: columns };
+            var manualSalesMeta = null;
+            if (table.key === 'generate_penjualan_unmatched') {
+                manualSalesMeta = {};
+                rows.forEach(function(row) {
+                    var saleId = Number(row.id || row.id_penjualan) || 0;
+                    if (saleId > 0) {
+                        manualSalesMeta[saleId] = row;
+                    }
+                });
+                var idColumn = columns.indexOf('id');
+                if (idColumn < 0) {
+                    idColumn = columns.indexOf('id_penjualan');
+                }
+                columns.splice(idColumn >= 0 ? idColumn + 1 : 0, 0, 'Aksi');
+            }
+            return {
+                key: table.key,
+                label: table.label,
+                rows: rows,
+                columns: columns,
+                manualSalesMeta: manualSalesMeta
+            };
         });
         renderTables.forEach(function(table, index) {
             html += '<section class="card card-outline card-primary mb-3">'
@@ -17009,7 +17114,27 @@ window.addEventListener('load', function() {
                                 }
                                 return typeof value === 'object' ? JSON.stringify(value) : value;
                             },
-                            render: function(value, type) {
+                            render: function(value, type, row) {
+                                if (table.manualSalesMeta && column === 'Aksi' && type === 'display') {
+                                    var saleId = Number(row.id || row.id_penjualan) || 0;
+                                    var sale = table.manualSalesMeta[saleId] || {};
+                                    var status = String(sale.status || '').toUpperCase();
+                                    var qty = Number(sale.jumlah || sale.qty) || 0;
+                                    if (qty <= 0 || status.indexOf('STOK KURANG') >= 0) {
+                                        var reason = qty <= 0 ? 'Jumlah tidak valid' : 'Stok tidak cukup';
+                                        return '<button type="button" class="btn btn-primary btn-xs" disabled>'
+                                            + reason + '</button>';
+                                    }
+                                    return '<button type="button" class="btn btn-primary btn-xs btn-gen-pj-solusi"'
+                                        + ' data-id-penjualan="' + saleId + '"'
+                                        + ' data-nama="' + escapeHtmlGen(sale.nama_barang || sale.namabarang || '') + '"'
+                                        + ' data-satuan="' + escapeHtmlGen(sale.satuan || '') + '"'
+                                        + ' data-hpp="' + escapeHtmlGen(sale.hpp_persediaan || sale.match_hpp || sale.hpp || '') + '"'
+                                        + ' data-jumlah="' + escapeHtmlGen(sale.jumlah || sale.qty || '') + '"'
+                                        + ' data-bulan="' + escapeHtmlGen(res.bulan || (res.header && res.header.bulan_target) || bulanKey) + '"'
+                                        + ' data-history-table-id="cekdata-generate-result-' + index + '">'
+                                        + '<i class="fas fa-hand-pointer mr-1"></i>Proses ke Persediaan</button>';
+                                }
                                 return type === 'display' ? escapeHtmlGen(String(value)) : value;
                             }
                         };
