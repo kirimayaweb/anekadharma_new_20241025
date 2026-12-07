@@ -15717,6 +15717,25 @@ window.addEventListener('load', function() {
             allowOutsideClick: false,
             allowEscapeKey: false
         });
+        return cekDataProgressState.cycle;
+    }
+
+    function scheduleCekDataLoadAfterPaint(bulanKey, cycle) {
+        var startLoad = function() {
+            setTimeout(function() {
+                if (cekDataProgressState.cycle !== cycle
+                    || cekDataProgressState.bulanKey !== bulanKey) {
+                    return;
+                }
+                loadCekDataHistory();
+                loadCekDataSalesUnits();
+            }, 0);
+        };
+        if (window.requestAnimationFrame) {
+            window.requestAnimationFrame(startLoad);
+        } else {
+            startLoad();
+        }
     }
 
     function updateCekDataProgressLoading(token) {
@@ -17699,9 +17718,9 @@ window.addEventListener('load', function() {
     });
 
     $('#cekdata_bulan_persediaan, #cekdata_tahun_persediaan').on('change', function() {
-        beginCekDataProgressNotification(getBulanKeyCekData());
-        loadCekDataHistory();
-        loadCekDataSalesUnits();
+        var bulanKey = getBulanKeyCekData();
+        var cycle = beginCekDataProgressNotification(bulanKey);
+        scheduleCekDataLoadAfterPaint(bulanKey, cycle);
     });
 
     $('#cekdata_history_generate_id').on('change', function() {
