@@ -15659,14 +15659,93 @@ window.addEventListener('load', function() {
         cycle: 0,
         bulanKey: '',
         activeRequests: 0,
+        completedRequests: 0,
+        failedRequests: 0,
+        progressPercent: 0,
         complete: false,
-        hideTimer: null
+        hideTimer: null,
+        settleTimer: null,
+        notificationActive: false
     };
 
     function cekDataProgressMonthLabel(bulanKey) {
         return typeof persediaanHistoryBulanLabelClient === 'function'
             ? persediaanHistoryBulanLabelClient(bulanKey)
             : bulanKey;
+    }
+
+    function beginCekDataProgressNotification(bulanKey) {
+        if (!bulanKey) {
+            return;
+        }
+        cekDataProgressState.cycle++;
+        cekDataProgressState.bulanKey = bulanKey;
+        cekDataProgressState.activeRequests = 0;
+        cekDataProgressState.completedRequests = 0;
+        cekDataProgressState.failedRequests = 0;
+        cekDataProgressState.progressPercent = 5;
+        cekDataProgressState.complete = false;
+        cekDataProgressState.notificationActive = true;
+        if (cekDataProgressState.hideTimer) {
+            clearTimeout(cekDataProgressState.hideTimer);
+            cekDataProgressState.hideTimer = null;
+        }
+        if (cekDataProgressState.settleTimer) {
+            clearTimeout(cekDataProgressState.settleTimer);
+            cekDataProgressState.settleTimer = null;
+        }
+        $('#cekdata-load-progress')
+            .removeClass('d-none alert-success alert-danger')
+            .addClass('alert-info');
+        $('#cekdata-load-progress-bar')
+            .css('width', '5%')
+            .attr('aria-valuenow', '5')
+            .attr('aria-valuetext', 'Sedang memuat data')
+            .removeClass('bg-success')
+            .addClass('progress-bar-striped progress-bar-animated bg-info');
+        $('#cekdata-load-progress-message').text(
+            'Memulai proses Cek Data untuk ' + cekDataProgressMonthLabel(bulanKey) + '...'
+        );
+        Swal.fire({
+            title: 'Memproses Cek Data',
+            html: '<div class="text-left"><div id="cekdata-swal-progress-message">Memuat tabel untuk '
+                + escapeHtmlGen(cekDataProgressMonthLabel(bulanKey)) + '...</div>'
+                + '<div class="progress mt-2" style="height:14px;">'
+                + '<div id="cekdata-swal-progress-bar" class="progress-bar progress-bar-striped progress-bar-animated bg-info" role="progressbar" style="width:5%"></div>'
+                + '</div><div id="cekdata-swal-progress-percent" class="small text-right mt-1">5%</div></div>',
+            showConfirmButton: false,
+            allowOutsideClick: false,
+            allowEscapeKey: false
+        });
+    }
+
+    function updateCekDataProgressLoading(token) {
+        var knownRequests = cekDataProgressState.completedRequests + cekDataProgressState.activeRequests;
+        var ratio = knownRequests > 0
+            ? cekDataProgressState.completedRequests / knownRequests
+            : 0;
+        cekDataProgressState.progressPercent = Math.max(
+            cekDataProgressState.progressPercent,
+            Math.min(92, 10 + Math.round(ratio * 78))
+        );
+        var percent = cekDataProgressState.progressPercent;
+        var message = 'Memuat data Cek Data untuk ' + cekDataProgressMonthLabel(token.bulanKey)
+            + ' (' + cekDataProgressState.activeRequests + ' permintaan aktif)...';
+        $('#cekdata-load-progress-bar')
+            .css('width', percent + '%')
+            .attr('aria-valuenow', String(percent));
+        $('#cekdata-swal-progress-bar').attr('aria-valuenow', String(percent));
+        $('#cekdata-load-progress-message').text(message);
+        $('#cekdata-swal-progress-bar').css('width', percent + '%');
+        $('#cekdata-swal-progress-percent').text(percent + '%');
+        $('#cekdata-swal-progress-message').text(message);
+    }
+
+    function markCekDataProgressFailure(bulanKey) {
+        if (cekDataProgressState.notificationActive
+            && cekDataProgressState.bulanKey === bulanKey) {
+            cekDataProgressState.failedRequests++;
+        }
     }
 
     function startCekDataProgressRequest(bulanKey) {
@@ -15678,6 +15757,7 @@ window.addEventListener('load', function() {
             cekDataProgressState.cycle++;
             cekDataProgressState.bulanKey = bulanKey;
             cekDataProgressState.activeRequests = 0;
+            cekDataProgressState.completedRequests = 0;
             cekDataProgressState.complete = false;
             if (cekDataProgressState.hideTimer) {
                 clearTimeout(cekDataProgressState.hideTimer);
@@ -15685,6 +15765,10 @@ window.addEventListener('load', function() {
             }
         }
 
+        if (cekDataProgressState.settleTimer) {
+            clearTimeout(cekDataProgressState.settleTimer);
+            cekDataProgressState.settleTimer = null;
+        }
         cekDataProgressState.activeRequests++;
         var $progress = $('#cekdata-load-progress');
         var $bar = $('#cekdata-load-progress-bar');
@@ -15693,14 +15777,12 @@ window.addEventListener('load', function() {
             .attr('aria-valuetext', 'Sedang mengambil data')
             .removeClass('bg-success')
             .addClass('progress-bar-striped progress-bar-animated bg-info');
-        $('#cekdata-load-progress-message').text(
-            'Sedang mengambil data untuk bulan/tahun ' + cekDataProgressMonthLabel(bulanKey)
-                + ' (' + cekDataProgressState.activeRequests + ' permintaan aktif)...'
-        );
-        return {
+        var token = {
             cycle: cekDataProgressState.cycle,
             bulanKey: bulanKey
         };
+        updateCekDataProgressLoading(token);
+        return token;
     }
 
     function finishCekDataProgressRequest(token) {
@@ -15711,36 +15793,66 @@ window.addEventListener('load', function() {
         }
 
         cekDataProgressState.activeRequests = Math.max(0, cekDataProgressState.activeRequests - 1);
+        cekDataProgressState.completedRequests++;
         if (cekDataProgressState.activeRequests > 0) {
-            $('#cekdata-load-progress-message').text(
-                'Sedang mengambil data untuk bulan/tahun ' + cekDataProgressMonthLabel(token.bulanKey)
-                    + ' (' + cekDataProgressState.activeRequests + ' permintaan aktif)...'
-            );
+            updateCekDataProgressLoading(token);
             return;
         }
 
-        cekDataProgressState.complete = true;
-        $('#cekdata-load-progress').removeClass('alert-info alert-danger').addClass('alert-success');
-        $('#cekdata-load-progress-bar')
-            .attr('aria-valuenow', '100')
-            .attr('aria-valuetext', 'Selesai')
-            .removeClass('progress-bar-striped progress-bar-animated bg-info')
-            .addClass('bg-success');
-        $('#cekdata-load-progress-message').text(
-            'Pemuatan data bulan/tahun ' + cekDataProgressMonthLabel(token.bulanKey)
-                + ' selesai. Periksa status pada masing-masing tabel.'
-        );
         var completedCycle = token.cycle;
-        cekDataProgressState.hideTimer = setTimeout(function() {
-            if (cekDataProgressState.cycle === completedCycle
-                && cekDataProgressState.activeRequests === 0) {
-                $('#cekdata-load-progress').addClass('d-none');
-                cekDataProgressState.hideTimer = null;
+        cekDataProgressState.settleTimer = setTimeout(function() {
+            if (cekDataProgressState.cycle !== completedCycle
+                || cekDataProgressState.activeRequests > 0) {
+                return;
             }
-        }, 1800);
+            cekDataProgressState.settleTimer = null;
+            cekDataProgressState.complete = true;
+            cekDataProgressState.progressPercent = 100;
+            $('#cekdata-load-progress').removeClass('alert-info alert-danger').addClass('alert-success');
+            $('#cekdata-load-progress-bar')
+                .css('width', '100%')
+                .attr('aria-valuenow', '100')
+                .attr('aria-valuetext', 'Selesai')
+                .removeClass('progress-bar-striped progress-bar-animated bg-info')
+                .addClass('bg-success');
+            $('#cekdata-load-progress-message').text(
+                'Pemuatan data Cek Data ' + cekDataProgressMonthLabel(token.bulanKey) + ' selesai.'
+            );
+            $('#cekdata-swal-progress-bar')
+                .css('width', '100%')
+                .removeClass('progress-bar-striped progress-bar-animated bg-info')
+                .addClass('bg-success');
+            $('#cekdata-swal-progress-percent').text('100%');
+            if (cekDataProgressState.notificationActive) {
+                cekDataProgressState.notificationActive = false;
+                var failedRequests = cekDataProgressState.failedRequests;
+                Swal.fire({
+                    icon: failedRequests > 0 ? 'warning' : 'success',
+                    title: failedRequests > 0 ? 'Cek Data selesai dengan peringatan' : 'Cek Data selesai',
+                    text: failedRequests > 0
+                        ? 'Sebagian proses pemuatan gagal. Periksa pesan status pada masing-masing bagian data.'
+                        : 'Data untuk ' + cekDataProgressMonthLabel(token.bulanKey) + ' berhasil ditampilkan.',
+                    timer: 2000,
+                    timerProgressBar: true,
+                    showConfirmButton: true,
+                    confirmButtonText: 'OK',
+                    allowOutsideClick: false
+                });
+            }
+            cekDataProgressState.hideTimer = setTimeout(function() {
+                if (cekDataProgressState.cycle === completedCycle
+                    && cekDataProgressState.activeRequests === 0) {
+                    $('#cekdata-load-progress').addClass('d-none');
+                    cekDataProgressState.hideTimer = null;
+                }
+            }, 1800);
+        }, 250);
     }
 
     function setCekDataCompareStatus(type, message) {
+        if (type === 'danger') {
+            markCekDataProgressFailure(cekDataProgressState.bulanKey);
+        }
         var $status = $('#cekdata-compare-status');
         $status.removeClass('alert-info alert-success alert-danger alert-warning');
         $status.addClass(
@@ -15752,6 +15864,9 @@ window.addEventListener('load', function() {
     }
 
     function setCekDataUnitSalesStatus(type, message) {
+        if (type === 'danger') {
+            markCekDataProgressFailure(cekDataProgressState.bulanKey);
+        }
         var $status = $('#cekdata-unit-sales-status');
         $status.removeClass('alert-info alert-success alert-danger alert-warning');
         $status.addClass(
@@ -15768,6 +15883,9 @@ window.addEventListener('load', function() {
     }
 
     function setCekDataSalesStatus(type, message) {
+        if (type === 'danger') {
+            markCekDataProgressFailure(cekDataProgressState.bulanKey);
+        }
         var $status = $('#cekdata-sales-compare-status');
         $status.removeClass('alert-info alert-success alert-danger alert-warning');
         $status.addClass(
@@ -16225,6 +16343,9 @@ window.addEventListener('load', function() {
     var cekDataGenerateHistoryPendingKey = '';
 
     function setCekDataGenerateStatus(type, message) {
+        if (type === 'danger') {
+            markCekDataProgressFailure(cekDataProgressState.bulanKey);
+        }
         var $status = $('#cekdata-generate-status');
         $status.removeClass('alert-info alert-success alert-danger alert-warning');
         $status.addClass(
@@ -17578,6 +17699,7 @@ window.addEventListener('load', function() {
     });
 
     $('#cekdata_bulan_persediaan, #cekdata_tahun_persediaan').on('change', function() {
+        beginCekDataProgressNotification(getBulanKeyCekData());
         loadCekDataHistory();
         loadCekDataSalesUnits();
     });
