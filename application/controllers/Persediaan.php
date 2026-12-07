@@ -1800,13 +1800,24 @@ class Persediaan extends CI_Controller
 			'produksi_saldo_negatif_rows',
 			'pecah_satuan_saldo_negatif_rows',
 			'penjualan_saldo_negatif_rows',
+			'jasa_rekap_rows',
+			'jasa_unmatched_rows',
 		);
+		foreach ($result as $key => $value) {
+			if (is_string($key)
+				&& preg_match('/^[a-z0-9_]+_rows$/', $key)
+				&& is_array($value)
+				&& !in_array($key, $table_keys, true)) {
+				$table_keys[] = $key;
+			}
+		}
 		$meta = array();
 		foreach ($result as $key => $value) {
 			if (!in_array($key, $table_keys, true) && is_scalar($value)) {
 				$meta[$key] = $value;
 			}
 		}
+		$meta['generate_rekap_table_keys'] = $table_keys;
 		$meta['unit_columns'] = isset($result['unit_columns']) && is_array($result['unit_columns'])
 			? array_values($result['unit_columns'])
 			: array();
@@ -12256,27 +12267,22 @@ class Persediaan extends CI_Controller
 				: array();
 			$meta_rows = isset($summary_tables['generate_rekap_meta']) ? $summary_tables['generate_rekap_meta'] : array();
 			if (!empty($meta_rows[0]) && is_array($meta_rows[0])) {
-				foreach (array(
-					'saldo_rows',
-					'pembelian_rows',
-					'pembelian_updated_rows',
-					'produksi_rows',
-					'produksi_updated_rows',
-					'pecah_satuan_rows',
-					'pecah_satuan_updated_rows',
-					'penjualan_rows',
-					'penjualan_updated_rows',
-					'pembelian_saldo_negatif_rows',
-					'produksi_saldo_negatif_rows',
-					'pecah_satuan_saldo_negatif_rows',
-					'penjualan_saldo_negatif_rows',
-				) as $table_key) {
-					$history_key = 'generate_rekap_' . $table_key;
-					$rekap_data[$table_key] = isset($summary_tables[$history_key]) && is_array($summary_tables[$history_key])
-						? $summary_tables[$history_key]
-						: array();
+				foreach ($summary_tables as $history_key => $table_rows) {
+					if (strpos((string) $history_key, 'generate_rekap_') !== 0
+						|| substr((string) $history_key, -5) !== '_rows'
+						|| !is_array($table_rows)) {
+						continue;
+					}
+					$table_key = substr((string) $history_key, strlen('generate_rekap_'));
+					$rekap_data[$table_key] = $table_rows;
 				}
 				$rekap_data = array_merge($meta_rows[0], $rekap_data);
+				if (!array_key_exists('jasa_rekap_rows', $rekap_data)
+					|| !array_key_exists('jasa_unmatched_rows', $rekap_data)) {
+					$jasa_data = $this->generate_jasa_rekap_bulanan($bulan);
+					$rekap_data = array_merge($rekap_data, $jasa_data);
+					$rekap_data['jasa_snapshot_rebuilt'] = true;
+				}
 				$result = array(
 					'ok' => true,
 					'found' => true,

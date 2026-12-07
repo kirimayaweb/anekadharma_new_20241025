@@ -3088,17 +3088,6 @@
                                         <?php } ?>
                                     </select>
                                 </div>
-                                <div class="col-auto mb-2">
-                                    <label for="cekdata_history_generate_id" class="small mb-1">Riwayat Generate</label>
-                                    <select id="cekdata_history_generate_id" class="form-control form-control-sm compare-toolbar-control" style="min-width:300px;" disabled>
-                                        <option value="">Pilih bulan dan tahun terlebih dahulu</option>
-                                    </select>
-                                </div>
-                                <div class="col-auto mb-2">
-                                    <button type="button" id="btn-cekdata-excel" class="btn btn-success btn-sm" disabled>
-                                        <i class="fas fa-file-excel"></i> Cetak Excel
-                                    </button>
-                                </div>
                             </div>
                             <div id="cekdata-load-progress" class="alert alert-info py-2 mb-3 d-none" role="status" aria-live="polite">
                                 <span id="cekdata-load-progress-message"></span>
@@ -3106,11 +3095,36 @@
                                     <div id="cekdata-load-progress-bar" class="progress-bar progress-bar-striped progress-bar-animated bg-info" role="progressbar" style="width:100%;" aria-valuemin="0" aria-valuemax="100" aria-valuetext="Sedang memuat data"></div>
                                 </div>
                             </div>
+                            <ul class="nav nav-tabs mb-3" id="cekdata-subtabs" role="tablist">
+                                <li class="nav-item">
+                                    <a class="nav-link active" id="tab-cekdata-generate" data-toggle="tab" href="#panel-cekdata-generate" role="tab" aria-controls="panel-cekdata-generate" aria-selected="true">Data Generate</a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link" id="tab-cekdata-compare" data-toggle="tab" href="#panel-cekdata-compare" role="tab" aria-controls="panel-cekdata-compare" aria-selected="false">Data Compare</a>
+                                </li>
+                            </ul>
+                            <div class="tab-content" id="cekdata-subtabs-content">
+                                <div class="tab-pane fade show active" id="panel-cekdata-generate" role="tabpanel" aria-labelledby="tab-cekdata-generate">
+                                    <div class="row align-items-end mb-2">
+                                        <div class="col-auto mb-2">
+                                            <label for="cekdata_history_generate_id" class="small mb-1">Riwayat Generate</label>
+                                            <select id="cekdata_history_generate_id" class="form-control form-control-sm compare-toolbar-control" style="min-width:300px;" disabled>
+                                                <option value="">Pilih bulan dan tahun terlebih dahulu</option>
+                                            </select>
+                                        </div>
+                                    </div>
                             <h5 class="mb-2">Hasil Generate Persediaan</h5>
                             <div id="cekdata-generate-status" class="alert alert-info py-2" role="status">
                                 Hasil Generate terakhir akan dimuat berdasarkan bulan dan tahun yang dipilih.
                             </div>
                             <div id="cekdata-generate-results" class="mb-4"></div>
+                                </div>
+                                <div class="tab-pane fade" id="panel-cekdata-compare" role="tabpanel" aria-labelledby="tab-cekdata-compare">
+                                    <div class="d-flex justify-content-end mb-2">
+                                        <button type="button" id="btn-cekdata-excel" class="btn btn-success btn-sm" disabled>
+                                            <i class="fas fa-file-excel"></i> Cetak Excel History Compare
+                                        </button>
+                                    </div>
                             <hr class="my-4">
                             <h5 class="mb-2">Compare Data Manual - Online</h5>
                             <div id="cekdata-compare-status" class="alert alert-info py-2" role="status">
@@ -3208,6 +3222,8 @@
                                     <tbody></tbody>
                                     <tfoot><tr><?php for ($cekdata_sales_col = 0; $cekdata_sales_col < 25; $cekdata_sales_col++) { ?><th></th><?php } ?></tr></tfoot>
                                 </table>
+                            </div>
+                                </div>
                             </div>
                         </div>
 
@@ -16268,11 +16284,12 @@ window.addEventListener('load', function() {
                 title: '1. Saldo ' + (data.bulan_sumber_label || ''),
                 headers: ['ID', 'Tgl Persediaan', 'Nama Barang', 'Satuan', 'HPP', 'SA', 'Beli', 'Tuj', 'Total 10', 'Nilai Persediaan', 'Saldo Akhir Hasil Cek', 'Status Cek', 'Selisih'],
                 rows: (data.saldo_rows || []).map(function(row) {
-                    var openingBalance = Number(row.total_10) || 0;
-                    var hpp = Number(row.hpp) || 0;
                     return [row.id, row.tgl_persediaan || row.tanggal_beli, row.namabarang, row.satuan,
-                        hpp, openingBalance, 0, 0, openingBalance, openingBalance * hpp,
-                        openingBalance, 'SESUAI', 0];
+                        Number(row.hpp) || 0, Number(row.sa) || 0, Number(row.beli) || 0,
+                        Number(row.tuj) || 0, Number(row.total_10) || 0, Number(row.nilai_persediaan) || 0,
+                        row.saldo_akhir_hasil_cek == null ? '' : (Number(row.saldo_akhir_hasil_cek) || 0),
+                        row.status_cek_saldo || '',
+                        row.selisih_saldo_akhir == null ? '' : (Number(row.selisih_saldo_akhir) || 0)];
                 }),
                 numeric: [0, 4, 5, 6, 7, 8, 9, 10, 12],
                 sums: [5, 6, 7, 8, 9, 10, 12], order: [2, 'asc']
@@ -16423,6 +16440,102 @@ window.addEventListener('load', function() {
             sums: [5],
             order: [2, 'asc']
         });
+        tables.push({
+            title: '11. Datatabel transaksi jasa ' + (data.bulan_target_label || bulanKey),
+            headers: ['No', 'Nama Barang / Jasa', 'Satuan', 'Supplier', 'Unit', 'Konsumen Penjualan',
+                'Harga Satuan Beli', 'Jumlah Beli', 'Nominal Beli', 'Harga Satuan Jual',
+                'Jumlah Jual', 'Nominal Jual', 'Status Jumlah'],
+            rows: (data.jasa_rekap_rows || []).map(function(row, index) {
+                return [
+                    index + 1, row.nama || '', row.satuan || '', row.supplier || '', row.unit || '', row.konsumen || '',
+                    Number(row.harga_beli) || 0, Number(row.jumlah_beli) || 0, Number(row.nilai_beli) || 0,
+                    Number(row.harga_jual) || 0, Number(row.jumlah_jual) || 0, Number(row.nilai_jual) || 0,
+                    row.selisih ? 'Tidak sama' : 'Sama'
+                ];
+            }),
+            numeric: [0, 6, 7, 8, 9, 10, 11],
+            sums: [7, 8, 10, 11],
+            order: [1, 'asc'],
+            highlightJasaMismatch: true
+        });
+        tables.push({
+            title: '12. Datatabel transaksi jasa yang tidak masuk ke rekap ' + (data.bulan_target_label || bulanKey),
+            headers: ['No', 'Nama Barang / Jasa', 'Satuan', 'Unit Penjualan', 'Konsumen Penjualan',
+                'Jumlah Jual', 'Harga Satuan Jual', 'Nominal Jual'],
+            rows: (data.jasa_unmatched_rows || []).map(function(row, index) {
+                return [
+                    index + 1, row.nama || '', row.satuan || '', row.unit || '', row.konsumen || '',
+                    Number(row.jumlah_jual) || 0, Number(row.harga_jual) || 0, Number(row.nilai_jual) || 0
+                ];
+            }),
+            numeric: [0, 5, 6, 7],
+            sums: [5, 7],
+            order: [1, 'asc']
+        });
+
+        var knownRowKeys = {
+            saldo_rows: true,
+            pembelian_rows: true,
+            pembelian_updated_rows: true,
+            produksi_rows: true,
+            produksi_updated_rows: true,
+            pecah_satuan_rows: true,
+            pecah_satuan_updated_rows: true,
+            penjualan_rows: true,
+            penjualan_updated_rows: true,
+            pembelian_saldo_negatif_rows: true,
+            produksi_saldo_negatif_rows: true,
+            pecah_satuan_saldo_negatif_rows: true,
+            penjualan_saldo_negatif_rows: true,
+            jasa_rekap_rows: true,
+            jasa_unmatched_rows: true
+        };
+        var dynamicRowKeys = Array.isArray(data.generate_rekap_table_keys)
+            ? data.generate_rekap_table_keys
+            : Object.keys(data).filter(function(key) { return /_rows$/.test(key); });
+        dynamicRowKeys.forEach(function(key) {
+            if (knownRowKeys[key] || !Array.isArray(data[key])) {
+                return;
+            }
+            var rawRows = data[key];
+            var headers = [];
+            var normalizedRows = [];
+            rawRows.forEach(function(row) {
+                if (Array.isArray(row)) {
+                    row.forEach(function(value, index) {
+                        if (headers.indexOf('Kolom ' + (index + 1)) < 0) {
+                            headers.push('Kolom ' + (index + 1));
+                        }
+                    });
+                } else if (row && typeof row === 'object') {
+                    Object.keys(row).forEach(function(column) {
+                        if (headers.indexOf(column) < 0) {
+                            headers.push(column);
+                        }
+                    });
+                }
+            });
+            if (!headers.length) {
+                headers = ['Data'];
+            }
+            normalizedRows = rawRows.map(function(row) {
+                if (Array.isArray(row)) {
+                    return headers.map(function(header, index) { return row[index] == null ? '' : row[index]; });
+                }
+                return headers.map(function(header) {
+                    var value = row && row[header];
+                    return value == null ? '' : (typeof value === 'object' ? JSON.stringify(value) : value);
+                });
+            });
+            tables.push({
+                title: (tables.length + 1) + '. ' + String(key).replace(/_rows$/, '').replace(/_/g, ' '),
+                headers: headers,
+                rows: normalizedRows,
+                numeric: [],
+                sums: [],
+                order: [0, 'asc']
+            });
+        });
 
         var html = '';
         tables.forEach(function(table, index) {
@@ -16510,6 +16623,11 @@ window.addEventListener('load', function() {
             $('#cekdata-generate-rekap-' + index).DataTable({
                 data: table.rows,
                 columns: columns,
+                createdRow: table.highlightJasaMismatch ? function(row, rowData) {
+                    if (rowData[12] === 'Tidak sama') {
+                        $('td', row).eq(10).addClass('gen-jasa-qty-mismatch');
+                    }
+                } : null,
                 pageLength: 10,
                 lengthMenu: [[10, 25, 50, 100, -1], [10, 25, 50, 100, 'Semua']],
                 order: [table.order],
@@ -16591,14 +16709,26 @@ window.addEventListener('load', function() {
         var header = res.header || {};
         var timestamp = header.tanggal_selesai || header.tanggal_klik_generate || '';
         var order = parseInt(res.selected_history_order, 10) || 1;
+        var serviceSnapshotAvailable = Array.isArray(data.jasa_rekap_rows)
+            && Array.isArray(data.jasa_unmatched_rows);
+        var serviceSnapshotRebuilt = data.jasa_snapshot_rebuilt === true || Number(data.jasa_snapshot_rebuilt) === 1;
         var renderedTableCount = tables.length + tables.filter(function(table) {
             return Array.isArray(table.negativeRows);
         }).length;
+        var statusMessage = 'History Generate ke-' + order + ' (#' + (res.history_id || '-') + ') untuk bulan '
+            + (header.bulan_target || bulanKey) + (timestamp ? ', selesai ' + timestamp : '')
+            + '. Ditampilkan ' + renderedTableCount + ' DataTable hasil Generate.';
+        if (!serviceSnapshotAvailable) {
+            statusMessage += ' DataTable transaksi jasa tidak tersedia pada snapshot history lama ini; jalankan ulang Generate untuk menyimpan seluruh tabel.';
+        } else if (serviceSnapshotRebuilt) {
+            statusMessage += ' DataTable jasa direkonstruksi dari transaksi bulan tersebut karena history ini dibuat sebelum data jasa tersimpan.';
+        }
+        if (data.jasa_source_message) {
+            statusMessage += ' ' + String(data.jasa_source_message);
+        }
         setCekDataGenerateStatus(
-            'success',
-            'History Generate ke-' + order + ' (#' + (res.history_id || '-') + ') untuk bulan '
-                + (header.bulan_target || bulanKey) + (timestamp ? ', selesai ' + timestamp : '')
-                + '. Ditampilkan ' + renderedTableCount + ' DataTable hasil Generate.'
+            serviceSnapshotAvailable && !serviceSnapshotRebuilt && !data.jasa_source_message ? 'success' : 'warning',
+            statusMessage
         );
     }
 
@@ -17355,6 +17485,17 @@ window.addEventListener('load', function() {
     $('a[href="#panel-cek-data"]').on('shown.bs.tab', function() {
         loadCekDataCompareTab();
         setTimeout(adjustAllPersediaanDataTableAreas, 150);
+    });
+    $('#cekdata-subtabs a[data-toggle="tab"]').on('shown.bs.tab', function(event) {
+        var paneSelector = $(event.target).attr('href');
+        if (!paneSelector || paneSelector.charAt(0) !== '#') {
+            return;
+        }
+        $(paneSelector).find('table').each(function() {
+            if ($.fn.DataTable && $.fn.DataTable.isDataTable(this)) {
+                $(this).DataTable().columns.adjust();
+            }
+        });
     });
 
     $('#compare_db_tabel_cek').on('change', function() {
