@@ -3063,7 +3063,7 @@
                                 <div class="col-md-12">
                                     <h5 class="mb-2">Cek Data Persediaan</h5>
                                     <p class="text-muted small mb-0">
-                                        Menampilkan hasil Generate dan Compare yang tersimpan untuk bulan terpilih. Riwayat Generate terbaru dipilih otomatis; jika riwayat selesai tidak tersedia, snapshot Generate terbaru tetap ditampilkan dan diberi peringatan bila belum lengkap. Tab ini hanya membaca hasil dan tidak menjalankan proses.
+                                        Menampilkan hasil Generate yang tersimpan untuk bulan terpilih tanpa menjalankan kalkulasi. Data Compare dibaca terpisah saat tab Data Compare dibuka.
                                     </p>
                                 </div>
                             </div>
@@ -14781,7 +14781,7 @@ window.addEventListener('load', function() {
                 }
             });
         } else if (mainKey === 'cekdata') {
-            loadCekDataCompareTab();
+            loadCekDataActiveSubtab();
         }
 
         adjustAllPersediaanDataTableAreas();
@@ -15781,8 +15781,7 @@ window.addEventListener('load', function() {
                     || cekDataProgressState.bulanKey !== bulanKey) {
                     return;
                 }
-                loadCekDataHistory();
-                loadCekDataSalesUnits();
+                loadCekDataActiveSubtab();
             }, 0);
         };
         if (window.requestAnimationFrame) {
@@ -15953,6 +15952,14 @@ window.addEventListener('load', function() {
     function loadCekDataCompareTab() {
         loadCekDataHistory();
         loadCekDataSalesUnits();
+    }
+
+    function loadCekDataActiveSubtab() {
+        if ($('#tab-cekdata-compare').hasClass('active')) {
+            loadCekDataCompareTab();
+            return;
+        }
+        loadCekDataGenerateHistory(getBulanKeyCekData());
     }
 
     function setCekDataSalesStatus(type, message) {
@@ -17177,6 +17184,10 @@ window.addEventListener('load', function() {
     }
 
     function loadCekDataGenerateHistory(bulanKey, historyId) {
+        if (!userCanViewCekData) {
+            clearCekDataGenerateResults('Akun Anda tidak memiliki akses untuk melihat data pemeriksaan.', 'warning');
+            return;
+        }
         if (!bulanKey) {
             clearCekDataGenerateResults('Pilih bulan dan tahun yang valid.', 'warning');
             return;
@@ -17270,7 +17281,6 @@ window.addEventListener('load', function() {
             setCekDataCompareStatus('warning', 'Pilih bulan dan tahun yang valid.');
             return;
         }
-        loadCekDataGenerateHistory(bulanKey);
         if (cekDataHistoryPendingKey === bulanKey) {
             return;
         }
@@ -17748,7 +17758,7 @@ window.addEventListener('load', function() {
     });
 
     $('a[href="#panel-cek-data"]').on('shown.bs.tab', function() {
-        loadCekDataCompareTab();
+        loadCekDataActiveSubtab();
         setTimeout(adjustAllPersediaanDataTableAreas, 150);
     });
     $('#cekdata-subtabs a[data-toggle="tab"]').on('shown.bs.tab', function(event) {
@@ -17761,6 +17771,9 @@ window.addEventListener('load', function() {
                 $(this).DataTable().columns.adjust();
             }
         });
+        if (paneSelector === '#panel-cekdata-compare') {
+            loadCekDataCompareTab();
+        }
     });
 
     $('#compare_db_tabel_cek').on('change', function() {

@@ -20029,7 +20029,7 @@ function persediaan_history_generate_count_by_bulan($CI)
 	return $out;
 }
 
-function persediaan_history_generate_load($CI, $history_id)
+function persediaan_history_generate_load($CI, $history_id, $history_only = false)
 {
 	if (!persediaan_history_generate_ensure_tables($CI) || (int) $history_id < 1) {
 		return array('ok' => false, 'message' => 'History tidak ditemukan.');
@@ -20119,18 +20119,9 @@ function persediaan_history_generate_load($CI, $history_id)
 	$summary_tables['bulan_label'] = date('m/Y', strtotime($header->bulan_target . '-01'));
 	$summary_tables['bulan_sumber_label'] = date('m/Y', strtotime($header->tanggal_beli_sumber));
 
-	persediaan_gen_recalc_summary_rekap_meta_normalize($CI, $summary_tables);
-	persediaan_gen_recalc_summary_tables_ensure_totals($CI, $summary_tables);
-
-	// Utama: rebuild dari tabel generate_* (per datatable). Fallback: JSON lama di history_data.
 	$id_generate_run = 0;
-	$from_generate_tables = generate_hasil_datatable_load_verify_by_history($CI, (int) $header->id);
-	if (is_array($from_generate_tables) && !empty($from_generate_tables['ok'])) {
-		$v2_verify = $from_generate_tables;
-		$id_generate_run = (int) (isset($from_generate_tables['id_generate_run']) ? $from_generate_tables['id_generate_run'] : 0);
-		$has_v2_snapshot = true;
-	} else {
-		// Abaikan marker ringan (source=generate_hasil_datatable tanpa rows)
+	$from_generate_tables = null;
+	if ($history_only) {
 		if (is_array($v2_verify) && isset($v2_verify['source']) && $v2_verify['source'] === 'generate_hasil_datatable') {
 			$v2_verify = null;
 		}
@@ -20140,10 +20131,32 @@ function persediaan_history_generate_load($CI, $history_id)
 				|| isset($v2_verify['pembelian_matched'])
 				|| isset($v2_verify['penjualan_matched'])
 			);
+	} else {
+		persediaan_gen_recalc_summary_rekap_meta_normalize($CI, $summary_tables);
+		persediaan_gen_recalc_summary_tables_ensure_totals($CI, $summary_tables);
+
+		// Utama: rebuild dari tabel generate_* (per datatable). Fallback: JSON lama di history_data.
+		$from_generate_tables = generate_hasil_datatable_load_verify_by_history($CI, (int) $header->id);
+		if (is_array($from_generate_tables) && !empty($from_generate_tables['ok'])) {
+			$v2_verify = $from_generate_tables;
+			$id_generate_run = (int) (isset($from_generate_tables['id_generate_run']) ? $from_generate_tables['id_generate_run'] : 0);
+			$has_v2_snapshot = true;
+		} else {
+			// Abaikan marker ringan (source=generate_hasil_datatable tanpa rows)
+			if (is_array($v2_verify) && isset($v2_verify['source']) && $v2_verify['source'] === 'generate_hasil_datatable') {
+				$v2_verify = null;
+			}
+			$has_v2_snapshot = is_array($v2_verify) && !empty($v2_verify['ok'])
+				&& (
+					isset($v2_verify['rows'])
+					|| isset($v2_verify['pembelian_matched'])
+					|| isset($v2_verify['penjualan_matched'])
+				);
+		}
 	}
 
 	$summary_html_out = isset($header->summary_html) ? $header->summary_html : '';
-	if ($summary_html_out === '' && is_array($from_generate_tables) && !empty($from_generate_tables['ok'])) {
+	if (!$history_only && $summary_html_out === '' && is_array($from_generate_tables) && !empty($from_generate_tables['ok'])) {
 		$run_q = $CI->db->where('id_history', (int) $header->id)->order_by('id', 'DESC')->limit(1)->get('generate_run');
 		$run_row = generate_hasil_datatable_safe_row($run_q);
 		if ($run_row && !empty($run_row->summary_html)) {

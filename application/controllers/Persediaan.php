@@ -12190,69 +12190,12 @@ class Persediaan extends CI_Controller
 	}
 
 	/**
-	 * IDs manual yang sudah tersimpan dan valid untuk snapshot bulan ini.
-	 */
-	private function _cek_data_manual_processed_penjualan_ids($bulan)
-	{
-		$ids = array();
-		foreach (array('tbl_penjualan', 'persediaan') as $table) {
-			if (!$this->db->table_exists($table)) {
-				return $ids;
-			}
-		}
-		foreach (array('tgl_jual', 'id_persediaan_barang', 'uuid_persediaan', 'verified_persediaan') as $field) {
-			if (!$this->db->field_exists($field, 'tbl_penjualan')) {
-				return $ids;
-			}
-		}
-		foreach (array('id', 'uuid_persediaan', 'tanggal_beli') as $field) {
-			if (!$this->db->field_exists($field, 'persediaan')) {
-				return $ids;
-			}
-		}
-
-		$tgl_awal = $bulan . '-01';
-		$tgl_akhir = date('Y-m-d', strtotime('+1 month', strtotime($tgl_awal)));
-		$query = $this->db->query(
-			"SELECT tp.`id`
-			 FROM `tbl_penjualan` tp
-			 INNER JOIN `persediaan` p
-			   ON p.`id` = CAST(NULLIF(TRIM(tp.`id_persediaan_barang`), '') AS UNSIGNED)
-			  AND TRIM(COALESCE(p.`uuid_persediaan`, '')) = TRIM(COALESCE(tp.`uuid_persediaan`, ''))
-			 WHERE tp.`tgl_jual` >= ? AND tp.`tgl_jual` < ?
-			   AND p.`tanggal_beli` >= ? AND p.`tanggal_beli` < ?
-			   AND LOWER(TRIM(COALESCE(tp.`verified_persediaan`, ''))) IN (?, ?)
-			   AND TRIM(COALESCE(tp.`uuid_persediaan`, '')) <> ''",
-			array(
-				$tgl_awal,
-				$tgl_akhir,
-				$tgl_awal,
-				$tgl_akhir,
-				tbl_penjualan_verified_persediaan_manual_value(),
-				tbl_penjualan_verified_persediaan_manual_legacy_value(),
-			)
-		);
-		if ($query === false) {
-			$error = $this->db->error();
-			log_message('error', 'Gagal memuat referensi penjualan manual untuk Cek Data: ' . (!empty($error['message']) ? $error['message'] : 'query gagal.'));
-			return $ids;
-		}
-		foreach ($query->result_array() as $row) {
-			$id = isset($row['id']) ? (int) $row['id'] : 0;
-			if ($id > 0) {
-				$ids[] = $id;
-			}
-		}
-		return $ids;
-	}
-
-	/**
 	 * AJAX: baca snapshot Generate yang dipilih, atau yang terakhir, untuk bulan terpilih.
 	 */
 	public function ajax_cek_data_generate_load()
 	{
 		// Read-only snapshot access is shared with authenticated users of the Penjualan page.
-		$this->load->helper(array('pembelian_persediaan', 'persediaan_display'));
+		$this->load->helper('pembelian_persediaan');
 
 		$bulan = trim((string) $this->input->post('bulan', TRUE));
 		if (!preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $bulan)) {
@@ -12262,10 +12205,8 @@ class Persediaan extends CI_Controller
 			));
 			return;
 		}
-		$manual_processed_penjualan_ids = $this->_cek_data_manual_processed_penjualan_ids($bulan);
 
 		@ini_set('memory_limit', '512M');
-		@set_time_limit(300);
 		if (!persediaan_history_generate_ensure_tables($this)) {
 			persediaan_ajax_json_output($this, array(
 				'ok' => false,
@@ -12274,7 +12215,6 @@ class Persediaan extends CI_Controller
 			return;
 		}
 
-		$this->migrate_legacy_generate_rekap_history($bulan);
 		$history = persediaan_history_generate_list($this, $bulan, 500);
 		$history_options = array();
 		$selected_history = null;
@@ -12314,66 +12254,6 @@ class Persediaan extends CI_Controller
 			$table_labels['verify'][$key] = isset($definition['label']) ? $definition['label'] : $key;
 		}
 
-		$latest_run = null;
-		if ($requested_history_id < 1 && generate_hasil_datatable_ensure_tables($this)) {
-			$run_query = $this->db
-				->where('bulan_target', $bulan)
-				->where_in('status', array('selesai', 'gagal'))
-				->order_by('id', 'DESC')
-				->limit(1)
-				->get('generate_run');
-			$latest_run = generate_hasil_datatable_safe_row($run_query);
-		}
-
-		$run_is_newest = $latest_run && !$selected_history;
-		if ($latest_run && $selected_history && !empty($latest_run->waktu_mulai)) {
-			$run_time = strtotime($latest_run->waktu_mulai);
-			$history_time = strtotime($selected_history->tanggal_klik_generate);
-			$run_is_newest = $run_time !== false
-				&& ($history_time === false || $run_time >= $history_time);
-		}
-		if ($run_is_newest) {
-			$verify = generate_hasil_datatable_build_verify_from_run($this, $latest_run);
-			if (is_array($verify) && !empty($verify['ok'])) {
-				$run_status = strtolower(trim((string) $latest_run->status));
-				$run_rekap_data = array(
-					'bulan_target' => $bulan,
-					'bulan_target_label' => persediaan_history_generate_bulan_label($bulan),
-					'unit_columns' => persediaan_list_unit_columns($this),
-					'penjualan_updated_rows' => $this->generate_persediaan_snapshot_bulan($bulan . '-01'),
-				);
-				persediaan_ajax_json_output($this, array(
-					'ok' => true,
-					'found' => true,
-					'bulan' => $bulan,
-					'history_options' => $history_options,
-					'selected_history_id' => 0,
-					'selected_history_order' => 1,
-					'history_id' => 0,
-					'run_id' => (int) $latest_run->id,
-					'run_status' => $run_status,
-					'snapshot_source' => 'generate_run',
-					'has_v2_snapshot' => true,
-					'v2_verify' => $verify,
-					'manual_processed_penjualan_ids' => $manual_processed_penjualan_ids,
-					'summary_tables' => array(),
-					'proses_data' => array(),
-					'rekap_data' => $run_rekap_data,
-					'header' => array(
-						'id' => 0,
-						'bulan_target' => $bulan,
-						'tanggal_klik_generate' => isset($latest_run->waktu_mulai) ? $latest_run->waktu_mulai : '',
-						'tanggal_selesai' => isset($latest_run->waktu_selesai) ? $latest_run->waktu_selesai : '',
-						'nama_user' => isset($latest_run->nama_user) ? $latest_run->nama_user : '',
-						'status' => $run_status,
-					),
-					'table_labels' => $table_labels,
-					'message' => 'Snapshot hasil Generate terbaru dimuat dari tabel generate_*.',
-				));
-				return;
-			}
-		}
-
 		if ($requested_history_id > 0 && $selected_history === null) {
 			persediaan_ajax_json_output($this, array(
 				'ok' => true,
@@ -12386,7 +12266,7 @@ class Persediaan extends CI_Controller
 		}
 
 		if ($selected_history) {
-			$result = persediaan_history_generate_load($this, (int) $selected_history->id);
+			$result = persediaan_history_generate_load($this, (int) $selected_history->id, true);
 			$result['found'] = !empty($result['ok']);
 			$result['history_options'] = $history_options;
 			$result['selected_history_id'] = (int) $selected_history->id;
@@ -12413,15 +12293,6 @@ class Persediaan extends CI_Controller
 					$rekap_data[$table_key] = $table_rows;
 				}
 				$rekap_data = array_merge($meta_rows[0], $rekap_data);
-				if (!empty($manual_processed_penjualan_ids)) {
-					$rekap_data['penjualan_updated_rows'] = $this->generate_persediaan_snapshot_bulan($bulan . '-01');
-				}
-				if (!array_key_exists('jasa_rekap_rows', $rekap_data)
-					|| !array_key_exists('jasa_unmatched_rows', $rekap_data)) {
-					$jasa_data = $this->generate_jasa_rekap_bulanan($bulan);
-					$rekap_data = array_merge($rekap_data, $jasa_data);
-					$rekap_data['jasa_snapshot_rebuilt'] = true;
-				}
 				$result = array(
 					'ok' => true,
 					'found' => true,
@@ -12433,14 +12304,12 @@ class Persediaan extends CI_Controller
 					'snapshot_source' => 'generate_rekap_history',
 					'header' => $result['header'],
 					'rekap_data' => $rekap_data,
-					'manual_processed_penjualan_ids' => $manual_processed_penjualan_ids,
 					'message' => 'Snapshot Generate Persediaan dimuat dari history Generate.',
 				);
 				persediaan_ajax_json_output($this, $result);
 				return;
 			}
 			$result['table_labels'] = $table_labels;
-			$result['manual_processed_penjualan_ids'] = $manual_processed_penjualan_ids;
 			persediaan_ajax_json_output($this, $result);
 			return;
 		}
@@ -12450,15 +12319,8 @@ class Persediaan extends CI_Controller
 			'found' => false,
 			'bulan' => $bulan,
 			'history_options' => $history_options,
-			'rekap_data' => array(
-				'bulan_target' => $bulan,
-				'bulan_target_label' => persediaan_history_generate_bulan_label($bulan),
-				'unit_columns' => persediaan_list_unit_columns($this),
-				'penjualan_updated_rows' => array(),
-				'penjualan_rows' => array(),
-			),
 			'message' => 'Belum ada snapshot Generate untuk bulan ' . $bulan
-				. '. Tabel 9 dan 10 ditampilkan tanpa data.',
+				. '.',
 		));
 	}
 
