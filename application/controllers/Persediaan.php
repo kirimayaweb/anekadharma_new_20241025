@@ -12195,8 +12195,6 @@ class Persediaan extends CI_Controller
 			return;
 		}
 
-		persediaan_generate_schema_ensure_all($this);
-
 		$list = persediaan_history_generate_list($this, $bulan_filter, 300);
 		$tables_ready = persediaan_history_generate_table_exists($this, true);
 		$tables_created = $tables_ready;

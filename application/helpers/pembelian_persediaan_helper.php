@@ -20100,16 +20100,27 @@ function persediaan_history_generate_load($CI, $history_id, $history_only = fals
 		return array('ok' => false, 'message' => 'History tidak ditemukan.');
 	}
 
-	$header = $CI->db->where('id', (int) $history_id)->limit(1)->get('persediaan_history_generate')->row();
+	$header_query = $CI->db->where('id', (int) $history_id)->limit(1);
+	if ($history_only) {
+		$header_query->select(
+			'id, bulan_target, tanggal_beli_sumber, tanggal_klik_generate, tanggal_selesai,
+			reset_deleted_count, target_kosong_verified, status, nama_user, summary_json, rekap_json'
+		);
+	}
+	$header = $header_query->get('persediaan_history_generate')->row();
 	if (!$header) {
 		return array('ok' => false, 'message' => 'History generate tidak ditemukan.');
 	}
 
-	$rows = $CI->db->query(
-		"SELECT `jenis`, `judul`, `row_count`, `totals_json`, `data_json`
+	$sql = "SELECT `jenis`, `judul`, `row_count`, `totals_json`, `data_json`
 		FROM `persediaan_history_generate_data`
-		WHERE `id_history` = ?
-		ORDER BY `id` ASC",
+		WHERE `id_history` = ?";
+	if ($history_only) {
+		$sql .= " AND LEFT(`jenis`, 7) <> 'proses_'";
+	}
+	$sql .= " ORDER BY `id` ASC";
+	$rows = $CI->db->query(
+		$sql,
 		array((int) $history_id)
 	)->result();
 
@@ -20161,7 +20172,7 @@ function persediaan_history_generate_load($CI, $history_id, $history_only = fals
 		}
 	}
 
-	if (!empty($header->proses_json)) {
+	if (!$history_only && !empty($header->proses_json)) {
 		$decoded_proses = json_decode($header->proses_json, true);
 		if (is_array($decoded_proses)) {
 			foreach ($decoded_proses as $k => $v) {

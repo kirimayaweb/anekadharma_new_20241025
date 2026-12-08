@@ -15830,17 +15830,6 @@ window.addEventListener('load', function() {
         $('#cekdata-load-progress-message').text(
             'Memulai proses Cek Data untuk ' + cekDataProgressMonthLabel(bulanKey) + '...'
         );
-        Swal.fire({
-            title: 'Memproses Cek Data',
-            html: '<div class="text-left"><div id="cekdata-swal-progress-message">Memuat tabel untuk '
-                + escapeHtmlGen(cekDataProgressMonthLabel(bulanKey)) + '...</div>'
-                + '<div class="progress mt-2" style="height:14px;">'
-                + '<div id="cekdata-swal-progress-bar" class="progress-bar progress-bar-striped progress-bar-animated bg-info" role="progressbar" style="width:5%"></div>'
-                + '</div><div id="cekdata-swal-progress-percent" class="small text-right mt-1">5%</div></div>',
-            showConfirmButton: false,
-            allowOutsideClick: false,
-            allowEscapeKey: false
-        });
         return cekDataProgressState.cycle;
     }
 
@@ -15876,11 +15865,22 @@ window.addEventListener('load', function() {
         $('#cekdata-load-progress-bar')
             .css('width', percent + '%')
             .attr('aria-valuenow', String(percent));
-        $('#cekdata-swal-progress-bar').attr('aria-valuenow', String(percent));
         $('#cekdata-load-progress-message').text(message);
-        $('#cekdata-swal-progress-bar').css('width', percent + '%');
-        $('#cekdata-swal-progress-percent').text(percent + '%');
-        $('#cekdata-swal-progress-message').text(message);
+    }
+
+    function updateCekDataProgressRendering(bulanKey, current, total) {
+        if (cekDataProgressState.bulanKey !== bulanKey || total < 1) {
+            return;
+        }
+        var percent = Math.min(95, 15 + Math.round((current / total) * 80));
+        var message = 'Menyiapkan tabel hasil Generate untuk '
+            + cekDataProgressMonthLabel(bulanKey) + ' (' + current + '/' + total + ')...';
+        cekDataProgressState.progressPercent = percent;
+        $('#cekdata-load-progress-bar')
+            .css('width', percent + '%')
+            .attr('aria-valuenow', String(percent))
+            .attr('aria-valuetext', message);
+        $('#cekdata-load-progress-message').text(message);
     }
 
     function markCekDataProgressFailure(bulanKey) {
@@ -15960,11 +15960,6 @@ window.addEventListener('load', function() {
             $('#cekdata-load-progress-message').text(
                 'Pemuatan data Cek Data ' + cekDataProgressMonthLabel(token.bulanKey) + ' selesai.'
             );
-            $('#cekdata-swal-progress-bar')
-                .css('width', '100%')
-                .removeClass('progress-bar-striped progress-bar-animated bg-info')
-                .addClass('bg-success');
-            $('#cekdata-swal-progress-percent').text('100%');
             if (cekDataProgressState.notificationActive) {
                 cekDataProgressState.notificationActive = false;
                 var failedRequests = cekDataProgressState.failedRequests;
@@ -15978,7 +15973,8 @@ window.addEventListener('load', function() {
                     timerProgressBar: true,
                     showConfirmButton: true,
                     confirmButtonText: 'OK',
-                    allowOutsideClick: false
+                    allowOutsideClick: true,
+                    allowEscapeKey: true
                 });
             }
             cekDataProgressState.hideTimer = setTimeout(function() {
@@ -16542,7 +16538,7 @@ window.addEventListener('load', function() {
         $select.prop('disabled', false);
     }
 
-    function renderCekDataGenerateRekapHistory(res, bulanKey) {
+    function renderCekDataGenerateRekapHistory(res, bulanKey, onComplete) {
         var $results = $('#cekdata-generate-results');
         var data = res.rekap_data || {};
         var pembelianCompare = data.pembelian_compare || null;
@@ -17018,7 +17014,23 @@ window.addEventListener('load', function() {
                 }
             });
         });
-        tables.forEach(function(table, index) {
+        var renderSeq = cekDataGenerateHistorySeq;
+        var renderCycle = cekDataProgressState.cycle;
+        var rekapTableIndex = 0;
+        function initializeNextRekapTable() {
+            if (renderSeq !== cekDataGenerateHistorySeq || renderCycle !== cekDataProgressState.cycle) {
+                if (typeof onComplete === 'function') {
+                    onComplete();
+                }
+                return;
+            }
+            if (rekapTableIndex >= tables.length) {
+                finishRekapRender();
+                return;
+            }
+            var index = rekapTableIndex++;
+            var table = tables[index];
+            updateCekDataProgressRendering(bulanKey, rekapTableIndex, tables.length);
             var negativeRows = Array.isArray(table.negativeRows)
                 ? mapSaldoNegatifRows(table.negativeRows)
                 : [];
@@ -17065,6 +17077,7 @@ window.addEventListener('load', function() {
             $('#cekdata-generate-rekap-' + index).DataTable({
                 data: table.rows,
                 columns: columns,
+                deferRender: true,
                 createdRow: table.highlightJasaMismatch ? function(row, rowData) {
                     if (rowData[12] === 'Tidak sama') {
                         $('td', row).eq(10).addClass('gen-jasa-qty-mismatch');
@@ -17119,6 +17132,7 @@ window.addEventListener('load', function() {
                 $('#cekdata-generate-rekap-negative-table-' + index).DataTable({
                     data: negativeRows,
                     columns: negativeColumns,
+                    deferRender: true,
                     pageLength: 10,
                     lengthMenu: [[10, 25, 50, 100, -1], [10, 25, 50, 100, 'Semua']],
                     order: [[1, 'asc']],
@@ -17147,79 +17161,89 @@ window.addEventListener('load', function() {
                     }
                 });
             }
-        });
-        if (pembelianCompare && pembelianCompare.available
-            && Number(pembelianCompare.difference_count) > 0) {
-            var pembelianDifferenceRows = (pembelianCompare.differences || []).map(function(row) {
-                return pembelianDifferenceFields.map(function(field) {
-                    return row[field] == null ? '' : row[field];
+            setTimeout(initializeNextRekapTable, 0);
+        }
+
+        function finishRekapRender() {
+            if (pembelianCompare && pembelianCompare.available
+                && Number(pembelianCompare.difference_count) > 0) {
+                var pembelianDifferenceRows = (pembelianCompare.differences || []).map(function(row) {
+                    return pembelianDifferenceFields.map(function(field) {
+                        return row[field] == null ? '' : row[field];
+                    });
                 });
-            });
-            $('#cekdata-pembelian-differences-table').DataTable({
-                data: pembelianDifferenceRows,
-                columns: pembelianDifferenceHeaders.map(function(header, columnIndex) {
-                    return {
-                        data: columnIndex,
-                        className: pembelianDifferenceNumeric.indexOf(columnIndex) >= 0 ? 'text-right' : '',
-                        render: function(value, type) {
-                            if (pembelianDifferenceNumeric.indexOf(columnIndex) < 0) {
-                                return type === 'display'
-                                    ? escapeHtmlGen(value == null ? '' : String(value))
-                                    : (value == null ? '' : value);
+                $('#cekdata-pembelian-differences-table').DataTable({
+                    data: pembelianDifferenceRows,
+                    columns: pembelianDifferenceHeaders.map(function(header, columnIndex) {
+                        return {
+                            data: columnIndex,
+                            className: pembelianDifferenceNumeric.indexOf(columnIndex) >= 0 ? 'text-right' : '',
+                            render: function(value, type) {
+                                if (pembelianDifferenceNumeric.indexOf(columnIndex) < 0) {
+                                    return type === 'display'
+                                        ? escapeHtmlGen(value == null ? '' : String(value))
+                                        : (value == null ? '' : value);
+                                }
+                                var number = Number(value) || 0;
+                                return type === 'display' ? formatGenerateRekapNumber(number) : number;
                             }
-                            var number = Number(value) || 0;
-                            return type === 'display' ? formatGenerateRekapNumber(number) : number;
-                        }
-                    };
-                }),
-                pageLength: 10,
-                lengthMenu: [[10, 25, 50, 100, -1], [10, 25, 50, 100, 'Semua']],
-                order: [],
-                ordering: true,
-                searching: true,
-                paging: true,
-                scrollX: true,
-                autoWidth: false,
-                language: {
-                    emptyTable: 'Tidak ada record berbeda',
-                    info: 'Menampilkan _START_ sampai _END_ dari _TOTAL_ data',
-                    infoEmpty: 'Menampilkan 0 data',
-                    search: 'Cari:',
-                    lengthMenu: 'Tampil _MENU_',
-                    zeroRecords: 'Tidak ada data yang cocok',
-                    paginate: { first: 'Awal', last: 'Akhir', next: 'Berikutnya', previous: 'Sebelumnya' }
-                }
-            });
+                        };
+                    }),
+                    deferRender: true,
+                    pageLength: 10,
+                    lengthMenu: [[10, 25, 50, 100, -1], [10, 25, 50, 100, 'Semua']],
+                    order: [],
+                    ordering: true,
+                    searching: true,
+                    paging: true,
+                    scrollX: true,
+                    autoWidth: false,
+                    language: {
+                        emptyTable: 'Tidak ada record berbeda',
+                        info: 'Menampilkan _START_ sampai _END_ dari _TOTAL_ data',
+                        infoEmpty: 'Menampilkan 0 data',
+                        search: 'Cari:',
+                        lengthMenu: 'Tampil _MENU_',
+                        zeroRecords: 'Tidak ada data yang cocok',
+                        paginate: { first: 'Awal', last: 'Akhir', next: 'Berikutnya', previous: 'Sebelumnya' }
+                    }
+                });
+            }
+            var header = res.header || {};
+            var timestamp = header.tanggal_selesai || header.tanggal_klik_generate || '';
+            var order = parseInt(res.selected_history_order, 10) || 1;
+            var serviceSnapshotAvailable = Array.isArray(data.jasa_rekap_rows)
+                && Array.isArray(data.jasa_unmatched_rows);
+            var serviceSnapshotRebuilt = data.jasa_snapshot_rebuilt === true || Number(data.jasa_snapshot_rebuilt) === 1;
+            var renderedTableCount = tables.length + tables.filter(function(table) {
+                return Array.isArray(table.negativeRows);
+            }).length;
+            var statusMessage = 'History Generate ke-' + order + ' (#' + (res.history_id || '-') + ') untuk bulan '
+                + (header.bulan_target || bulanKey) + (timestamp ? ', selesai ' + timestamp : '')
+                + '. Ditampilkan ' + renderedTableCount + ' DataTable hasil Generate.';
+            if (!serviceSnapshotAvailable) {
+                statusMessage += ' DataTable transaksi jasa tidak tersedia pada snapshot history lama ini; jalankan ulang Generate untuk menyimpan seluruh tabel.';
+            } else if (serviceSnapshotRebuilt) {
+                statusMessage += ' DataTable jasa direkonstruksi dari transaksi bulan tersebut karena history ini dibuat sebelum data jasa tersimpan.';
+            }
+            if (data.jasa_source_message) {
+                statusMessage += ' ' + String(data.jasa_source_message);
+            }
+            setCekDataGenerateStatus(
+                serviceSnapshotAvailable && !serviceSnapshotRebuilt && !data.jasa_source_message ? 'success' : 'warning',
+                statusMessage
+            );
+            if (typeof onComplete === 'function') {
+                onComplete();
+            }
         }
-        var header = res.header || {};
-        var timestamp = header.tanggal_selesai || header.tanggal_klik_generate || '';
-        var order = parseInt(res.selected_history_order, 10) || 1;
-        var serviceSnapshotAvailable = Array.isArray(data.jasa_rekap_rows)
-            && Array.isArray(data.jasa_unmatched_rows);
-        var serviceSnapshotRebuilt = data.jasa_snapshot_rebuilt === true || Number(data.jasa_snapshot_rebuilt) === 1;
-        var renderedTableCount = tables.length + tables.filter(function(table) {
-            return Array.isArray(table.negativeRows);
-        }).length;
-        var statusMessage = 'History Generate ke-' + order + ' (#' + (res.history_id || '-') + ') untuk bulan '
-            + (header.bulan_target || bulanKey) + (timestamp ? ', selesai ' + timestamp : '')
-            + '. Ditampilkan ' + renderedTableCount + ' DataTable hasil Generate.';
-        if (!serviceSnapshotAvailable) {
-            statusMessage += ' DataTable transaksi jasa tidak tersedia pada snapshot history lama ini; jalankan ulang Generate untuk menyimpan seluruh tabel.';
-        } else if (serviceSnapshotRebuilt) {
-            statusMessage += ' DataTable jasa direkonstruksi dari transaksi bulan tersebut karena history ini dibuat sebelum data jasa tersimpan.';
-        }
-        if (data.jasa_source_message) {
-            statusMessage += ' ' + String(data.jasa_source_message);
-        }
-        setCekDataGenerateStatus(
-            serviceSnapshotAvailable && !serviceSnapshotRebuilt && !data.jasa_source_message ? 'success' : 'warning',
-            statusMessage
-        );
+
+        initializeNextRekapTable();
     }
 
-    function renderCekDataGenerateHistory(res, bulanKey) {
+    function renderCekDataGenerateHistory(res, bulanKey, onComplete) {
         if (res.snapshot_source === 'generate_rekap_history') {
-            renderCekDataGenerateRekapHistory(res, bulanKey);
+            renderCekDataGenerateRekapHistory(res, bulanKey, onComplete);
             return;
         }
         var $results = $('#cekdata-generate-results');
@@ -17360,11 +17384,26 @@ window.addEventListener('load', function() {
         });
         $results.html(html || '<p class="text-muted">History Generate ditemukan, tetapi belum ada detail tabel yang tersimpan.</p>');
 
-        if ($.fn.DataTable) {
-            $results.find('table.cekdata-generate-result-dt').each(function() {
-                var index = parseInt((this.id || '').replace('cekdata-generate-result-', ''), 10);
-                var table = renderTables[index] || { rows: [], columns: [] };
-                $(this).DataTable({
+        var renderSeq = cekDataGenerateHistorySeq;
+        var renderCycle = cekDataProgressState.cycle;
+        var $resultTables = $results.find('table.cekdata-generate-result-dt');
+        var resultTableIndex = 0;
+        function initializeNextHistoryTable() {
+            if (renderSeq !== cekDataGenerateHistorySeq || renderCycle !== cekDataProgressState.cycle) {
+                if (typeof onComplete === 'function') {
+                    onComplete();
+                }
+                return;
+            }
+            if (resultTableIndex >= $resultTables.length) {
+                finishHistoryRender();
+                return;
+            }
+            var tableNode = $resultTables.get(resultTableIndex);
+            var index = parseInt((tableNode.id || '').replace('cekdata-generate-result-', ''), 10);
+            var table = renderTables[index] || { rows: [], columns: [] };
+            updateCekDataProgressRendering(bulanKey, resultTableIndex + 1, $resultTables.length);
+            $(tableNode).DataTable({
                     autoWidth: false,
                     columns: table.columns.map(function(column) {
                         return {
@@ -17406,35 +17445,47 @@ window.addEventListener('load', function() {
                     pageLength: 10,
                     scrollX: true
                 });
-            });
+            resultTableIndex++;
+            setTimeout(initializeNextHistoryTable, 0);
         }
 
-        var header = res.header || {};
-        var selesaiAt = header.tanggal_selesai || header.tanggal_klik_generate || '';
-        var historyOrder = parseInt(res.selected_history_order, 10) || 1;
-        var isGenerateRunSnapshot = res.snapshot_source === 'generate_run';
-        var message = isGenerateRunSnapshot
-            ? 'Snapshot hasil Generate #' + (res.run_id || '-') + ' untuk bulan '
-                + (header.bulan_target || bulanKey)
-                + (selesaiAt ? ', diproses ' + selesaiAt : '')
-                + '. Ditampilkan ' + tables.length + ' kelompok tabel.'
-            : 'History Generate ke-' + historyOrder + ' (#' + (res.history_id || header.id || '-') + ')'
-                + ' untuk bulan ' + (header.bulan_target || bulanKey)
-                + (selesaiAt ? ', selesai ' + selesaiAt : '')
-                + '. Ditampilkan ' + tables.length + ' kelompok tabel.';
-        if (isGenerateRunSnapshot && res.run_status !== 'selesai') {
-            message += ' Snapshot ini berstatus ' + (res.run_status || 'tidak diketahui')
-                + '; sebagian detail mungkin belum tersimpan lengkap.';
+        function finishHistoryRender() {
+            var header = res.header || {};
+            var selesaiAt = header.tanggal_selesai || header.tanggal_klik_generate || '';
+            var historyOrder = parseInt(res.selected_history_order, 10) || 1;
+            var isGenerateRunSnapshot = res.snapshot_source === 'generate_run';
+            var message = isGenerateRunSnapshot
+                ? 'Snapshot hasil Generate #' + (res.run_id || '-') + ' untuk bulan '
+                    + (header.bulan_target || bulanKey)
+                    + (selesaiAt ? ', diproses ' + selesaiAt : '')
+                    + '. Ditampilkan ' + tables.length + ' kelompok tabel.'
+                : 'History Generate ke-' + historyOrder + ' (#' + (res.history_id || header.id || '-') + ')'
+                    + ' untuk bulan ' + (header.bulan_target || bulanKey)
+                    + (selesaiAt ? ', selesai ' + selesaiAt : '')
+                    + '. Ditampilkan ' + tables.length + ' kelompok tabel.';
+            if (isGenerateRunSnapshot && res.run_status !== 'selesai') {
+                message += ' Snapshot ini berstatus ' + (res.run_status || 'tidak diketahui')
+                    + '; sebagian detail mungkin belum tersimpan lengkap.';
+            }
+            if (res.has_v2_snapshot === false) {
+                message += ' Snapshot detail V2 tidak tersedia pada history ini; jalankan ulang Generate untuk menyimpan semua detail tabel.';
+            }
+            setCekDataGenerateStatus(
+                res.has_v2_snapshot === false || (isGenerateRunSnapshot && res.run_status !== 'selesai')
+                    ? 'warning'
+                    : 'success',
+                message
+            );
+            if (typeof onComplete === 'function') {
+                onComplete();
+            }
         }
-        if (res.has_v2_snapshot === false) {
-            message += ' Snapshot detail V2 tidak tersedia pada history ini; jalankan ulang Generate untuk menyimpan semua detail tabel.';
+
+        if ($.fn.DataTable && $resultTables.length) {
+            initializeNextHistoryTable();
+        } else {
+            finishHistoryRender();
         }
-        setCekDataGenerateStatus(
-            res.has_v2_snapshot === false || (isGenerateRunSnapshot && res.run_status !== 'selesai')
-                ? 'warning'
-                : 'success',
-            message
-        );
     }
 
     function loadCekDataGenerateHistory(bulanKey, historyId) {
@@ -17468,11 +17519,11 @@ window.addEventListener('load', function() {
             url: urlCekDataGenerateLoad,
             type: 'POST',
             dataType: 'json',
+            timeout: 60000,
             data: { bulan: bulanKey, history_id: selectedHistoryId }
-        }).always(function() {
-            finishCekDataProgressRequest(progressToken);
         }).done(function(res) {
             if (requestSeq !== cekDataGenerateHistorySeq || bulanKey !== getBulanKeyCekData()) {
+                finishCekDataProgressRequest(progressToken);
                 return;
             }
             cekDataGenerateHistoryPendingKey = '';
@@ -17481,6 +17532,7 @@ window.addEventListener('load', function() {
                     (res && res.message) ? res.message : 'Gagal memuat hasil Generate.',
                     'danger'
                 );
+                finishCekDataProgressRequest(progressToken);
                 return;
             }
             updateCekDataGenerateHistoryOptions(
@@ -17493,18 +17545,25 @@ window.addEventListener('load', function() {
                     res.message || 'Belum ada hasil Generate tersimpan untuk bulan ' + bulanKey + '.',
                     'warning'
                 );
+                finishCekDataProgressRequest(progressToken);
                 return;
             }
-            renderCekDataGenerateHistory(res, bulanKey);
-        }).fail(function(xhr) {
+            renderCekDataGenerateHistory(res, bulanKey, function() {
+                finishCekDataProgressRequest(progressToken);
+            });
+        }).fail(function(xhr, textStatus) {
             if (requestSeq !== cekDataGenerateHistorySeq || bulanKey !== getBulanKeyCekData()) {
+                finishCekDataProgressRequest(progressToken);
                 return;
             }
             cekDataGenerateHistoryPendingKey = '';
-            var message = xhr && xhr.responseJSON && xhr.responseJSON.message
-                ? xhr.responseJSON.message
-                : 'Tidak dapat menghubungi server untuk memuat hasil Generate.';
+            var message = textStatus === 'timeout'
+                ? 'Pemuatan hasil Generate melewati batas waktu 60 detik. Silakan coba kembali atau hubungi administrator.'
+                : (xhr && xhr.responseJSON && xhr.responseJSON.message
+                    ? xhr.responseJSON.message
+                    : 'Tidak dapat menghubungi server untuk memuat hasil Generate.');
             clearCekDataGenerateResults(message, 'danger');
+            finishCekDataProgressRequest(progressToken);
         });
     }
 
@@ -18625,11 +18684,27 @@ window.addEventListener('load', function() {
         });
     }
 
+    function initPersediaanDataTableForPane(paneSelector) {
+        var tableByPane = {
+            '#panel-persediaan-barang': '#table-persediaan-barang',
+            '#panel-persediaan-jasa': '#table-persediaan-jasa',
+            '#panel-persediaan-draft-referensi': '#table-persediaan-draft-referensi',
+            '#panel-persediaan-verifikasi': '#table-persediaan-verifikasi'
+        };
+        var selector = tableByPane[paneSelector];
+        if (selector && !$.fn.DataTable.isDataTable(selector)) {
+            initPersediaanTabDataTable(selector);
+        }
+    }
+
+    function initActivePersediaanDataTable() {
+        if (!$('#panel-data-persediaan').hasClass('active')) {
+            return;
+        }
+        initPersediaanDataTableForPane($('#persediaan-data-subtabs a.active').attr('href'));
+    }
+
     try {
-        initPersediaanTabDataTable('#table-persediaan-barang');
-        initPersediaanTabDataTable('#table-persediaan-jasa');
-        initPersediaanTabDataTable('#table-persediaan-draft-referensi');
-        initPersediaanTabDataTable('#table-persediaan-verifikasi');
         setTimeout(adjustAllPersediaanDataTableAreas, 300);
     } catch (dtErr) {
         console.warn('DataTable persediaan:', dtErr);
@@ -20759,6 +20834,7 @@ window.addEventListener('load', function() {
             setTimeout(adjustAllPersediaanDataTableAreas, 150);
         } else if (href === '#panel-data-persediaan') {
             activatePersediaanDataSubTabByKey(getSavedPersediaanDataSubTabKey());
+            initActivePersediaanDataTable();
             if (getSavedPersediaanDataSubTabKey() === 'tracking') {
                 initPersediaanTrackingTable();
             }
@@ -20770,6 +20846,7 @@ window.addEventListener('load', function() {
         persistPersediaanDataSubTabFromClick($(this));
     }).on('shown.bs.tab', function() {
         persistPersediaanDataSubTabFromClick($(this));
+        initPersediaanDataTableForPane($(this).attr('href'));
         if ($(this).attr('href') === '#panel-persediaan-tracking') {
             initPersediaanTrackingTable();
         }
@@ -20789,6 +20866,7 @@ window.addEventListener('load', function() {
             updateInfoBulanTambahPersediaan();
         }
         restorePersediaanTabsFromStorage();
+        initActivePersediaanDataTable();
         if (getSavedPersediaanMainTabKey() === 'data' && getSavedPersediaanDataSubTabKey() === 'tracking') {
             initPersediaanTrackingTable();
         }
