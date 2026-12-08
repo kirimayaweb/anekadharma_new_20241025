@@ -1,0 +1,237 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1600" viewBox="0 0 1200 1600" role="img" aria-labelledby="title desc">
+  <title id="title">Konsep ruang admin dan kelas robotika</title>
+  <desc id="desc">Ilustrasi satu halaman ruang admin dan ruang belajar robotika modern yang dipisahkan pintu geser kaca, lengkap dengan area penerimaan, display robot, kelas, dan arena maze solving.</desc>
+  <defs>
+    <linearGradient id="page" x2="0" y2="1">
+      <stop stop-color="#f4f8fc"/>
+      <stop offset="1" stop-color="#e7eef6"/>
+    </linearGradient>
+    <linearGradient id="wall" x2="0" y2="1">
+      <stop stop-color="#26384f"/>
+      <stop offset="1" stop-color="#18263a"/>
+    </linearGradient>
+    <linearGradient id="glass" x2="1" y2="1">
+      <stop stop-color="#8fe8ff" stop-opacity=".38"/>
+      <stop offset=".55" stop-color="#e2fbff" stop-opacity=".10"/>
+      <stop offset="1" stop-color="#6b9cff" stop-opacity=".32"/>
+    </linearGradient>
+    <linearGradient id="desk" x2="0" y2="1">
+      <stop stop-color="#e8b978"/>
+      <stop offset="1" stop-color="#a96c3d"/>
+    </linearGradient>
+    <linearGradient id="floor" x2="0" y2="1">
+      <stop stop-color="#d8e2eb"/>
+      <stop offset="1" stop-color="#aebdcb"/>
+    </linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="150%">
+      <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#13243a" flood-opacity=".16"/>
+    </filter>
+    <style>
+      .label { font: 700 20px Arial, sans-serif; letter-spacing: 1.4px; }
+      .small { font: 600 14px Arial, sans-serif; }
+      .micro { font: 700 10px Arial, sans-serif; letter-spacing: .5px; }
+      .outline { stroke: #34485e; stroke-width: 4; stroke-linejoin: round; }
+      .person-line { stroke: #34485e; stroke-width: 5; stroke-linecap: round; fill: none; }
+      .robot-line { stroke: #d7edff; stroke-width: 2; fill: #7793ad; }
+    </style>
+    <g id="person">
+      <circle cx="0" cy="0" r="13" fill="#edc49e"/>
+      <path d="M-13 13 Q0 6 13 13 L17 52 L-17 52Z" fill="#3989a8"/>
+      <path d="M-9 52 L-12 78 M9 52 L13 78" class="person-line"/>
+      <path d="M-12 25 L-29 43 M12 25 L27 41" class="person-line"/>
+      <path d="M-19 79 L-8 79 M7 79 L19 79" class="person-line"/>
+    </g>
+    <g id="robot">
+      <rect x="-18" y="-19" width="36" height="32" rx="6" class="robot-line"/>
+      <rect x="-12" y="-30" width="24" height="13" rx="5" fill="#a9d8e8" stroke="#d7edff" stroke-width="2"/>
+      <circle cx="-6" cy="-24" r="2.5" fill="#17344b"/>
+      <circle cx="6" cy="-24" r="2.5" fill="#17344b"/>
+      <path d="M-26 -9 L-18 -4 M18 -4 L26 -10 M-10 13 L-13 24 M10 13 L13 24" class="person-line"/>
+      <circle cx="-27" cy="-10" r="4" fill="#f3bd62"/>
+      <circle cx="27" cy="-11" r="4" fill="#f3bd62"/>
+    </g>
+  </defs>
+
+  <rect width="1200" height="1600" fill="url(#page)"/>
+  <path d="M0 0H1200V18H0Z" fill="#20c8dc"/>
+  <text x="70" y="82" fill="#20354d" font-family="Arial, sans-serif" font-size="17" font-weight="700" letter-spacing="3">KONSEP DESAIN INTERIOR • SEKOLAH ROBOTIKA</text>
+  <text x="70" y="139" fill="#17283c" font-family="Arial, sans-serif" font-size="42" font-weight="800">Dua ruang, satu pengalaman belajar</text>
+  <text x="72" y="177" fill="#5b6d80" font-family="Arial, sans-serif" font-size="19">Area admin yang ramah keluarga terhubung langsung ke kelas robotika yang aktif dan inspiratif.</text>
+
+  <!-- Room model -->
+  <g filter="url(#shadow)">
+    <rect x="54" y="220" width="1092" height="890" rx="24" fill="#fff"/>
+  </g>
+  <rect x="76" y="242" width="1048" height="820" rx="16" fill="#edf3f7" stroke="#d6e0e9" stroke-width="2"/>
+  <path d="M76 258 Q76 242 92 242 H1108 Q1124 242 1124 258 V345 H76Z" fill="url(#wall)"/>
+  <path d="M76 345 H1124 V1006 H76Z" fill="#f1f3f5"/>
+  <path d="M76 1006 H1124 V1062 H76Z" fill="url(#floor)"/>
+  <path d="M76 1006 L330 1062 M330 1006 L480 1062 M870 1006 L720 1062 M1124 1006 L890 1062" stroke="#91a2b1" stroke-width="2" opacity=".55"/>
+
+  <!-- Admin room back wall -->
+  <path d="M92 345 H533 V1004 H92Z" fill="#eef2f5"/>
+  <path d="M106 366 H482 V558 H106Z" fill="#24394d" rx="8"/>
+  <path d="M121 382 H467 V543 H121Z" fill="#15293c"/>
+  <path d="M146 430 H440" stroke="#22c6dc" stroke-width="3"/>
+  <text x="294" y="426" text-anchor="middle" fill="#eaf7ff" font-family="Arial, sans-serif" font-size="19" font-weight="700" letter-spacing="2">SCHOOL</text>
+  <text x="294" y="468" text-anchor="middle" fill="#fff" font-family="Arial, sans-serif" font-size="31" font-weight="800" letter-spacing="1">ROBOTICS</text>
+  <text x="294" y="498" text-anchor="middle" fill="#9addeb" font-family="Arial, sans-serif" font-size="12" font-weight="700" letter-spacing="2">IMAGINE • BUILD • PROGRAM</text>
+  <circle cx="164" cy="397" r="4" fill="#2ad3e6"/><circle cx="425" cy="520" r="4" fill="#2ad3e6"/>
+
+  <!-- Robot display cabinet -->
+  <rect x="102" y="594" width="122" height="322" rx="9" fill="#dce8ee" stroke="#7893a7" stroke-width="3"/>
+  <rect x="110" y="602" width="106" height="306" rx="5" fill="#c6e8f1" fill-opacity=".55"/>
+  <path d="M110 679 H216 M110 756 H216 M110 833 H216" stroke="#829cad" stroke-width="3"/>
+  <g transform="translate(143 654) scale(.57)"><use href="#robot"/></g>
+  <g transform="translate(187 653) scale(.43)"><use href="#robot"/></g>
+  <g transform="translate(164 730) scale(.62)"><use href="#robot"/></g>
+  <g transform="translate(142 809) scale(.48)"><use href="#robot"/></g>
+  <g transform="translate(187 809) scale(.54)"><use href="#robot"/></g>
+  <text x="163" y="939" text-anchor="middle" fill="#40576c" class="micro">DISPLAY ROBOT</text>
+
+  <!-- Reception desk -->
+  <path d="M245 724 H468 L451 753 H257Z" fill="url(#desk)" class="outline"/>
+  <path d="M260 753 H453 V863 H260Z" fill="#b57948" class="outline"/>
+  <path d="M281 778 H435" stroke="#e8c89f" stroke-width="3" opacity=".8"/>
+  <rect x="320" y="679" width="67" height="45" rx="4" fill="#23394e" stroke="#60788c" stroke-width="3"/>
+  <path d="M329 687 H378 V713 H329Z" fill="#66d0dc"/>
+  <text x="353" y="702" text-anchor="middle" fill="#17324a" class="micro">WELCOME</text>
+  <g transform="translate(337 622) scale(.79)"><use href="#person"/></g>
+  <rect x="318" y="675" width="39" height="24" rx="3" fill="#dcebf2" stroke="#526a7c" stroke-width="2"/>
+  <text x="337" y="691" text-anchor="middle" fill="#23394e" class="micro">ADMIN</text>
+
+  <!-- Student and parent at reception -->
+  <g transform="translate(425 695) scale(.66)"><use href="#person"/></g>
+  <path d="M396 752 H449 L455 769 H390Z" fill="#546a7b"/>
+  <g transform="translate(426 628) scale(.42)"><use href="#robot"/></g>
+
+  <!-- Waiting nook -->
+  <rect x="264" y="895" width="195" height="40" rx="13" fill="#457b8e"/>
+  <rect x="280" y="858" width="165" height="48" rx="14" fill="#5792a4"/>
+  <path d="M286 929 V947 M438 929 V947" stroke="#34485e" stroke-width="5"/>
+  <g transform="translate(319 819) scale(.57)"><use href="#person"/></g>
+  <g transform="translate(391 819) scale(.57)"><use href="#person"/></g>
+  <rect x="316" y="887" width="23" height="15" rx="3" fill="#f3dfc5"/>
+  <rect x="389" y="887" width="23" height="15" rx="3" fill="#efcfaa"/>
+  <text x="360" y="978" text-anchor="middle" fill="#40576c" class="micro">AREA TUNGGU ORANG TUA</text>
+
+  <!-- Divider and operable connector -->
+  <rect x="521" y="345" width="25" height="661" fill="#31465b"/>
+  <rect x="531" y="602" width="18" height="260" fill="#26394e"/>
+  <rect x="548" y="594" width="14" height="268" fill="url(#glass)" stroke="#58bbd2" stroke-width="3"/>
+  <rect x="565" y="594" width="14" height="268" fill="url(#glass)" stroke="#58bbd2" stroke-width="3"/>
+  <path d="M552 605 V851 M569 605 V851" stroke="#fff" stroke-width="2" opacity=".7"/>
+  <path d="M547 580 H580 M547 876 H580" stroke="#34485e" stroke-width="5" stroke-linecap="round"/>
+  <rect x="478" y="288" width="150" height="34" rx="17" fill="#e6fbff"/>
+  <text x="553" y="311" text-anchor="middle" fill="#14768b" class="micro">PINTU GESER KACA</text>
+  <path d="M526 331 L544 359 M581 331 L565 359" stroke="#20b9d1" stroke-width="2"/>
+  <path d="M548 728 H568" stroke="#20b9d1" stroke-width="3" marker-end="url(#arrow)"/>
+  <path d="M579 745 H559" stroke="#20b9d1" stroke-width="3" marker-end="url(#arrow)"/>
+  <text x="554" y="890" text-anchor="middle" fill="#effaff" class="micro" transform="rotate(-90 554 890)">BUKA / TUTUP</text>
+
+  <!-- Classroom wall -->
+  <path d="M588 345 H1108 V1004 H588Z" fill="#e9eff3"/>
+  <rect x="622" y="370" width="449" height="150" rx="22" fill="#263d52"/>
+  <rect x="638" y="386" width="417" height="119" rx="15" fill="#1b3045"/>
+  <path d="M663 456 H1030" stroke="#24c5dc" stroke-width="3"/>
+  <text x="847" y="427" text-anchor="middle" fill="#eefaff" font-family="Arial, sans-serif" font-size="22" font-weight="700" letter-spacing="2">ROBOTICS LAB</text>
+  <text x="847" y="482" text-anchor="middle" fill="#a5dfea" font-family="Arial, sans-serif" font-size="13" font-weight="700" letter-spacing="2">LEARN • CODE • TEST • REPEAT</text>
+
+  <!-- Wall-mounted learning screen -->
+  <rect x="966" y="551" width="132" height="103" rx="8" fill="#23394e" stroke="#506a7f" stroke-width="4"/>
+  <rect x="976" y="561" width="112" height="80" rx="3" fill="#d8f6fb"/>
+  <path d="M990 581 H1074 M990 592 H1057 M990 603 H1065 M990 614 H1049" stroke="#4397ad" stroke-width="4"/>
+  <circle cx="1067" cy="580" r="5" fill="#efb95b"/>
+  <text x="1032" y="672" text-anchor="middle" fill="#40576c" class="micro">MATERI &amp; KODE</text>
+
+  <!-- Robot display shelf in classroom -->
+  <path d="M653 550 H890 V559 H653Z" fill="#8da5b5"/>
+  <path d="M665 559 V605 M879 559 V605" stroke="#778e9f" stroke-width="5"/>
+  <g transform="translate(710 547) scale(.48)"><use href="#robot"/></g>
+  <g transform="translate(773 547) scale(.53)"><use href="#robot"/></g>
+  <g transform="translate(836 547) scale(.47)"><use href="#robot"/></g>
+
+  <!-- Student work tables -->
+  <path d="M633 711 H769 L759 730 H643Z" fill="url(#desk)" class="outline"/>
+  <path d="M644 730 H759 V778 H644Z" fill="#ba804d" class="outline"/>
+  <path d="M654 778 V808 M749 778 V808" stroke="#40576c" stroke-width="5"/>
+  <rect x="682" y="673" width="53" height="35" rx="4" fill="#25394e" stroke="#526d80" stroke-width="3"/>
+  <rect x="689" y="679" width="39" height="23" fill="#83dfea"/>
+  <path d="M681 710 H736" stroke="#40576c" stroke-width="3"/>
+  <g transform="translate(664 676) scale(.53)"><use href="#person"/></g>
+  <g transform="translate(745 676) scale(.53)"><use href="#person"/></g>
+  <g transform="translate(720 644) scale(.34)"><use href="#robot"/></g>
+
+  <path d="M790 711 H928 L918 730 H800Z" fill="url(#desk)" class="outline"/>
+  <path d="M801 730 H918 V778 H801Z" fill="#ba804d" class="outline"/>
+  <path d="M811 778 V808 M908 778 V808" stroke="#40576c" stroke-width="5"/>
+  <rect x="837" y="673" width="53" height="35" rx="4" fill="#25394e" stroke="#526d80" stroke-width="3"/>
+  <rect x="844" y="679" width="39" height="23" fill="#83dfea"/>
+  <path d="M836 710 H891" stroke="#40576c" stroke-width="3"/>
+  <g transform="translate(819 676) scale(.53)"><use href="#person"/></g>
+  <g transform="translate(911 676) scale(.53)"><use href="#person"/></g>
+  <g transform="translate(874 644) scale(.34)"><use href="#robot"/></g>
+
+  <!-- Instructor -->
+  <g transform="translate(956 690) scale(.74)">
+    <circle cx="0" cy="0" r="14" fill="#d9aa82"/>
+    <path d="M-14 14 Q0 5 14 14 L18 61 H-18Z" fill="#e8a84b"/>
+    <path d="M-9 60 L-13 93 M9 60 L13 93 M-13 31 L-36 49 M13 30 L31 10" class="person-line"/>
+    <path d="M-20 94 H-7 M7 94 H20" class="person-line"/>
+  </g>
+  <path d="M973 702 L1000 677" stroke="#d7edff" stroke-width="3"/>
+  <text x="960" y="780" text-anchor="middle" fill="#40576c" class="micro">INSTRUKTUR</text>
+
+  <!-- Maze-solving arena -->
+  <rect x="626" y="833" width="454" height="143" rx="12" fill="#fff" stroke="#688196" stroke-width="5"/>
+  <rect x="640" y="846" width="426" height="117" rx="6" fill="#f8fbfc" stroke="#d5e0e8" stroke-width="2"/>
+  <path d="M654 858 H735 V876 H674 V895 H758 V916 H650 V941 H704 M761 857 V889 H795 V859 H846 V883 H818 V903 H868 V942 H813 M884 858 H1048 V880 H1002 V900 H1052 V943 H974 V921 H929 V943 M745 941 V918 H778 V899 H806 M879 920 V901 H907 V881 H938 V858" fill="none" stroke="#263b50" stroke-width="8" stroke-linecap="square" stroke-linejoin="round"/>
+  <path d="M657 935 H696" stroke="#28b7ce" stroke-width="5" marker-end="url(#arrow)"/>
+  <g transform="translate(838 912) scale(.49)"><use href="#robot"/></g>
+  <text x="852" y="993" text-anchor="middle" fill="#40576c" class="micro">ARENA UJI COBA MAZE SOLVING</text>
+  <g transform="translate(1060 824) scale(.48)"><use href="#person"/></g>
+  <rect x="1024" y="866" width="43" height="28" rx="3" fill="#273c50" stroke="#607b8e" stroke-width="2"/>
+  <rect x="1030" y="871" width="31" height="17" fill="#7be0e9"/>
+  <path d="M1023 895 H1068" stroke="#40576c" stroke-width="3"/>
+  <text x="1045" y="913" text-anchor="middle" fill="#40576c" class="micro">UJI &amp; KODE</text>
+
+  <!-- Room labels -->
+  <rect x="92" y="270" width="150" height="38" rx="19" fill="#24bfd3"/>
+  <text x="167" y="295" text-anchor="middle" fill="#10384a" class="label" font-size="16">01 • RUANG ADMIN</text>
+  <rect x="842" y="270" width="176" height="38" rx="19" fill="#24bfd3"/>
+  <text x="930" y="295" text-anchor="middle" fill="#10384a" class="label" font-size="16">02 • RUANG BELAJAR</text>
+  <path d="M93 1028 H1107" stroke="#fff" stroke-width="3" opacity=".8"/>
+
+  <!-- Legend -->
+  <g transform="translate(74 1143)">
+    <circle cx="12" cy="12" r="12" fill="#22bfd4"/>
+    <text x="34" y="18" fill="#40576c" class="small">Penerimaan &amp; konsultasi</text>
+    <circle cx="320" cy="12" r="12" fill="#e8a84b"/>
+    <text x="342" y="18" fill="#40576c" class="small">Belajar bersama instruktur</text>
+    <circle cx="678" cy="12" r="12" fill="#75a0b6"/>
+    <text x="700" y="18" fill="#40576c" class="small">Praktik, pemrograman &amp; uji robot</text>
+  </g>
+
+  <!-- Description panel -->
+  <rect x="54" y="1190" width="1092" height="342" rx="22" fill="#fff" filter="url(#shadow)"/>
+  <rect x="54" y="1190" width="12" height="342" rx="6" fill="#20bfd4"/>
+  <text x="91" y="1245" fill="#1b3046" font-family="Arial, sans-serif" font-size="25" font-weight="800">PENJELASAN DESAIN</text>
+  <text x="91" y="1285" fill="#40566b" font-family="Arial, sans-serif" font-size="17">
+    <tspan x="91" dy="0">Ruang dibagi menjadi dua zona yang jelas dan saling terhubung melalui pintu geser kaca,</tspan>
+    <tspan x="91" dy="27">sehingga orang tua dapat menunggu dengan nyaman sementara aktivitas kelas tetap terlihat.</tspan>
+    <tspan x="91" dy="27">Ruang admin memiliki meja penerimaan untuk konsultasi calon siswa, area tunggu, serta</tspan>
+    <tspan x="91" dy="27">lemari display robot sebagai daya tarik sejak pengunjung masuk.</tspan>
+    <tspan x="91" dy="35">Di ruang belajar, meja kelompok mendukung praktik merakit dan memprogram dengan laptop.</tspan>
+    <tspan x="91" dy="27">Instruktur mendampingi siswa, sementara arena maze solving dipakai untuk menguji robot</tspan>
+    <tspan x="91" dy="27">secara langsung. Palet biru, aksen cyan, pencahayaan LED, kaca, dan furnitur kayu memberi</tspan>
+    <tspan x="91" dy="27">kesan futuristik yang hangat, modern, serta tetap nyaman untuk anak dan keluarga.</tspan>
+  </text>
+  <path d="M91 1500 H1109" stroke="#e0e8ee" stroke-width="2"/>
+  <text x="91" y="1520" fill="#708296" font-family="Arial, sans-serif" font-size="12" font-weight="700" letter-spacing="1">SKEMA KONSEPTUAL • TATA LETAK DAN UKURAN DAPAT DISESUAIKAN DENGAN KONDISI LOKASI</text>
+
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto">
+      <path d="M0 0 L8 4 L0 8Z" fill="#22bfd4"/>
+    </marker>
+  </defs>
+</svg>
