@@ -120,12 +120,16 @@ class Dashboard extends CI_Controller
         $start = sprintf('%04d-%02d-01', $year, $month);
         $end = date('Y-m-d', strtotime($start . ' +1 month'));
 
-        $persediaan_date = "COALESCE(
-            STR_TO_DATE(NULLIF(TRIM(`tanggal`), ''), '%d/%m/%Y'),
-            STR_TO_DATE(NULLIF(TRIM(`tanggal`), ''), '%e/%c/%Y'),
-            STR_TO_DATE(NULLIF(TRIM(`tanggal`), ''), '%Y-%m-%d'),
-            STR_TO_DATE(NULLIF(TRIM(`tanggal`), ''), '%d-%m-%Y')
-        )";
+        if ($this->db->field_exists('tgl_persediaan', 'persediaan')) {
+            $persediaan_date = 'DATE(`tgl_persediaan`)';
+        } else {
+            $persediaan_date = "COALESCE(
+                STR_TO_DATE(NULLIF(TRIM(`tanggal`), ''), '%d/%m/%Y'),
+                STR_TO_DATE(NULLIF(TRIM(`tanggal`), ''), '%e/%c/%Y'),
+                STR_TO_DATE(NULLIF(TRIM(`tanggal`), ''), '%Y-%m-%d'),
+                STR_TO_DATE(NULLIF(TRIM(`tanggal`), ''), '%d-%m-%Y')
+            )";
+        }
         $saldo_awal = $this->db->query(
             "SELECT COALESCE(SUM(COALESCE(`sa`, 0) * COALESCE(`hpp`, 0)), 0) AS total
              FROM `persediaan`

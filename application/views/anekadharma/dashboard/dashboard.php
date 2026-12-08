@@ -68,7 +68,7 @@
                                 <i class="fa fa-hand-paper-o"></i>
                                 Seret grafik untuk memutar 3D, scroll untuk zoom. Gunakan Reset 3D untuk kembali ke tampilan awal.
                             </div>
-                            <div class="dashboard-inventory-chart-footnote">Nilai ditampilkan dalam Rupiah berdasarkan tanggal transaksi pada bulan dan tahun yang dipilih.</div>
+                            <div class="dashboard-inventory-chart-footnote">Saldo awal dihitung dari SA × HPP untuk record dengan tgl_persediaan pada bulan dan tahun yang dipilih. Nilai transaksi lainnya mengikuti tanggal transaksinya.</div>
                         </div>
                         <script>
                             (function($) {
@@ -81,7 +81,7 @@
                                 var $month = $('#dashboard-chart-month');
                                 var $year = $('#dashboard-chart-year');
                                 var $status = $('#dashboard-chart-status');
-                                var cachePrefix = 'anekadharma.dashboard.inventory-chart.v1.';
+                                var cachePrefix = 'anekadharma.dashboard.inventory-chart.v2.';
                                 var cacheWarning = '';
                                 var activeRequest = null;
                                 var requestSequence = 0;
