@@ -10,6 +10,7 @@ $source_rows = isset($source_rows) && is_array($source_rows) ? $source_rows : ar
 $purchase_rows = isset($purchase_rows) && is_array($purchase_rows) ? $purchase_rows : array();
 $purchase_matched = isset($purchase_matched) && is_array($purchase_matched) ? $purchase_matched : array();
 $purchase_new = isset($purchase_new) && is_array($purchase_new) ? $purchase_new : array();
+$generation_info_rows = isset($generation_info_rows) && is_array($generation_info_rows) ? $generation_info_rows : array();
 $rows_bahan_proses = isset($rows_bahan_proses) && is_array($rows_bahan_proses) ? $rows_bahan_proses : array();
 $rows_bahan_tidak_terproses = isset($rows_bahan_tidak_terproses) && is_array($rows_bahan_tidak_terproses) ? $rows_bahan_tidak_terproses : array();
 $bahan_has_issues = !empty($rows_bahan_tidak_terproses) || empty($persediaan_sync_ok);
@@ -133,12 +134,18 @@ $bahan_table = function ($rows, $table_id, $empty_text) {
 		<?php if (!empty($persediaan_sync_message)) { ?><br/>Recalculate persediaan: <?php echo htmlspecialchars((string) $persediaan_sync_message, ENT_QUOTES, 'UTF-8'); ?><?php } ?>
 	</div>
 
+	<ul class="nav nav-tabs mb-3" role="tablist">
+		<li class="nav-item"><a class="nav-link active" data-toggle="tab" href="#gen-stock-result-main" role="tab">Hasil Generate</a></li>
+		<li class="nav-item"><a class="nav-link" data-toggle="tab" href="#gen-stock-result-info" role="tab">Informasi (<?php echo count($generation_info_rows); ?>)</a></li>
+	</ul>
+	<div class="tab-content">
+	<div class="tab-pane fade show active" id="gen-stock-result-main" role="tabpanel">
 	<section class="mb-4">
 		<h5>1. Persediaan stock bulanan — hasil copy bulan sebelumnya</h5>
 		<p class="small text-muted mb-2">
 			Sumber: <code><?php echo htmlspecialchars($tabel_sumber, ENT_QUOTES, 'UTF-8'); ?></code>
 			(<?php echo htmlspecialchars($bulan_sumber_label, ENT_QUOTES, 'UTF-8'); ?>),
-			semua record dengan <code>total_10</code> bukan nol, termasuk saldo negatif. Nilai ini merupakan stock awal sebelum pembelian bulan target.
+			hanya record dengan <code>total_10 &gt; 0</code>. Nilai ini merupakan stock awal sebelum pembelian bulan target.
 		</p>
 		<div class="table-responsive">
 			<table id="table-stock-bulanan-sumber" class="table table-bordered table-striped table-sm persediaan-tab-dt gen-stock-bulanan-dt" style="width:100%;" data-money-cols="[]" data-fixed-left="0" data-order-col="3">
@@ -211,4 +218,35 @@ $bahan_table = function ($rows, $table_id, $empty_text) {
 		'jasa_unmatched_rows' => isset($jasa_unmatched_rows) ? $jasa_unmatched_rows : array(),
 		'jasa_source_message' => isset($jasa_source_message) ? $jasa_source_message : '',
 	)); ?>
+	</div>
+	<div class="tab-pane fade" id="gen-stock-result-info" role="tabpanel">
+		<div class="table-responsive">
+			<table class="table table-bordered table-striped table-sm">
+				<thead><tr>
+					<th>No</th><th>Sumber</th><th>ID</th><th>Tanggal</th><th>Nama Barang</th>
+					<th>Satuan</th><th>HPP</th><th>Jumlah</th><th>Status</th><th>Keterangan</th>
+				</tr></thead>
+				<tbody>
+					<?php foreach ($generation_info_rows as $index => $row) { ?>
+						<tr>
+							<td><?php echo (int) ($index + 1); ?></td>
+							<td><?php echo htmlspecialchars(isset($row['sumber']) ? (string) $row['sumber'] : '', ENT_QUOTES, 'UTF-8'); ?></td>
+							<td><?php echo htmlspecialchars(isset($row['id_sumber']) ? (string) $row['id_sumber'] : '', ENT_QUOTES, 'UTF-8'); ?></td>
+							<td><?php echo htmlspecialchars(isset($row['tanggal']) ? (string) $row['tanggal'] : '', ENT_QUOTES, 'UTF-8'); ?></td>
+							<td><?php echo htmlspecialchars(isset($row['nama_barang']) ? (string) $row['nama_barang'] : '', ENT_QUOTES, 'UTF-8'); ?></td>
+							<td><?php echo htmlspecialchars(isset($row['satuan']) ? (string) $row['satuan'] : '', ENT_QUOTES, 'UTF-8'); ?></td>
+							<td class="text-right"><?php echo htmlspecialchars(persediaan_format_rupiah_tampil(isset($row['hpp']) ? $row['hpp'] : 0), ENT_QUOTES, 'UTF-8'); ?></td>
+							<td class="text-right"><?php echo htmlspecialchars(persediaan_format_angka_tampil(isset($row['jumlah']) ? $row['jumlah'] : 0), ENT_QUOTES, 'UTF-8'); ?></td>
+							<td><?php echo htmlspecialchars(isset($row['status']) ? (string) $row['status'] : '', ENT_QUOTES, 'UTF-8'); ?></td>
+							<td><?php echo htmlspecialchars(isset($row['keterangan']) ? (string) $row['keterangan'] : '', ENT_QUOTES, 'UTF-8'); ?></td>
+						</tr>
+					<?php } ?>
+					<?php if (empty($generation_info_rows)) { ?>
+						<tr><td colspan="10" class="text-center text-muted">Tidak ada record sumber yang dilewati.</td></tr>
+					<?php } ?>
+				</tbody>
+			</table>
+		</div>
+	</div>
+	</div>
 </div>

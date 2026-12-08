@@ -4773,6 +4773,10 @@ function tbl_penjualan_filter_auto_verified_persediaan($rows)
  */
 function tbl_penjualan_set_verified_persediaan($CI, $id_penjualan, $value)
 {
+	if (!empty($CI->persediaan_generate_source_readonly)) {
+		return true;
+	}
+
 	$id_penjualan = (int) $id_penjualan;
 	if ($id_penjualan < 1 || !tbl_penjualan_ensure_verified_persediaan_column($CI)) {
 		return false;
@@ -15474,7 +15478,9 @@ function persediaan_generate_recalculate_proses_pecah_satuan_row($CI, $ctx, $que
 		}
 	}
 
-	pecah_satuan_sync_link_persediaan_after_match($CI, $id, $row, $pick_src, null);
+	if (empty($ctx['source_readonly'])) {
+		pecah_satuan_sync_link_persediaan_after_match($CI, $id, $row, $pick_src, null);
+	}
 
 	$src_id = (int) $pick_src->id;
 	if (!isset($pecah_accum['src'][$src_id])) {
@@ -15541,7 +15547,9 @@ function persediaan_generate_recalculate_proses_pecah_satuan_row($CI, $ctx, $que
 	$sa_baru = '';
 	$total_tgt_baru = '';
 	if ($pick_tgt) {
-		pecah_satuan_sync_link_persediaan_after_match($CI, $id, $row, $pick_src, $pick_tgt);
+		if (empty($ctx['source_readonly'])) {
+			pecah_satuan_sync_link_persediaan_after_match($CI, $id, $row, $pick_src, $pick_tgt);
+		}
 		if (!isset($pecah_accum['tgt'][$tgt_id])) {
 			$fresh_t = $CI->db->where('id', $tgt_id)->limit(1)->get('persediaan')->row();
 			$pecah_accum['tgt'][$tgt_id] = array(
@@ -18438,11 +18446,13 @@ function persediaan_generate_schema_ensure_all($CI, $include_purchase_tracking =
 	persediaan_generate_ensure_beli_column_capacity($CI);
 	$hist_ok = persediaan_history_generate_ensure_tables($CI);
 	$gen_ok = generate_hasil_datatable_ensure_tables($CI);
-	tbl_penjualan_ensure_verified_persediaan_column($CI);
-	tbl_penjualan_ensure_kategori_column($CI);
-	tbl_penjualan_sync_kategori_jasa_all($CI);
-	tbl_penjualan_ensure_source_referensi_columns($CI);
-	persediaan_generate_ensure_all_refered_manual_audit_columns($CI);
+	if (empty($CI->persediaan_generate_source_readonly)) {
+		tbl_penjualan_ensure_verified_persediaan_column($CI);
+		tbl_penjualan_ensure_kategori_column($CI);
+		tbl_penjualan_sync_kategori_jasa_all($CI);
+		tbl_penjualan_ensure_source_referensi_columns($CI);
+		persediaan_generate_ensure_all_refered_manual_audit_columns($CI);
+	}
 	return (bool) ($hist_ok && $gen_ok);
 }
 
@@ -18454,9 +18464,11 @@ function persediaan_generate_ensure_transaction_audit_columns($CI, $include_purc
 		'status_generate' => 'VARCHAR(50) NULL DEFAULT NULL',
 	);
 
-	$tables = $include_purchase_tracking
-		? array('tbl_pembelian', 'tbl_penjualan')
-		: array('tbl_penjualan');
+	$tables = !empty($CI->persediaan_generate_source_readonly)
+		? array()
+		: ($include_purchase_tracking
+			? array('tbl_pembelian', 'tbl_penjualan')
+			: array('tbl_penjualan'));
 	foreach ($tables as $table) {
 		if (!$CI->db->table_exists($table)) {
 			continue;
@@ -31885,6 +31897,83 @@ function persediaan_gen_v2_hpp_key($nilai)
 	return (string) (int) floor(persediaan_parse_angka($nilai));
 }
 
+function persediaan_gen_v2_production_duplicate_key($tanggal, $nama, $satuan, $hpp, $jumlah)
+{
+	$tanggal = substr(trim((string) $tanggal), 0, 10);
+	$nama = (string) $nama;
+	$satuan = (string) $satuan;
+	$jumlah = persediaan_parse_angka($jumlah);
+	if ($tanggal === '' || $nama === '' || $satuan === '' || $jumlah <= 0
+		|| !function_exists('persediaan_generate_identity_key')) {
+		return '';
+	}
+
+	$identity = persediaan_generate_identity_key($nama, $hpp, $satuan);
+	return hash('sha256', serialize(array($tanggal, $identity, sprintf('%.4F', $jumlah))));
+}
+
+function persediaan_gen_v2_build_production_duplicate_counts($CI, $tgl_awal, $tgl_akhir)
+{
+	$counts = array();
+	if (!$CI->db->table_exists('sys_unit_produk')) {
+		return $counts;
+	}
+	foreach (array('tgl_transaksi', 'nama_barang', 'satuan', 'harga_satuan', 'jumlah_produksi') as $field) {
+		if (!$CI->db->field_exists($field, 'sys_unit_produk')) {
+			return $counts;
+		}
+	}
+
+	$query = $CI->db->query(
+		"SELECT `tgl_transaksi`, `nama_barang`, `satuan`, `harga_satuan`, `jumlah_produksi`
+		FROM `sys_unit_produk`
+		WHERE `tgl_transaksi` IS NOT NULL AND `tgl_transaksi` <> '0000-00-00'
+		AND DATE(`tgl_transaksi`) >= ? AND DATE(`tgl_transaksi`) <= ?",
+		array($tgl_awal, $tgl_akhir)
+	);
+	if ($query === false) {
+		$error = $CI->db->error();
+		throw new Exception('Gagal membaca sumber produksi untuk pemeriksaan duplikasi: '
+			. (!empty($error['message']) ? $error['message'] : 'kesalahan database.'));
+	}
+
+	foreach ($query->result() as $row) {
+		$key = persediaan_gen_v2_production_duplicate_key(
+			$row->tgl_transaksi,
+			$row->nama_barang,
+			$row->satuan,
+			$row->harga_satuan,
+			$row->jumlah_produksi
+		);
+		if ($key !== '') {
+			$counts[$key] = isset($counts[$key]) ? $counts[$key] + 1 : 1;
+		}
+	}
+
+	return $counts;
+}
+
+function persediaan_gen_v2_consume_production_duplicate($purchase, array &$remaining)
+{
+	if (strtolower(trim((string) (isset($purchase->spop) ? $purchase->spop : ''))) !== 'produksi') {
+		return false;
+	}
+
+	$key = persediaan_gen_v2_production_duplicate_key(
+		isset($purchase->tgl_po) ? $purchase->tgl_po : '',
+		isset($purchase->uraian) ? $purchase->uraian : '',
+		isset($purchase->satuan) ? $purchase->satuan : '',
+		isset($purchase->harga_satuan) ? $purchase->harga_satuan : 0,
+		isset($purchase->jumlah) ? $purchase->jumlah : 0
+	);
+	if ($key === '' || empty($remaining[$key])) {
+		return false;
+	}
+
+	$remaining[$key]--;
+	return true;
+}
+
 function persediaan_gen_v2_adjust_tanggal_ke_bulan_target($tanggal_sumber, $tanggal_beli_target)
 {
 	$tanggal_beli_target = trim((string) $tanggal_beli_target);
@@ -33410,6 +33499,7 @@ function persediaan_gen_v2_proses_penjualan_row($CI, $ctx, $row_penjualan, &$map
 	$base = array(
 		'fase' => 'proses_penjualan',
 		'id_penjualan' => $id,
+		'tgl_jual' => isset($row_penjualan->tgl_jual) ? (string) $row_penjualan->tgl_jual : '',
 		'namabarang' => $nama,
 		'satuan' => $satuan,
 		'hpp' => $harga,
@@ -33419,7 +33509,7 @@ function persediaan_gen_v2_proses_penjualan_row($CI, $ctx, $row_penjualan, &$map
 	);
 
 	if ($jumlah <= 0) {
-		if ($id > 0) {
+		if (empty($ctx['source_readonly']) && $id > 0) {
 			tbl_penjualan_set_verified_persediaan($CI, $id, null);
 		}
 		return array_merge($base, array(
@@ -33435,7 +33525,7 @@ function persediaan_gen_v2_proses_penjualan_row($CI, $ctx, $row_penjualan, &$map
 	$tanggal_beli_sumber = isset($ctx['tanggal_beli_sumber']) ? $ctx['tanggal_beli_sumber'] : '';
 
 	if (trim($nama) === '') {
-		if ($id > 0) {
+		if (empty($ctx['source_readonly']) && $id > 0) {
 			tbl_penjualan_set_verified_persediaan($CI, $id, null);
 		}
 		return array_merge($base, array(
@@ -33450,99 +33540,14 @@ function persediaan_gen_v2_proses_penjualan_row($CI, $ctx, $row_penjualan, &$map
 	$uuid_updated = false;
 	$generate_status = 'terproses update';
 	if (!$existing) {
-		$kategori = penjualan_row_is_jasa($row_penjualan) ? 'jasa' : 'barang';
-		$existing = persediaan_gen_v2_insert_empty_persediaan_by_name(
-			$CI,
-			$ctx,
-			$nama,
-			$satuan,
-			$harga,
-			$kategori,
-			'gen_penjualan:' . $id
-		);
-		persediaan_recalculate_map_add_row($map, $existing);
-		$map['total'] = isset($map['total']) ? ((int) $map['total'] + 1) : 1;
-		$match_via = 'insert_nama';
-		$generate_status = 'terproses insert';
-	}
-	$lookup = array('row' => $existing, 'match_via' => $match_via);
-
-	if (
-		!$existing
-		&& $uuid_p !== ''
-		&& is_array($cache_pembelian)
-		&& !empty($cache_pembelian['uuid_persediaan'][$uuid_p])
-		&& empty($map['by_uuid_pers'][$uuid_p])
-		&& empty($ctx['preserve_target_persediaan'])
-	) {
-		$row_src = persediaan_gen_v2_find_persediaan_by_uuid_any($CI, $uuid_p);
-		if ($row_src && persediaan_generate_identity_matches($row_src, $nama, $harga, $satuan)) {
-			$ts_src = strtotime(isset($row_src->tanggal_beli) ? $row_src->tanggal_beli : '');
-			$bulan_src = ($ts_src !== false) ? date('Y-m', $ts_src) : '';
-			$bulan_target = date('Y-m', strtotime($tanggal_beli_target . '-01'));
-			$in_target = ($bulan_src === $bulan_target);
-			if (!$in_target) {
-				try {
-					$copy_item = persediaan_gen_v2_insert_copy_from_sumber($CI, $ctx, $row_src, $next_id, $map);
-					if (!empty($copy_item['aksi']) && $copy_item['aksi'] === 'INSERT') {
-						$row_baru = $CI->db->where('id', (int) $copy_item['id'])->limit(1)->get('persediaan')->row();
-						if ($row_baru) {
-							persediaan_recalculate_map_add_row($map, $row_baru);
-							$existing = $row_baru;
-							$match_via = 'copy_bulan_sumber';
-							$generate_status = 'terproses insert';
-						}
-					}
-				} catch (Exception $ex_copy) {
-					if ($id > 0) {
-						tbl_penjualan_set_verified_persediaan($CI, $id, null);
-					}
-					return array_merge($base, array(
-						'aksi' => 'GAGAL',
-						'kategori' => 'tidak_masuk',
-						'keterangan' => 'Gagal copy persediaan dari bulan lain: ' . $ex_copy->getMessage(),
-					));
-				}
-			}
-		}
-	}
-
-	if (!$existing && !empty($lookup['stok_row'])) {
-		$stock_candidate = $lookup['stok_row'];
-		$qty_available = max(0, (int) floor(persediaan_parse_angka(isset($stock_candidate->total_10) ? $stock_candidate->total_10 : 0)));
-		if ($id > 0) {
-			tbl_penjualan_set_verified_persediaan($CI, $id, null);
-		}
-		return array_merge($base, array(
-			'aksi' => 'STOK_KURANG',
-			'kategori' => 'tidak_masuk',
-			'id_persediaan' => (int) $stock_candidate->id,
-			'penjualan_lama' => isset($stock_candidate->penjualan) ? (string) $stock_candidate->penjualan : '0',
-			'total_10' => (string) $qty_available,
-			'keterangan' => 'Stok total_10=' . $qty_available . ' kurang dari jumlah penjualan=' . $jumlah . '; tidak di-update dan tidak ditandai refered.',
-		));
-	}
-
-	if (!$existing) {
-		$ket = 'Tidak ditemukan di persediaan bulan target';
-		if ($uuid_p !== '') {
-			$ket .= ' (uuid=' . $uuid_p . ')';
-		}
-		if ($nama !== '' && $satuan !== '') {
-			$ket .= '; nama_barang+satuan+hpp (' . $nama . ' / ' . $satuan . ' / ' . $harga . ') juga tidak cocok';
-		}
-
-		if ($id > 0) {
-			tbl_penjualan_set_verified_persediaan($CI, $id, null);
-		}
 		return array_merge($base, array(
 			'aksi' => 'TIDAK_MASUK',
 			'kategori' => 'tidak_masuk',
-			'keterangan' => $ket,
+			'keterangan' => 'Barang tidak tersedia pada saldo awal atau transaksi masuk bulan target; penjualan dilewati.',
 		));
 	}
 
-	if ($existing && $id > 0) {
+	if (empty($ctx['source_readonly']) && $existing && $id > 0) {
 		$pers_uuid = trim((string) $existing->uuid_persediaan);
 		if ($pers_uuid !== '' && $pers_uuid !== $uuid_p) {
 			$CI->db->where('id', $id);
@@ -33555,7 +33560,7 @@ function persediaan_gen_v2_proses_penjualan_row($CI, $ctx, $row_penjualan, &$map
 
 	$existing = $CI->db->where('id', (int) $existing->id)->limit(1)->get('persediaan')->row();
 	if (!$existing) {
-		if ($id > 0) {
+		if (empty($ctx['source_readonly']) && $id > 0) {
 			tbl_penjualan_set_verified_persediaan($CI, $id, null);
 		}
 		return array_merge($base, array(
@@ -33566,7 +33571,7 @@ function persediaan_gen_v2_proses_penjualan_row($CI, $ctx, $row_penjualan, &$map
 	}
 
 	if (!persediaan_generate_identity_matches($existing, $nama, $harga, $satuan)) {
-		if ($id > 0) {
+		if (empty($ctx['source_readonly']) && $id > 0) {
 			tbl_penjualan_set_verified_persediaan($CI, $id, null);
 		}
 		return array_merge($base, array(
@@ -33578,8 +33583,16 @@ function persediaan_gen_v2_proses_penjualan_row($CI, $ctx, $row_penjualan, &$map
 	}
 
 	$upd = persediaan_generate_recalculate_tambah_penjualan_row($CI, $existing, $jumlah, $row_penjualan);
+	if (!empty($upd['skipped'])) {
+		return array_merge($base, array(
+			'aksi' => 'SKIP',
+			'kategori' => 'skip',
+			'id_persediaan' => (int) $existing->id,
+			'keterangan' => 'Penjualan dilewati karena record persediaan tidak memiliki sumber stok masuk.',
+		));
+	}
 	if (!empty($upd['insufficient_stock'])) {
-		if ($id > 0) {
+		if (empty($ctx['source_readonly']) && $id > 0) {
 			tbl_penjualan_set_verified_persediaan($CI, $id, null);
 		}
 		return array_merge($base, array(
@@ -33590,7 +33603,7 @@ function persediaan_gen_v2_proses_penjualan_row($CI, $ctx, $row_penjualan, &$map
 		));
 	}
 	if (empty($upd['update_ok'])) {
-		if ($id > 0) {
+		if (empty($ctx['source_readonly']) && $id > 0) {
 			tbl_penjualan_set_verified_persediaan($CI, $id, null);
 		}
 		return array_merge($base, array(
@@ -33606,7 +33619,7 @@ function persediaan_gen_v2_proses_penjualan_row($CI, $ctx, $row_penjualan, &$map
 	if (!$row_after_update
 		|| $penjualan_terverifikasi !== (int) $upd['penjualan_baru']
 		|| $total_10_terverifikasi !== (int) $upd['total_10']) {
-		if ($id > 0) {
+		if (empty($ctx['source_readonly']) && $id > 0) {
 			tbl_penjualan_set_verified_persediaan($CI, $id, null);
 		}
 		return array_merge($base, array(
@@ -33637,7 +33650,7 @@ function persediaan_gen_v2_proses_penjualan_row($CI, $ctx, $row_penjualan, &$map
 		$ket .= ' | unit kolom ' . $upd['kolom_unit'] . ' +=' . $jumlah . ' (' . $upd['unit_lama'] . ' → ' . $upd['unit_baru'] . ')';
 	}
 
-	if ($id > 0) {
+	if (empty($ctx['source_readonly']) && $id > 0) {
 		tbl_penjualan_set_verified_persediaan($CI, $id, tbl_penjualan_verified_persediaan_refered_value());
 		if ($existing) {
 			tbl_penjualan_set_refered_manual_audit($CI, $id, $existing);
@@ -33765,7 +33778,15 @@ function persediaan_gen_v2_classify_penjualan_row_display($CI, $ctx, $row_pen, $
 /**
  * Insert 1:1 record pembelian → persediaan (V2 proses pembelian).
  */
-function persediaan_gen_v2_insert_pembelian_row($CI, $ctx, $row_pembelian, $tabel, &$next_id, array $marker_map = array())
+function persediaan_gen_v2_insert_pembelian_row(
+	$CI,
+	$ctx,
+	$row_pembelian,
+	$tabel,
+	&$next_id,
+	array $marker_map = array(),
+	array &$production_duplicate_remaining = array()
+)
 {
 	$CI->load->helper('persediaan_display');
 
@@ -33815,6 +33836,19 @@ function persediaan_gen_v2_insert_pembelian_row($CI, $ctx, $row_pembelian, $tabe
 			'tabel' => $tabel,
 			'id_pembelian' => $id_pembelian,
 			'keterangan' => 'jumlah <= 0',
+		);
+	}
+	if (persediaan_gen_v2_consume_production_duplicate($row_pembelian, $production_duplicate_remaining)) {
+		return array(
+			'fase' => 'proses_pembelian',
+			'aksi' => 'SKIP',
+			'tabel' => $tabel,
+			'id_pembelian' => $id_pembelian,
+			'namabarang' => $nama,
+			'satuan' => $satuan,
+			'hpp' => $hpp_t,
+			'spop' => $spop,
+			'keterangan' => 'Duplikat sys_unit_produk; stok masuk dihitung satu kali melalui sumber produksi.',
 		);
 	}
 
@@ -34250,9 +34284,18 @@ function persediaan_gen_v2_finish($CI, $bulan, $ctx, &$state, $state_key, $batch
 	), $items, persediaan_generate_recalculate_batch_response_meta($state));
 }
 
-function persediaan_generate_v2_batch($CI, $bulan, $offset, $limit, $start = false)
+function persediaan_generate_v2_batch(
+	$CI,
+	$bulan,
+	$offset,
+	$limit,
+	$start = false,
+	$force_rebuild = false,
+	$source_readonly = false
+)
 {
 	$CI->load->helper('persediaan_display');
+	$CI->persediaan_generate_source_readonly = $source_readonly ? 1 : 0;
 	$limit = persediaan_generate_recalculate_normalize_batch_limit($limit);
 
 	if (!preg_match('/^\d{4}-\d{2}$/', $bulan)) {
@@ -34330,9 +34373,11 @@ function persediaan_generate_v2_batch($CI, $bulan, $offset, $limit, $start = fal
 		'total_sumber_all' => $count_sumber_all,
 		'allow_negative_stock' => 1,
 		'match_by_name_only' => 1,
+		'source_readonly' => $source_readonly ? 1 : 0,
 	);
 
-	$preserve_target = !$CI->db->field_exists('tgl_persediaan', 'persediaan')
+	$preserve_target = !$force_rebuild
+		&& !$CI->db->field_exists('tgl_persediaan', 'persediaan')
 		&& persediaan_gen_v2_target_bulan_has_persediaan($CI, $tgl_awal, $tgl_akhir);
 	$ctx['preserve_target_persediaan'] = $preserve_target ? 1 : 0;
 
@@ -34361,13 +34406,18 @@ function persediaan_generate_v2_batch($CI, $bulan, $offset, $limit, $start = fal
 
 		$row_max = $CI->db->query("SELECT MAX(`id`) AS max_id FROM `persediaan`")->row();
 		$state = array(
-			'phase' => 'proses_pembelian',
+			'phase' => 'reset_target',
 			'proses_pembelian_tabel' => 'tbl_pembelian',
 			'tanggal_klik_generate' => $tanggal_klik_generate,
 			'preserve_target_persediaan' => $preserve_target ? 1 : 0,
 			'target_kosong_verified' => 0,
 			'reset_target' => 0,
 			'next_id' => $row_max && $row_max->max_id ? ((int) $row_max->max_id + 1) : 1,
+			'production_duplicate_remaining' => persediaan_gen_v2_build_production_duplicate_counts(
+				$CI,
+				$tgl_awal,
+				$tgl_akhir
+			),
 			'ctx_counts' => array(
 				'count_sumber_all' => (int) $count_sumber_all,
 				'count_target' => (int) $count_target,
@@ -34597,15 +34647,19 @@ function persediaan_generate_v2_batch($CI, $bulan, $offset, $limit, $start = fal
 
 	// --- Fase 2: Verifikasi tbl_penjualan ---
 	if ($state['phase'] === 'verifikasi_penjualan') {
-		if (empty($state['kategori_jasa_synced'])) {
+		if (empty($ctx['source_readonly']) && empty($state['kategori_jasa_synced'])) {
 			tbl_penjualan_ensure_kategori_column($CI);
 			$state['kategori_jasa_synced'] = tbl_penjualan_sync_kategori_jasa_all($CI);
 			$state['stats']['kategori_jasa_updated'] = (int) $state['kategori_jasa_synced'];
+		} elseif (!empty($ctx['source_readonly'])) {
+			$state['kategori_jasa_synced'] = 1;
 		}
-		if (empty($state['source_referensi_synced'])) {
+		if (empty($ctx['source_readonly']) && empty($state['source_referensi_synced'])) {
 			tbl_penjualan_ensure_source_referensi_columns($CI);
 			$state['source_referensi_synced'] = tbl_penjualan_sync_source_referensi_bulan($CI, $tgl_awal, $tgl_akhir);
 			$state['stats']['source_referensi_updated'] = (int) $state['source_referensi_synced'];
+		} elseif (!empty($ctx['source_readonly'])) {
+			$state['source_referensi_synced'] = 1;
 		}
 		if (empty($state['verifikasi_cache']) || !is_array($state['verifikasi_cache'])) {
 			$state['verifikasi_cache'] = persediaan_gen_v2_build_verifikasi_cache($CI, $tgl_awal, $tgl_akhir, true);
@@ -34758,7 +34812,7 @@ function persediaan_generate_v2_batch($CI, $bulan, $offset, $limit, $start = fal
 				"SELECT COUNT(*) AS jml FROM `persediaan` AS p
 				WHERE " . persediaan_generate_recalculate_month_inventory_sql($CI, 'p')
 				. persediaan_generate_sql_filter_barang($CI, 'p') . "
-				AND {$total_expr} <> 0",
+				AND {$total_expr} > 0",
 				array($tanggal_beli_sumber, date('Y-m-t', strtotime($tanggal_beli_sumber)))
 			)->row();
 			$state['copy_total_layak'] = $row_cnt_copy ? (int) $row_cnt_copy->jml : 0;
@@ -34771,7 +34825,7 @@ function persediaan_generate_v2_batch($CI, $bulan, $offset, $limit, $start = fal
 			"SELECT * FROM `persediaan` AS p WHERE "
 			. persediaan_generate_recalculate_month_inventory_sql($CI, 'p')
 			. persediaan_generate_sql_filter_barang($CI, 'p')
-			. " AND {$total_expr} <> 0"
+			. " AND {$total_expr} > 0"
 			. " ORDER BY `namabarang` ASC, `id` ASC LIMIT "
 			. (int) $limit . ' OFFSET ' . (int) $offset,
 			array($tanggal_beli_sumber, date('Y-m-t', strtotime($tanggal_beli_sumber)))
@@ -34940,7 +34994,19 @@ function persediaan_generate_v2_batch($CI, $bulan, $offset, $limit, $start = fal
 
 		foreach ($list_batch as $row_pembelian) {
 			try {
-				$item = persediaan_gen_v2_insert_pembelian_row($CI, $ctx, $row_pembelian, $tabel, $next_id, $marker_map);
+				if (!isset($state['production_duplicate_remaining'])
+					|| !is_array($state['production_duplicate_remaining'])) {
+					$state['production_duplicate_remaining'] = array();
+				}
+				$item = persediaan_gen_v2_insert_pembelian_row(
+					$CI,
+					$ctx,
+					$row_pembelian,
+					$tabel,
+					$next_id,
+					$marker_map,
+					$state['production_duplicate_remaining']
+				);
 				$items_pembelian[] = $item;
 				if (isset($item['aksi']) && $item['aksi'] === 'INSERT') {
 					$state['stats']['pembelian_insert']++;
@@ -35259,7 +35325,9 @@ function persediaan_generate_v2_batch($CI, $bulan, $offset, $limit, $start = fal
 
 	// --- Fase 9: Proses penjualan (tbl_penjualan) → persediaan (penjualan + kolom unit) ---
 	if ($state['phase'] === 'proses_penjualan') {
-		tbl_penjualan_ensure_verified_persediaan_column($CI);
+		if (empty($ctx['source_readonly'])) {
+			tbl_penjualan_ensure_verified_persediaan_column($CI);
+		}
 
 		$total_penjualan = (int) (isset($state['stats']['count_penjualan']) ? $state['stats']['count_penjualan'] : 0);
 		if ($total_penjualan <= 0) {
@@ -35267,7 +35335,8 @@ function persediaan_generate_v2_batch($CI, $bulan, $offset, $limit, $start = fal
 			$state['stats']['count_penjualan'] = (int) $total_penjualan;
 		}
 
-		if ((int) $offset === 0 && empty($state['penjualan_phase_reset_done'])) {
+		if (empty($ctx['source_readonly'])
+			&& (int) $offset === 0 && empty($state['penjualan_phase_reset_done'])) {
 			$reset_penjualan = persediaan_gen_v2_reset_penjualan_target_month($CI, $tgl_awal, $tgl_akhir);
 			if (empty($reset_penjualan['ok'])) {
 				return array('ok' => false, 'message' => 'Gagal menyiapkan ulang penjualan bulan target: ' . $reset_penjualan['message']);
@@ -35278,7 +35347,7 @@ function persediaan_generate_v2_batch($CI, $bulan, $offset, $limit, $start = fal
 		}
 
 		// Awal fase: reset flag verified agar yang gagal tetap kosong (belum terproses)
-		if ((int) $offset === 0 && $total_penjualan > 0) {
+		if (empty($ctx['source_readonly']) && (int) $offset === 0 && $total_penjualan > 0) {
 			tbl_penjualan_reset_verified_persediaan_bulan($CI, $tgl_awal, $tgl_akhir);
 		}
 
@@ -35337,7 +35406,7 @@ function persediaan_generate_v2_batch($CI, $bulan, $offset, $limit, $start = fal
 				}
 			} catch (Exception $ex_pen) {
 				$id_fail = isset($row_penjualan->id) ? (int) $row_penjualan->id : 0;
-				if ($id_fail > 0) {
+				if (empty($ctx['source_readonly']) && $id_fail > 0) {
 					tbl_penjualan_set_verified_persediaan($CI, $id_fail, null);
 				}
 				$items_penjualan[] = array(
@@ -35360,7 +35429,9 @@ function persediaan_generate_v2_batch($CI, $bulan, $offset, $limit, $start = fal
 		if ($done_penjualan) {
 			persediaan_generate_recalculate_refresh_nilai_persediaan_bulan($CI, $tanggal_beli_target);
 			// Pastikan flag verified_persediaan selaras klasifikasi box Proses Penjualan
-			tbl_penjualan_sync_verified_persediaan_range($CI, $tgl_awal, $tgl_akhir);
+			if (empty($ctx['source_readonly'])) {
+				tbl_penjualan_sync_verified_persediaan_range($CI, $tgl_awal, $tgl_akhir);
+			}
 			if (!empty($items_penjualan) && !empty($state['log_id'])) {
 				persediaan_gen_recalc_history_save_batch(
 					$CI,

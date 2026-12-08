@@ -755,8 +755,8 @@
                                 <div class="col-md-12">
                                     <h5 class="mb-2">Generate Persediaan Bulanan</h5>
                                     <p class="text-muted small mb-3">
-                                        Januari 2026 memakai proses stock live khusus. Untuk bulan berikutnya, saldo awal disalin dari bulan sebelumnya berdasarkan
-                                        <code>tgl_persediaan</code> dan semua record dengan <code>total_10</code> bukan nol (termasuk saldo negatif) yang dibawa ke bulan target.
+                                        Saldo awal disalin dari bulan sebelumnya berdasarkan <code>tgl_persediaan</code> dan hanya record
+                                        dengan <code>total_10 &gt; 0</code> yang dibawa ke bulan target.
                                         <code>tanggal_beli</code> sumber dipertahankan; saldo awal dan kolom pergerakan diinisialisasi sebelum transaksi bulan target diproses.
                                         <em>Hanya untuk level pengguna yang diberi akses oleh admin.</em>
                                     </p>
@@ -1309,6 +1309,11 @@
                                                             Pembelian tidak ada di persediaan <span class="badge badge-light" id="badge-gen-pem-barang-unmatch">0</span>
                                                         </a>
                                                     </li>
+                                                    <li class="nav-item">
+                                                        <a class="nav-link" id="tab-gen-pem-barang-info" data-toggle="pill" href="#panel-gen-pem-barang-info" role="tab">
+                                                            Informasi / tidak diproses <span class="badge badge-light" id="badge-gen-pem-barang-info">0</span>
+                                                        </a>
+                                                    </li>
                                                 </ul>
                                                 <div class="tab-content">
                                                     <div class="tab-pane fade show active" id="panel-gen-pem-barang-match" role="tabpanel">
@@ -1369,6 +1374,22 @@
                                                                         <th>Status</th>
                                                                     </tr>
                                                                 </thead>
+                                                                <tbody></tbody>
+                                                            </table>
+                                                        </div>
+                                                    </div>
+                                                    <div class="tab-pane fade" id="panel-gen-pem-barang-info" role="tabpanel">
+                                                        <p class="small text-muted">Record yang tidak diproses karena identitas sumber belum lengkap, record produksi terduplikasi, atau sumber lain tidak dapat dipetakan.</p>
+                                                        <div class="d-flex justify-content-end mb-2">
+                                                            <button type="button" class="btn btn-sm btn-success btn-cetak-excel-gen-verify" data-table="#tbl-gen-pembelian-barang-info" data-filename="Informasi_Sumber_Tidak_Diproses">
+                                                                <i class="fas fa-file-excel mr-1"></i> Cetak ke Excel
+                                                            </button>
+                                                        </div>
+                                                        <div class="persediaan-tab-dt-wrap gen-proses-pembelian-dt-wrap">
+                                                            <table id="tbl-gen-pembelian-barang-info" class="table table-sm table-bordered table-striped display nowrap" style="width:100%;">
+                                                                <thead><tr>
+                                                                    <th>No</th><th>Sumber</th><th>ID Sumber</th><th>Tanggal</th><th>Nama Barang</th><th>Satuan</th><th>Jumlah</th><th>HPP</th><th>Status</th><th>Keterangan</th>
+                                                                </tr></thead>
                                                                 <tbody></tbody>
                                                             </table>
                                                         </div>
@@ -1588,14 +1609,18 @@
                                                             <tr>
                                                                 <th>No</th>
                                                                 <th>Tgl PO</th>
-                                                                <th>Uraian</th>
-                                                                <th>Satuan</th>
-                                                                <th>Jumlah</th>
+                                                                <th>Barang Sumber</th>
+                                                                <th>Satuan Sumber</th>
+                                                                <th>Jumlah Keluar</th>
                                                                 <th>Pecah Satuan</th>
-                                                                <th>Total 10</th>
+                                                                <th>Total 10 Sumber</th>
+                                                                <th>Barang Hasil</th>
+                                                                <th>Satuan Hasil</th>
+                                                                <th>Jumlah Masuk</th>
+                                                                <th>ID Persediaan Hasil</th>
                                                                 <th>SPOP</th>
-                                                                <th>UUID Persediaan</th>
-                                                                <th>ID Persediaan</th>
+                                                                <th>UUID Persediaan Sumber</th>
+                                                                <th>ID Persediaan Sumber</th>
                                                                 <th>Status</th>
                                                             </tr>
                                                         </thead>
@@ -1603,8 +1628,8 @@
                                                         <tfoot>
                                                             <tr>
                                                                 <th>TOTAL</th>
-                                                                <th></th><th></th><th></th><th></th>
-                                                                <th></th><th></th><th></th><th></th><th></th><th></th>
+                                                                <th></th><th></th><th></th><th></th><th></th><th></th><th></th>
+                                                                <th></th><th></th><th></th><th></th><th></th><th></th><th></th>
                                                             </tr>
                                                         </tfoot>
                                                     </table>
@@ -4934,10 +4959,10 @@ window.addEventListener('load', function() {
         var labelSumber = (res && res.bulan_sumber) ? res.bulan_sumber : 'bulan sebelumnya';
         var isJan2026 = (String(bulanKey) === '2026-01');
         var step2 = isJan2026
-            ? '2. Mode data dasar DES 2025: copy paste apa adanya (tanpa rumus), total_10 bukan nol ('
+            ? '2. Mode data dasar DES 2025: copy paste apa adanya (tanpa rumus), total_10 &gt; 0 ('
                 + escapeHtmlGen(String(countSumber)) + ' record layak)<br/>'
             : '2. Perbaiki <code>total_10</code> &amp; copy dari ' + escapeHtmlGen(String(labelSumber))
-                + ' (' + escapeHtmlGen(String(countSumber)) + ' record, total_10 bukan nol)<br/>';
+                + ' (' + escapeHtmlGen(String(countSumber)) + ' record, total_10 &gt; 0)<br/>';
         return '<p>Bulan target: <strong>' + escapeHtmlGen(bulanKey) + '</strong></p>'
             + '<p class="small text-muted mb-0">'
             + '<strong>Urutan proses (fase verifikasi):</strong><br/>'
@@ -4957,6 +4982,7 @@ window.addEventListener('load', function() {
             '#tbl-gen-copy-bulan-sebelumnya',
             '#tbl-gen-pembelian-barang-matched',
             '#tbl-gen-pembelian-barang-unmatched',
+            '#tbl-gen-pembelian-barang-info',
             '#tbl-gen-pembelian-jasa-matched',
             '#tbl-gen-pembelian-jasa-unmatched',
             '#tbl-gen-produksi-insert',
@@ -5019,6 +5045,28 @@ window.addEventListener('load', function() {
         var sumId = 'gen-pembelian-' + prefix + '-summary';
         var fileM = prefix === 'jasa' ? 'Pembelian_Jasa_Di_Persediaan' : 'Pembelian_Barang_Di_Persediaan';
         var fileU = prefix === 'jasa' ? 'Pembelian_Jasa_Belum_Ada' : 'Pembelian_Barang_Belum_Ada';
+        var infoTab = prefix === 'barang'
+            ? ''
+                + '  <li class="nav-item">'
+                + '    <a class="nav-link" data-toggle="pill" href="#panel-gen-pem-barang-info" role="tab">'
+                + '      Informasi / tidak diproses <span class="badge badge-light" id="badge-gen-pem-barang-info">0</span></a>'
+                + '  </li>'
+            : '';
+        var infoPanel = prefix === 'barang'
+            ? ''
+                + '  <div class="tab-pane fade" id="panel-gen-pem-barang-info" role="tabpanel">'
+                + '    <p class="small text-muted">Record sumber yang tidak diproses atau produksi yang sudah dihitung melalui sys_unit_produk.</p>'
+                + '    <div class="d-flex justify-content-end mb-2">'
+                + '      <button type="button" class="btn btn-sm btn-success btn-cetak-excel-gen-verify" data-table="#tbl-gen-pembelian-barang-info" data-filename="Informasi_Sumber_Tidak_Diproses">'
+                + '        <i class="fas fa-file-excel mr-1"></i> Cetak ke Excel</button>'
+                + '    </div>'
+                + '    <div class="persediaan-tab-dt-wrap gen-proses-pembelian-dt-wrap">'
+                + '      <table id="tbl-gen-pembelian-barang-info" class="table table-sm table-bordered table-striped display nowrap" style="width:100%;">'
+                + '        <thead><tr><th>No</th><th>Sumber</th><th>ID Sumber</th><th>Tanggal</th><th>Nama Barang</th><th>Satuan</th><th>Jumlah</th><th>HPP</th><th>Status</th><th>Keterangan</th></tr></thead><tbody></tbody>'
+                + '      </table>'
+                + '    </div>'
+                + '  </div>'
+            : '';
         return ''
             + '<div class="alert alert-light border small py-2 mb-2" id="' + sumId + '">Data hasil generate akan tampil di tab di bawah.</div>'
             + '<ul class="nav nav-pills gen-proses-subtabs mb-2" role="tablist">'
@@ -5030,6 +5078,7 @@ window.addEventListener('load', function() {
             + '    <a class="nav-link" data-toggle="pill" href="#' + idUnmatch + '" role="tab">'
             + titleUnmatch + ' <span class="badge badge-light" id="' + badgeU + '">0</span></a>'
             + '  </li>'
+            + infoTab
             + '</ul>'
             + '<div class="tab-content">'
             + '  <div class="tab-pane fade show active" id="' + idMatch + '" role="tabpanel">'
@@ -5061,6 +5110,7 @@ window.addEventListener('load', function() {
             + '      </table>'
             + '    </div>'
             + '  </div>'
+            + infoPanel
             + '</div>';
     }
 
@@ -5134,7 +5184,8 @@ window.addEventListener('load', function() {
 
     function ensureGenVerifyUiStructure() {
         var needPersediaan = !$('#tbl-gen-copy-bulan-sebelumnya').length;
-        var needBarang = !$('#tbl-gen-pembelian-barang-matched').length;
+        var needBarang = !$('#tbl-gen-pembelian-barang-matched').length
+            || !$('#tbl-gen-pembelian-barang-info').length;
         var needJasa = !$('#tbl-gen-pembelian-jasa-matched').length;
         var needProduksi = !$('#tbl-gen-produksi-insert').length || !$('#tbl-gen-bahan-produksi').length;
         var needPecah = !$('#tbl-gen-pecah-satuan').length;
@@ -5242,10 +5293,11 @@ window.addEventListener('load', function() {
             + '<div class="persediaan-tab-dt-wrap gen-proses-pembelian-dt-wrap">'
             + '  <table id="tbl-gen-pecah-satuan" class="table table-sm table-bordered table-striped display nowrap" style="width:100%;">'
             + '    <thead><tr>'
-            + '      <th>No</th><th>Tgl PO</th><th>Uraian</th><th>Satuan</th><th>Jumlah</th><th>Pecah Satuan</th>'
-            + '      <th>Total 10</th><th>SPOP</th><th>UUID Persediaan</th><th>ID Persediaan</th><th>Status</th>'
+            + '      <th>No</th><th>Tgl PO</th><th>Barang Sumber</th><th>Satuan Sumber</th><th>Jumlah Keluar</th><th>Pecah Satuan</th>'
+            + '      <th>Total 10 Sumber</th><th>Barang Hasil</th><th>Satuan Hasil</th><th>Jumlah Masuk</th>'
+            + '      <th>ID Persediaan Hasil</th><th>SPOP</th><th>UUID Persediaan Sumber</th><th>ID Persediaan Sumber</th><th>Status</th>'
             + '    </tr></thead><tbody></tbody>'
-            + '    <tfoot><tr><th>TOTAL</th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th></tr></tfoot>'
+            + '    <tfoot><tr><th>TOTAL</th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th></tr></tfoot>'
             + '  </table>'
             + '</div>';
     }
@@ -5452,7 +5504,7 @@ window.addEventListener('load', function() {
                 scrollX: true,
                 autoWidth: false,
                 language: {
-                    emptyTable: 'Belum ada record dengan total_10 bukan nol',
+                    emptyTable: 'Belum ada record dengan total_10 > 0',
                     info: 'Menampilkan _START_ sampai _END_ dari _TOTAL_ data',
                     infoEmpty: 'Menampilkan 0 data',
                     search: 'Cari:',
@@ -5473,7 +5525,7 @@ window.addEventListener('load', function() {
         $('#gen-copy-sumber-summary').html(
             '<strong>Target:</strong> ' + targetLabel
             + ' &nbsp;|&nbsp; <strong>Record Januari diganti:</strong> ' + escapeHtmlGen(String(res.count_target_deleted || 0))
-            + ' &nbsp;|&nbsp; <strong>Record Desember total_10 bukan nol:</strong> ' + rows.length
+            + ' &nbsp;|&nbsp; <strong>Record Desember total_10 &gt; 0:</strong> ' + rows.length
             + ' &nbsp;|&nbsp; <strong>Disalin ke Januari:</strong> ' + escapeHtmlGen(String(res.count_target_inserted || 0))
             + ' &nbsp;|&nbsp; <strong>Record Januari sekarang:</strong> ' + escapeHtmlGen(String(res.count_target || 0))
         );
@@ -5805,6 +5857,7 @@ window.addEventListener('load', function() {
         var apply = (res && res.pembelian_apply) ? res.pembelian_apply : {};
         var matched = (res && res.pembelian_matched) ? res.pembelian_matched : (apply.matched || []);
         var unmatched = (res && res.pembelian_unmatched) ? res.pembelian_unmatched : (apply.unmatched || []);
+        var infoRows = (res && res.generation_info_rows) ? res.generation_info_rows : [];
 
         var barangMatched = [];
         var jasaMatched = [];
@@ -5837,6 +5890,7 @@ window.addEventListener('load', function() {
 
         $('#badge-gen-pem-barang-match').text(String(barangMatched.length));
         $('#badge-gen-pem-barang-unmatch').text(String(barangUnmatched.length));
+        $('#badge-gen-pem-barang-info').text(String(infoRows.length));
         $('#badge-gen-pem-jasa-match').text(String(jasaMatched.length));
         $('#badge-gen-pem-jasa-unmatch').text(String(jasaUnmatched.length));
 
@@ -5844,6 +5898,7 @@ window.addEventListener('load', function() {
             'tbl_pembelian diproses: <strong>' + escapeHtmlGen(String(barangMatched.length + barangUnmatched.length)) + '</strong>'
             + ' &nbsp;|&nbsp; Di persediaan: <strong class="text-success">' + escapeHtmlGen(String(barangMatched.length)) + '</strong>'
             + ' &nbsp;|&nbsp; Belum ada: <strong class="' + (barangUnmatched.length ? 'text-danger' : 'text-success') + '">' + escapeHtmlGen(String(barangUnmatched.length)) + '</strong>'
+            + ' &nbsp;|&nbsp; Informasi: <strong>' + escapeHtmlGen(String(infoRows.length)) + '</strong>'
             + ' &nbsp;|&nbsp; Σ jumlah: <strong>' + escapeHtmlGen(String(sumJumlahBarang)) + '</strong>'
             + '<br/><small class="text-muted">Fase1/2/3: match uuid+uraian+satuan+hpp → sync uuid → insert baru. total_10 menghitung saldo awal, pembelian, produksi, pecah masuk, dan seluruh pengeluaran.</small>'
         );
@@ -5857,11 +5912,26 @@ window.addEventListener('load', function() {
 
         var dtBarangM = barangMatched.map(function(r, i) { return genPemMatchedRow(r, i + 1); });
         var dtBarangU = barangUnmatched.map(function(r, i) { return genPemUnmatchedRow(r, i + 1); });
+        var dtBarangInfo = infoRows.map(function(r, i) {
+            return [
+                r.no || (i + 1),
+                r.sumber || '',
+                r.id_sumber || '',
+                r.tanggal || '',
+                r.nama_barang || '',
+                r.satuan || '',
+                r.jumlah || '',
+                r.hpp || '',
+                '<span class="badge badge-warning">' + escapeHtmlGen(String(r.status || 'TIDAK DIPROSES')) + '</span>',
+                r.keterangan || ''
+            ];
+        });
         var dtJasaM = jasaMatched.map(function(r, i) { return genPemMatchedRow(r, i + 1); });
         var dtJasaU = jasaUnmatched.map(function(r, i) { return genPemUnmatchedRow(r, i + 1); });
 
         fillOrInitGenPemDt('#tbl-gen-pembelian-barang-matched', dtBarangM, 'Tidak ada pembelian barang yang masuk persediaan', [0, 4, 6, 7, 9, 10], [11], [7, 10]);
         fillOrInitGenPemDt('#tbl-gen-pembelian-barang-unmatched', dtBarangU, 'Semua pembelian barang sudah masuk persediaan', [0, 4, 6, 7], [9, 10]);
+        fillOrInitGenPemDt('#tbl-gen-pembelian-barang-info', dtBarangInfo, 'Tidak ada sumber yang dilewati atau terdeteksi duplikat', [0, 2, 6, 7], [9]);
         fillOrInitGenPemDt('#tbl-gen-pembelian-jasa-matched', dtJasaM, 'Tidak ada pembelian jasa yang masuk persediaan', [0, 4, 6, 7, 9, 10], [11], [4, 7, 10]);
         fillOrInitGenPemDt('#tbl-gen-pembelian-jasa-unmatched', dtJasaU, 'Semua pembelian jasa sudah masuk persediaan', [0, 4, 6, 7], [9, 10]);
     }
@@ -5955,9 +6025,10 @@ window.addEventListener('load', function() {
         $('#gen-pecah-summary').html(
             'tbl_pembelian_pecah_satuan diproses: <strong>' + escapeHtmlGen(String(apply.total_sumber || rows.length)) + '</strong>'
             + ' &nbsp;|&nbsp; Update: <strong class="text-success">' + escapeHtmlGen(String(apply.updated || 0)) + '</strong>'
+            + ' &nbsp;|&nbsp; Barang hasil baru: <strong>' + escapeHtmlGen(String(apply.inserted || 0)) + '</strong>'
             + ' &nbsp;|&nbsp; Unmatched: <strong class="' + ((apply.unmatched_count || 0) ? 'text-danger' : 'text-success') + '">'
             + escapeHtmlGen(String(apply.unmatched_count || 0)) + '</strong>'
-            + '<br/><small class="text-muted">Match uuid_persediaan → pecah_satuan=SUM(jumlah), total_10=total_10−SUM(jumlah).</small>'
+            + '<br/><small class="text-muted">Barang sumber: pecah_satuan dan total_10 berkurang; barang hasil: pecah_satuan_masuk dan total_10 bertambah.</small>'
         );
 
         var dtRows = rows.map(function(r, i) {
@@ -5971,6 +6042,10 @@ window.addEventListener('load', function() {
                 r.jumlah || '',
                 r.pecah_satuan || '',
                 r.total_10 || '',
+                r.nama_barang_baru || '',
+                r.satuan_barang_baru || '',
+                r.jumlah_barang_baru || '',
+                r.id_persediaan_baru || '',
                 r.spop || '',
                 r.uuid_persediaan || '',
                 r.id_persediaan || '',
@@ -5982,8 +6057,8 @@ window.addEventListener('load', function() {
             '#tbl-gen-pecah-satuan',
             dtRows,
             'Tidak ada data pecah satuan',
-            [0, 4, 5, 6, 9],
-            [10],
+            [0, 4, 5, 6, 9, 10, 13],
+            [14],
             [6]
         );
     }
@@ -6285,10 +6360,10 @@ window.addEventListener('load', function() {
                     + ', fase2: ' + String(apply.matched_fase2 || 0)
                     + ', fase3 insert: ' + String(apply.inserted_fase3 || 0) + ')'
                     + ' &nbsp;|&nbsp; Belum ada: <strong>' + String(apply.unmatched_count || 0) + '</strong></p>'
-                    + '<p class="small mb-0">SUM tbl_pembelian: <strong>' + String(apply.sum_jumlah_pembelian || 0) + '</strong>'
-                    + ' &nbsp;|&nbsp; SUM beli persediaan: <strong class="' + (apply.total_beli_ok ? 'text-success' : 'text-danger') + '">'
-                    + String(apply.sum_beli_persediaan || 0) + '</strong>'
-                    + (apply.total_beli_ok ? ' (SAMA)' : ' (BEDA)') + '</p>';
+                    + '<p class="small mb-0">Tidak diproses karena data sumber belum lengkap: <strong>'
+                    + String(apply.unresolved_count || 0) + '</strong>'
+                    + ' &nbsp;|&nbsp; Duplikat produksi yang dihitung lewat sys_unit_produk: <strong>'
+                    + String(apply.duplicate_production_count || 0) + '</strong></p>';
                 var prod = resp.produksi_apply || {};
                 var htmlProd = '<hr class="my-2"/>'
                     + '<p class="mb-1"><strong>Produksi → persediaan baru</strong></p>'
@@ -13185,7 +13260,7 @@ window.addEventListener('load', function() {
                 Swal.fire({
                     icon: 'warning',
                     title: 'Data sumber tidak tersedia',
-                    text: check && check.message ? $('<div>').html(check.message).text() : 'Tidak ada persediaan Desember 2025 dengan total_10 bukan nol.'
+                    text: check && check.message ? $('<div>').html(check.message).text() : 'Tidak ada persediaan Desember 2025 dengan total_10 > 0.'
                 });
                 $button.data('copy-only-running', false);
                 updateCopyOnlyJanuaryButton();
@@ -13289,19 +13364,16 @@ window.addEventListener('load', function() {
         }
 
         var runGenerateStockBulanan = function() {
-            var isLiveJanuary = bulanKey === '2026-01';
             genRecalcBatchRunning = true;
             setGenRecalcButtonBusy(true);
             setStatusGeneratePersediaan('info', '<i class="fas fa-spinner fa-spin"></i> '
-                + (isLiveJanuary
-                    ? 'Membangun ulang stock live dari 2026-01-01 sampai tanggal server...'
-                    : 'Memproses stock dan pembelian bulan <strong>' + escapeHtmlGen(bulanKey) + '</strong>...'));
+                + 'Memproses stock dan transaksi sumber bulan <strong>' + escapeHtmlGen(bulanKey) + '</strong>...');
             if (typeof Swal !== 'undefined') {
                 Swal.fire({
-                    title: isLiveJanuary ? 'Rebuild Stock Live 2026' : 'Generate Persediaan',
+                    title: 'Generate Persediaan',
                     html: '<div class="text-left">'
                         + '<div class="d-flex justify-content-between align-items-center mb-2">'
-                        + '<strong id="gen-stock-progress-phase">' + (isLiveJanuary ? 'Tahap 1 dari 5 — Saldo awal' : 'Tahap 1 dari 2 — Salin persediaan_stock_bulanan') + '</strong>'
+                        + '<strong id="gen-stock-progress-phase">Tahap 1 dari 2 — Salin persediaan_stock_bulanan</strong>'
                         + '<strong id="gen-stock-progress-percent">0%</strong></div>'
                         + '<div class="progress mb-2" style="height:18px;">'
                         + '<div id="gen-stock-progress-bar" class="progress-bar progress-bar-striped progress-bar-animated bg-success" role="progressbar" style="width:0%;" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div>'
@@ -13309,9 +13381,7 @@ window.addEventListener('load', function() {
                         + '<div id="gen-stock-progress-stage" class="small mb-1">Menyiapkan data...</div>'
                         + '<div id="gen-stock-progress-count" class="small text-muted">Menunggu jumlah record dari server...</div>'
                         + '<div id="gen-stock-progress-record" class="small text-primary text-truncate"></div>'
-                        + '<div class="small text-muted mt-2">' + (isLiveJanuary
-                            ? 'Saldo Desember 2025 disalin satu kali, lalu transaksi 2026 diproses tanpa membuat snapshot Februari dan seterusnya.'
-                            : 'Saldo dari tgl_persediaan bulan sebelumnya dengan total_10 bukan nol (termasuk saldo negatif) disalin. tanggal_beli dipertahankan, tgl_persediaan menjadi tanggal 1 bulan target, dan kolom pergerakan awal direset ke 0.') + '</div>'
+                        + '<div class="small text-muted mt-2">Saldo dari tgl_persediaan bulan sebelumnya dengan total_10 &gt; 0 disalin. tanggal_beli dipertahankan, tgl_persediaan menjadi tanggal 1 bulan target, dan kolom pergerakan awal direset ke 0.</div>'
                         + '</div>',
                     allowOutsideClick: false,
                     allowEscapeKey: false,
@@ -13395,12 +13465,6 @@ window.addEventListener('load', function() {
                         + '</strong>. Pergerakan saldo awal harus 0; verifikasi '
                         + (res.saldo_awal_verified ? 'SAMA.' : 'TIDAK SAMA.') + ' ';
                 }
-                if (res.live_stock) {
-                    resultSummary += 'Penjualan diproses: <strong>' + (parseInt(res.count_sales_processed, 10) || 0) + '</strong>, '
-                        + 'belum terverifikasi: <strong class="text-danger">' + (parseInt(res.count_sales_unverified, 10) || 0) + '</strong>. '
-                        + 'Pembelian tidak terpetakan: <strong class="text-danger">' + (parseInt(res.count_purchase_unmatched, 10) || 0) + '</strong>; '
-                        + 'produk tidak terpetakan: <strong class="text-danger">' + (parseInt(res.count_product_unmatched, 10) || 0) + '</strong>. ';
-                }
                 resultSummary += escapeHtmlGen(res.persediaan_sync_message || '');
                 $('#gen-recalc-summary').html(resultSummary);
                 var bahanBelumTerproses = parseInt(res.count_bahan_tidak_terproses, 10) || 0;
@@ -13412,9 +13476,7 @@ window.addEventListener('load', function() {
                 setStatusGeneratePersediaan(
                     generateHasWarning ? 'warning' : 'success',
                     'Generate Persediaan bulan <strong>' + escapeHtmlGen(bulanKey) + '</strong>. '
-                    + (res.live_stock ? 'Saldo stock live dihitung sampai ' + escapeHtmlGen(res.tanggal_akhir || '') + '. '
-                        + (generateHasWarning ? 'Periksa transaksi yang belum terpetakan atau stock tidak cukup.' : 'Semua transaksi terpetakan.')
-                        : (generateHasWarning ? 'Periksa tabel bahan produksi nomor 6 dan status recalculate.' : 'Semua bahan terkonfirmasi pada kedua tabel stock.'))
+                    + (generateHasWarning ? 'Periksa transaksi yang belum terpetakan atau stock tidak cukup.' : 'Semua transaksi sumber berhasil diproses.')
                 );
                 stopGenRecalcBatchRunning();
                 var showGenerateResults = function() {
@@ -13435,9 +13497,7 @@ window.addEventListener('load', function() {
                     Swal.fire({
                         icon: generateHasWarning ? 'warning' : 'success',
                         title: generateHasWarning ? 'Generate selesai dengan pemeriksaan' : 'Generate selesai',
-                        text: res.live_stock
-                            ? 'Saldo Januari dan seluruh transaksi 2026 sampai ' + (res.tanggal_akhir || '') + ' ditampilkan di tab Generate Persediaan.'
-                            : 'Hasil copy, pembelian, dan bahan produksi ditampilkan di tab Generate Persediaan.',
+                        text: 'Hasil copy saldo awal dan pemrosesan transaksi bulan target ditampilkan di tab Generate Persediaan.',
                         confirmButtonText: 'OK',
                         timer: 2000,
                         timerProgressBar: true,
@@ -13514,12 +13574,11 @@ window.addEventListener('load', function() {
             progressXhr.send('bulan=' + encodeURIComponent(bulanKey));
         };
 
-        var isLiveJanuary = bulanKey === '2026-01';
-        var confirmMessage = isLiveJanuary
-            ? 'Data persediaan bertanggal tahun 2026 akan dibangun ulang dari saldo <strong>Desember 2025</strong>. Seluruh pembelian, bahan produksi, hasil produksi, dan penjualan sejak <strong>1 Januari 2026 sampai tanggal server</strong> akan dihitung pada stock live Januari. Snapshot Februari dan bulan berikutnya tidak dibuat.'
-            : 'Data bulan <strong>' + escapeHtmlGen(bulanKey) + '</strong> pada <code>persediaan_stock_bulanan</code> akan dihapus dan dibuat ulang dari record bulan sebelumnya dengan <code>tgl_persediaan</code> dan <code>total_10</code> bukan nol (termasuk saldo negatif). <code>tanggal_beli</code> tetap seperti sumber, <code>tgl_persediaan</code> diatur ke tanggal 1 bulan target, dan saldo awal dihitung ulang sebelum pembelian <code>tbl_pembelian</code> diproses.';
+        var confirmMessage = 'Data target <strong>' + escapeHtmlGen(bulanKey)
+            + '</strong> akan dihapus dan dibangun ulang dari saldo bulan sebelumnya dengan <code>total_10 &gt; 0</code>. '
+            + 'Pembelian, produksi, bahan produksi, pecah satuan, dan penjualan diproses dari tabel sumber bulan target.';
         if (typeof Swal === 'undefined') {
-            if (confirm('Lanjutkan? Data persediaan_stock_bulanan bulan ' + bulanKey + ' akan diganti; hanya stock copy dan tbl_pembelian diproses.')) {
+            if (confirm('Lanjutkan? Persediaan bulan ' + bulanKey + ' akan dibangun ulang dari saldo positif bulan sebelumnya dan seluruh transaksi sumber bulan target.')) {
                 runGenerateStockBulanan();
             }
             return false;

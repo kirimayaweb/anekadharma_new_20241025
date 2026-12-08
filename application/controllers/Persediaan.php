@@ -3438,7 +3438,7 @@ class Persediaan extends CI_Controller
 					`total_10`, `nilai_persediaan`
 				FROM `persediaan`
 				WHERE `{$field_saldo_bulan}` >= ? AND `{$field_saldo_bulan}` < ?
-				AND CAST(REPLACE(REPLACE(TRIM(COALESCE(`total_10`, '0')), ',', ''), ' ', '') AS DECIMAL(20,4)) <> 0
+				AND CAST(REPLACE(REPLACE(TRIM(COALESCE(`total_10`, '0')), ',', ''), ' ', '') AS DECIMAL(20,4)) > 0
 				ORDER BY `namabarang` ASC, `id` ASC",
 				array($tgl_sumber_mulai, $tgl_mulai)
 			);
@@ -3737,20 +3737,24 @@ class Persediaan extends CI_Controller
 		$bulan_sumber = date('Y-m', strtotime('-1 month', $ts_target));
 
 		$this->load->helper('persediaan_stock_bulanan');
+		if (!$this->db->field_exists('tgl_persediaan', 'persediaan')) {
+			$this->output->set_status_header(500);
+			echo json_encode(array('ok' => false, 'message' => 'Generate ulang membutuhkan kolom persediaan.tgl_persediaan.'));
+			return;
+		}
 		$stock_meta = persediaan_stock_bulanan_month_meta($this, $bulan_target);
 		$count_target = $stock_meta['count_target'];
 		$count_sumber_all = $stock_meta['count_sumber_all'];
 		$count_sumber = $stock_meta['count_sumber_layak'];
 		$sudah_ada = ($count_target > 0);
-		$is_live_january = ($bulan_target === '2026-01');
-		if ($bulan_target > '2026-01' && $this->db->field_exists('tgl_persediaan', 'persediaan')) {
+		if ($this->db->field_exists('tgl_persediaan', 'persediaan')) {
 			$tanggal_target_berikutnya = date('Y-m-01', strtotime('+1 month', strtotime($tanggal_beli_target)));
 			$count_query = $this->db->query(
 				"SELECT
 					SUM(CASE WHEN `tgl_persediaan` >= ? AND `tgl_persediaan` < ? THEN 1 ELSE 0 END) AS count_target,
 					SUM(CASE WHEN `tgl_persediaan` >= ? AND `tgl_persediaan` < ? THEN 1 ELSE 0 END) AS count_sumber_all,
 					SUM(CASE WHEN `tgl_persediaan` >= ? AND `tgl_persediaan` < ?
-						AND CAST(REPLACE(REPLACE(TRIM(COALESCE(`total_10`, '0')), ',', ''), ' ', '') AS DECIMAL(20,4)) <> 0
+						AND CAST(REPLACE(REPLACE(TRIM(COALESCE(`total_10`, '0')), ',', ''), ' ', '') AS DECIMAL(20,4)) > 0
 						THEN 1 ELSE 0 END) AS count_sumber",
 				array(
 					$tanggal_beli_target, $tanggal_target_berikutnya,
@@ -3770,48 +3774,47 @@ class Persediaan extends CI_Controller
 			$sudah_ada = ($count_target > 0);
 		}
 		$tgl_awal = $tanggal_beli_target;
-		$tgl_akhir = $is_live_january ? date('Y-m-d') : date('Y-m-t', $ts_target);
+		$tgl_akhir = date('Y-m-t', $ts_target);
 		$this->load->helper('pembelian_persediaan');
 		$count_pembelian_barang = persediaan_gen_v2_count_pembelian_bulan($this, 'tbl_pembelian', $tgl_awal, $tgl_akhir);
-		if ($is_live_january) {
-			$row_live_target = $this->db->query(
-				"SELECT COUNT(*) AS jml FROM `persediaan` WHERE `tanggal_beli` >= ? AND `tanggal_beli` < ?",
-				array('2026-01-01', '2027-01-01')
-			)->row();
-			$count_target = $row_live_target ? (int) $row_live_target->jml : 0;
-			$sudah_ada = ($count_target > 0);
-		}
-		$can_generate = ($count_sumber_all > 0 || $count_pembelian_barang > 0);
 		$count_pembelian_jasa = persediaan_gen_v2_count_pembelian_bulan($this, 'tbl_pembelian_jasa', $tgl_awal, $tgl_akhir);
 		$show_pembelian_proses_view = ($count_target > 0 || $count_pembelian_barang > 0 || $count_pembelian_jasa > 0);
 		$count_unit_produk = persediaan_gen_v2_count_unit_produk_bulan($this, $tgl_awal, $tgl_akhir);
 		$show_produksi_proses_view = ($count_target > 0 || $count_unit_produk > 0);
 		$count_penjualan = persediaan_gen_v2_count_penjualan_bulan($this, $tgl_awal, $tgl_akhir);
 		$show_penjualan_proses_view = ($count_target > 0 || $count_penjualan > 0);
+		$count_pecah_satuan = persediaan_gen_v2_count_pecah_satuan_bulan($this, $tgl_awal, $tgl_akhir);
+		$count_produksi_bahan = 0;
+		if ($this->db->table_exists('sys_unit_produk_bahan')) {
+			$row_bahan = $this->db->query(
+				"SELECT COUNT(*) AS jml FROM `sys_unit_produk_bahan`
+				WHERE `tgl_transaksi` IS NOT NULL AND `tgl_transaksi` <> '0000-00-00'
+				AND DATE(`tgl_transaksi`) >= ? AND DATE(`tgl_transaksi`) <= ?",
+				array($tgl_awal, $tgl_akhir)
+			)->row();
+			$count_produksi_bahan = $row_bahan ? (int) $row_bahan->jml : 0;
+		}
+		$can_generate = ($count_sumber_all > 0 || $count_pembelian_barang > 0
+			|| $count_unit_produk > 0 || $count_produksi_bahan > 0
+			|| $count_pecah_satuan > 0 || $count_penjualan > 0);
 
 		$message = '';
-		if ($is_live_january) {
-			$message = 'Mode stock live Januari: saldo pembuka Desember 2025 dicopy satu kali, lalu pembelian '
-				. '<strong>' . $count_pembelian_barang . '</strong>, produksi bahan, produk jadi, dan penjualan '
-				. '<strong>' . $count_penjualan . '</strong> diproses dari 2026-01-01 sampai '
-				. htmlspecialchars($tgl_akhir, ENT_QUOTES, 'UTF-8')
-				. '. Stock UUID hanya disimpan pada satu record live; snapshot Februari dan bulan berikutnya tidak dibuat.';
-		} elseif ($count_sumber_all === 0 && $count_pembelian_barang === 0) {
+		if ($count_sumber_all === 0 && $count_pembelian_barang === 0
+			&& $count_unit_produk === 0 && $count_produksi_bahan === 0
+			&& $count_pecah_satuan === 0 && $count_penjualan === 0) {
 			$message = 'Tidak ada record persediaan sumber bulan '
-				. date('m/Y', strtotime($bulan_sumber . '-01')) . ' maupun pembelian bulan target.';
-		} elseif ($count_sumber_all === 0) {
-			$message = 'Tidak ada record stock bulan sebelumnya; seluruh <strong>' . $count_pembelian_barang
-				. '</strong> pembelian bulan target akan dibuat sebagai record baru. Proses lanjutan tidak dijalankan.';
+				. date('m/Y', strtotime($bulan_sumber . '-01')) . ' maupun transaksi sumber pada bulan target.';
+		} elseif ($count_sumber === 0) {
+			$message = 'Tidak ada saldo positif dari bulan sebelumnya untuk disalin; persediaan bulan target akan dibangun dari transaksi sumber yang tersedia. '
+				. 'Pembelian: <strong>' . $count_pembelian_barang . '</strong>, produksi: <strong>' . $count_unit_produk
+				. '</strong>, bahan produksi: <strong>' . $count_produksi_bahan . '</strong>, pecah satuan: <strong>'
+				. $count_pecah_satuan . '</strong>, penjualan: <strong>' . $count_penjualan . '</strong>.';
 		} elseif ($sudah_ada) {
-			$message = 'Proses hanya menghapus data target dari <code>persediaan_stock_bulanan</code>, '
-				. 'menyalin <strong>' . $count_sumber . '</strong> record sumber dengan <code>total_10</code> bukan nol, '
-				. 'lalu memproses <strong>' . $count_pembelian_barang . '</strong> pembelian <code>tbl_pembelian</code>. '
-				. 'Data target yang ada (' . $count_target . ' record) akan diganti. '
-				. 'Produksi, penjualan, dan pecah satuan tidak diproses.';
+			$message = 'Data target (' . $count_target . ' record) akan dihapus dan dibangun ulang dari saldo bulan sebelumnya yang <code>total_10 &gt; 0</code> '
+				. '(' . $count_sumber . ' record), lalu diproses dari pembelian, produksi, bahan produksi, pecah satuan, dan penjualan bulan yang sama.';
 		} else {
-			$message = 'Siap Generate: salin <strong>' . $count_sumber . '</strong> record dengan <code>total_10</code> bukan nol '
-				. 'dari bulan sebelumnya, lalu proses <strong>' . $count_pembelian_barang
-				. '</strong> pembelian <code>tbl_pembelian</code>. Proses berhenti setelah pembelian.';
+			$message = 'Siap Generate: salin <strong>' . $count_sumber . '</strong> record dengan <code>total_10 &gt; 0</code> '
+				. 'dari bulan sebelumnya, lalu bangun ulang persediaan dari pembelian, produksi, bahan produksi, pecah satuan, dan penjualan bulan target.';
 		}
 
 		echo json_encode(array(
@@ -3825,7 +3828,7 @@ class Persediaan extends CI_Controller
 			'count_sumber_all' => $count_sumber_all,
 			'count_sumber_skip_total10' => max(0, $count_sumber_all - $count_sumber),
 			'sudah_ada_data' => $sudah_ada,
-			'show_proses_view' => ($count_target > 0 && $count_sumber_all > 0),
+			'show_proses_view' => ($count_target > 0 && $count_sumber > 0),
 			'show_pembelian_proses_view' => $show_pembelian_proses_view,
 			'count_pembelian_barang' => $count_pembelian_barang,
 			'count_pembelian_jasa' => $count_pembelian_jasa,
@@ -3833,6 +3836,8 @@ class Persediaan extends CI_Controller
 			'count_unit_produk' => $count_unit_produk,
 			'show_penjualan_proses_view' => $show_penjualan_proses_view,
 			'count_penjualan' => $count_penjualan,
+			'count_produksi_bahan' => $count_produksi_bahan,
+			'count_pecah_satuan' => $count_pecah_satuan,
 			'can_generate' => $can_generate,
 			'can_recalc_only' => false,
 			'user_can_generate' => true,
@@ -4018,124 +4023,17 @@ class Persediaan extends CI_Controller
 		}
 
 		$this->load->helper(array('persediaan_display', 'persediaan_stock_bulanan', 'pembelian_persediaan'));
+		if (!$this->db->field_exists('tgl_persediaan', 'persediaan')) {
+			$emit(array(
+				'type' => 'result',
+				'ok' => false,
+				'message' => 'Generate ulang membutuhkan kolom persediaan.tgl_persediaan untuk menghapus target bulan dengan aman.',
+			));
+			return;
+		}
 		$db_debug = $this->db->db_debug;
 		$this->db->db_debug = false;
 		try {
-			persediaan_generate_ensure_transaction_audit_columns($this, false);
-			if ($bulan === '2026-01') {
-				$this->load->helper('persediaan_live_stock');
-				$live_result = persediaan_live_stock_rebuild_2026($this, function ($progress) use ($emit) {
-					$progress['type'] = 'progress';
-					$emit($progress);
-				});
-				if (empty($live_result['ok'])) {
-					$this->db->db_debug = $db_debug;
-					$emit(array(
-						'type' => 'result',
-						'ok' => false,
-						'message' => isset($live_result['message']) ? $live_result['message'] : 'Rebuild stock live Januari 2026 gagal.',
-					));
-					return;
-				}
-
-				$stats = isset($live_result['stats']) && is_array($live_result['stats']) ? $live_result['stats'] : array();
-				$stock_count_row = $this->db->query(
-					"SELECT COUNT(*) AS jml FROM `persediaan` WHERE `tanggal_beli` >= ? AND `tanggal_beli` < ?",
-					array('2026-01-01', '2027-01-01')
-				)->row();
-				$duplicate_uuid_row = $this->db->query(
-					"SELECT COUNT(*) AS jml FROM (
-						SELECT LOWER(TRIM(`uuid_persediaan`)) AS uuid_key
-						FROM `persediaan`
-						WHERE `tanggal_beli` >= ? AND `tanggal_beli` < ?
-						AND TRIM(COALESCE(`uuid_persediaan`, '')) <> ''
-						GROUP BY LOWER(TRIM(`uuid_persediaan`)) HAVING COUNT(*) > 1
-					) AS duplicate_rows",
-					array('2026-01-01', '2027-01-01')
-				)->row();
-				$unmatched_count = (int) (isset($stats['purchase_unmatched']) ? $stats['purchase_unmatched'] : 0)
-					+ (int) (isset($stats['material_unverified']) ? $stats['material_unverified'] : 0)
-					+ (int) (isset($stats['product_unmatched']) ? $stats['product_unmatched'] : 0)
-					+ (int) (isset($stats['sale_unverified']) ? $stats['sale_unverified'] : 0);
-				$end_date = isset($live_result['tanggal_akhir']) ? $live_result['tanggal_akhir'] : date('Y-m-d');
-				$render_issues = function ($title, $rows, $columns) {
-					if (empty($rows)) {
-						return '';
-					}
-					$html = '<details class="mb-2"><summary><strong>' . htmlspecialchars($title, ENT_QUOTES, 'UTF-8')
-						. ' (' . count($rows) . ')</strong></summary><div class="table-responsive mt-2"><table class="table table-sm table-bordered"><thead><tr>';
-					foreach ($columns as $column => $label) {
-						$html .= '<th>' . htmlspecialchars($label, ENT_QUOTES, 'UTF-8') . '</th>';
-					}
-					$html .= '</tr></thead><tbody>';
-					foreach (array_slice($rows, 0, 100) as $row) {
-						$html .= '<tr>';
-						foreach ($columns as $column => $label) {
-							$value = isset($row[$column]) ? (string) $row[$column] : '';
-							$html .= '<td>' . htmlspecialchars($value, ENT_QUOTES, 'UTF-8') . '</td>';
-						}
-						$html .= '</tr>';
-					}
-					$html .= '</tbody></table></div>';
-					if (count($rows) > 100) {
-						$html .= '<small>Menampilkan 100 dari ' . count($rows) . ' transaksi.</small>';
-					}
-					return $html . '</details>';
-				};
-				$html = '<div class="alert ' . ($unmatched_count > 0 ? 'alert-warning' : 'alert-success') . '">'
-					. '<strong>Rebuild stock live Januari 2026 selesai.</strong><br>'
-					. 'Saldo awal Desember disalin: <strong>' . (int) (isset($stats['opening_copied']) ? $stats['opening_copied'] : 0) . '</strong>; '
-					. 'pembelian diproses: <strong>' . (int) (isset($stats['purchase_processed']) ? $stats['purchase_processed'] : 0) . '</strong>; '
-					. 'bahan produksi: <strong>' . (int) (isset($stats['material_processed']) ? $stats['material_processed'] : 0) . '</strong>; '
-					. 'produk jadi: <strong>' . (int) (isset($stats['product_processed']) ? $stats['product_processed'] : 0) . '</strong>; '
-					. 'penjualan diproses: <strong>' . (int) (isset($stats['sale_processed']) ? $stats['sale_processed'] : 0) . '</strong>; '
-					. 'stock records: <strong>' . (int) ($stock_count_row ? $stock_count_row->jml : 0) . '</strong>; '
-					. 'UUID ganda: <strong>' . (int) ($duplicate_uuid_row ? $duplicate_uuid_row->jml : 0) . '</strong>.'
-					. '<br>Rentang transaksi: 2026-01-01 sampai ' . htmlspecialchars($end_date, ENT_QUOTES, 'UTF-8') . '. '
-					. 'Snapshot Februari dan bulan berikutnya tidak dibuat.'
-					. ($unmatched_count > 0 ? '<br><strong>Perlu pemeriksaan: ' . $unmatched_count . ' transaksi tidak terpetakan atau stock tidak cukup.</strong>' : '')
-					. '</div>'
-					. $render_issues('Pembelian belum terpetakan', isset($live_result['purchase_unmatched']) ? $live_result['purchase_unmatched'] : array(), array('id' => 'ID', 'nama' => 'Uraian', 'jumlah' => 'Jumlah', 'keterangan' => 'Alasan'))
-					. $render_issues('Bahan produksi belum terverifikasi', isset($live_result['material_unverified']) ? $live_result['material_unverified'] : array(), array('id' => 'ID', 'tanggal' => 'Tanggal', 'nama' => 'Bahan', 'jumlah' => 'Jumlah', 'uuid' => 'UUID', 'keterangan' => 'Alasan'))
-					. $render_issues('Produk jadi belum terpetakan', isset($live_result['product_unmatched']) ? $live_result['product_unmatched'] : array(), array('id' => 'ID', 'tanggal' => 'Tanggal', 'nama' => 'Produk', 'jumlah' => 'Jumlah', 'uuid' => 'UUID', 'keterangan' => 'Alasan'))
-					. $render_issues('Penjualan belum terverifikasi', isset($live_result['sale_unverified']) ? $live_result['sale_unverified'] : array(), array('id' => 'ID', 'tanggal' => 'Tanggal', 'nama' => 'Barang', 'jumlah' => 'Jumlah', 'uuid' => 'UUID', 'keterangan' => 'Alasan'));
-
-				$jasa_rekap = $this->generate_jasa_rekap_bulanan($bulan);
-				$html .= $this->load->view(
-					'anekadharma/persediaan/_generate_jasa_rekap_tables',
-					array_merge($jasa_rekap, array('bulan_target_label' => date('m/Y', strtotime($bulan . '-01')))),
-					true
-				);
-				$tracking_report = persediaan_generate_tracking_report_load($this, $bulan);
-				$html .= $this->load->view('anekadharma/persediaan/_generate_tracking_summary', array(
-					'tracking_report' => $tracking_report,
-					'tracking_month_label' => date('m/Y', strtotime($bulan . '-01')),
-				), true);
-
-				$this->db->db_debug = $db_debug;
-				$emit(array(
-					'type' => 'result',
-					'ok' => true,
-					'live_stock' => true,
-					'html' => $html,
-					'bulan_target' => $bulan,
-					'tanggal_akhir' => $end_date,
-					'count_copied' => (int) (isset($stats['opening_copied']) ? $stats['opening_copied'] : 0),
-					'count_purchases' => (int) (isset($stats['purchase_processed']) ? $stats['purchase_processed'] : 0),
-					'count_purchase_updated' => (int) (isset($stats['purchase_updated']) ? $stats['purchase_updated'] : 0),
-					'count_purchase_inserted' => (int) (isset($stats['purchase_inserted']) ? $stats['purchase_inserted'] : 0),
-					'count_bahan_proses' => (int) (isset($stats['material_processed']) ? $stats['material_processed'] : 0),
-					'count_bahan_tidak_terproses' => (int) (isset($stats['material_unverified']) ? $stats['material_unverified'] : 0),
-					'count_sales_processed' => (int) (isset($stats['sale_processed']) ? $stats['sale_processed'] : 0),
-					'count_sales_unverified' => (int) (isset($stats['sale_unverified']) ? $stats['sale_unverified'] : 0),
-					'count_purchase_unmatched' => (int) (isset($stats['purchase_unmatched']) ? $stats['purchase_unmatched'] : 0),
-					'count_product_unmatched' => (int) (isset($stats['product_unmatched']) ? $stats['product_unmatched'] : 0),
-					'persediaan_sync_ok' => ($unmatched_count === 0),
-					'persediaan_sync_message' => 'Stock 2026 dibangun ulang pada satu saldo live Januari; snapshot bulanan berikutnya tidak disalin.',
-				));
-				return;
-			}
-
 			$emit(array(
 				'type' => 'progress',
 				'phase' => 'copy',
@@ -4155,13 +4053,100 @@ class Persediaan extends CI_Controller
 				'ok' => true,
 				'message' => 'Sinkronisasi tabel persediaan utama tidak dijalankan.',
 			);
+			$v2_generation_info_rows = array();
+			$v2_generation_info_keys = array();
+			$collect_generation_info = function ($batch_result) use (&$v2_generation_info_rows, &$v2_generation_info_keys) {
+				$source_by_key = array(
+					'items_verifikasi_pembelian' => 'tbl_pembelian',
+					'items_verifikasi_penjualan' => 'tbl_penjualan',
+					'items_pembelian' => 'tbl_pembelian',
+					'items_produksi' => 'sys_unit_produk',
+					'items_produksi_bahan' => 'sys_unit_produk_bahan',
+					'items_pecah_satuan' => 'tbl_pembelian_pecah_satuan',
+					'items_penjualan' => 'tbl_penjualan',
+				);
+				$issue_actions = array(
+					'SKIP',
+					'TIDAK_COCOK',
+					'TIDAK COCOK',
+					'GAGAL',
+					'GAGAL_UPDATE',
+					'GAGAL_VERIFIKASI_UPDATE',
+					'STOK_KURANG',
+					'UPDATE_PECAH_TANPA_TARGET',
+					'ORPHAN',
+				);
+				foreach ($source_by_key as $items_key => $default_source) {
+					if (empty($batch_result[$items_key]) || !is_array($batch_result[$items_key])) {
+						continue;
+					}
+					foreach ($batch_result[$items_key] as $item) {
+						if (!is_array($item)) {
+							continue;
+						}
+						$action = strtoupper(trim((string) (isset($item['aksi']) ? $item['aksi'] : '')));
+						$category = strtolower(trim((string) (isset($item['kategori']) ? $item['kategori'] : '')));
+						if (!in_array($action, $issue_actions, true)
+							&& !in_array($category, array('manual', 'tidak_masuk', 'skip'), true)) {
+							continue;
+						}
+						$source = isset($item['tabel']) && trim((string) $item['tabel']) !== ''
+							? (string) $item['tabel']
+							: $default_source;
+						$id = '';
+						foreach (array('id_pembelian', 'id_penjualan', 'id_unit_produk', 'id_produksi_bahan', 'id_bahan', 'id_pecah_satuan', 'id_pecah', 'id') as $id_key) {
+							if (isset($item[$id_key]) && $item[$id_key] !== '') {
+								$id = (string) $item[$id_key];
+								break;
+							}
+						}
+						$status = $action !== '' ? $action : strtoupper($category);
+						$detail = '';
+						foreach (array('keterangan', 'detail_masalah', 'alasan', 'status_keterangan') as $detail_key) {
+							if (isset($item[$detail_key]) && trim((string) $item[$detail_key]) !== '') {
+								$detail = trim((string) $item[$detail_key]);
+								break;
+							}
+						}
+						$unique_key = $source . '|' . $id . '|' . $status . '|' . $detail;
+						if (isset($v2_generation_info_keys[$unique_key])) {
+							continue;
+						}
+						$v2_generation_info_keys[$unique_key] = true;
+						$v2_generation_info_rows[] = array(
+							'sumber' => $source,
+							'id_sumber' => $id,
+							'tanggal' => isset($item['tgl_po']) ? (string) $item['tgl_po']
+								: (isset($item['tgl_jual']) ? (string) $item['tgl_jual']
+									: (isset($item['tgl_transaksi']) ? (string) $item['tgl_transaksi'] : '')),
+							'nama_barang' => isset($item['uraian']) ? (string) $item['uraian']
+								: (isset($item['nama_barang']) ? (string) $item['nama_barang']
+									: (isset($item['namabarang']) ? (string) $item['namabarang']
+										: (isset($item['nama_barang_bahan']) ? (string) $item['nama_barang_bahan'] : ''))),
+							'satuan' => isset($item['satuan']) ? (string) $item['satuan']
+								: (isset($item['satuan_bahan']) ? (string) $item['satuan_bahan'] : ''),
+							'hpp' => isset($item['harga_satuan']) ? $item['harga_satuan']
+								: (isset($item['harga_satuan_bahan']) ? $item['harga_satuan_bahan']
+									: (isset($item['hpp']) ? $item['hpp'] : 0)),
+							'jumlah' => isset($item['jumlah']) ? $item['jumlah']
+								: (isset($item['jumlah_bahan']) ? $item['jumlah_bahan']
+									: (isset($item['jumlah_produksi']) ? $item['jumlah_produksi']
+										: (isset($item['jumlah_penjualan']) ? $item['jumlah_penjualan']
+											: (isset($item['jumlah_pecah']) ? $item['jumlah_pecah'] : 0)))),
+							'status' => $status,
+							'keterangan' => $detail,
+						);
+					}
+				}
+			};
 			try {
 				$sync_offset = 0;
 				$sync_start = true;
 				$sync_iteration = 0;
 				do {
-					$persediaan_sync = persediaan_generate_v2_batch($this, $bulan, $sync_offset, 200, $sync_start);
+					$persediaan_sync = persediaan_generate_v2_batch($this, $bulan, $sync_offset, 200, $sync_start, true, true);
 					$sync_start = false;
+					$collect_generation_info($persediaan_sync);
 					if (empty($persediaan_sync['ok']) || !empty($persediaan_sync['done'])) {
 						break;
 					}
@@ -4293,6 +4278,12 @@ class Persediaan extends CI_Controller
 			}
 			$result['rows_bahan_proses'] = $rows_bahan_proses;
 			$result['rows_bahan_tidak_terproses'] = $rows_bahan_tidak_terproses;
+			$result['generation_info_rows'] = array_merge(
+				isset($result['generation_info_rows']) && is_array($result['generation_info_rows'])
+					? $result['generation_info_rows']
+					: array(),
+				$v2_generation_info_rows
+			);
 
 
 			$jasa_rekap = $this->generate_jasa_rekap_bulanan($bulan);
@@ -7703,7 +7694,7 @@ class Persediaan extends CI_Controller
 	/**
 	 * Fase awal Generate & Recalculate (untuk verifikasi):
 	 * 1) hapus persediaan bulan/tahun terpilih berdasarkan tgl_persediaan
-	 * 2) copy saldo total_10 bukan nol dari bulan sebelumnya ke bulan target
+	 * 2) copy saldo total_10 > 0 dari bulan sebelumnya ke bulan target
 	 * 3) kembalikan data bulan sebelumnya untuk DataTable
 	 */
 	public function ajax_generate_copy_bulan_sebelumnya()
@@ -7820,7 +7811,7 @@ class Persediaan extends CI_Controller
 	 *
 	 * Khusus target Januari 2026 (sumber Desember 2025 = data dasar):
 	 * - TIDAK menghitung ulang total_10 dengan rumus saldo awal + stok masuk - stok keluar
-	 * - Copy paste apa adanya jika total_10 bukan nol
+	 * - Copy paste apa adanya jika total_10 > 0
 	 * - tanggal_beli pada record baru = tanggal 1 bulan/tahun terpilih (2026-01-01)
 	 * - field tanggal (tanggal_persediaan) = tanggal 1 bulan/tahun terpilih
 	 *
@@ -7956,7 +7947,7 @@ class Persediaan extends CI_Controller
 			}
 
 			$no++;
-			$will_copy = ($total_10_db != 0.0);
+			$will_copy = ($total_10_db > 0.0);
 			$rows_preview[] = array(
 				'no' => $no,
 				'id' => isset($row->id) ? (int) $row->id : 0,
@@ -7986,7 +7977,7 @@ class Persediaan extends CI_Controller
 				'keterangan' => $ket_fix,
 			);
 
-			// Saldo sumber yang bernilai nol tidak disalin; saldo negatif ditolak sebelum proses ini.
+			// Hanya saldo positif yang menjadi saldo awal bulan target.
 			if (!$will_copy) {
 				$skipped++;
 				continue;
@@ -8128,27 +8119,6 @@ class Persediaan extends CI_Controller
 
 		$saldo_awal_updated_rows = $this->generate_persediaan_snapshot_bulan($tanggal_beli_target);
 		$pembelian_apply = $this->proses_generate_apply_pembelian_ke_beli($bulan_target);
-		if (empty($pembelian_apply['total_beli_ok']) || empty($pembelian_apply['total_nominal_beli_ok'])) {
-			throw new Exception(
-				'Verifikasi jumlah/nominal pembelian gagal: tbl_pembelian='
-				. $this->format_angka_persediaan(isset($pembelian_apply['sum_jumlah_pembelian'])
-					? $pembelian_apply['sum_jumlah_pembelian']
-					: 0)
-				. ', persediaan='
-				. $this->format_angka_persediaan(isset($pembelian_apply['sum_beli_persediaan'])
-					? $pembelian_apply['sum_beli_persediaan']
-					: 0)
-				. ', nominal tbl_pembelian='
-				. $this->format_angka_persediaan(isset($pembelian_apply['sum_nominal_pembelian'])
-					? $pembelian_apply['sum_nominal_pembelian']
-					: 0)
-				. ', nominal persediaan='
-				. $this->format_angka_persediaan(isset($pembelian_apply['sum_nominal_beli_persediaan'])
-					? $pembelian_apply['sum_nominal_beli_persediaan']
-					: 0)
-				. '. Periksa kecocokan record dan kolom beli/HPP persediaan.'
-			);
-		}
 		$this->generate_persediaan_recalculate_total_10_bulan($tanggal_beli_target, 'pembelian');
 		$pembelian_updated_rows = $this->generate_persediaan_snapshot_bulan($tanggal_beli_target);
 		$pembelian_saldo_negatif_rows = $this->generate_persediaan_build_saldo_negatif_rows(
@@ -8234,16 +8204,9 @@ class Persediaan extends CI_Controller
 			. (int) (isset($pembelian_apply['uuid_synced']) ? $pembelian_apply['uuid_synced'] : 0)
 			. ', belum ada='
 			. (int) (isset($pembelian_apply['unmatched_count']) ? $pembelian_apply['unmatched_count'] : 0)
-			. ' | SUM beli persediaan='
-			. $this->format_angka_persediaan(isset($pembelian_apply['sum_beli_persediaan']) ? $pembelian_apply['sum_beli_persediaan'] : 0)
-			. ' vs SUM tbl_pembelian='
-			. $this->format_angka_persediaan(isset($pembelian_apply['sum_jumlah_pembelian']) ? $pembelian_apply['sum_jumlah_pembelian'] : 0)
-			. (!empty($pembelian_apply['total_beli_ok']) ? ' (SAMA)' : ' (BEDA)')
-			. ' | SUM nominal persediaan='
-			. $this->format_angka_persediaan(isset($pembelian_apply['sum_nominal_beli_persediaan']) ? $pembelian_apply['sum_nominal_beli_persediaan'] : 0)
-			. ' vs nominal tbl_pembelian='
-			. $this->format_angka_persediaan(isset($pembelian_apply['sum_nominal_pembelian']) ? $pembelian_apply['sum_nominal_pembelian'] : 0)
-			. (!empty($pembelian_apply['total_nominal_beli_ok']) ? ' (SAMA)' : ' (BEDA)')
+			. ', tidak diproses=' . (int) (isset($pembelian_apply['unresolved_count']) ? $pembelian_apply['unresolved_count'] : 0)
+			. ', duplikat produksi yang dihitung lewat sys_unit_produk='
+			. (int) (isset($pembelian_apply['duplicate_production_count']) ? $pembelian_apply['duplicate_production_count'] : 0)
 			. '.';
 
 		$msg_produksi = ' Produksi: insert='
@@ -8270,6 +8233,75 @@ class Persediaan extends CI_Controller
 
 		$pembelian_matched = isset($pembelian_apply['matched']) ? $pembelian_apply['matched'] : array();
 		$pembelian_unmatched = isset($pembelian_apply['unmatched']) ? $pembelian_apply['unmatched'] : array();
+		$pembelian_unresolved = isset($pembelian_apply['unresolved_rows']) ? $pembelian_apply['unresolved_rows'] : array();
+		$production_purchase_duplicates = isset($pembelian_apply['duplicate_production_rows'])
+			? $pembelian_apply['duplicate_production_rows']
+			: array();
+		$pembelian_apply['unresolved_count'] = count($pembelian_unresolved);
+		$pembelian_apply['duplicate_production_count'] = count($production_purchase_duplicates);
+		$generation_info_rows = array_merge($pembelian_unresolved, $production_purchase_duplicates);
+		foreach (isset($produksi_apply['rows']) ? $produksi_apply['rows'] : array() as $row) {
+			if (isset($row['status']) && $row['status'] === 'SKIP') {
+				$generation_info_rows[] = array(
+					'sumber' => 'sys_unit_produk',
+					'id_sumber' => isset($row['id_unit_produk']) ? $row['id_unit_produk'] : '',
+					'tanggal' => isset($row['tgl_transaksi']) ? $row['tgl_transaksi'] : '',
+					'nama_barang' => isset($row['namabarang']) ? $row['namabarang'] : '',
+					'satuan' => isset($row['satuan']) ? $row['satuan'] : '',
+					'jumlah' => isset($row['jumlah_produksi']) ? $row['jumlah_produksi'] : '',
+					'hpp' => isset($row['hpp']) ? $row['hpp'] : '',
+					'status' => 'TIDAK DIPROSES',
+					'keterangan' => isset($row['keterangan']) ? $row['keterangan'] : '',
+				);
+			}
+		}
+		foreach (isset($bahan_apply['rows']) ? $bahan_apply['rows'] : array() as $row) {
+			if (isset($row['status']) && $row['status'] === 'UNMATCHED') {
+				$generation_info_rows[] = array(
+					'sumber' => 'sys_unit_produk_bahan',
+					'id_sumber' => isset($row['id_bahan']) ? $row['id_bahan'] : '',
+					'tanggal' => isset($row['tgl_transaksi']) ? $row['tgl_transaksi'] : '',
+					'nama_barang' => isset($row['nama_barang_bahan']) ? $row['nama_barang_bahan'] : '',
+					'satuan' => isset($row['satuan_bahan']) ? $row['satuan_bahan'] : '',
+					'jumlah' => isset($row['jumlah_bahan']) ? $row['jumlah_bahan'] : '',
+					'hpp' => isset($row['hpp']) ? $row['hpp'] : '',
+					'status' => 'TIDAK DIPROSES',
+					'keterangan' => isset($row['keterangan']) ? $row['keterangan'] : '',
+				);
+			}
+		}
+		foreach (isset($pecah_apply['rows']) ? $pecah_apply['rows'] : array() as $row) {
+			if (isset($row['status']) && $row['status'] === 'UNMATCHED') {
+				$generation_info_rows[] = array(
+					'sumber' => 'tbl_pembelian_pecah_satuan',
+					'id_sumber' => isset($row['id_pecah']) ? $row['id_pecah'] : '',
+					'tanggal' => isset($row['tgl_po']) ? $row['tgl_po'] : '',
+					'nama_barang' => isset($row['uraian']) ? $row['uraian'] : '',
+					'satuan' => isset($row['satuan']) ? $row['satuan'] : '',
+					'jumlah' => isset($row['jumlah']) ? $row['jumlah'] : '',
+					'hpp' => isset($row['hpp']) ? $row['hpp'] : '',
+					'status' => 'TIDAK DIPROSES',
+					'keterangan' => isset($row['keterangan']) ? $row['keterangan'] : '',
+				);
+			}
+		}
+		foreach (isset($penjualan_apply['unmatched']) ? $penjualan_apply['unmatched'] : array() as $row) {
+			$generation_info_rows[] = array(
+				'sumber' => 'tbl_penjualan',
+				'id_sumber' => isset($row['id_penjualan']) ? $row['id_penjualan'] : '',
+				'tanggal' => isset($row['tgl_jual']) ? $row['tgl_jual'] : '',
+				'nama_barang' => isset($row['nama_barang']) ? $row['nama_barang'] : '',
+				'satuan' => isset($row['satuan']) ? $row['satuan'] : '',
+				'jumlah' => isset($row['jumlah']) ? $row['jumlah'] : '',
+				'hpp' => isset($row['match_hpp']) ? $row['match_hpp'] : '',
+				'status' => isset($row['status']) ? $row['status'] : 'TIDAK DIPROSES',
+				'keterangan' => isset($row['keterangan']) ? $row['keterangan'] : '',
+			);
+		}
+		foreach ($generation_info_rows as $info_index => $info_row) {
+			$generation_info_rows[$info_index]['no'] = $info_index + 1;
+		}
+		unset($pembelian_apply['unresolved_rows'], $pembelian_apply['duplicate_production_rows']);
 		if (isset($pembelian_apply['matched'])) {
 			unset($pembelian_apply['matched']);
 		}
@@ -8292,7 +8324,7 @@ class Persediaan extends CI_Controller
 			'message' => $mode_msg . 'Fase copy selesai. Hapus target: ' . $deleted
 				. ', koreksi total_10: ' . $updated_total10
 				. ', copy: ' . $copied
-				. ', skip (total_10=0): ' . $skipped
+				. ', skip (total_10<=0): ' . $skipped
 				. ', verifikasi saldo awal: sumber total_10 '
 				. $this->format_angka_persediaan($saldo_awal_source_total_10)
 				. ' = target SA '
@@ -8328,6 +8360,7 @@ class Persediaan extends CI_Controller
 			'pembelian_apply' => $pembelian_apply,
 			'pembelian_matched' => $pembelian_matched,
 			'pembelian_unmatched' => $pembelian_unmatched,
+			'generation_info_rows' => $generation_info_rows,
 			'produksi_apply' => $produksi_apply,
 			'produksi_rows' => isset($produksi_apply['rows']) ? $produksi_apply['rows'] : array(),
 			'produksi_updated_rows' => $produksi_updated_rows,
@@ -8623,6 +8656,10 @@ class Persediaan extends CI_Controller
 				'sum_nominal_beli_persediaan' => 0,
 				'total_beli_ok' => false,
 				'total_nominal_beli_ok' => false,
+				'unresolved_rows' => array(),
+				'duplicate_production_rows' => array(),
+				'unresolved_count' => 0,
+				'duplicate_production_count' => 0,
 			);
 		}
 
@@ -8633,9 +8670,12 @@ class Persediaan extends CI_Controller
 		$tanggal_tampil_bulan = date('d/m/Y', $ts);
 		$has_tgl_persediaan = $this->db->field_exists('tgl_persediaan', 'persediaan');
 		$has_tanggal = $this->db->field_exists('tanggal', 'persediaan');
+		$has_uuid_barang_persediaan = $this->db->field_exists('uuid_barang', 'persediaan');
 
 		$persediaan_rows = $this->db->query(
-			"SELECT `id`, `uuid_persediaan`, `namabarang`, `satuan`, `hpp`, `beli`, `sa`, `tanggal_beli`
+			"SELECT `id`, `uuid_persediaan`"
+				. ($has_uuid_barang_persediaan ? ", `uuid_barang`" : ", '' AS `uuid_barang`")
+				. ", `namabarang`, `satuan`, `hpp`, `beli`, `sa`, `tanggal_beli`
 				" . ($has_tgl_persediaan ? ', `tgl_persediaan`' : '') . "
 			 FROM `persediaan`
 			 WHERE (" . ($has_tgl_persediaan ? "`tgl_persediaan` = ? OR " : '') . "
@@ -8649,10 +8689,20 @@ class Persediaan extends CI_Controller
 		$index = array();
 		$index_nama = array();
 		$index_nama_with_sa = array();
+		$index_uuid_persediaan = array();
+		$index_uuid_barang = array();
 		$by_id = array();
 		foreach ($persediaan_rows as $p) {
 			$pid = (int) $p->id;
 			$by_id[$pid] = $p;
+			$uuid_persediaan_key = strtolower(trim((string) $p->uuid_persediaan));
+			if ($uuid_persediaan_key !== '' && !isset($index_uuid_persediaan[$uuid_persediaan_key])) {
+				$index_uuid_persediaan[$uuid_persediaan_key] = $pid;
+			}
+			$uuid_barang_key = strtolower(trim((string) $p->uuid_barang));
+			if ($uuid_barang_key !== '' && !isset($index_uuid_barang[$uuid_barang_key])) {
+				$index_uuid_barang[$uuid_barang_key] = $pid;
+			}
 
 			$key = $this->generate_match_key_pembelian_persediaan_exact(
 				isset($p->uuid_persediaan) ? $p->uuid_persediaan : '',
@@ -8679,6 +8729,286 @@ class Persediaan extends CI_Controller
 			if ($sa_val > 0 && !isset($index_nama_with_sa[$key3])) {
 				$index_nama_with_sa[$key3] = $pid;
 			}
+		}
+
+		$purchase_rows_by_table = array();
+		$unresolved_purchase_rows = array();
+		$duplicate_production_purchase_rows = array();
+		$production_duplicate_counts = array();
+		if ($this->db->table_exists('sys_unit_produk')) {
+			$production_rows = $this->db->query(
+				"SELECT `tgl_transaksi`, `nama_barang`, `jumlah_produksi`, `satuan`, `harga_satuan`
+				 FROM `sys_unit_produk`
+				 WHERE `tgl_transaksi` IS NOT NULL AND `tgl_transaksi` <> '0000-00-00'
+				   AND DATE(`tgl_transaksi`) >= ? AND DATE(`tgl_transaksi`) <= ?",
+				array($tgl_awal, $tgl_akhir)
+			);
+			if ($production_rows === false) {
+				$error = $this->db->error();
+				throw new Exception('Gagal membaca sumber produksi untuk pemeriksaan duplikasi: '
+					. (!empty($error['message']) ? $error['message'] : 'kesalahan database.'));
+			}
+			foreach ($production_rows->result() as $production_row) {
+				$key = $this->generate_match_key_production_source(
+					$production_row->tgl_transaksi,
+					$production_row->nama_barang,
+					$production_row->satuan,
+					$production_row->harga_satuan,
+					$production_row->jumlah_produksi
+				);
+				if ($key !== '') {
+					$production_duplicate_counts[$key] = isset($production_duplicate_counts[$key])
+						? $production_duplicate_counts[$key] + 1
+						: 1;
+				}
+			}
+		}
+		$has_sys_nama_barang = $this->db->table_exists('sys_nama_barang')
+			&& $this->db->field_exists('uuid_barang', 'sys_nama_barang')
+			&& $this->db->field_exists('nama_barang', 'sys_nama_barang');
+		$has_sys_nama_barang_satuan = $has_sys_nama_barang
+			&& $this->db->field_exists('satuan', 'sys_nama_barang');
+		$has_sys_nama_barang_id = $has_sys_nama_barang
+			&& $this->db->field_exists('id', 'sys_nama_barang');
+		$has_kode_barang_persediaan = $this->db->field_exists('kode_barang', 'persediaan');
+		$has_kode_persediaan = $this->db->field_exists('kode', 'persediaan');
+		foreach (array('tbl_pembelian') as $tabel) {
+			if (!$this->db->table_exists($tabel)) {
+				continue;
+			}
+
+			$has_uuid = $this->db->field_exists('uuid_persediaan', $tabel);
+			$select_uuid = $has_uuid
+				? "TRIM(COALESCE(pb.`uuid_persediaan`, '')) AS uuid_persediaan"
+				: "'' AS uuid_persediaan";
+			$has_uuid_barang = $this->db->field_exists('uuid_barang', $tabel);
+			$select_uuid_barang = $has_uuid_barang
+				? "TRIM(COALESCE(pb.`uuid_barang`, '')) AS uuid_barang"
+				: "'' AS uuid_barang";
+			$has_uuid_spop = $this->db->field_exists('uuid_spop', $tabel);
+			$select_uuid_spop = $has_uuid_spop
+				? "TRIM(COALESCE(pb.`uuid_spop`, '')) AS uuid_spop"
+				: "'' AS uuid_spop";
+			$manual_reference_fields = array(
+				'uuid_persediaan_refered_manual',
+				'nama_barang_refered_manual',
+				'satuan_refered_manual',
+				'hpp_refered_manual',
+			);
+			$select_manual_reference = array();
+			foreach ($manual_reference_fields as $field) {
+				$select_manual_reference[] = $this->db->field_exists($field, $tabel)
+					? "TRIM(COALESCE(pb.`{$field}`, '')) AS `{$field}`"
+					: "'' AS `{$field}`";
+			}
+			$has_kategori = $this->db->field_exists('kategori', $tabel);
+			$select_kategori = $has_kategori
+				? "TRIM(COALESCE(pb.`kategori`, '')) AS kategori"
+				: "'Barang' AS kategori";
+			$has_purchase_stock_id = $this->db->field_exists('id_persediaan_barang', $tabel);
+			$join_reference_stock = $has_purchase_stock_id
+				? 'LEFT JOIN `persediaan` AS `p_ref` ON `p_ref`.`id` = pb.`id_persediaan_barang`'
+				: '';
+			$select_reference_uuid_barang = $has_uuid_barang_persediaan
+				? "COALESCE(p_ref.`uuid_barang`, '')"
+				: "''";
+			$select_reference_kode_barang = $has_kode_barang_persediaan
+				? "COALESCE(p_ref.`kode_barang`, '')"
+				: "''";
+			$select_reference_kode = $has_kode_persediaan
+				? "COALESCE(p_ref.`kode`, '')"
+				: "''";
+			$select_reference_stock = $has_purchase_stock_id
+				? "COALESCE(pb.`id_persediaan_barang`, 0) AS id_persediaan_barang,
+					COALESCE(p_ref.`namabarang`, '') AS ref_namabarang,
+					COALESCE(p_ref.`satuan`, '') AS ref_satuan,
+					COALESCE(p_ref.`hpp`, '') AS ref_hpp,
+					COALESCE(p_ref.`uuid_persediaan`, '') AS ref_uuid_persediaan,
+					{$select_reference_uuid_barang} AS ref_uuid_barang,
+					{$select_reference_kode_barang} AS ref_kode_barang,
+					{$select_reference_kode} AS ref_kode"
+				: "0 AS id_persediaan_barang, '' AS ref_namabarang, '' AS ref_satuan,
+					'' AS ref_hpp, '' AS ref_uuid_persediaan, '' AS ref_uuid_barang,
+					'' AS ref_kode_barang, '' AS ref_kode";
+
+			$master_uuid_parts = array();
+			if ($has_uuid_barang) {
+				$master_uuid_parts[] = "NULLIF(TRIM(pb.`uuid_barang`), '')";
+			}
+			if ($has_purchase_stock_id && $has_uuid_barang_persediaan) {
+				$master_uuid_parts[] = "NULLIF(TRIM(p_ref.`uuid_barang`), '')";
+			}
+			$master_uuid_sql = !empty($master_uuid_parts)
+				? 'COALESCE(' . implode(', ', $master_uuid_parts) . ')'
+				: 'NULL';
+			$master_order_sql = $has_sys_nama_barang_id ? ' ORDER BY m.`id` DESC' : '';
+			$select_master_name = $has_sys_nama_barang
+				? "(SELECT m.`nama_barang` FROM `sys_nama_barang` AS `m`
+					WHERE m.`uuid_barang` = {$master_uuid_sql}
+					{$master_order_sql} LIMIT 1)"
+				: "''";
+			$select_master_satuan = $has_sys_nama_barang_satuan
+				? "(SELECT m.`satuan` FROM `sys_nama_barang` AS `m`
+					WHERE m.`uuid_barang` = {$master_uuid_sql}
+					{$master_order_sql} LIMIT 1)"
+				: "''";
+			$select_master_barang = $has_sys_nama_barang
+				? "CASE WHEN TRIM(COALESCE(pb.`uraian`, '')) = '' THEN {$select_master_name} ELSE '' END AS master_namabarang,
+					CASE WHEN TRIM(COALESCE(pb.`satuan`, '')) = '' THEN {$select_master_satuan} ELSE '' END AS master_satuan"
+				: "'' AS master_namabarang, '' AS master_satuan";
+
+			$purchase_query = $this->db->query(
+				"SELECT pb.`id`, pb.`tgl_po`, pb.`spop`, pb.`uraian`, pb.`jumlah`, pb.`satuan`,
+					pb.`harga_satuan`, pb.`harga_total`, pb.`supplier_nama`, pb.`kode_barang`,
+					pb.`konsumen`, pb.`statuslu`, pb.`nmrfakturkwitansi`,
+					{$select_uuid}, {$select_uuid_barang}, {$select_uuid_spop}, {$select_kategori},
+					" . implode(', ', $select_manual_reference) . ",
+					{$select_reference_stock}, {$select_master_barang}
+				 FROM `{$tabel}` AS `pb`
+				 {$join_reference_stock}
+				 WHERE pb.`tgl_po` IS NOT NULL AND pb.`tgl_po` <> '0000-00-00'
+				   AND DATE(pb.`tgl_po`) >= ? AND DATE(pb.`tgl_po`) <= ?
+				 ORDER BY pb.`tgl_po` ASC, pb.`spop` ASC, pb.`id` ASC",
+				array($tgl_awal, $tgl_akhir)
+			);
+			if ($purchase_query === false) {
+				$error = $this->db->error();
+				throw new Exception('Gagal membaca data pembelian bulan target: '
+					. (!empty($error['message']) ? $error['message'] : 'kesalahan database.'));
+			}
+
+			$rows = $purchase_query->result();
+			$processable_rows = array();
+			foreach ($rows as $purchase_row) {
+				$uuid = trim((string) $purchase_row->uuid_persediaan);
+				$uuid_barang = trim((string) $purchase_row->uuid_barang);
+				$manual_uuid = trim((string) $purchase_row->uuid_persediaan_refered_manual);
+				$manual_name = trim((string) $purchase_row->nama_barang_refered_manual);
+				$manual_satuan = trim((string) $purchase_row->satuan_refered_manual);
+				$manual_hpp = trim((string) $purchase_row->hpp_refered_manual);
+				$ref_uuid = trim((string) $purchase_row->ref_uuid_persediaan);
+				$ref_uuid_barang = trim((string) $purchase_row->ref_uuid_barang);
+				$uraian = trim((string) $purchase_row->uraian);
+				$satuan = trim((string) $purchase_row->satuan);
+				$kode_barang = trim((string) $purchase_row->kode_barang);
+				$harga = $purchase_row->harga_satuan;
+				$target_fallback = null;
+
+				if ($uuid === '' && $manual_uuid !== '') {
+					$uuid = $manual_uuid;
+				}
+				if ($uuid === '' && $ref_uuid !== '') {
+					$uuid = $ref_uuid;
+				}
+				if ($uuid_barang === '' && $ref_uuid_barang !== '') {
+					$uuid_barang = $ref_uuid_barang;
+				}
+
+				$target_uuid_key = strtolower($uuid);
+				$target_barang_key = strtolower($uuid_barang);
+				if ($target_uuid_key !== '' && isset($index_uuid_persediaan[$target_uuid_key])) {
+					$target_fallback = $by_id[$index_uuid_persediaan[$target_uuid_key]];
+				} elseif ($target_barang_key !== '' && isset($index_uuid_barang[$target_barang_key])) {
+					$target_fallback = $by_id[$index_uuid_barang[$target_barang_key]];
+				}
+
+				if ($uraian === '') {
+					$uraian = $manual_name;
+					if ($uraian === '') {
+						$uraian = trim((string) $purchase_row->ref_namabarang);
+					}
+					if ($uraian === '') {
+						$uraian = trim((string) $purchase_row->master_namabarang);
+					}
+					if ($uraian === '' && $target_fallback) {
+						$uraian = trim((string) $target_fallback->namabarang);
+					}
+				}
+				if ($satuan === '') {
+					$satuan = $manual_satuan;
+					if ($satuan === '') {
+						$satuan = trim((string) $purchase_row->ref_satuan);
+					}
+					if ($satuan === '') {
+						$satuan = trim((string) $purchase_row->master_satuan);
+					}
+					if ($satuan === '' && $target_fallback) {
+						$satuan = trim((string) $target_fallback->satuan);
+					}
+				}
+				if ($this->parse_angka_persediaan($harga) <= 0) {
+					$harga = $manual_hpp;
+					if ($this->parse_angka_persediaan($harga) <= 0) {
+						$harga = $purchase_row->ref_hpp;
+					}
+					if ($this->parse_angka_persediaan($harga) <= 0 && $target_fallback) {
+						$harga = $target_fallback->hpp;
+					}
+				}
+				if ($uuid === '' && $target_fallback) {
+					$uuid = trim((string) $target_fallback->uuid_persediaan);
+				}
+				if ($kode_barang === '') {
+					$kode_barang = trim((string) $purchase_row->ref_kode_barang);
+					if ($kode_barang === '') {
+						$kode_barang = trim((string) $purchase_row->ref_kode);
+					}
+				}
+
+				$purchase_row->uuid_persediaan = $uuid;
+				$purchase_row->uuid_barang = $uuid_barang;
+				$purchase_row->uraian = $uraian;
+				$purchase_row->satuan = $satuan;
+				$purchase_row->kode_barang = $kode_barang;
+				$purchase_row->harga_satuan = $harga;
+
+				if ($uraian === '' || $satuan === '') {
+					$reason = 'Nama barang atau satuan kosong dan tidak dapat dipetakan dari referensi persediaan.';
+					$unresolved_purchase_rows[] = array(
+						'sumber' => $tabel,
+						'id_sumber' => (int) $purchase_row->id,
+						'tanggal' => (string) $purchase_row->tgl_po,
+						'nama_barang' => $uraian,
+						'satuan' => $satuan,
+						'jumlah' => $this->format_angka_persediaan($purchase_row->jumlah),
+						'hpp' => $this->format_angka_persediaan($harga),
+						'status' => 'TIDAK DIPROSES',
+						'keterangan' => $reason
+							. ' id_persediaan_barang=' . (int) $purchase_row->id_persediaan_barang
+							. ', uuid_persediaan=' . ($uuid !== '' ? $uuid : 'kosong')
+							. ', uuid_barang=' . ($uuid_barang !== '' ? $uuid_barang : 'kosong') . '.',
+					);
+					continue;
+				}
+
+				$production_key = $this->generate_match_key_production_source(
+					$purchase_row->tgl_po,
+					$uraian,
+					$satuan,
+					$harga,
+					$purchase_row->jumlah
+				);
+				if (strtolower(trim((string) $purchase_row->spop)) === 'produksi'
+					&& $production_key !== ''
+					&& !empty($production_duplicate_counts[$production_key])) {
+					$production_duplicate_counts[$production_key]--;
+					$duplicate_production_purchase_rows[] = array(
+						'sumber' => $tabel,
+						'id_sumber' => (int) $purchase_row->id,
+						'tanggal' => (string) $purchase_row->tgl_po,
+						'nama_barang' => $uraian,
+						'satuan' => $satuan,
+						'jumlah' => $this->format_angka_persediaan($purchase_row->jumlah),
+						'hpp' => $this->format_angka_persediaan($harga),
+						'status' => 'DUPLIKAT PRODUKSI',
+						'keterangan' => 'Record tbl_pembelian spop=produksi sama dengan sys_unit_produk; stok masuk diterapkan satu kali melalui sys_unit_produk.',
+					);
+					continue;
+				}
+
+				$processable_rows[] = $purchase_row;
+			}
+			$purchase_rows_by_table[$tabel] = $processable_rows;
 		}
 
 		// Pastikan tgl_persediaan = tanggal 1 bulan target pada record hasil copy
@@ -8725,38 +9055,10 @@ class Persediaan extends CI_Controller
 		$matched_fase1 = 0;
 
 		foreach (array('tbl_pembelian') as $tabel) {
-			if (!$this->db->table_exists($tabel)) {
+			if (!isset($purchase_rows_by_table[$tabel])) {
 				continue;
 			}
-
-			$has_uuid = $this->db->field_exists('uuid_persediaan', $tabel);
-			$select_uuid = $has_uuid
-				? 'TRIM(COALESCE(`uuid_persediaan`, \'\')) AS uuid_persediaan'
-				: '\'\' AS uuid_persediaan';
-			$has_uuid_barang = $this->db->field_exists('uuid_barang', $tabel);
-			$select_uuid_barang = $has_uuid_barang
-				? 'TRIM(COALESCE(`uuid_barang`, \'\')) AS uuid_barang'
-				: '\'\' AS uuid_barang';
-			$has_uuid_spop = $this->db->field_exists('uuid_spop', $tabel);
-			$select_uuid_spop = $has_uuid_spop
-				? 'TRIM(COALESCE(`uuid_spop`, \'\')) AS uuid_spop'
-				: '\'\' AS uuid_spop';
-
-			$has_kategori = $this->db->field_exists('kategori', $tabel);
-			$select_kategori = $has_kategori
-				? 'TRIM(COALESCE(`kategori`, \'\')) AS kategori'
-				: (($tabel === 'tbl_pembelian_jasa') ? '\'Jasa\' AS kategori' : '\'Barang\' AS kategori');
-
-			$rows = $this->db->query(
-				"SELECT `id`, `tgl_po`, `spop`, `uraian`, `jumlah`, `satuan`, `harga_satuan`, `harga_total`,
-					`supplier_nama`, `kode_barang`, `konsumen`, `statuslu`, `nmrfakturkwitansi`,
-					{$select_uuid}, {$select_uuid_barang}, {$select_uuid_spop}, {$select_kategori}
-				 FROM `{$tabel}`
-				 WHERE `tgl_po` IS NOT NULL AND `tgl_po` <> '0000-00-00'
-				   AND DATE(`tgl_po`) >= ? AND DATE(`tgl_po`) <= ?
-				 ORDER BY `tgl_po` ASC, `spop` ASC, `id` ASC",
-				array($tgl_awal, $tgl_akhir)
-			)->result();
+			$rows = $purchase_rows_by_table[$tabel];
 
 			foreach ($rows as $r) {
 				$total_pembelian++;
@@ -9144,6 +9446,10 @@ class Persediaan extends CI_Controller
 			'sum_nominal_beli_persediaan' => $sum_nominal_beli_persediaan,
 			'total_beli_ok' => $total_beli_ok,
 			'total_nominal_beli_ok' => $total_nominal_beli_ok,
+			'unresolved_rows' => $unresolved_purchase_rows,
+			'duplicate_production_rows' => $duplicate_production_purchase_rows,
+			'unresolved_count' => count($unresolved_purchase_rows),
+			'duplicate_production_count' => count($duplicate_production_purchase_rows),
 			'tgl_awal' => $tgl_awal,
 			'tgl_akhir' => $tgl_akhir,
 		);
@@ -9225,6 +9531,18 @@ class Persediaan extends CI_Controller
 		}
 		$hpp_n = $this->parse_angka_persediaan($hpp);
 		return $nama . '|' . $satuan . '|' . number_format($hpp_n, 4, '.', '');
+	}
+
+	private function generate_match_key_production_source($tanggal, $nama, $satuan, $hpp, $jumlah)
+	{
+		$tanggal = $this->normalize_tanggal_po_persediaan($tanggal);
+		$identity = $this->generate_match_key_nama_satuan_hpp($nama, $satuan, $hpp);
+		$jumlah = $this->parse_angka_persediaan($jumlah);
+		if ($tanggal === '' || $identity === '' || $jumlah <= 0) {
+			return '';
+		}
+
+		return $tanggal . '|' . $identity . '|' . number_format($jumlah, 4, '.', '');
 	}
 
 	/**
@@ -9760,6 +10078,7 @@ class Persediaan extends CI_Controller
 				'ok' => false,
 				'rows' => array(),
 				'updated' => 0,
+				'inserted' => 0,
 				'unmatched_count' => 0,
 				'total_sumber' => 0,
 			);
@@ -9771,138 +10090,322 @@ class Persediaan extends CI_Controller
 				'message' => 'Tabel tbl_pembelian_pecah_satuan tidak tersedia.',
 				'rows' => array(),
 				'updated' => 0,
+				'inserted' => 0,
 				'unmatched_count' => 0,
 				'total_sumber' => 0,
 			);
 		}
 
-		$tahun = (int) date('Y', $ts);
-		$bulan = (int) date('n', $ts);
+		persediaan_generate_recalculate_ensure_movement_columns($this);
+
 		$tgl_awal = date('Y-m-01', $ts);
 		$tgl_akhir = date('Y-m-t', $ts);
-
-		$sumber_rows = $this->db->query(
-			"SELECT `id`, `tgl_po`, `uuid_persediaan`, `uraian`, `jumlah`, `satuan`, `spop`,
-				`harga_satuan`, `nama_barang_baru`, `jumlah_barang_baru`, `satuan_barang_baru`
-			 FROM `tbl_pembelian_pecah_satuan`
+		$sumber_query = $this->db->query(
+			"SELECT * FROM `tbl_pembelian_pecah_satuan`
 			 WHERE `tgl_po` IS NOT NULL AND `tgl_po` <> '0000-00-00'
 			   AND DATE(`tgl_po`) >= ? AND DATE(`tgl_po`) <= ?
 			 ORDER BY `tgl_po` ASC, `id` ASC",
 			array($tgl_awal, $tgl_akhir)
-		)->result();
+		);
+		if ($sumber_query === false) {
+			$error = $this->db->error();
+			throw new Exception('Gagal membaca data pecah satuan: '
+				. (!empty($error['message']) ? $error['message'] : 'kesalahan database.'));
+		}
+		$sumber_rows = $sumber_query->result();
 
-		$pers_rows = $this->db->query(
-			"SELECT `id`, `uuid_persediaan`, `namabarang`, `satuan`, `hpp`, `total_10`, `pecah_satuan`
-			 FROM `persediaan`
-			 WHERE YEAR(`tanggal_beli`) = ? AND MONTH(`tanggal_beli`) = ?",
-			array($tahun, $bulan)
-		)->result();
+		$persediaan_query = $this->db->query(
+			"SELECT * FROM `persediaan`
+			 WHERE `tanggal_beli` >= ? AND `tanggal_beli` < ?
+			 ORDER BY `id` ASC",
+			array($tgl_awal, date('Y-m-01', strtotime('+1 month', $ts)))
+		);
+		if ($persediaan_query === false) {
+			$error = $this->db->error();
+			throw new Exception('Gagal membaca persediaan bulan target untuk pecah satuan: '
+				. (!empty($error['message']) ? $error['message'] : 'kesalahan database.'));
+		}
+		$pers_rows = $persediaan_query->result();
+
+		$inventory_by_id = array();
 		$by_uuid = array();
+		$by_identity = array();
 		foreach ($pers_rows as $prow) {
-			$u = trim((string) (isset($prow->uuid_persediaan) ? $prow->uuid_persediaan : ''));
-			if ($u === '') {
-				continue;
+			$pid = (int) $prow->id;
+			$inventory_by_id[$pid] = get_object_vars($prow);
+			$uuid_key = strtolower(trim((string) (isset($prow->uuid_persediaan) ? $prow->uuid_persediaan : '')));
+			if ($uuid_key !== '') {
+				if (!isset($by_uuid[$uuid_key])) {
+					$by_uuid[$uuid_key] = array();
+				}
+				$by_uuid[$uuid_key][] = $pid;
 			}
-			if (!isset($by_uuid[$u])) {
-				$by_uuid[$u] = array();
+			$identity = $this->generate_match_key_nama_satuan_hpp(
+				isset($prow->namabarang) ? $prow->namabarang : '',
+				isset($prow->satuan) ? $prow->satuan : '',
+				isset($prow->hpp) ? $prow->hpp : 0
+			);
+			if ($identity !== '') {
+				if (!isset($by_identity[$identity])) {
+					$by_identity[$identity] = array();
+				}
+				$by_identity[$identity][] = $pid;
 			}
-			$by_uuid[$u][] = $prow;
 		}
 
-		$agg = array();
-		$detail_by_uuid = array();
-		foreach ($sumber_rows as $r) {
-			$uuid = isset($r->uuid_persediaan) ? trim((string) $r->uuid_persediaan) : '';
-			$jumlah = $this->parse_angka_persediaan(isset($r->jumlah) ? $r->jumlah : 0);
-			if ($uuid === '' || $jumlah <= 0) {
-				continue;
+		$row_max = $this->db->query("SELECT MAX(`id`) AS max_id FROM `persediaan`")->row();
+		$next_id = ($row_max && $row_max->max_id) ? ((int) $row_max->max_id + 1) : 1;
+		$has_tgl_persediaan = $this->db->field_exists('tgl_persediaan', 'persediaan');
+		$has_tanggal = $this->db->field_exists('tanggal', 'persediaan');
+		$has_uuid = $this->db->field_exists('uuid_persediaan', 'persediaan');
+		$has_uuid_barang = $this->db->field_exists('uuid_barang', 'persediaan');
+		$has_kode_barang = $this->db->field_exists('kode_barang', 'persediaan');
+
+		$find_inventory = function ($uuid, $nama, $satuan, $hpp) use (&$by_uuid, &$by_identity, &$inventory_by_id) {
+			$identity = $this->generate_match_key_nama_satuan_hpp($nama, $satuan, $hpp);
+			$uuid_key = strtolower(trim((string) $uuid));
+			if ($identity === '') {
+				return 0;
 			}
-			if (!isset($agg[$uuid])) {
-				$agg[$uuid] = 0.0;
-				$detail_by_uuid[$uuid] = array();
+			if ($uuid_key !== '' && isset($by_uuid[$uuid_key])) {
+				foreach ($by_uuid[$uuid_key] as $candidate_id) {
+					$candidate = isset($inventory_by_id[$candidate_id]) ? $inventory_by_id[$candidate_id] : array();
+					$candidate_identity = $this->generate_match_key_nama_satuan_hpp(
+						isset($candidate['namabarang']) ? $candidate['namabarang'] : '',
+						isset($candidate['satuan']) ? $candidate['satuan'] : '',
+						isset($candidate['hpp']) ? $candidate['hpp'] : 0
+					);
+					if ($candidate_identity === $identity) {
+						return (int) $candidate_id;
+					}
+				}
 			}
-			$agg[$uuid] += $jumlah;
-			$detail_by_uuid[$uuid][] = $r;
-		}
+			if (isset($by_identity[$identity]) && !empty($by_identity[$identity])) {
+				return (int) $by_identity[$identity][0];
+			}
+			return 0;
+		};
 
 		$updated = 0;
+		$inserted = 0;
 		$rows_out = array();
 		$unmatched = 0;
 		$no = 0;
 
-		foreach ($agg as $uuid => $sum_jumlah) {
-			$pers = null;
-			if (isset($by_uuid[$uuid]) && count($by_uuid[$uuid]) > 0) {
-				$pers = $by_uuid[$uuid][0];
+		foreach ($sumber_rows as $r) {
+			$no++;
+			$uuid_sumber = isset($r->uuid_persediaan) ? trim((string) $r->uuid_persediaan) : '';
+			$nama_sumber = isset($r->uraian) ? trim((string) $r->uraian) : '';
+			$satuan_sumber = isset($r->satuan) ? trim((string) $r->satuan) : '';
+			$hpp_sumber = isset($r->harga_satuan) ? $r->harga_satuan : 0;
+			$jumlah_sumber = $this->parse_angka_persediaan(isset($r->jumlah) ? $r->jumlah : 0);
+			$uuid_hasil = isset($r->uuid_persediaan_baru) ? trim((string) $r->uuid_persediaan_baru) : '';
+			$nama_hasil = isset($r->nama_barang_baru) ? trim((string) $r->nama_barang_baru) : '';
+			$satuan_hasil = isset($r->satuan_barang_baru) ? trim((string) $r->satuan_barang_baru) : '';
+			$hpp_hasil = isset($r->harga_satuan_barang_baru) ? $r->harga_satuan_barang_baru : 0;
+			$jumlah_hasil = $this->parse_angka_persediaan(
+				isset($r->jumlah_barang_baru) ? $r->jumlah_barang_baru : 0
+			);
+
+			$id_sumber = $find_inventory($uuid_sumber, $nama_sumber, $satuan_sumber, $hpp_sumber);
+			$reason = '';
+			if ($jumlah_sumber <= 0 || $jumlah_hasil <= 0) {
+				$reason = 'Jumlah barang sumber dan hasil pecah harus lebih dari 0.';
+			} elseif ($nama_sumber === '' || $satuan_sumber === '' || $nama_hasil === '' || $satuan_hasil === '') {
+				$reason = 'Nama dan satuan barang sumber maupun hasil pecah wajib tersedia.';
+			} elseif ($this->parse_angka_persediaan($hpp_sumber) <= 0 || $this->parse_angka_persediaan($hpp_hasil) <= 0) {
+				$reason = 'HPP barang sumber dan hasil pecah wajib lebih dari 0.';
+			} elseif ($id_sumber <= 0) {
+				$reason = 'Barang sumber tidak ditemukan berdasarkan UUID atau nama, satuan, dan HPP pada saldo hasil rebuild.';
 			}
 
-			$details = isset($detail_by_uuid[$uuid]) ? $detail_by_uuid[$uuid] : array();
-			$total_lama = 0.0;
-			$total_baru = 0.0;
-			$pecah_t = '';
-			$total_t = '';
-			if ($pers) {
-				$total_lama = $this->parse_angka_persediaan(isset($pers->total_10) ? $pers->total_10 : 0);
-				$total_baru = $total_lama - $sum_jumlah;
-				$pecah_t = $this->format_angka_persediaan($sum_jumlah);
-				$total_t = $this->format_angka_persediaan($total_baru);
-				$this->db->where('id', (int) $pers->id);
-				$this->db->update('persediaan', array(
-					'pecah_satuan' => $sum_jumlah,
-					'total_10' => $total_t,
-				));
-				$updated++;
-			}
-
-			foreach ($details as $r) {
-				$no++;
-				$jumlah_row = $this->parse_angka_persediaan(isset($r->jumlah) ? $r->jumlah : 0);
-				if (!$pers) {
-					$unmatched++;
-					$rows_out[] = array(
-						'no' => $no,
-						'id_pecah' => isset($r->id) ? (int) $r->id : 0,
-						'tgl_po' => isset($r->tgl_po) ? (string) $r->tgl_po : '',
-						'uraian' => isset($r->uraian) ? (string) $r->uraian : '',
-						'satuan' => isset($r->satuan) ? (string) $r->satuan : '',
-						'jumlah' => $this->format_angka_persediaan($jumlah_row),
-						'spop' => isset($r->spop) ? (string) $r->spop : '',
-						'uuid_persediaan' => $uuid,
-						'id_persediaan' => '',
-						'namabarang' => '',
-						'pecah_satuan' => '',
-						'total_10_lama' => '',
-						'total_10' => '',
-						'status' => 'UNMATCHED',
-						'keterangan' => 'uuid_persediaan tidak ditemukan di persediaan bulan target',
-					);
-					continue;
-				}
-
+			if ($reason !== '') {
+				$unmatched++;
 				$rows_out[] = array(
 					'no' => $no,
 					'id_pecah' => isset($r->id) ? (int) $r->id : 0,
 					'tgl_po' => isset($r->tgl_po) ? (string) $r->tgl_po : '',
-					'uraian' => isset($r->uraian) ? (string) $r->uraian : '',
-					'satuan' => isset($r->satuan) ? (string) $r->satuan : '',
-					'jumlah' => $this->format_angka_persediaan($jumlah_row),
+					'uraian' => $nama_sumber,
+					'satuan' => $satuan_sumber,
+					'jumlah' => $this->format_angka_persediaan($jumlah_sumber),
+					'nama_barang_baru' => $nama_hasil,
+					'satuan_barang_baru' => $satuan_hasil,
+					'jumlah_barang_baru' => $this->format_angka_persediaan($jumlah_hasil),
+					'hpp' => $this->format_angka_persediaan($hpp_sumber),
 					'spop' => isset($r->spop) ? (string) $r->spop : '',
-					'uuid_persediaan' => $uuid,
-					'id_persediaan' => (int) $pers->id,
-					'namabarang' => isset($pers->namabarang) ? (string) $pers->namabarang : '',
-					'pecah_satuan' => $pecah_t,
-					'total_10_lama' => $this->format_angka_persediaan($total_lama),
-					'total_10' => $total_t,
-					'status' => 'UPDATED',
-					'keterangan' => 'pecah_satuan=SUM(jumlah), total_10=total_10-SUM(jumlah)',
+					'uuid_persediaan' => $uuid_sumber,
+					'id_persediaan' => '',
+					'status' => 'UNMATCHED',
+					'keterangan' => $reason,
 				);
+				continue;
 			}
+
+			$id_hasil = $find_inventory($uuid_hasil, $nama_hasil, $satuan_hasil, $hpp_hasil);
+			$hasil_baru = false;
+			if ($id_hasil <= 0) {
+				$nama_insert = function_exists('mb_substr') ? mb_substr($nama_hasil, 0, 109) : substr($nama_hasil, 0, 109);
+				$satuan_insert = function_exists('mb_substr') ? mb_substr($satuan_hasil, 0, 5) : substr($satuan_hasil, 0, 5);
+				$hpp_hasil_n = $this->parse_angka_persediaan($hpp_hasil);
+				$nilai_hasil = $jumlah_hasil * $hpp_hasil_n;
+				$data_insert = array(
+					'id' => $next_id++,
+					'tanggal_beli' => $tgl_awal,
+					'namabarang' => $nama_insert,
+					'satuan' => $satuan_insert,
+					'hpp' => $this->format_angka_persediaan($hpp_hasil_n),
+					'sa' => 0,
+					'beli' => 0,
+					'produksi' => 0,
+					'pecah_satuan_masuk' => $this->format_angka_persediaan($jumlah_hasil),
+					'penjualan' => 0,
+					'pecah_satuan' => 0,
+					'bahan_produksi' => 0,
+					'total_10' => $this->format_angka_persediaan($jumlah_hasil),
+					'nilai_persediaan' => $this->format_angka_persediaan($nilai_hasil),
+					'tuj' => $this->format_angka_persediaan($jumlah_hasil),
+					'spop' => 'pecahsatuan',
+				);
+				if ($has_tgl_persediaan) {
+					$data_insert['tgl_persediaan'] = $tgl_awal;
+				}
+				if ($has_tanggal) {
+					$data_insert['tanggal'] = date('d/m/Y', strtotime($tgl_awal));
+				}
+				if ($has_uuid_barang && isset($r->uuid_barang_baru) && trim((string) $r->uuid_barang_baru) !== '') {
+					$data_insert['uuid_barang'] = trim((string) $r->uuid_barang_baru);
+				}
+				if ($has_kode_barang && isset($r->kode_barang_baru) && trim((string) $r->kode_barang_baru) !== '') {
+					$data_insert['kode_barang'] = trim((string) $r->kode_barang_baru);
+				}
+				$uuid_collision = $uuid_hasil !== '' && isset($by_uuid[strtolower($uuid_hasil)]);
+				$db_debug = $this->db->db_debug;
+				$this->db->db_debug = false;
+				if ($has_uuid && $uuid_hasil !== '' && !$uuid_collision) {
+					$data_insert['uuid_persediaan'] = $uuid_hasil;
+					$insert_ok = $this->db->insert('persediaan', $data_insert);
+				} elseif ($has_uuid) {
+					$this->db->set('uuid_persediaan', "replace(uuid(),'-','')", FALSE);
+					$insert_ok = $this->db->insert('persediaan', $data_insert);
+				} else {
+					$insert_ok = $this->db->insert('persediaan', $data_insert);
+				}
+				$this->db->db_debug = $db_debug;
+				if (!$insert_ok) {
+					$error = $this->db->error();
+					throw new Exception('Gagal membuat barang hasil pecah satuan id='
+						. (isset($r->id) ? (int) $r->id : 0) . ': '
+						. (!empty($error['message']) ? $error['message'] : 'kesalahan database.'));
+				}
+				$id_hasil = (int) $data_insert['id'];
+				if ($has_uuid) {
+					if (empty($data_insert['uuid_persediaan'])) {
+						$uuid_row = $this->db->select('uuid_persediaan')->where('id', $id_hasil)->limit(1)->get('persediaan')->row();
+						$uuid_hasil = $uuid_row ? trim((string) $uuid_row->uuid_persediaan) : '';
+					}
+					$data_insert['uuid_persediaan'] = $uuid_hasil;
+				} else {
+					$uuid_hasil = '';
+				}
+				$inventory_by_id[$id_hasil] = $data_insert;
+				if ($uuid_hasil !== '') {
+					$key_uuid_hasil = strtolower($uuid_hasil);
+					$by_uuid[$key_uuid_hasil] = isset($by_uuid[$key_uuid_hasil])
+						? $by_uuid[$key_uuid_hasil]
+						: array();
+					$by_uuid[$key_uuid_hasil][] = $id_hasil;
+				}
+				$identity_hasil = $this->generate_match_key_nama_satuan_hpp($nama_insert, $satuan_insert, $hpp_hasil_n);
+				if ($identity_hasil !== '') {
+					$by_identity[$identity_hasil] = isset($by_identity[$identity_hasil])
+						? $by_identity[$identity_hasil]
+						: array();
+					$by_identity[$identity_hasil][] = $id_hasil;
+				}
+				$hasil_baru = true;
+				$inserted++;
+			} else {
+				$hasil = $inventory_by_id[$id_hasil];
+				$qty_existing = $this->parse_angka_persediaan(
+					isset($hasil['pecah_satuan_masuk']) ? $hasil['pecah_satuan_masuk'] : 0
+				);
+				$total_existing = $this->parse_angka_persediaan(
+					isset($hasil['total_10']) ? $hasil['total_10'] : 0
+				);
+				$hpp_existing = $this->parse_angka_persediaan(isset($hasil['hpp']) ? $hasil['hpp'] : $hpp_hasil);
+				$qty_hasil_baru = $qty_existing + $jumlah_hasil;
+				$total_hasil_baru = $total_existing + $jumlah_hasil;
+				$data_update_hasil = array(
+					'pecah_satuan_masuk' => $this->format_angka_persediaan($qty_hasil_baru),
+					'total_10' => $this->format_angka_persediaan($total_hasil_baru),
+					'nilai_persediaan' => $this->format_angka_persediaan($total_hasil_baru * $hpp_existing),
+				);
+				if ($this->db->field_exists('tuj', 'persediaan')) {
+					$data_update_hasil['tuj'] = $this->format_angka_persediaan($total_hasil_baru);
+				}
+				$this->db->where('id', $id_hasil);
+				if (!$this->db->update('persediaan', $data_update_hasil)) {
+					$error = $this->db->error();
+					throw new Exception('Gagal memperbarui barang hasil pecah satuan id='
+						. (isset($r->id) ? (int) $r->id : 0) . ': '
+						. (!empty($error['message']) ? $error['message'] : 'kesalahan database.'));
+				}
+				$inventory_by_id[$id_hasil] = array_merge($hasil, $data_update_hasil);
+			}
+
+			$sumber = $inventory_by_id[$id_sumber];
+			$total_sumber_lama = $this->parse_angka_persediaan(
+				isset($sumber['total_10']) ? $sumber['total_10'] : 0
+			);
+			$pecah_satuan_lama = $this->parse_angka_persediaan(
+				isset($sumber['pecah_satuan']) ? $sumber['pecah_satuan'] : 0
+			);
+			$total_sumber_baru = $total_sumber_lama - $jumlah_sumber;
+			$pecah_satuan_baru = $pecah_satuan_lama + $jumlah_sumber;
+			$hpp_sumber_n = $this->parse_angka_persediaan(isset($sumber['hpp']) ? $sumber['hpp'] : $hpp_sumber);
+			$data_update_sumber = array(
+				'pecah_satuan' => $this->format_angka_persediaan($pecah_satuan_baru),
+				'total_10' => $this->format_angka_persediaan($total_sumber_baru),
+				'nilai_persediaan' => $this->format_angka_persediaan($total_sumber_baru * $hpp_sumber_n),
+			);
+			if ($this->db->field_exists('tuj', 'persediaan')) {
+				$data_update_sumber['tuj'] = $this->format_angka_persediaan($total_sumber_baru);
+			}
+			$this->db->where('id', $id_sumber);
+			if (!$this->db->update('persediaan', $data_update_sumber)) {
+				$error = $this->db->error();
+				throw new Exception('Gagal memperbarui barang sumber pecah satuan id='
+					. (isset($r->id) ? (int) $r->id : 0) . ': '
+					. (!empty($error['message']) ? $error['message'] : 'kesalahan database.'));
+			}
+			$inventory_by_id[$id_sumber] = array_merge($sumber, $data_update_sumber);
+			$updated++;
+			$rows_out[] = array(
+				'no' => $no,
+				'id_pecah' => isset($r->id) ? (int) $r->id : 0,
+				'tgl_po' => isset($r->tgl_po) ? (string) $r->tgl_po : '',
+				'uraian' => $nama_sumber,
+				'satuan' => $satuan_sumber,
+				'jumlah' => $this->format_angka_persediaan($jumlah_sumber),
+				'pecah_satuan' => $this->format_angka_persediaan($pecah_satuan_baru),
+				'total_10' => $this->format_angka_persediaan($total_sumber_baru),
+				'nama_barang_baru' => $nama_hasil,
+				'satuan_barang_baru' => $satuan_hasil,
+				'jumlah_barang_baru' => $this->format_angka_persediaan($jumlah_hasil),
+				'id_persediaan_baru' => $id_hasil,
+				'status' => $hasil_baru ? 'INSERTED OUTPUT' : 'UPDATED',
+				'spop' => isset($r->spop) ? (string) $r->spop : '',
+				'uuid_persediaan' => $uuid_sumber,
+				'id_persediaan' => $id_sumber,
+				'keterangan' => 'Barang sumber dikurangi sesuai jumlah; barang hasil ditambahkan ke pecah_satuan_masuk dan total_10.',
+			);
 		}
 
 		return array(
 			'ok' => true,
 			'rows' => $rows_out,
 			'updated' => $updated,
+			'inserted' => $inserted,
 			'unmatched_count' => $unmatched,
 			'total_sumber' => count($sumber_rows),
 			'tgl_awal' => $tgl_awal,
@@ -10291,10 +10794,6 @@ class Persediaan extends CI_Controller
 			$matched[] = $base;
 		}
 
-		// Samakan verified_persediaan dengan klasifikasi box Proses Penjualan (hanya barang)
-		tbl_penjualan_ensure_verified_persediaan_column($this);
-		$sync_info = tbl_penjualan_sync_verified_persediaan_range($this, $tgl_awal, $tgl_akhir);
-
 		return array(
 			'ok' => true,
 			'matched' => $matched,
@@ -10303,7 +10802,6 @@ class Persediaan extends CI_Controller
 			'unmatched_count' => count($unmatched),
 			'updated' => $updated,
 			'total_sumber' => count($sumber_rows),
-			'sync_verified' => $sync_info,
 			'tgl_awal' => $tgl_awal,
 			'tgl_akhir' => $tgl_akhir,
 		);
@@ -10433,8 +10931,8 @@ class Persediaan extends CI_Controller
 	}
 
 	/**
-	 * Rekonsiliasi total nilai_persediaan & total_10 sumber vs target setelah generate.
-	 * Mode data dasar: bandingkan semua record sumber total_10 bukan nol terhadap target.
+	 * Rekonsiliasi saldo pembukaan sumber vs target setelah generate.
+	 * Mode data dasar: bandingkan record sumber dengan total_10 positif terhadap target.
 	 */
 	private function rekon_nilai_persediaan_sumber_vs_target(
 		$tahun_sumber,
@@ -10449,7 +10947,7 @@ class Persediaan extends CI_Controller
 		$bulan_target = (int) $bulan_target;
 
 		$sql_filter_t10 = $only_total10_gt0
-			? " AND CAST(REPLACE(REPLACE(TRIM(COALESCE(`total_10`,'0')), ',', ''), ' ', '') AS DECIMAL(20,4)) <> 0"
+			? " AND CAST(REPLACE(REPLACE(TRIM(COALESCE(`total_10`,'0')), ',', ''), ' ', '') AS DECIMAL(20,4)) > 0"
 			: '';
 
 		$sumber = $this->db->query(

@@ -78,7 +78,7 @@ function persediaan_stock_bulanan_count_month($CI, $tabel, $tanggal_beli, $nonze
 	$sql = "SELECT COUNT(*) AS jml FROM `{$tabel}`
 		WHERE " . persediaan_stock_bulanan_month_sql($CI, $tabel) ;
 	if ($nonzero_only) {
-		$sql .= " AND CAST(COALESCE(NULLIF(TRIM(`total_10`), ''), '0') AS DECIMAL(18,4)) <> 0";
+		$sql .= " AND CAST(COALESCE(NULLIF(TRIM(`total_10`), ''), '0') AS DECIMAL(18,4)) > 0";
 	}
 	$row = $CI->db->query($sql, array($tanggal_beli, date('Y-m-t', strtotime($tanggal_beli))))->row();
 	return $row ? (int) $row->jml : 0;
@@ -330,6 +330,7 @@ function persediaan_stock_bulanan_sync_produksi_bahan($CI, $bulan_target, $progr
 
 function persediaan_stock_bulanan_generate($CI, $bulan_target, $progress_callback = null)
 {
+	$CI->load->helper('pembelian_persediaan');
 	if (!preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $bulan_target)) {
 		throw new Exception('Format bulan tidak valid. Gunakan YYYY-MM.');
 	}
@@ -348,7 +349,7 @@ function persediaan_stock_bulanan_generate($CI, $bulan_target, $progress_callbac
 	$source_rows = $CI->db->query(
 		"SELECT * FROM `{$tabel_sumber}`
 		WHERE " . persediaan_stock_bulanan_month_sql($CI, $tabel_sumber) . "
-		AND CAST(COALESCE(NULLIF(TRIM(`total_10`), ''), '0') AS DECIMAL(18,4)) <> 0
+		AND CAST(COALESCE(NULLIF(TRIM(`total_10`), ''), '0') AS DECIMAL(18,4)) > 0
 		ORDER BY `id` ASC",
 		array($meta['tanggal_sumber'], date('Y-m-t', strtotime($meta['tanggal_sumber'])))
 	)->result();
@@ -485,22 +486,51 @@ function persediaan_stock_bulanan_generate($CI, $bulan_target, $progress_callbac
 		}
 
 		$uuid_to_stock_id = array();
+		$identity_to_stock_id = array();
 		$copied_rows = array();
 		foreach ($copied_stock_rows as $index => $stock_row) {
 			$uuid = trim((string) $stock_row->uuid_persediaan);
 			if ($uuid !== '' && !isset($uuid_to_stock_id[$uuid])) {
 				$uuid_to_stock_id[$uuid] = (int) $stock_row->id;
 			}
+			$identity_key = persediaan_generate_identity_key(
+				isset($stock_row->namabarang) ? $stock_row->namabarang : '',
+				isset($stock_row->hpp) ? $stock_row->hpp : 0,
+				isset($stock_row->satuan) ? $stock_row->satuan : ''
+			);
+			if ($identity_key !== '' && !isset($identity_to_stock_id[$identity_key])) {
+				$identity_to_stock_id[$identity_key] = (int) $stock_row->id;
+			}
 			$copied_rows[] = $stock_row;
 		}
 		$source_uuid_to_stock_id = $uuid_to_stock_id;
+		$source_identity_to_stock_id = $identity_to_stock_id;
 
 		$purchase_rows = array();
 		$purchase_matched = array();
 		$purchase_new = array();
+		$generation_info_rows = array();
 		$purchase_insert_rows = array();
 		$purchase_insert_uuid_by_index = array();
 		$stock_deltas = array();
+		$production_duplicate_remaining = persediaan_gen_v2_build_production_duplicate_counts(
+			$CI,
+			$meta['tanggal_target'],
+			$meta['tanggal_akhir']
+		);
+		$report_purchase_progress = function ($purchase_index, $purchase) use ($report_progress, $purchase_total) {
+			if (($purchase_index + 1) % 10 === 0 || $purchase_index + 1 === $purchase_total) {
+				$purchase_name = isset($purchase->uraian) ? trim((string) $purchase->uraian) : '';
+				$report_progress(
+					'purchase',
+					'Memeriksa record pembelian.',
+					$purchase_index + 1,
+					$purchase_total,
+					($purchase_total > 0 ? floor(80 * ($purchase_index + 1) / $purchase_total) : 80),
+					'ID ' . (int) $purchase->id . ($purchase_name !== '' ? ' — ' . $purchase_name : '')
+				);
+			}
+		};
 		$report_progress(
 			'purchase',
 			'Memulai pemrosesan pembelian bulan target.',
@@ -510,14 +540,64 @@ function persediaan_stock_bulanan_generate($CI, $bulan_target, $progress_callbac
 		);
 		foreach ($purchases as $purchase_index => $purchase) {
 			$uuid_purchase = isset($purchase->uuid_persediaan) ? trim((string) $purchase->uuid_persediaan) : '';
-			$baseline_match = ($uuid_purchase !== '' && isset($source_uuid_to_stock_id[$uuid_purchase]));
+			$nama = isset($purchase->uraian) ? trim((string) $purchase->uraian) : '';
+			$satuan = isset($purchase->satuan) ? trim((string) $purchase->satuan) : '';
 			$jumlah = persediaan_parse_angka(isset($purchase->jumlah) ? $purchase->jumlah : 0);
+			$hpp = persediaan_parse_angka(isset($purchase->harga_satuan) ? $purchase->harga_satuan : 0);
+			$identity_key = persediaan_generate_identity_key($nama, $hpp, $satuan);
+			$info_reason = '';
+			if (persediaan_gen_v2_consume_production_duplicate($purchase, $production_duplicate_remaining)) {
+				$info_reason = 'Record tbl_pembelian spop=produksi cocok dengan sys_unit_produk; stok dihitung satu kali melalui sys_unit_produk.';
+			} elseif ($nama === '' || $satuan === '') {
+				$info_reason = 'Uraian atau satuan kosong; record tidak dapat dipetakan ke persediaan.';
+			}
+			if ($info_reason !== '') {
+				$generation_info_rows[] = array(
+					'sumber' => 'tbl_pembelian',
+					'id_sumber' => isset($purchase->id) ? (int) $purchase->id : 0,
+					'tanggal' => isset($purchase->tgl_po) ? (string) $purchase->tgl_po : '',
+					'nama_barang' => $nama,
+					'satuan' => $satuan,
+					'hpp' => $hpp,
+					'jumlah' => $jumlah,
+					'status' => 'TIDAK DIPROSES',
+					'keterangan' => $info_reason,
+				);
+				$purchase_rows[] = array(
+					'id' => isset($purchase->id) ? (int) $purchase->id : 0,
+					'uuid_pembelian' => isset($purchase->uuid_pembelian) ? (string) $purchase->uuid_pembelian : '',
+					'uuid_persediaan' => $uuid_purchase,
+					'uraian' => $nama,
+					'satuan' => $satuan,
+					'harga_satuan' => $hpp,
+					'jumlah' => $jumlah,
+					'tgl_po' => isset($purchase->tgl_po) ? (string) $purchase->tgl_po : '',
+					'id_stock' => '',
+					'aksi' => 'SKIP',
+					'kategori' => 'informasi',
+				);
+				$report_purchase_progress($purchase_index, $purchase);
+				continue;
+			}
+
+			$identity_match = ($identity_key !== '' && isset($source_identity_to_stock_id[$identity_key]));
+			$baseline_match = ($uuid_purchase !== '' && isset($source_uuid_to_stock_id[$uuid_purchase]))
+				|| $identity_match;
 			$action = 'INSERT';
 			$stock_ref = null;
 
 			if ($uuid_purchase !== '' && isset($uuid_to_stock_id[$uuid_purchase])) {
 				$stock_ref = $uuid_to_stock_id[$uuid_purchase];
 				$action = 'UPDATE';
+			} elseif ($identity_key !== '' && isset($identity_to_stock_id[$identity_key])) {
+				$stock_ref = $identity_to_stock_id[$identity_key];
+				$action = 'UPDATE';
+				if ($uuid_purchase !== '') {
+					$uuid_to_stock_id[$uuid_purchase] = $stock_ref;
+				}
+			}
+
+			if ($stock_ref !== null) {
 				if (is_int($stock_ref)) {
 					if (!isset($stock_deltas[$stock_ref])) {
 						$stock_deltas[$stock_ref] = 0;
@@ -533,13 +613,7 @@ function persediaan_stock_bulanan_generate($CI, $bulan_target, $progress_callbac
 						* persediaan_parse_angka($purchase_insert_rows[$new_index]['hpp']);
 				}
 			} else {
-				$nama = isset($purchase->uraian) ? trim((string) $purchase->uraian) : '';
-				$satuan = isset($purchase->satuan) ? trim((string) $purchase->satuan) : '';
-				if ($nama === '' || $satuan === '') {
-					throw new Exception('Pembelian id=' . (int) $purchase->id . ' tidak dapat dibuat sebagai record baru karena uraian atau satuan kosong.');
-				}
 				$uuid_stock = $uuid_purchase !== '' ? $uuid_purchase : bin2hex(random_bytes(16));
-				$hpp = persediaan_parse_angka(isset($purchase->harga_satuan) ? $purchase->harga_satuan : 0);
 				$data = array(
 					'tanggal_beli' => $meta['tanggal_target'],
 					'tgl_persediaan' => $meta['tanggal_target'],
@@ -592,6 +666,7 @@ function persediaan_stock_bulanan_generate($CI, $bulan_target, $progress_callbac
 				$purchase_insert_rows[] = array_intersect_key($data, array_flip($insert_fields));
 				$purchase_insert_uuid_by_index[$new_index] = $uuid_stock;
 				$stock_ref = 'new:' . $new_index;
+				$identity_to_stock_id[$identity_key] = $stock_ref;
 				if ($uuid_purchase !== '') {
 					$uuid_to_stock_id[$uuid_purchase] = $stock_ref;
 				}
@@ -610,17 +685,7 @@ function persediaan_stock_bulanan_generate($CI, $bulan_target, $progress_callbac
 				'aksi' => $action,
 				'kategori' => $baseline_match ? 'cocok' : 'baru',
 			);
-			if (($purchase_index + 1) % 10 === 0 || $purchase_index + 1 === $purchase_total) {
-				$purchase_name = isset($purchase->uraian) ? trim((string) $purchase->uraian) : '';
-				$report_progress(
-					'purchase',
-					'Memeriksa record pembelian.',
-					$purchase_index + 1,
-					$purchase_total,
-					($purchase_total > 0 ? floor(80 * ($purchase_index + 1) / $purchase_total) : 80),
-					'ID ' . (int) $purchase->id . ($purchase_name !== '' ? ' — ' . $purchase_name : '')
-				);
-			}
+			$report_purchase_progress($purchase_index, $purchase);
 		}
 
 		if ($purchase_total === 0) {
@@ -691,6 +756,9 @@ function persediaan_stock_bulanan_generate($CI, $bulan_target, $progress_callbac
 		}
 
 		foreach ($purchase_rows as &$purchase_row) {
+			if (isset($purchase_row['kategori']) && $purchase_row['kategori'] === 'informasi') {
+				continue;
+			}
 			if (is_string($purchase_row['id_stock']) && strpos($purchase_row['id_stock'], 'new:') === 0) {
 				$new_index = (int) substr($purchase_row['id_stock'], 4);
 				$new_uuid = isset($purchase_insert_uuid_by_index[$new_index]) ? $purchase_insert_uuid_by_index[$new_index] : '';
@@ -775,14 +843,35 @@ function persediaan_stock_bulanan_generate($CI, $bulan_target, $progress_callbac
 			));
 		}
 
+		foreach (array('unmatched', 'skipped') as $production_issue_group) {
+			$production_issues = isset($production_result[$production_issue_group])
+				&& is_array($production_result[$production_issue_group])
+				? $production_result[$production_issue_group]
+				: array();
+			foreach ($production_issues as $issue) {
+				$generation_info_rows[] = array(
+					'sumber' => 'sys_unit_produk_bahan',
+					'id_sumber' => isset($issue['id_bahan']) ? $issue['id_bahan'] : '',
+					'tanggal' => isset($issue['tgl_transaksi']) ? $issue['tgl_transaksi'] : '',
+					'nama_barang' => isset($issue['nama_barang_bahan']) ? $issue['nama_barang_bahan'] : '',
+					'satuan' => isset($issue['satuan_bahan']) ? $issue['satuan_bahan'] : '',
+					'hpp' => isset($issue['harga_satuan_bahan']) ? $issue['harga_satuan_bahan'] : 0,
+					'jumlah' => isset($issue['jumlah_bahan']) ? $issue['jumlah_bahan'] : 0,
+					'status' => isset($issue['status']) ? $issue['status'] : 'TIDAK DIPROSES',
+					'keterangan' => isset($issue['keterangan']) ? $issue['keterangan'] : '',
+				);
+			}
+		}
+
 		$meta['source_rows'] = array_slice($target_stock_rows, 0, count($copy_data_rows));
 		$meta['purchase_rows'] = $purchase_rows;
+		$meta['generation_info_rows'] = $generation_info_rows;
 		$meta['purchase_matched'] = $purchase_matched;
 		$meta['purchase_new'] = $purchase_new;
 		$meta['produksi_bahan'] = $production_result;
 		$meta['count_deleted'] = $count_deleted;
 		$meta['count_copied'] = count($copied_rows);
-		$meta['count_purchases'] = count($purchase_rows);
+		$meta['count_purchases'] = count($purchase_matched) + count($purchase_new);
 		$meta['count_purchase_updated'] = count(array_filter($purchase_rows, function ($row) {
 			return $row['aksi'] === 'UPDATE';
 		}));
