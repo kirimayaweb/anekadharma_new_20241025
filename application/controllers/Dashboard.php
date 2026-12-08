@@ -130,10 +130,17 @@ class Dashboard extends CI_Controller
                 STR_TO_DATE(NULLIF(TRIM(`tanggal`), ''), '%d-%m-%Y')
             )";
         }
+        $saldo_awal_filters = array(
+            "LOWER(COALESCE(`namabarang`, '')) NOT LIKE '%jasa%'",
+        );
+        if ($this->db->field_exists('kategori', 'persediaan')) {
+            $saldo_awal_filters[] = "LOWER(TRIM(COALESCE(`kategori`, ''))) <> 'jasa'";
+        }
         $saldo_awal = $this->db->query(
             "SELECT COALESCE(SUM(COALESCE(`sa`, 0) * COALESCE(`hpp`, 0)), 0) AS total
              FROM `persediaan`
-             WHERE {$persediaan_date} >= ? AND {$persediaan_date} < ?",
+             WHERE {$persediaan_date} >= ? AND {$persediaan_date} < ?
+               AND " . implode("\n               AND ", $saldo_awal_filters),
             array($start, $end)
         )->row()->total;
         $pembelian = $this->db->query(

@@ -68,7 +68,7 @@
                                 <i class="fa fa-hand-paper-o"></i>
                                 Seret grafik untuk memutar 3D, scroll untuk zoom. Gunakan Reset 3D untuk kembali ke tampilan awal.
                             </div>
-                            <div class="dashboard-inventory-chart-footnote">Saldo awal dihitung dari SA × HPP untuk record dengan tgl_persediaan pada bulan dan tahun yang dipilih. Nilai transaksi lainnya mengikuti tanggal transaksinya.</div>
+                            <div class="dashboard-inventory-chart-footnote">Saldo awal dihitung dari SA × HPP untuk barang yang nama dan kategorinya bukan jasa, berdasarkan tgl_persediaan pada bulan dan tahun yang dipilih. Nilai transaksi lainnya mengikuti tanggal transaksinya.</div>
                         </div>
                         <script>
                             (function($) {
