@@ -81,8 +81,6 @@
                                 var $month = $('#dashboard-chart-month');
                                 var $year = $('#dashboard-chart-year');
                                 var $status = $('#dashboard-chart-status');
-                                var cachePrefix = 'anekadharma.dashboard.inventory-chart.v2.';
-                                var cacheWarning = '';
                                 var activeRequest = null;
                                 var requestSequence = 0;
                                 var rotationX = 0;
@@ -286,40 +284,6 @@
                                     });
                                 }
 
-                                function getCacheKey(month, year) {
-                                    return cachePrefix + year + '-' + ('0' + month).slice(-2);
-                                }
-
-                                function readCachedValues(month, year) {
-                                    try {
-                                        var cached = window.localStorage.getItem(getCacheKey(month, year));
-                                        if (!cached) {
-                                            return null;
-                                        }
-                                        var values = JSON.parse(cached);
-                                        var isValid = chartLabels.every(function(item) {
-                                            return Object.prototype.hasOwnProperty.call(values, item[1]) &&
-                                                isFinite(Number(values[item[1]]));
-                                        });
-                                        if (isValid) {
-                                            return values;
-                                        }
-                                        window.localStorage.removeItem(getCacheKey(month, year));
-                                    } catch (error) {
-                                        cacheWarning = 'Cache browser tidak tersedia; mengambil data dari server.';
-                                        return null;
-                                    }
-                                    return null;
-                                }
-
-                                function saveCachedValues(month, year, values) {
-                                    try {
-                                        window.localStorage.setItem(getCacheKey(month, year), JSON.stringify(values));
-                                    } catch (error) {
-                                        cacheWarning = 'Cache browser tidak dapat disimpan.';
-                                    }
-                                }
-
                                 function refreshChart(forceRefresh) {
                                     var requestId = ++requestSequence;
                                     var selectedMonth = $month.val();
@@ -330,22 +294,7 @@
                                         activeRequest.abort();
                                     }
                                     activeRequest = null;
-                                    cacheWarning = '';
-
-                                    if (!forceRefresh) {
-                                        var cachedValues = readCachedValues(selectedMonth, selectedYear);
-                                        if (cachedValues) {
-                                            if (window.Swal) {
-                                                Swal.close();
-                                            }
-                                            drawChart(cachedValues);
-                                            $status.text('Data bulan ' + selectedMonthName + ' ' + selectedYear + ' (tersimpan di browser)');
-                                            return;
-                                        }
-                                    }
-
-                                    $status.text((cacheWarning ? cacheWarning + ' ' : '') +
-                                        'Sedang menghitung data bulan ' + selectedMonthName + ' ' + selectedYear + '...');
+                                    $status.text('Sedang menghitung data bulan ' + selectedMonthName + ' ' + selectedYear + '...');
                                     showCalculationProgress(selectedMonthName, selectedYear);
 
                                     activeRequest = $.ajax({
@@ -376,10 +325,9 @@
                                             }
                                             return;
                                         }
-                                        saveCachedValues(selectedMonth, selectedYear, response.values);
                                         drawChart(response.values);
                                         $status.text('Data bulan ' + selectedMonthName + ' ' + selectedYear +
-                                            (cacheWarning ? ' (' + cacheWarning + ')' : ''));
+                                            ' (data terbaru dari server)');
                                         if (forceRefresh) {
                                             Swal.fire({
                                                 icon: 'success',
@@ -1497,6 +1445,18 @@
 
     .dashboard-inventory-chart-actions .btn {
         border-radius: 7px;
+        white-space: nowrap;
+    }
+
+    #dashboard-chart-refresh,
+    #dashboard-chart-print {
+        display: inline-flex;
+        width: 100px;
+        height: 32px;
+        align-items: center;
+        justify-content: center;
+        padding: 0 6px;
+        font-size: 11px;
         white-space: nowrap;
     }
 

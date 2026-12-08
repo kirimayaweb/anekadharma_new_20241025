@@ -837,13 +837,13 @@
                                             <table id="tbl-gen-rekap-saldo" class="table table-sm table-bordered table-striped table-hover display nowrap" style="width:100%;">
                                                 <thead><tr>
                                                     <th>ID</th><th>Tgl Persediaan</th><th>Nama Barang</th><th>Satuan</th><th>HPP</th><th>SPOP</th>
-                                                    <th>SA</th><th>Beli</th><th>Tuj</th><th>Total 10</th><th>Nilai Persediaan</th>
+                                                    <th>SA</th><th>Nominal SA</th><th>Beli</th><th>Tuj</th><th>Total 10</th><th>Nilai Persediaan</th>
                                                     <th>Saldo Akhir Hasil Cek</th><th>Status Cek</th><th>Selisih</th>
                                                 </tr></thead>
                                                 <tbody></tbody>
                                                 <tfoot><tr>
                                                     <th>TOTAL</th><th></th><th></th><th></th><th></th><th></th>
-                                                    <th></th><th></th><th></th><th></th><th></th>
+                                                    <th></th><th></th><th></th><th></th><th></th><th></th>
                                                     <th></th><th></th><th></th>
                                                 </tr></tfoot>
                                             </table>
@@ -13827,9 +13827,11 @@ window.addEventListener('load', function() {
     function renderGenerateRekapTables(result) {
         clearGenerateRekapTables();
         var saldoRows = (result.saldo_rows || []).map(function(row) {
+            var saldoAwal = Number(row.sa) || 0;
+            var hppSaldo = Number(row.hpp) || 0;
             return [
                 row.id, row.tgl_persediaan || row.tanggal_beli, row.namabarang, row.satuan,
-                Number(row.hpp) || 0, row.spop || '', Number(row.sa) || 0, Number(row.beli) || 0,
+                hppSaldo, row.spop || '', saldoAwal, saldoAwal * hppSaldo, Number(row.beli) || 0,
                 Number(row.tuj) || 0, Number(row.total_10) || 0,
                 Number(row.nilai_persediaan) || 0,
                 row.saldo_akhir_hasil_cek == null ? '' : (Number(row.saldo_akhir_hasil_cek) || 0),
@@ -13942,8 +13944,8 @@ window.addEventListener('load', function() {
             generateRekapTextColumn(3), generateRekapNumberColumn(4), generateRekapTextColumn(5),
             generateRekapNumberColumn(6), generateRekapNumberColumn(7), generateRekapNumberColumn(8),
             generateRekapNumberColumn(9), generateRekapNumberColumn(10), generateRekapNumberColumn(11),
-            generateRekapTextColumn(12), generateRekapNumberColumn(13)
-        ], [6, 7, 8, 9, 10, 11, 13], [2, 'asc']);
+            generateRekapNumberColumn(12), generateRekapTextColumn(13), generateRekapNumberColumn(14)
+        ], [6, 7, 8, 9, 10, 11, 12, 14], [2, 'asc']);
         initializeGenerateRekapTable('#tbl-gen-rekap-pembelian', pembelianRows, [
             generateRekapNumberColumn(0), generateRekapTextColumn(1), generateRekapTextColumn(2),
             generateRekapTextColumn(3), generateRekapNumberColumn(4), generateRekapTextColumn(5),
@@ -16826,17 +16828,19 @@ window.addEventListener('load', function() {
         var tables = [
             {
                 title: '1. Saldo ' + (data.bulan_sumber_label || ''),
-                headers: ['ID', 'Tgl Persediaan', 'Nama Barang', 'Satuan', 'HPP', 'SPOP', 'SA', 'Beli', 'Tuj', 'Total 10', 'Nilai Persediaan', 'Saldo Akhir Hasil Cek', 'Status Cek', 'Selisih'],
+                headers: ['ID', 'Tgl Persediaan', 'Nama Barang', 'Satuan', 'HPP', 'SPOP', 'SA', 'Nominal SA', 'Beli', 'Tuj', 'Total 10', 'Nilai Persediaan', 'Saldo Akhir Hasil Cek', 'Status Cek', 'Selisih'],
                 rows: (data.saldo_rows || []).map(function(row) {
+                    var sa = Number(row.sa) || 0;
+                    var hpp = Number(row.hpp) || 0;
                     return [row.id, row.tgl_persediaan || row.tanggal_beli, row.namabarang, row.satuan,
-                        Number(row.hpp) || 0, row.spop || '', Number(row.sa) || 0, Number(row.beli) || 0,
+                        hpp, row.spop || '', sa, sa * hpp, Number(row.beli) || 0,
                         Number(row.tuj) || 0, Number(row.total_10) || 0, Number(row.nilai_persediaan) || 0,
                         row.saldo_akhir_hasil_cek == null ? '' : (Number(row.saldo_akhir_hasil_cek) || 0),
                         row.status_cek_saldo || '',
                         row.selisih_saldo_akhir == null ? '' : (Number(row.selisih_saldo_akhir) || 0)];
                 }),
-                numeric: [0, 4, 6, 7, 8, 9, 10, 11, 13],
-                sums: [6, 7, 8, 9, 10, 11, 13], order: [2, 'asc']
+                numeric: [0, 4, 6, 7, 8, 9, 10, 11, 12, 14],
+                sums: [6, 7, 8, 9, 10, 11, 12, 14], order: [2, 'asc']
             },
             {
                 title: '2. Data Pembelian ' + (data.bulan_target_label || bulanKey),
