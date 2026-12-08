@@ -2912,6 +2912,7 @@ function persediaan_gen_proses_produksi_load_bahan_rows($CI, $tgl_awal, $tgl_akh
 		$item->total_nominal_bahan = $jumlah * $harga_pakai;
 		$item->nama_produk = $produk && isset($produk->nama_barang) ? (string) $produk->nama_barang : '';
 		$item->id_persediaan_bahan = $pers && isset($pers->id) ? (int) $pers->id : 0;
+		$item->spop_persediaan = $pers && isset($pers->spop) ? (string) $pers->spop : '';
 		$item->namabarang_persediaan = $pers && isset($pers->namabarang) ? (string) $pers->namabarang : '';
 		$item->match_persediaan = $pers ? 1 : 0;
 		$item->uuid_persediaan_bahan_tampil = $uuid_bahan;
@@ -2927,6 +2928,7 @@ function persediaan_gen_proses_produksi_load_bahan_rows($CI, $tgl_awal, $tgl_akh
 			? (float) persediaan_parse_angka($pers->total_10)
 			: 0.0;
 		$item->id_stock_bulanan = $stock && isset($stock->id) ? (int) $stock->id : 0;
+		$item->spop_stock_bulanan = $stock && isset($stock->spop) ? (string) $stock->spop : '';
 		$item->namabarang_stock_bulanan = $stock && isset($stock->namabarang) ? (string) $stock->namabarang : '';
 		$item->status_stock_bulanan = $stock
 			? (isset($stock_match['metode']) && $stock_match['metode'] === 'PEMBELIAN_NAMA_TANGGAL' ? 'TERPROSES VIA PEMBELIAN' : 'TERPROSES UUID')

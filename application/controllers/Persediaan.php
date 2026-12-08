@@ -1394,6 +1394,10 @@ class Persediaan extends CI_Controller
 
 	private function render_persediaan_list_page($bulan)
 	{
+		$this->output->set_header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+		$this->output->set_header('Pragma: no-cache');
+		$this->output->set_header('Expires: 0');
+
 		$db_debug = $this->db->db_debug;
 		$this->db->db_debug = false;
 		$page_error = '';
@@ -2835,6 +2839,7 @@ class Persediaan extends CI_Controller
 					'keterangan' => isset($material_row->alasan_persediaan) ? (string) $material_row->alasan_persediaan : '',
 				);
 			}
+			$this->load->helper('pembelian_persediaan');
 
 			foreach ($production_rows as &$production_row) {
 				$source_id = isset($production_row['id_unit_produk']) ? (int) $production_row['id_unit_produk'] : 0;
@@ -4055,7 +4060,13 @@ class Persediaan extends CI_Controller
 			);
 			$v2_generation_info_rows = array();
 			$v2_generation_info_keys = array();
-			$collect_generation_info = function ($batch_result) use (&$v2_generation_info_rows, &$v2_generation_info_keys) {
+			$v2_source_audit_items = array(
+				'items_pembelian' => array('sumber' => 'tbl_pembelian', 'seen' => array(), 'included' => array()),
+				'items_produksi' => array('sumber' => 'sys_unit_produk', 'seen' => array(), 'included' => array()),
+				'items_pecah_satuan' => array('sumber' => 'tbl_pembelian_pecah_satuan', 'seen' => array(), 'included' => array()),
+				'items_penjualan' => array('sumber' => 'tbl_penjualan', 'seen' => array(), 'included' => array()),
+			);
+			$collect_generation_info = function ($batch_result) use (&$v2_generation_info_rows, &$v2_generation_info_keys, &$v2_source_audit_items) {
 				$source_by_key = array(
 					'items_verifikasi_pembelian' => 'tbl_pembelian',
 					'items_verifikasi_penjualan' => 'tbl_penjualan',
@@ -4086,10 +4097,6 @@ class Persediaan extends CI_Controller
 						}
 						$action = strtoupper(trim((string) (isset($item['aksi']) ? $item['aksi'] : '')));
 						$category = strtolower(trim((string) (isset($item['kategori']) ? $item['kategori'] : '')));
-						if (!in_array($action, $issue_actions, true)
-							&& !in_array($category, array('manual', 'tidak_masuk', 'skip'), true)) {
-							continue;
-						}
 						$source = isset($item['tabel']) && trim((string) $item['tabel']) !== ''
 							? (string) $item['tabel']
 							: $default_source;
@@ -4099,6 +4106,36 @@ class Persediaan extends CI_Controller
 								$id = (string) $item[$id_key];
 								break;
 							}
+						}
+						if (isset($v2_source_audit_items[$items_key]) && $id !== '') {
+							$v2_source_audit_items[$items_key]['seen'][$id] = true;
+							$is_included = false;
+							if (in_array($items_key, array('items_pembelian', 'items_produksi'), true)) {
+								$is_included = in_array($action, array('INSERT', 'UPDATE'), true)
+									|| ($action === 'SKIP' && !empty($item['id_persediaan']));
+							} elseif ($items_key === 'items_pecah_satuan') {
+								$is_included = $action === 'UPDATE_PECAH'
+									&& !empty($item['id_persediaan_sumber'])
+									&& !empty($item['id_persediaan_target']);
+							} elseif ($items_key === 'items_penjualan') {
+								$is_included = $category === 'masuk' && !empty($item['id_persediaan']);
+							}
+							if ($is_included) {
+								$linked_ids = $items_key === 'items_pecah_satuan'
+									? array((int) $item['id_persediaan_sumber'], (int) $item['id_persediaan_target'])
+									: array((int) $item['id_persediaan']);
+								$v2_source_audit_items[$items_key]['included'][$id] = $linked_ids;
+							}
+						}
+						$is_already_included = in_array($items_key, array('items_pembelian', 'items_produksi'), true)
+							&& $action === 'SKIP'
+							&& !empty($item['id_persediaan']);
+						if ($is_already_included) {
+							continue;
+						}
+						if (!in_array($action, $issue_actions, true)
+							&& !in_array($category, array('manual', 'tidak_masuk', 'skip'), true)) {
+							continue;
 						}
 						$status = $action !== '' ? $action : strtoupper($category);
 						$detail = '';
@@ -4128,11 +4165,15 @@ class Persediaan extends CI_Controller
 							'hpp' => isset($item['harga_satuan']) ? $item['harga_satuan']
 								: (isset($item['harga_satuan_bahan']) ? $item['harga_satuan_bahan']
 									: (isset($item['hpp']) ? $item['hpp'] : 0)),
+							'spop' => isset($item['spop']) ? (string) $item['spop']
+								: (isset($item['spop_tampil']) ? (string) $item['spop_tampil'] : ''),
 							'jumlah' => isset($item['jumlah']) ? $item['jumlah']
 								: (isset($item['jumlah_bahan']) ? $item['jumlah_bahan']
 									: (isset($item['jumlah_produksi']) ? $item['jumlah_produksi']
 										: (isset($item['jumlah_penjualan']) ? $item['jumlah_penjualan']
-											: (isset($item['jumlah_pecah']) ? $item['jumlah_pecah'] : 0)))),
+											: (isset($item['jumlah_pecah']) ? $item['jumlah_pecah']
+												: (isset($item['jumlah_barang_baru']) ? $item['jumlah_barang_baru']
+														: (isset($item['sa']) ? $item['sa'] : 0)))))),
 							'status' => $status,
 							'keterangan' => $detail,
 						);
@@ -4285,6 +4326,240 @@ class Persediaan extends CI_Controller
 				$v2_generation_info_rows
 			);
 
+			$bulan_awal_audit = date('Y-m-01', strtotime($bulan . '-01'));
+			$bulan_akhir_audit = date('Y-m-t', strtotime($bulan . '-01'));
+			$source_audit_specs = array(
+				'items_pembelian' => array(
+					'tabel' => 'tbl_pembelian',
+					'where' => "`tgl_po` IS NOT NULL AND `tgl_po` <> '0000-00-00' AND `tgl_po` >= ? AND `tgl_po` <= ?",
+					'params' => array($bulan_awal_audit . ' 00:00:00', $bulan_akhir_audit . ' 23:59:59'),
+				),
+				'items_penjualan' => array(
+					'tabel' => 'tbl_penjualan',
+					'where' => "`tgl_jual` IS NOT NULL AND `tgl_jual` <> '0000-00-00' AND DATE(`tgl_jual`) >= ? AND DATE(`tgl_jual`) <= ?",
+					'params' => array($bulan_awal_audit, $bulan_akhir_audit),
+				),
+				'items_produksi' => array(
+					'tabel' => 'sys_unit_produk',
+					'where' => "`tgl_transaksi` IS NOT NULL AND `tgl_transaksi` <> '0000-00-00' AND `tgl_transaksi` >= ? AND `tgl_transaksi` <= ?",
+					'params' => array($bulan_awal_audit . ' 00:00:00', $bulan_akhir_audit . ' 23:59:59'),
+				),
+				'items_pecah_satuan' => array(
+					'tabel' => 'tbl_pembelian_pecah_satuan',
+					'where' => "DATE(COALESCE(NULLIF(TRIM(`proses_input`), ''), `tgl_po`)) >= ? AND DATE(COALESCE(NULLIF(TRIM(`proses_input`), ''), `tgl_po`)) <= ?",
+					'params' => array($bulan_awal_audit, $bulan_akhir_audit),
+				),
+			);
+			$source_audit = array();
+			$source_audit_ok = true;
+			$existing_source_info = array();
+			foreach ($result['generation_info_rows'] as $info_row) {
+				$info_source = isset($info_row['sumber']) ? (string) $info_row['sumber'] : '';
+				$info_id = isset($info_row['id_sumber']) ? (string) $info_row['id_sumber'] : '';
+				if ($info_source !== '' && $info_id !== '') {
+					$existing_source_info[$info_source . '|' . $info_id] = true;
+				}
+			}
+			foreach ($v2_generation_info_rows as $info_row) {
+				$info_source = isset($info_row['sumber']) ? (string) $info_row['sumber'] : '';
+				$info_id = isset($info_row['id_sumber']) ? (string) $info_row['id_sumber'] : '';
+				if ($info_source !== '' && $info_id !== '') {
+					$existing_source_info[$info_source . '|' . $info_id] = true;
+				}
+			}
+			foreach ($source_audit_specs as $items_key => $spec) {
+				$source_table = $spec['tabel'];
+				$audit_error = '';
+				$source_ids_loaded = false;
+				$source_ids = array();
+				if (!$this->db->table_exists($source_table)) {
+					$audit_error = 'Tabel sumber tidak ditemukan.';
+				} else {
+					$id_query = $this->db->query(
+						'SELECT `id` FROM `' . $source_table . '` WHERE ' . $spec['where'] . ' ORDER BY `id` ASC',
+						$spec['params']
+					);
+					if ($id_query === false) {
+						$db_error = $this->db->error();
+						$audit_error = !empty($db_error['message']) ? $db_error['message'] : 'Gagal membaca daftar ID sumber.';
+					} else {
+						$source_ids_loaded = true;
+						foreach ($id_query->result_array() as $id_row) {
+							$source_ids[(string) $id_row['id']] = true;
+						}
+					}
+				}
+
+				$tracked = isset($v2_source_audit_items[$items_key]) ? $v2_source_audit_items[$items_key] : array(
+					'seen' => array(),
+					'included' => array(),
+				);
+				$inventory_ids = array();
+				foreach ($tracked['included'] as $linked_ids) {
+					foreach ((array) $linked_ids as $linked_id) {
+						$linked_id = (int) $linked_id;
+						if ($linked_id > 0) {
+							$inventory_ids[$linked_id] = $linked_id;
+						}
+					}
+				}
+				$valid_inventory_ids = array();
+				$inventory_check_ok = empty($inventory_ids);
+				if ($audit_error === '' && !empty($inventory_ids)) {
+					$inventory_query = $this->db
+						->select('id')
+						->where_in('id', array_values($inventory_ids))
+						->where('tgl_persediaan >=', $bulan_awal_audit)
+						->where('tgl_persediaan <', date('Y-m-01', strtotime('+1 month', strtotime($bulan_awal_audit))))
+						->get('persediaan');
+					if ($inventory_query === false) {
+						$db_error = $this->db->error();
+						$audit_error = !empty($db_error['message']) ? $db_error['message'] : 'Gagal memverifikasi target record pada tabel persediaan.';
+					} else {
+						$inventory_check_ok = true;
+						foreach ($inventory_query->result_array() as $inventory_row) {
+							$valid_inventory_ids[(int) $inventory_row['id']] = true;
+						}
+					}
+				}
+				$invalid_links = array();
+				if ($inventory_check_ok) {
+					foreach ($tracked['included'] as $source_id => $linked_ids) {
+						foreach ((array) $linked_ids as $linked_id) {
+							if (empty($valid_inventory_ids[(int) $linked_id])) {
+								$invalid_links[(string) $source_id] = 'MISSING';
+								unset($tracked['included'][$source_id]);
+								break;
+							}
+						}
+					}
+				} elseif ($audit_error !== '') {
+					foreach ($tracked['included'] as $source_id => $linked_ids) {
+						$invalid_links[(string) $source_id] = 'CHECK_FAILED';
+						unset($tracked['included'][$source_id]);
+					}
+				}
+				$checked_ids = array_intersect_key($tracked['seen'], $source_ids);
+				$included_ids = array_intersect_key($tracked['included'], $source_ids);
+				$not_included_ids = array_diff_key($source_ids, $included_ids);
+				$missing_from_batches = array_diff_key($source_ids, $tracked['seen']);
+
+				if ($source_ids_loaded) {
+					$source_name = $source_table;
+					$needs_details = array();
+					foreach ($not_included_ids as $source_id => $unused) {
+						$info_key = $source_name . '|' . $source_id;
+						if (!isset($existing_source_info[$info_key])) {
+							$needs_details[] = (int) $source_id;
+						}
+					}
+					if (!empty($needs_details)) {
+						$detail_query = $this->db->where_in('id', $needs_details)->get($source_table);
+						if ($detail_query === false) {
+							$db_error = $this->db->error();
+							$audit_error = !empty($db_error['message']) ? $db_error['message'] : 'Gagal membaca detail record sumber yang belum masuk.';
+						} else {
+							foreach ($detail_query->result_array() as $source_row) {
+								$source_id = (string) $source_row['id'];
+								$was_checked = isset($tracked['seen'][$source_id]);
+								$invalid_target = isset($invalid_links[$source_id]) ? $invalid_links[$source_id] : '';
+								$is_purchase_service = $source_table === 'tbl_pembelian'
+									&& stripos(isset($source_row['uraian']) ? (string) $source_row['uraian'] : '', 'jasa') !== false;
+								$is_sales_service = $source_table === 'tbl_penjualan'
+									&& function_exists('penjualan_row_is_jasa')
+									&& penjualan_row_is_jasa((object) $source_row);
+								$result['generation_info_rows'][] = array(
+									'sumber' => $source_name,
+									'id_sumber' => $source_id,
+									'tanggal' => isset($source_row['tgl_po']) ? $source_row['tgl_po']
+										: (isset($source_row['tgl_jual']) ? $source_row['tgl_jual']
+											: (isset($source_row['tgl_transaksi']) ? $source_row['tgl_transaksi']
+												: (isset($source_row['proses_input']) ? $source_row['proses_input'] : ''))),
+									'nama_barang' => isset($source_row['uraian']) ? $source_row['uraian']
+										: (isset($source_row['nama_barang']) ? $source_row['nama_barang']
+											: (isset($source_row['namabarang']) ? $source_row['namabarang']
+												: (isset($source_row['nama_barang_baru']) ? $source_row['nama_barang_baru'] : ''))),
+									'satuan' => isset($source_row['satuan']) ? $source_row['satuan'] : '',
+									'hpp' => isset($source_row['harga_satuan']) ? $source_row['harga_satuan']
+										: (isset($source_row['hpp']) ? $source_row['hpp'] : 0),
+									'spop' => $source_table === 'sys_unit_produk'
+										? persediaan_gen_v2_resolve_spop_unit_produk_row($this, (object) $source_row)
+										: (isset($source_row['spop']) ? (string) $source_row['spop']
+											: (isset($source_row['spop_sumber']) ? (string) $source_row['spop_sumber']
+												: (isset($source_row['spop_barang_baru']) ? (string) $source_row['spop_barang_baru'] : ''))),
+									'jumlah' => isset($source_row['jumlah']) ? $source_row['jumlah']
+										: (isset($source_row['jumlah_produksi']) ? $source_row['jumlah_produksi']
+											: (isset($source_row['jumlah_pecah']) ? $source_row['jumlah_pecah']
+												: (isset($source_row['jumlah_barang_baru']) ? $source_row['jumlah_barang_baru']
+													: (isset($source_row['sa']) ? $source_row['sa'] : 0)))),
+									'status' => ($is_purchase_service || $is_sales_service)
+										? 'JASA - DI LUAR PERSEDIAAN BARANG'
+										: ($invalid_target === 'CHECK_FAILED'
+											? 'TARGET PERSEDIAAN TIDAK DAPAT DIVERIFIKASI'
+											: ($invalid_target === 'MISSING'
+											? 'TARGET PERSEDIAAN TIDAK DITEMUKAN'
+											: ($was_checked ? 'TIDAK MASUK' : 'TIDAK TERKONFIRMASI'))),
+									'keterangan' => $is_purchase_service
+										? 'Record pembelian jasa tidak diproses ke persediaan barang.'
+										: ($is_sales_service
+											? 'Record penjualan jasa tidak diproses ke persediaan barang.'
+											: ($invalid_target === 'CHECK_FAILED'
+												? 'Verifikasi ID persediaan gagal: ' . $audit_error
+												: ($invalid_target === 'MISSING'
+												? 'ID persediaan hasil proses tidak ditemukan pada tabel persediaan bulan target.'
+												: ($was_checked
+													? 'Record sudah diperiksa saat Generate tetapi tidak dikonfirmasi masuk ke persediaan.'
+													: 'Record sumber ditemukan pada periode ini tetapi tidak tercatat pada batch Generate.')))),
+								);
+								$existing_source_info[$source_name . '|' . $source_id] = true;
+							}
+						}
+					}
+				}
+
+				if ($audit_error !== '') {
+					$source_audit_ok = false;
+					log_message('error', 'Audit sumber Generate Persediaan gagal untuk ' . $source_table . ' bulan ' . $bulan . ': ' . $audit_error);
+					$result['generation_info_rows'][] = array(
+						'sumber' => $source_table,
+						'id_sumber' => '',
+						'tanggal' => $bulan,
+						'nama_barang' => '',
+						'satuan' => '',
+						'hpp' => 0,
+						'jumlah' => 0,
+						'status' => 'GAGAL AUDIT',
+						'keterangan' => $audit_error,
+					);
+				}
+				$source_complete = $audit_error === ''
+					&& count($checked_ids) === count($source_ids)
+					&& count($included_ids) === count($source_ids);
+				if (!$source_complete) {
+					$source_audit_ok = false;
+				}
+				$source_audit[] = array(
+					'sumber' => $source_table,
+					'total_sumber' => count($source_ids),
+					'terperiksa' => count($checked_ids),
+					'masuk_persediaan' => count($included_ids),
+					'belum_masuk' => count($not_included_ids),
+					'tidak_tercatat_batch' => count($missing_from_batches),
+					'status' => $source_complete ? 'LENGKAP' : ($audit_error !== '' ? 'GAGAL AUDIT' : 'PERLU PEMERIKSAAN'),
+					'keterangan' => $audit_error,
+				);
+			}
+			$source_audit_sync_ok = !empty($persediaan_sync['ok']) && !empty($persediaan_sync['done']);
+			$source_audit_message = $source_audit_sync_ok
+				? ''
+				: ('Sinkronisasi persediaan belum selesai: '
+					. (isset($persediaan_sync['message']) ? (string) $persediaan_sync['message'] : 'status proses tidak tersedia.'));
+			if (!$source_audit_sync_ok) {
+				$source_audit_ok = false;
+			}
+			$result['source_audit'] = $source_audit;
+			$result['source_audit_ok'] = $source_audit_ok;
+			$result['source_audit_message'] = $source_audit_message;
 
 			$jasa_rekap = $this->generate_jasa_rekap_bulanan($bulan);
 			$result = array_merge($result, $jasa_rekap);
@@ -6185,10 +6460,16 @@ class Persediaan extends CI_Controller
 		if (!$this->db->table_exists('persediaan')) {
 			throw new RuntimeException('Tabel persediaan tidak tersedia.');
 		}
-		foreach (array('tanggal_beli', 'namabarang', 'beli', 'hpp') as $field) {
+		foreach (array('namabarang', 'beli', 'hpp') as $field) {
 			if (!$this->db->field_exists($field, 'persediaan')) {
 				throw new RuntimeException('Kolom persediaan.' . $field . ' tidak tersedia.');
 			}
+		}
+		$persediaan_tanggal_field = $this->db->field_exists('tgl_persediaan', 'persediaan')
+			? 'tgl_persediaan'
+			: 'tanggal_beli';
+		if (!$this->db->field_exists($persediaan_tanggal_field, 'persediaan')) {
+			throw new RuntimeException('Kolom tanggal periode persediaan tidak tersedia.');
 		}
 
 		$tgl_awal = $tahun . '-01-01';
@@ -6213,14 +6494,14 @@ class Persediaan extends CI_Controller
 			? " AND (`kategori` IS NULL OR LOWER(TRIM(`kategori`)) <> 'jasa')"
 			: '';
 		$persediaan_query = $this->db->query(
-			"SELECT DATE_FORMAT(`tanggal_beli`, '%Y-%m') AS `bulan_tahun`,
-				MONTH(`tanggal_beli`) AS `bulan_ke`,
+			"SELECT DATE_FORMAT(`{$persediaan_tanggal_field}`, '%Y-%m') AS `bulan_tahun`,
+				MONTH(`{$persediaan_tanggal_field}`) AS `bulan_ke`,
 				COALESCE(SUM(`beli`), 0) AS `total_jumlah_persediaan`,
 				COALESCE(SUM(`beli` * `hpp`), 0) AS `total_nominal_persediaan`
 			 FROM `persediaan`
-			 WHERE `tanggal_beli` >= ? AND `tanggal_beli` < ?
+			 WHERE `{$persediaan_tanggal_field}` >= ? AND `{$persediaan_tanggal_field}` < ?
 			   AND (LOWER(`namabarang`) NOT LIKE ? OR `namabarang` IS NULL){$persediaan_where}
-			 GROUP BY DATE_FORMAT(`tanggal_beli`, '%Y-%m'), MONTH(`tanggal_beli`)
+			 GROUP BY DATE_FORMAT(`{$persediaan_tanggal_field}`, '%Y-%m'), MONTH(`{$persediaan_tanggal_field}`)
 			 ORDER BY `bulan_tahun` ASC",
 			array($tgl_awal, $tgl_akhir, '%jasa%')
 		);
@@ -6275,10 +6556,16 @@ class Persediaan extends CI_Controller
 				throw new RuntimeException('Kolom tbl_pembelian.' . $field . ' tidak tersedia.');
 			}
 		}
-		foreach (array('tanggal_beli', 'namabarang', 'beli', 'hpp') as $field) {
+		foreach (array('namabarang', 'beli', 'hpp') as $field) {
 			if (!$this->db->field_exists($field, 'persediaan')) {
 				throw new RuntimeException('Kolom persediaan.' . $field . ' tidak tersedia.');
 			}
+		}
+		$persediaan_tanggal_field = $this->db->field_exists('tgl_persediaan', 'persediaan')
+			? 'tgl_persediaan'
+			: 'tanggal_beli';
+		if (!$this->db->field_exists($persediaan_tanggal_field, 'persediaan')) {
+			throw new RuntimeException('Kolom tanggal periode persediaan tidak tersedia.');
 		}
 
 		$tgl_awal = $bulan . '-01';
@@ -6311,7 +6598,7 @@ class Persediaan extends CI_Controller
 					COALESCE(SUM(`beli`), 0) AS `total_jumlah_persediaan`,
 					COALESCE(SUM(`beli` * `hpp`), 0) AS `total_nominal_persediaan`
 				FROM `persediaan`
-				WHERE `tanggal_beli` >= ? AND `tanggal_beli` < ?
+				WHERE `{$persediaan_tanggal_field}` >= ? AND `{$persediaan_tanggal_field}` < ?
 				  AND (LOWER(`namabarang`) NOT LIKE ? OR `namabarang` IS NULL){$persediaan_where}
 			) s",
 			array($tgl_awal, $tgl_akhir, '%jasa%', $tgl_awal, $tgl_akhir, '%jasa%')
@@ -7812,8 +8099,8 @@ class Persediaan extends CI_Controller
 	 * Khusus target Januari 2026 (sumber Desember 2025 = data dasar):
 	 * - TIDAK menghitung ulang total_10 dengan rumus saldo awal + stok masuk - stok keluar
 	 * - Copy paste apa adanya jika total_10 > 0
-	 * - tanggal_beli pada record baru = tanggal 1 bulan/tahun terpilih (2026-01-01)
-	 * - field tanggal (tanggal_persediaan) = tanggal 1 bulan/tahun terpilih
+	 * - tanggal_beli dan tanggal pada record baru tetap mengikuti data sumber
+	 * - hanya tgl_persediaan yang berubah menjadi tanggal 1 bulan target
 	 *
 	 * Untuk target setelah Januari 2026, saldo akhir sumber diverifikasi dengan rumus
 	 * sa + beli + produksi + pecah_satuan_masuk - penjualan - pecah_satuan - bahan_produksi.
@@ -7955,6 +8242,7 @@ class Persediaan extends CI_Controller
 				'namabarang' => isset($row->namabarang) ? (string) $row->namabarang : '',
 				'satuan' => isset($row->satuan) ? (string) $row->satuan : '',
 				'hpp' => isset($row->hpp) ? (string) $row->hpp : '',
+				'spop' => isset($row->spop) ? (string) $row->spop : '',
 				'sa' => isset($row->sa) ? (string) $row->sa : '0',
 				'beli' => isset($row->beli) ? (string) $row->beli : '0',
 				'penjualan' => isset($row->penjualan) ? (string) $row->penjualan : '0',
@@ -8013,12 +8301,8 @@ class Persediaan extends CI_Controller
 					$data_insert[$field] = 0;
 				}
 			}
-			$data_insert['tanggal_beli'] = $tanggal_beli_target;
 			if ($has_tgl_persediaan) {
 				$data_insert['tgl_persediaan'] = $tanggal_beli_target;
-			}
-			if (array_key_exists('tanggal', $data_insert)) {
-				$data_insert['tanggal'] = $tanggal_tampil_target;
 			}
 
 			try {
@@ -8250,6 +8534,7 @@ class Persediaan extends CI_Controller
 					'satuan' => isset($row['satuan']) ? $row['satuan'] : '',
 					'jumlah' => isset($row['jumlah_produksi']) ? $row['jumlah_produksi'] : '',
 					'hpp' => isset($row['hpp']) ? $row['hpp'] : '',
+					'spop' => isset($row['spop']) ? $row['spop'] : '',
 					'status' => 'TIDAK DIPROSES',
 					'keterangan' => isset($row['keterangan']) ? $row['keterangan'] : '',
 				);
@@ -8265,6 +8550,7 @@ class Persediaan extends CI_Controller
 					'satuan' => isset($row['satuan_bahan']) ? $row['satuan_bahan'] : '',
 					'jumlah' => isset($row['jumlah_bahan']) ? $row['jumlah_bahan'] : '',
 					'hpp' => isset($row['hpp']) ? $row['hpp'] : '',
+					'spop' => isset($row['spop']) ? $row['spop'] : '',
 					'status' => 'TIDAK DIPROSES',
 					'keterangan' => isset($row['keterangan']) ? $row['keterangan'] : '',
 				);
@@ -8280,6 +8566,7 @@ class Persediaan extends CI_Controller
 					'satuan' => isset($row['satuan']) ? $row['satuan'] : '',
 					'jumlah' => isset($row['jumlah']) ? $row['jumlah'] : '',
 					'hpp' => isset($row['hpp']) ? $row['hpp'] : '',
+					'spop' => isset($row['spop']) ? $row['spop'] : '',
 					'status' => 'TIDAK DIPROSES',
 					'keterangan' => isset($row['keterangan']) ? $row['keterangan'] : '',
 				);
@@ -8294,6 +8581,7 @@ class Persediaan extends CI_Controller
 				'satuan' => isset($row['satuan']) ? $row['satuan'] : '',
 				'jumlah' => isset($row['jumlah']) ? $row['jumlah'] : '',
 				'hpp' => isset($row['match_hpp']) ? $row['match_hpp'] : '',
+				'spop' => isset($row['spop']) ? $row['spop'] : '',
 				'status' => isset($row['status']) ? $row['status'] : 'TIDAK DIPROSES',
 				'keterangan' => isset($row['keterangan']) ? $row['keterangan'] : '',
 			);
@@ -8426,7 +8714,7 @@ class Persediaan extends CI_Controller
 			'id', 'tanggal_beli', 'namabarang', 'satuan', 'hpp', 'sa', 'total_10',
 		);
 		foreach (array(
-			'uuid_persediaan', 'uuid_spop', 'spop', 'beli', 'produksi', 'pecah_satuan_masuk',
+			'tgl_persediaan', 'uuid_persediaan', 'uuid_spop', 'spop', 'beli', 'produksi', 'pecah_satuan_masuk',
 			'penjualan', 'pecah_satuan', 'bahan_produksi', 'nilai_persediaan',
 		) as $optional_field) {
 			if ($this->db->field_exists($optional_field, 'persediaan')) {
@@ -8519,6 +8807,23 @@ class Persediaan extends CI_Controller
 		return true;
 	}
 
+	private function generate_persediaan_target_bulan_filter($tanggal_mulai, $tanggal_berikutnya)
+	{
+		if ($this->db->field_exists('tgl_persediaan', 'persediaan')) {
+			return array(
+				'where' => "(`tgl_persediaan` >= ? AND `tgl_persediaan` < ?)
+					OR ((`tgl_persediaan` IS NULL OR `tgl_persediaan` = '' OR `tgl_persediaan` = '0000-00-00')
+						AND `tanggal_beli` >= ? AND `tanggal_beli` < ?)",
+				'params' => array($tanggal_mulai, $tanggal_berikutnya, $tanggal_mulai, $tanggal_berikutnya),
+			);
+		}
+
+		return array(
+			'where' => "`tanggal_beli` >= ? AND `tanggal_beli` < ?",
+			'params' => array($tanggal_mulai, $tanggal_berikutnya),
+		);
+	}
+
 	private function generate_persediaan_build_saldo_negatif_rows($rows_sebelum, $rows_sesudah, $transaksi_rows, $fase)
 	{
 		$sebelum_by_id = array();
@@ -8577,6 +8882,7 @@ class Persediaan extends CI_Controller
 					'namabarang' => isset($row_sesudah['namabarang']) ? $row_sesudah['namabarang'] : '',
 					'satuan' => isset($row_sesudah['satuan']) ? $row_sesudah['satuan'] : '',
 					'hpp' => $this->parse_angka_persediaan($row_sesudah['hpp']),
+					'spop' => isset($row_sesudah['spop']) ? (string) $row_sesudah['spop'] : '',
 					'saldo_sebelum' => $total_sebelum,
 					'jumlah_transaksi_total' => $total_transaksi,
 					'jumlah_transaksi' => $this->parse_angka_persediaan($jumlah),
@@ -8627,9 +8933,9 @@ class Persediaan extends CI_Controller
 	/**
 	 * Setelah copy: isi field beli di persediaan target hanya dari tbl_pembelian (barang).
 	 *
-	 * Fase 1 — match 4 field: uuid_persediaan + uraian=namabarang + satuan + harga_satuan=hpp
+	 * Fase 1 — match uuid + nama + satuan + HPP + tanggal_beli=tgl_po
 	 *           → beli = SUM(jumlah), total_10 = sa+beli, tanggal_beli=tgl_po, tgl_persediaan=tgl 1
-	 * Fase 2 — sisa unmatched: cocokkan uraian+satuan+harga_satuan (SA ada), sync uuid, update sama
+	 * Fase 2 — sisa unmatched: cocokkan nama+satuan+HPP+tanggal_beli=tgl_po (SA ada), sync uuid
 	 * Fase 3 — sisa unmatched: INSERT record persediaan baru (beli=jumlah, tanggal_beli=tgl_po)
 	 *           → datatable "belum ada" harus 0
 	 */
@@ -8671,6 +8977,8 @@ class Persediaan extends CI_Controller
 		$has_tgl_persediaan = $this->db->field_exists('tgl_persediaan', 'persediaan');
 		$has_tanggal = $this->db->field_exists('tanggal', 'persediaan');
 		$has_uuid_barang_persediaan = $this->db->field_exists('uuid_barang', 'persediaan');
+		$tgl_berikutnya = date('Y-m-01', strtotime('+1 month', $ts));
+		$target_filter = $this->generate_persediaan_target_bulan_filter($tgl_awal, $tgl_berikutnya);
 
 		$persediaan_rows = $this->db->query(
 			"SELECT `id`, `uuid_persediaan`"
@@ -8678,12 +8986,9 @@ class Persediaan extends CI_Controller
 				. ", `namabarang`, `satuan`, `hpp`, `beli`, `sa`, `tanggal_beli`
 				" . ($has_tgl_persediaan ? ', `tgl_persediaan`' : '') . "
 			 FROM `persediaan`
-			 WHERE (" . ($has_tgl_persediaan ? "`tgl_persediaan` = ? OR " : '') . "
-			       (YEAR(`tanggal_beli`) = ? AND MONTH(`tanggal_beli`) = ?))
+			 WHERE " . $target_filter['where'] . "
 			 ORDER BY `id` ASC",
-			$has_tgl_persediaan
-				? array($tgl_awal, $tahun, $bulan)
-				: array($tahun, $bulan)
+			$target_filter['params']
 		)->result();
 
 		$index = array();
@@ -8695,6 +9000,9 @@ class Persediaan extends CI_Controller
 		foreach ($persediaan_rows as $p) {
 			$pid = (int) $p->id;
 			$by_id[$pid] = $p;
+			$tanggal_beli_key = $this->normalize_tanggal_po_persediaan(
+				isset($p->tanggal_beli) ? $p->tanggal_beli : ''
+			);
 			$uuid_persediaan_key = strtolower(trim((string) $p->uuid_persediaan));
 			if ($uuid_persediaan_key !== '' && !isset($index_uuid_persediaan[$uuid_persediaan_key])) {
 				$index_uuid_persediaan[$uuid_persediaan_key] = $pid;
@@ -8710,8 +9018,11 @@ class Persediaan extends CI_Controller
 				isset($p->satuan) ? $p->satuan : '',
 				isset($p->hpp) ? $p->hpp : ''
 			);
-			if ($key !== '' && !isset($index[$key])) {
-				$index[$key] = $pid;
+			if ($key !== '' && $tanggal_beli_key !== '') {
+				$key .= '|' . $tanggal_beli_key;
+				if (!isset($index[$key])) {
+					$index[$key] = $pid;
+				}
 			}
 
 			$key3 = $this->generate_match_key_pembelian_nama_satuan_hpp_exact(
@@ -8719,9 +9030,10 @@ class Persediaan extends CI_Controller
 				isset($p->satuan) ? $p->satuan : '',
 				isset($p->hpp) ? $p->hpp : ''
 			);
-			if ($key3 === '') {
+			if ($key3 === '' || $tanggal_beli_key === '') {
 				continue;
 			}
+			$key3 .= '|' . $tanggal_beli_key;
 			if (!isset($index_nama[$key3])) {
 				$index_nama[$key3] = $pid;
 			}
@@ -9016,28 +9328,19 @@ class Persediaan extends CI_Controller
 			$this->db->query(
 				"UPDATE `persediaan`
 				 SET `tgl_persediaan` = ?
-				 WHERE (`tgl_persediaan` IS NULL OR `tgl_persediaan` = '0000-00-00' OR `tgl_persediaan` <> ?)
-				   AND YEAR(`tanggal_beli`) = ? AND MONTH(`tanggal_beli`) = ?",
-				array($tgl_awal, $tgl_awal, $tahun, $bulan)
+				 WHERE (`tgl_persediaan` IS NULL OR `tgl_persediaan` = '' OR `tgl_persediaan` = '0000-00-00')
+				   AND `tanggal_beli` >= ? AND `tanggal_beli` < ?",
+				array($tgl_awal, $tgl_awal, $tgl_berikutnya)
 			);
 		}
 
 		// Reset beli target dulu (beli bulan ini = dari pembelian), lalu isi dari match.
 		$reset_beli = 0;
 		if (!empty($persediaan_rows)) {
-			if ($has_tgl_persediaan) {
-				$this->db->query(
-					"UPDATE `persediaan` SET `beli` = '0' WHERE `tgl_persediaan` = ?",
-					array($tgl_awal)
-				);
-			} else {
-				$this->db->query(
-					"UPDATE `persediaan`
-					 SET `beli` = '0'
-					 WHERE YEAR(`tanggal_beli`) = ? AND MONTH(`tanggal_beli`) = ?",
-					array($tahun, $bulan)
-				);
-			}
+			$this->db->query(
+				"UPDATE `persediaan` SET `beli` = '0' WHERE " . $target_filter['where'],
+				$target_filter['params']
+			);
 			$reset_beli = count($persediaan_rows);
 		}
 
@@ -9074,6 +9377,9 @@ class Persediaan extends CI_Controller
 				$tgl_po_norm = $this->normalize_tanggal_po_persediaan(isset($r->tgl_po) ? $r->tgl_po : '');
 
 				$key = $this->generate_match_key_pembelian_persediaan_exact($uuid, $uraian, $satuan, $harga);
+				if ($key !== '' && $tgl_po_norm !== '') {
+					$key .= '|' . $tgl_po_norm;
+				}
 				$base = array(
 					'sumber_tabel' => $tabel,
 					'id_pembelian' => isset($r->id) ? (int) $r->id : 0,
@@ -9122,7 +9428,7 @@ class Persediaan extends CI_Controller
 					$base['namabarang_persediaan'] = $pers ? (string) $pers->namabarang : '';
 					$base['hpp_persediaan'] = $pers ? (string) $pers->hpp : '';
 					$base['beli_baru'] = $this->format_angka_persediaan($agg_beli[$pid]);
-					$base['keterangan'] = 'Cocok uuid+uraian+satuan+hpp; tanggal_beli=tgl_po';
+					$base['keterangan'] = 'Cocok uuid+nama+satuan+hpp dan tanggal_beli=tgl_po.';
 					$matched[] = $base;
 				} else {
 					$base['no'] = 0;
@@ -9140,7 +9446,7 @@ class Persediaan extends CI_Controller
 			}
 		}
 
-		// Fase 2: unmatched → cocokkan uraian+satuan+hpp (prioritas SA>0), sync uuid, update beli + tanggal
+		// Fase 2: unmatched → cocokkan nama+satuan+HPP+tanggal beli, prioritas SA>0
 		$uuid_synced = 0;
 		$matched_fase2 = 0;
 		$still_unmatched = array();
@@ -9156,6 +9462,9 @@ class Persediaan extends CI_Controller
 				$tgl_po_norm = $this->normalize_tanggal_po_persediaan(isset($urow['tgl_po']) ? $urow['tgl_po'] : '');
 			}
 			$key3 = $this->generate_match_key_pembelian_nama_satuan_hpp_exact($uraian, $satuan, $harga);
+			if ($key3 !== '' && $tgl_po_norm !== '') {
+				$key3 .= '|' . $tgl_po_norm;
+			}
 
 			$pid = 0;
 			if ($key3 !== '') {
@@ -9169,11 +9478,43 @@ class Persediaan extends CI_Controller
 			if ($pid > 0) {
 				$pers = isset($by_id[$pid]) ? $by_id[$pid] : null;
 				$uuid_lama = $pers ? trim((string) $pers->uuid_persediaan) : '';
+				if ($uuid === '') {
+					$uuid = $uuid_lama;
+				}
+				$uuid_conflict_id = ($uuid !== '' && isset($index_uuid_persediaan[strtolower($uuid)]))
+					? (int) $index_uuid_persediaan[strtolower($uuid)]
+					: 0;
 
-				if ($uuid !== '' && strtolower($uuid_lama) !== strtolower($uuid)) {
+				if ($uuid_conflict_id > 0 && $uuid_conflict_id !== $pid) {
+					if ($uuid_lama === '' && $this->db->field_exists('uuid_persediaan', 'persediaan')) {
+						$this->db->set('uuid_persediaan', "replace(uuid(),'-','')", FALSE);
+						$uuid_generated = $this->db->where('id', $pid)->update('persediaan');
+						if (!$uuid_generated) {
+							$error = $this->db->error();
+							throw new Exception('Gagal membuat UUID unik untuk lot pembelian: '
+								. (!empty($error['message']) ? $error['message'] : 'kesalahan database.'));
+						}
+						$row_uuid = $this->db->select('uuid_persediaan')->where('id', $pid)->limit(1)->get('persediaan')->row();
+						$uuid_lama = $row_uuid ? trim((string) $row_uuid->uuid_persediaan) : '';
+					}
+					$uuid = $uuid_lama;
+				} elseif ($uuid !== '' && strtolower($uuid_lama) !== strtolower($uuid)) {
 					$this->db->where('id', $pid);
-					$this->db->update('persediaan', array('uuid_persediaan' => $uuid));
+					$uuid_updated = $this->db->update('persediaan', array('uuid_persediaan' => $uuid));
+					if (!$uuid_updated) {
+						$error = $this->db->error();
+						throw new Exception('Gagal menyamakan UUID lot pembelian: '
+							. (!empty($error['message']) ? $error['message'] : 'kesalahan database.'));
+					}
 					$uuid_synced++;
+					if ($pers) {
+						$pers->uuid_persediaan = $uuid;
+						$by_id[$pid] = $pers;
+					}
+				}
+				if ($uuid !== '') {
+					$index_uuid_persediaan[strtolower($uuid)] = $pid;
+					$urow['uuid_persediaan'] = $uuid;
 					if ($pers) {
 						$pers->uuid_persediaan = $uuid;
 						$by_id[$pid] = $pers;
@@ -9181,6 +9522,9 @@ class Persediaan extends CI_Controller
 				}
 
 				$key_baru = $this->generate_match_key_pembelian_persediaan_exact($uuid, $uraian, $satuan, $harga);
+				if ($key_baru !== '' && $tgl_po_norm !== '') {
+					$key_baru .= '|' . $tgl_po_norm;
+				}
 				if ($key_baru !== '' && $uuid !== '') {
 					$index[$key_baru] = $pid;
 				}
@@ -9209,7 +9553,7 @@ class Persediaan extends CI_Controller
 				$urow['hpp_persediaan'] = $pers ? (string) $pers->hpp : (string) $harga;
 				$urow['beli_baru'] = $this->format_angka_persediaan($agg_beli[$pid]);
 				$urow['uuid_persediaan_lama'] = $uuid_lama;
-				$urow['keterangan'] = 'Fase2: cocok uraian+satuan+hpp; uuid disamakan; tanggal_beli=tgl_po';
+				$urow['keterangan'] = 'Fase2: cocok nama+satuan+hpp dan tanggal_beli=tgl_po; uuid disamakan.';
 				$matched[] = $urow;
 			} else {
 				$still_unmatched[] = $urow;
@@ -9293,6 +9637,9 @@ class Persediaan extends CI_Controller
 			}
 			if ($tgl_po_norm === '') {
 				$tgl_po_norm = $tgl_awal;
+			}
+			if ($uuid !== '' && isset($index_uuid_persediaan[strtolower($uuid)])) {
+				$uuid = '';
 			}
 
 			if ($uraian === '' || $satuan === '' || $jumlah <= 0) {
@@ -9382,6 +9729,9 @@ class Persediaan extends CI_Controller
 				$row_uuid = $this->db->select('uuid_persediaan')->where('id', $new_id)->limit(1)->get('persediaan')->row();
 				$uuid = $row_uuid ? trim((string) $row_uuid->uuid_persediaan) : '';
 			}
+			if ($uuid !== '') {
+				$index_uuid_persediaan[strtolower($uuid)] = $new_id;
+			}
 
 			$inserted_fase3++;
 			$updated_beli++;
@@ -9399,7 +9749,7 @@ class Persediaan extends CI_Controller
 			$urow['sa'] = '0';
 			$urow['tanggal_beli_baru'] = $tgl_po_norm;
 			$urow['tgl_persediaan_baru'] = $tgl_awal;
-			$urow['keterangan'] = 'Fase3: insert persediaan baru; tanggal_beli=tgl_po; tgl_persediaan=tgl 1 bulan';
+			$urow['keterangan'] = 'Fase3: tidak ada record dengan tanggal_beli yang sama; dibuat record lot baru dengan tanggal_beli=tgl_po dan tgl_persediaan=tgl 1 bulan.';
 			$matched[] = $urow;
 		}
 
@@ -9408,20 +9758,11 @@ class Persediaan extends CI_Controller
 		}
 
 		// Verifikasi total beli persediaan (bulan target via tgl_persediaan/tanggal_beli) = total jumlah pembelian
-		if ($has_tgl_persediaan) {
-			$row_sum_beli = $this->db->query(
-				"SELECT COALESCE(SUM(CAST(REPLACE(REPLACE(TRIM(COALESCE(`beli`,'0')), ',', ''), ' ', '') AS DECIMAL(20,4))), 0) AS total_beli
-				 FROM `persediaan` WHERE `tgl_persediaan` = ?",
-				array($tgl_awal)
-			)->row();
-		} else {
-			$row_sum_beli = $this->db->query(
-				"SELECT COALESCE(SUM(CAST(REPLACE(REPLACE(TRIM(COALESCE(`beli`,'0')), ',', ''), ' ', '') AS DECIMAL(20,4))), 0) AS total_beli
-				 FROM `persediaan`
-				 WHERE YEAR(`tanggal_beli`) = ? AND MONTH(`tanggal_beli`) = ?",
-				array($tahun, $bulan)
-			)->row();
-		}
+		$row_sum_beli = $this->db->query(
+			"SELECT COALESCE(SUM(CAST(REPLACE(REPLACE(TRIM(COALESCE(`beli`,'0')), ',', ''), ' ', '') AS DECIMAL(20,4))), 0) AS total_beli
+			 FROM `persediaan` WHERE " . $target_filter['where'],
+			$target_filter['params']
+		)->row();
 		$sum_beli_persediaan = $row_sum_beli ? (float) $row_sum_beli->total_beli : 0.0;
 		$total_beli_ok = abs($sum_beli_persediaan - $sum_jumlah_pembelian) < 0.0001;
 		$total_nominal_beli_ok = abs($sum_nominal_beli_persediaan - $sum_nominal_pembelian) < 0.01;
@@ -9574,9 +9915,14 @@ class Persediaan extends CI_Controller
 				'total_sumber' => 0,
 			);
 		}
+		$this->load->helper('pembelian_persediaan');
 
 		$tgl_awal = date('Y-m-01', $ts);
 		$tgl_akhir = date('Y-m-t', $ts);
+		$target_filter = $this->generate_persediaan_target_bulan_filter(
+			$tgl_awal,
+			date('Y-m-01', strtotime('+1 month', $ts))
+		);
 		$has_tgl_persediaan = $this->db->field_exists('tgl_persediaan', 'persediaan');
 		$has_tanggal = $this->db->field_exists('tanggal', 'persediaan');
 		$has_uuid_barang = $this->db->field_exists('uuid_barang', 'persediaan');
@@ -9612,9 +9958,9 @@ class Persediaan extends CI_Controller
 
 		$inventory_query = $this->db->query(
 			"SELECT * FROM `persediaan`
-			 WHERE `tanggal_beli` >= ? AND `tanggal_beli` < ?
+			 WHERE " . $target_filter['where'] . "
 			 ORDER BY `id` ASC",
-			array($tgl_awal, date('Y-m-01', strtotime('+1 month', $ts)))
+			$target_filter['params']
 		);
 		if ($inventory_query === false) {
 			throw new Exception('Gagal membaca persediaan bulan target sebelum produksi: ' . $this->db->error()['message']);
@@ -9661,6 +10007,7 @@ class Persediaan extends CI_Controller
 			$sa = $this->parse_angka_persediaan(isset($r->jumlah_produksi) ? $r->jumlah_produksi : 0);
 			$hpp = $this->parse_angka_persediaan(isset($r->harga_satuan) ? $r->harga_satuan : 0);
 			$tgl_beli = $this->normalize_tanggal_po_persediaan(isset($r->tgl_transaksi) ? $r->tgl_transaksi : '');
+			$spop_tampil = persediaan_gen_v2_resolve_spop_unit_produk_row($this, $r);
 			if ($tgl_beli === '') {
 				$tgl_beli = $tgl_awal;
 			}
@@ -9676,6 +10023,7 @@ class Persediaan extends CI_Controller
 					'namabarang' => $nama,
 					'satuan' => $satuan,
 					'hpp' => $this->format_angka_persediaan($hpp),
+					'spop' => $spop_tampil,
 					'jumlah_produksi' => $this->format_angka_persediaan($sa),
 					'status' => 'SKIP',
 					'id_persediaan' => '',
@@ -9771,6 +10119,9 @@ class Persediaan extends CI_Controller
 					'namabarang' => $nama,
 					'satuan' => $satuan,
 					'hpp' => $this->format_angka_persediaan($hpp_inventory),
+					'spop' => trim((string) (isset($inventory['spop']) ? $inventory['spop'] : '')) !== ''
+						? (string) $inventory['spop']
+						: $spop_tampil,
 					'jumlah_produksi' => $sa_t,
 					'sa_lama' => $this->format_angka_persediaan($sa_lama),
 					'sa_baru' => $this->format_angka_persediaan($sa_baru),
@@ -9803,7 +10154,7 @@ class Persediaan extends CI_Controller
 				'total_10' => $total_t,
 				'nilai_persediaan' => $nilai_t,
 				'tuj' => $total_t,
-				'spop' => '0',
+				'spop' => $spop_tampil,
 			);
 			if ($has_tgl_persediaan) {
 				$data_insert['tgl_persediaan'] = $tgl_awal;
@@ -9878,6 +10229,7 @@ class Persediaan extends CI_Controller
 				'namabarang' => $nama,
 				'satuan' => $satuan,
 				'hpp' => $hpp_t,
+				'spop' => $spop_tampil,
 				'sa' => $sa_t,
 				'jumlah_produksi' => $sa_t,
 				'sa_lama' => '0',
@@ -9936,10 +10288,17 @@ class Persediaan extends CI_Controller
 		$bulan = (int) date('n', $ts);
 		$tgl_awal = date('Y-m-01', $ts);
 		$tgl_akhir = date('Y-m-t', $ts);
+		$target_filter = $this->generate_persediaan_target_bulan_filter(
+			$tgl_awal,
+			date('Y-m-01', strtotime('+1 month', $ts))
+		);
+		$select_spop_sumber = $this->db->field_exists('spop', 'sys_unit_produk_bahan')
+			? ', `spop`'
+			: ", '' AS `spop`";
 
 		$sumber_rows = $this->db->query(
 			"SELECT `id`, `tgl_transaksi`, `uuid_persediaan`, `nama_barang_bahan`, `jumlah_bahan`,
-				`satuan_bahan`, `harga_satuan_bahan`, `nama_unit`, `kode_barang_bahan`
+				`satuan_bahan`, `harga_satuan_bahan`, `nama_unit`, `kode_barang_bahan`{$select_spop_sumber}
 			 FROM `sys_unit_produk_bahan`
 			 WHERE `tgl_transaksi` IS NOT NULL AND `tgl_transaksi` <> '0000-00-00'
 			   AND DATE(`tgl_transaksi`) >= ? AND DATE(`tgl_transaksi`) <= ?
@@ -9949,10 +10308,10 @@ class Persediaan extends CI_Controller
 
 		// Index persediaan target bulan by uuid
 		$pers_rows = $this->db->query(
-			"SELECT `id`, `uuid_persediaan`, `namabarang`, `satuan`, `hpp`, `total_10`, `bahan_produksi`
+			"SELECT `id`, `uuid_persediaan`, `namabarang`, `satuan`, `hpp`, `spop`, `total_10`, `bahan_produksi`
 			 FROM `persediaan`
-			 WHERE YEAR(`tanggal_beli`) = ? AND MONTH(`tanggal_beli`) = ?",
-			array($tahun, $bulan)
+			 WHERE " . $target_filter['where'],
+			$target_filter['params']
 		)->result();
 		$by_uuid = array();
 		foreach ($pers_rows as $prow) {
@@ -10023,6 +10382,8 @@ class Persediaan extends CI_Controller
 						'tgl_transaksi' => isset($r->tgl_transaksi) ? (string) $r->tgl_transaksi : '',
 						'nama_barang_bahan' => isset($r->nama_barang_bahan) ? (string) $r->nama_barang_bahan : '',
 						'satuan_bahan' => isset($r->satuan_bahan) ? (string) $r->satuan_bahan : '',
+						'hpp' => $this->format_angka_persediaan(isset($r->harga_satuan_bahan) ? $r->harga_satuan_bahan : 0),
+						'spop' => isset($r->spop) ? (string) $r->spop : '',
 						'jumlah_bahan' => $this->format_angka_persediaan($jumlah_row),
 						'uuid_persediaan' => $uuid,
 						'id_persediaan' => '',
@@ -10042,6 +10403,10 @@ class Persediaan extends CI_Controller
 					'tgl_transaksi' => isset($r->tgl_transaksi) ? (string) $r->tgl_transaksi : '',
 					'nama_barang_bahan' => isset($r->nama_barang_bahan) ? (string) $r->nama_barang_bahan : '',
 					'satuan_bahan' => isset($r->satuan_bahan) ? (string) $r->satuan_bahan : '',
+					'hpp' => $this->format_angka_persediaan(isset($pers->hpp) ? $pers->hpp : 0),
+					'spop' => trim((string) (isset($pers->spop) ? $pers->spop : '')) !== ''
+						? (string) $pers->spop
+						: (isset($r->spop) ? (string) $r->spop : ''),
 					'jumlah_bahan' => $this->format_angka_persediaan($jumlah_row),
 					'uuid_persediaan' => $uuid,
 					'id_persediaan' => (int) $pers->id,
@@ -10100,6 +10465,10 @@ class Persediaan extends CI_Controller
 
 		$tgl_awal = date('Y-m-01', $ts);
 		$tgl_akhir = date('Y-m-t', $ts);
+		$target_filter = $this->generate_persediaan_target_bulan_filter(
+			$tgl_awal,
+			date('Y-m-01', strtotime('+1 month', $ts))
+		);
 		$sumber_query = $this->db->query(
 			"SELECT * FROM `tbl_pembelian_pecah_satuan`
 			 WHERE `tgl_po` IS NOT NULL AND `tgl_po` <> '0000-00-00'
@@ -10116,9 +10485,9 @@ class Persediaan extends CI_Controller
 
 		$persediaan_query = $this->db->query(
 			"SELECT * FROM `persediaan`
-			 WHERE `tanggal_beli` >= ? AND `tanggal_beli` < ?
+			 WHERE " . $target_filter['where'] . "
 			 ORDER BY `id` ASC",
-			array($tgl_awal, date('Y-m-01', strtotime('+1 month', $ts)))
+			$target_filter['params']
 		);
 		if ($persediaan_query === false) {
 			$error = $this->db->error();
@@ -10206,6 +10575,9 @@ class Persediaan extends CI_Controller
 			$jumlah_hasil = $this->parse_angka_persediaan(
 				isset($r->jumlah_barang_baru) ? $r->jumlah_barang_baru : 0
 			);
+			$tanggal_beli_sumber = $this->normalize_tanggal_po_persediaan(
+				isset($r->tgl_po) ? $r->tgl_po : ''
+			);
 
 			$id_sumber = $find_inventory($uuid_sumber, $nama_sumber, $satuan_sumber, $hpp_sumber);
 			$reason = '';
@@ -10215,6 +10587,8 @@ class Persediaan extends CI_Controller
 				$reason = 'Nama dan satuan barang sumber maupun hasil pecah wajib tersedia.';
 			} elseif ($this->parse_angka_persediaan($hpp_sumber) <= 0 || $this->parse_angka_persediaan($hpp_hasil) <= 0) {
 				$reason = 'HPP barang sumber dan hasil pecah wajib lebih dari 0.';
+			} elseif ($tanggal_beli_sumber === '') {
+				$reason = 'Tanggal transaksi pecah satuan tidak valid.';
 			} elseif ($id_sumber <= 0) {
 				$reason = 'Barang sumber tidak ditemukan berdasarkan UUID atau nama, satuan, dan HPP pada saldo hasil rebuild.';
 			}
@@ -10227,11 +10601,11 @@ class Persediaan extends CI_Controller
 					'tgl_po' => isset($r->tgl_po) ? (string) $r->tgl_po : '',
 					'uraian' => $nama_sumber,
 					'satuan' => $satuan_sumber,
+					'hpp' => $this->format_angka_persediaan($hpp_sumber),
 					'jumlah' => $this->format_angka_persediaan($jumlah_sumber),
 					'nama_barang_baru' => $nama_hasil,
 					'satuan_barang_baru' => $satuan_hasil,
 					'jumlah_barang_baru' => $this->format_angka_persediaan($jumlah_hasil),
-					'hpp' => $this->format_angka_persediaan($hpp_sumber),
 					'spop' => isset($r->spop) ? (string) $r->spop : '',
 					'uuid_persediaan' => $uuid_sumber,
 					'id_persediaan' => '',
@@ -10250,7 +10624,7 @@ class Persediaan extends CI_Controller
 				$nilai_hasil = $jumlah_hasil * $hpp_hasil_n;
 				$data_insert = array(
 					'id' => $next_id++,
-					'tanggal_beli' => $tgl_awal,
+					'tanggal_beli' => $tanggal_beli_sumber,
 					'namabarang' => $nama_insert,
 					'satuan' => $satuan_insert,
 					'hpp' => $this->format_angka_persediaan($hpp_hasil_n),
@@ -10270,7 +10644,7 @@ class Persediaan extends CI_Controller
 					$data_insert['tgl_persediaan'] = $tgl_awal;
 				}
 				if ($has_tanggal) {
-					$data_insert['tanggal'] = date('d/m/Y', strtotime($tgl_awal));
+					$data_insert['tanggal'] = date('d/m/Y', strtotime($tanggal_beli_sumber));
 				}
 				if ($has_uuid_barang && isset($r->uuid_barang_baru) && trim((string) $r->uuid_barang_baru) !== '') {
 					$data_insert['uuid_barang'] = trim((string) $r->uuid_barang_baru);
@@ -10386,6 +10760,7 @@ class Persediaan extends CI_Controller
 				'tgl_po' => isset($r->tgl_po) ? (string) $r->tgl_po : '',
 				'uraian' => $nama_sumber,
 				'satuan' => $satuan_sumber,
+				'hpp' => $this->format_angka_persediaan($hpp_sumber),
 				'jumlah' => $this->format_angka_persediaan($jumlah_sumber),
 				'pecah_satuan' => $this->format_angka_persediaan($pecah_satuan_baru),
 				'total_10' => $this->format_angka_persediaan($total_sumber_baru),
@@ -10452,6 +10827,10 @@ class Persediaan extends CI_Controller
 		$bulan = (int) date('n', $ts);
 		$tgl_awal = date('Y-m-01', $ts);
 		$tgl_akhir = date('Y-m-t', $ts);
+		$target_filter = $this->generate_persediaan_target_bulan_filter(
+			$tgl_awal,
+			date('Y-m-01', strtotime('+1 month', $ts))
+		);
 
 		$barang_sql = penjualan_sql_where_hanya_barang($this, 'tbl_penjualan');
 		$optional_match_fields = array(
@@ -10460,6 +10839,8 @@ class Persediaan extends CI_Controller
 			'nama_barang_refered_manual',
 			'satuan_refered_manual',
 			'hpp_refered_manual',
+			'spop',
+			'spop_persediaan',
 			'hpp_persediaan',
 			'hpp',
 			'harga_satuan_referensi',
@@ -10488,8 +10869,8 @@ class Persediaan extends CI_Controller
 
 		$pers_rows = $this->db->query(
 			"SELECT * FROM `persediaan`
-			 WHERE YEAR(`tanggal_beli`) = ? AND MONTH(`tanggal_beli`) = ?",
-			array($tahun, $bulan)
+			 WHERE " . $target_filter['where'],
+			$target_filter['params']
 		)->result();
 		$by_uuid = array();
 		$by_id = array();
@@ -10545,6 +10926,9 @@ class Persediaan extends CI_Controller
 				'match_nama_barang' => $match_name,
 				'match_satuan' => $match_unit,
 				'match_hpp' => $this->format_angka_persediaan($match_hpp),
+				'spop' => isset($r->spop_persediaan) && trim((string) $r->spop_persediaan) !== ''
+					? (string) $r->spop_persediaan
+					: (isset($r->spop) ? (string) $r->spop : ''),
 				'konsumen_nama' => $konsumen,
 				'unit' => isset($r->unit) ? (string) $r->unit : '',
 				'kolom_unit' => $kolom_unit ? $kolom_unit : '',
@@ -10587,6 +10971,10 @@ class Persediaan extends CI_Controller
 				continue;
 			}
 
+			$base['match_hpp'] = $this->format_angka_persediaan(isset($pers->hpp) ? $pers->hpp : $match_hpp);
+			$base['spop'] = trim((string) (isset($pers->spop) ? $pers->spop : '')) !== ''
+				? (string) $pers->spop
+				: $base['spop'];
 			if (persediaan_row_tanpa_sumber_stok_masuk($pers)) {
 				$base['keterangan'] = 'Lewati update penjualan: persediaan tidak memiliki sumber stok masuk — verifikasi manual di tab penjualan';
 				$pending[] = $base;
@@ -10946,22 +11334,34 @@ class Persediaan extends CI_Controller
 		$tahun_target = (int) $tahun_target;
 		$bulan_target = (int) $bulan_target;
 
+		$tanggal_sumber = sprintf('%04d-%02d-01', $tahun_sumber, $bulan_sumber);
+		$tanggal_sumber_berikutnya = date('Y-m-01', strtotime('+1 month', strtotime($tanggal_sumber)));
+		$tanggal_target = sprintf('%04d-%02d-01', $tahun_target, $bulan_target);
+		$tanggal_target_berikutnya = date('Y-m-01', strtotime('+1 month', strtotime($tanggal_target)));
+		$filter_sumber = $this->generate_persediaan_target_bulan_filter(
+			$tanggal_sumber,
+			$tanggal_sumber_berikutnya
+		);
+		$filter_target = $this->generate_persediaan_target_bulan_filter(
+			$tanggal_target,
+			$tanggal_target_berikutnya
+		);
 		$sql_filter_t10 = $only_total10_gt0
 			? " AND CAST(REPLACE(REPLACE(TRIM(COALESCE(`total_10`,'0')), ',', ''), ' ', '') AS DECIMAL(20,4)) > 0"
 			: '';
 
 		$sumber = $this->db->query(
 			"SELECT * FROM `persediaan`
-			WHERE YEAR(`tanggal_beli`) = ? AND MONTH(`tanggal_beli`) = ?" . $sql_filter_t10 . "
+			WHERE (" . $filter_sumber['where'] . ")" . $sql_filter_t10 . "
 			ORDER BY `id` ASC",
-			array($tahun_sumber, $bulan_sumber)
+			$filter_sumber['params']
 		)->result();
 
 		$target = $this->db->query(
 			"SELECT * FROM `persediaan`
-			WHERE YEAR(`tanggal_beli`) = ? AND MONTH(`tanggal_beli`) = ?
+			WHERE " . $filter_target['where'] . "
 			ORDER BY `id` ASC",
-			array($tahun_target, $bulan_target)
+			$filter_target['params']
 		)->result();
 
 		$sum_nilai_sumber = 0.0;
@@ -11038,6 +11438,9 @@ class Persediaan extends CI_Controller
 					'namabarang' => isset($srow->namabarang) ? (string) $srow->namabarang : '',
 					'satuan' => isset($srow->satuan) ? (string) $srow->satuan : '',
 					'hpp' => isset($srow->hpp) ? (string) $srow->hpp : '',
+					'spop' => isset($trow->spop) && trim((string) $trow->spop) !== ''
+						? (string) $trow->spop
+						: (isset($srow->spop) ? (string) $srow->spop : ''),
 					'total_10_sumber' => $this->format_angka_persediaan($t10_s),
 					'total_10_target' => $this->format_angka_persediaan($t10_t),
 					'nilai_sumber' => $this->format_angka_persediaan($nilai_s),
@@ -11066,6 +11469,7 @@ class Persediaan extends CI_Controller
 				'namabarang' => isset($trow->namabarang) ? (string) $trow->namabarang : '',
 				'satuan' => isset($trow->satuan) ? (string) $trow->satuan : '',
 				'hpp' => isset($trow->hpp) ? (string) $trow->hpp : '',
+				'spop' => isset($trow->spop) ? (string) $trow->spop : '',
 				'total_10_sumber' => '0',
 				'total_10_target' => $this->format_angka_persediaan($t10_t),
 				'nilai_sumber' => '0',

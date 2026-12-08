@@ -31893,7 +31893,9 @@ function persediaan_gen_v2_new_uuid($CI)
 
 function persediaan_gen_v2_uuid_kosong($uuid)
 {
-	return trim((string) $uuid) === '';
+	$uuid = trim((string) $uuid);
+
+	return $uuid === '' || $uuid === '0';
 }
 
 function persediaan_gen_v2_hpp_key($nilai)
@@ -33789,6 +33791,358 @@ function persediaan_gen_v2_classify_penjualan_row_display($CI, $ctx, $row_pen, $
 /**
  * Insert 1:1 record pembelian → persediaan (V2 proses pembelian).
  */
+function persediaan_gen_v2_ensure_purchase_and_inventory_uuids($CI, $tanggal_awal, $tanggal_akhir)
+{
+	if (!$CI->db->table_exists('persediaan')
+		|| !$CI->db->field_exists('uuid_persediaan', 'persediaan')) {
+		throw new Exception('Kolom persediaan.uuid_persediaan tidak tersedia.');
+	}
+	if (!$CI->db->table_exists('tbl_pembelian')
+		|| !$CI->db->field_exists('uuid_persediaan', 'tbl_pembelian')
+		|| !$CI->db->field_exists('tgl_po', 'tbl_pembelian')) {
+		throw new Exception('Kolom tbl_pembelian.uuid_persediaan atau tgl_po tidak tersedia.');
+	}
+
+	$updates = array(
+		array(
+			'table' => 'persediaan',
+			'where' => "COALESCE(TRIM(`uuid_persediaan`), '') IN ('', '0')",
+			'params' => array(),
+			'label' => 'persediaan',
+		),
+		array(
+			'table' => 'tbl_pembelian',
+			'where' => "`tgl_po` >= ? AND `tgl_po` < ? AND COALESCE(TRIM(`uuid_persediaan`), '') IN ('', '0')",
+			'params' => array($tanggal_awal . ' 00:00:00', $tanggal_akhir . ' 00:00:00'),
+			'label' => 'tbl_pembelian bulan target',
+		),
+	);
+
+	foreach ($updates as $update) {
+		$sql = "UPDATE `{$update['table']}`
+			SET `uuid_persediaan` = REPLACE(UUID(), '-', '')
+			WHERE {$update['where']}";
+		if ($CI->db->query($sql, $update['params']) === false) {
+			$error = $CI->db->error();
+			throw new Exception('Gagal membuat UUID pada ' . $update['label'] . ': '
+				. (!empty($error['message']) ? $error['message'] : 'kesalahan database.'));
+		}
+
+		$count_sql = "SELECT COUNT(*) AS total FROM `{$update['table']}` WHERE {$update['where']}";
+		$count = $CI->db->query($count_sql, $update['params']);
+		if ($count === false) {
+			$error = $CI->db->error();
+			throw new Exception('Gagal memverifikasi UUID pada ' . $update['label'] . ': '
+				. (!empty($error['message']) ? $error['message'] : 'kesalahan database.'));
+		}
+		$row = $count->row();
+		if ($row && (int) $row->total > 0) {
+			throw new Exception('Masih ada ' . (int) $row->total . ' record tanpa uuid_persediaan pada ' . $update['label'] . '.');
+		}
+	}
+
+	persediaan_gen_v2_resolve_duplicate_purchase_uuids($CI, $tanggal_awal, $tanggal_akhir);
+}
+
+function persediaan_gen_v2_purchase_date_key($tanggal)
+{
+	$tanggal = trim((string) $tanggal);
+	if ($tanggal === '' || $tanggal === '0000-00-00' || $tanggal === '0000-00-00 00:00:00') {
+		return '';
+	}
+	$ts = strtotime($tanggal);
+
+	return $ts === false ? '' : date('Y-m-d', $ts);
+}
+
+function persediaan_gen_v2_resolve_duplicate_purchase_uuids($CI, $tanggal_awal, $tanggal_akhir)
+{
+	$duplicate_rows = $CI->db->query(
+		"SELECT p.`id`, p.`tgl_po`, p.`uuid_persediaan`,
+			LOWER(TRIM(p.`uuid_persediaan`)) AS uuid_key
+		FROM `tbl_pembelian` AS p
+		INNER JOIN (
+			SELECT LOWER(TRIM(`uuid_persediaan`)) AS uuid_key
+			FROM `tbl_pembelian`
+			WHERE `tgl_po` >= ? AND `tgl_po` < ?
+			AND COALESCE(TRIM(`uuid_persediaan`), '') NOT IN ('', '0')
+			GROUP BY LOWER(TRIM(`uuid_persediaan`))
+			HAVING COUNT(*) > 1
+		) AS duplicate_uuid ON duplicate_uuid.uuid_key = LOWER(TRIM(p.`uuid_persediaan`))
+		WHERE p.`tgl_po` >= ? AND p.`tgl_po` < ?
+		ORDER BY uuid_key ASC, p.`tgl_po` ASC, p.`id` ASC",
+		array(
+			$tanggal_awal . ' 00:00:00',
+			$tanggal_akhir . ' 00:00:00',
+			$tanggal_awal . ' 00:00:00',
+			$tanggal_akhir . ' 00:00:00',
+		)
+	);
+	if ($duplicate_rows === false) {
+		$error = $CI->db->error();
+		throw new Exception('Gagal mencari record pembelian dengan UUID ganda: '
+			. (!empty($error['message']) ? $error['message'] : 'kesalahan database.'));
+	}
+
+	$groups = array();
+	foreach ($duplicate_rows->result() as $row) {
+		$key = strtolower(trim((string) $row->uuid_key));
+		if (!isset($groups[$key])) {
+			$groups[$key] = array();
+		}
+		$groups[$key][] = $row;
+	}
+
+	foreach ($groups as $uuid_lama => $rows) {
+		foreach (array_slice($rows, 1) as $row) {
+			$uuid_baru = '';
+			for ($attempt = 0; $attempt < 5; $attempt++) {
+				$candidate = persediaan_gen_v2_new_uuid($CI);
+				if (persediaan_gen_v2_uuid_kosong($candidate)
+					|| strtolower($candidate) === $uuid_lama) {
+					continue;
+				}
+				$exists = $CI->db->query(
+					"SELECT 1 FROM `tbl_pembelian`
+					WHERE `tgl_po` >= ? AND `tgl_po` < ?
+					AND LOWER(TRIM(COALESCE(`uuid_persediaan`, ''))) = LOWER(?)
+					LIMIT 1",
+					array(
+						$tanggal_awal . ' 00:00:00',
+						$tanggal_akhir . ' 00:00:00',
+						$candidate,
+					)
+				);
+				if ($exists === false) {
+					$error = $CI->db->error();
+					throw new Exception('Gagal memeriksa UUID baru untuk pembelian: '
+						. (!empty($error['message']) ? $error['message'] : 'kesalahan database.'));
+				}
+				if (!$exists->row()) {
+					$uuid_baru = $candidate;
+					break;
+				}
+			}
+			if ($uuid_baru === '') {
+				throw new Exception('Tidak dapat membuat UUID unik untuk record tbl_pembelian id=' . (int) $row->id . '.');
+			}
+
+			$updated = $CI->db->query(
+				"UPDATE `tbl_pembelian`
+				SET `uuid_persediaan` = ?
+				WHERE `id` = ?
+				AND LOWER(TRIM(COALESCE(`uuid_persediaan`, ''))) = ?",
+				array($uuid_baru, (int) $row->id, $uuid_lama)
+			);
+			if ($updated === false || (int) $CI->db->affected_rows() !== 1) {
+				$error = $CI->db->error();
+				throw new Exception('Gagal memperbarui UUID ganda pada tbl_pembelian id=' . (int) $row->id . ': '
+					. (!empty($error['message']) ? $error['message'] : 'record berubah atau tidak ditemukan.'));
+			}
+
+			log_message(
+				'info',
+				'Persediaan: UUID tbl_pembelian ganda diganti untuk id=' . (int) $row->id
+					. ', tgl_po=' . (string) $row->tgl_po
+					. ', uuid_lama=' . $uuid_lama
+					. ', uuid_baru=' . $uuid_baru
+			);
+		}
+	}
+
+	$remaining = $CI->db->query(
+		"SELECT LOWER(TRIM(`uuid_persediaan`)) AS uuid_key, COUNT(*) AS total
+		FROM `tbl_pembelian`
+		WHERE `tgl_po` >= ? AND `tgl_po` < ?
+		AND COALESCE(TRIM(`uuid_persediaan`), '') NOT IN ('', '0')
+		GROUP BY LOWER(TRIM(`uuid_persediaan`))
+		HAVING COUNT(*) > 1
+		LIMIT 1",
+		array($tanggal_awal . ' 00:00:00', $tanggal_akhir . ' 00:00:00')
+	);
+	if ($remaining === false) {
+		$error = $CI->db->error();
+		throw new Exception('Gagal memverifikasi UUID pembelian setelah perbaikan: '
+			. (!empty($error['message']) ? $error['message'] : 'kesalahan database.'));
+	}
+	$duplicate = $remaining->row();
+	if ($duplicate) {
+		throw new Exception('UUID tbl_pembelian ' . $duplicate->uuid_key . ' masih digunakan oleh '
+			. (int) $duplicate->total . ' record setelah perbaikan.');
+	}
+}
+
+function persediaan_gen_v2_purchase_lot_matches($row_pembelian, $row_persediaan, $nama, $satuan, $hpp)
+{
+	$uuid_pembelian = strtolower(trim((string) (
+		isset($row_pembelian->uuid_persediaan) ? $row_pembelian->uuid_persediaan : ''
+	)));
+	$uuid_persediaan = strtolower(trim((string) (
+		isset($row_persediaan->uuid_persediaan) ? $row_persediaan->uuid_persediaan : ''
+	)));
+
+	return $uuid_pembelian !== ''
+		&& $uuid_pembelian === $uuid_persediaan
+		&& persediaan_generate_identity_matches($row_persediaan, $nama, $hpp, $satuan);
+}
+
+function persediaan_gen_v2_purchase_identity_matches($row_persediaan, $nama, $satuan, $hpp)
+{
+	return persediaan_generate_identity_matches($row_persediaan, $nama, $hpp, $satuan);
+}
+
+function persediaan_gen_v2_find_persediaan_purchase_lot($CI, $ctx, $row_pembelian, $nama, $satuan, $hpp, $uuid)
+{
+	$tanggal_pembelian = persediaan_gen_v2_purchase_date_key(
+		isset($row_pembelian->tgl_po) ? $row_pembelian->tgl_po : ''
+	);
+	$tanggal_beli_target = isset($ctx['tanggal_beli_target']) ? trim((string) $ctx['tanggal_beli_target']) : '';
+	$ts = strtotime($tanggal_beli_target);
+	if ($tanggal_pembelian === '' || $ts === false) {
+		return null;
+	}
+	$tgl_awal = date('Y-m-01', $ts);
+	$tgl_akhir = date('Y-m-t', $ts);
+	$query = $CI->db->query(
+		"SELECT * FROM `persediaan` AS p WHERE "
+			. persediaan_generate_recalculate_month_inventory_sql($CI, 'p')
+			. " ORDER BY p.`id` ASC",
+		array($tgl_awal, $tgl_akhir)
+	);
+	if ($query === false) {
+		$error = $CI->db->error();
+		throw new Exception('Gagal mencari lot pembelian pada persediaan: '
+			. (!empty($error['message']) ? $error['message'] : 'kesalahan database.'));
+	}
+
+	$uuid_key = strtolower(trim((string) $uuid));
+	foreach ($query->result() as $row) {
+		if ($uuid_key !== ''
+			&& strtolower(trim((string) (isset($row->uuid_persediaan) ? $row->uuid_persediaan : ''))) === $uuid_key
+			&& persediaan_gen_v2_purchase_identity_matches($row, $nama, $satuan, $hpp)) {
+			return $row;
+		}
+	}
+
+	return null;
+}
+
+function persediaan_gen_v2_reserve_purchase_uuid($CI, $ctx, $uuid, $keep_id = 0)
+{
+	$uuid = trim((string) $uuid);
+	if ($uuid === '') {
+		throw new Exception('UUID pembelian kosong saat mengamankan lot persediaan.');
+	}
+	$tanggal_beli_target = isset($ctx['tanggal_beli_target']) ? trim((string) $ctx['tanggal_beli_target']) : '';
+	$ts = strtotime($tanggal_beli_target);
+	if ($ts === false) {
+		throw new Exception('Bulan target tidak valid saat mengamankan UUID pembelian.');
+	}
+	$tgl_awal = date('Y-m-01', $ts);
+	$tgl_akhir = date('Y-m-t', $ts);
+	$month_sql = persediaan_generate_recalculate_month_inventory_sql($CI, 'p');
+	$rows = $CI->db->query(
+		"SELECT p.`id` FROM `persediaan` AS p
+		WHERE {$month_sql}
+		AND LOWER(TRIM(COALESCE(p.`uuid_persediaan`, ''))) = LOWER(?)
+		ORDER BY p.`id` ASC",
+		array($tgl_awal, $tgl_akhir, $uuid)
+	);
+	if ($rows === false) {
+		$error = $CI->db->error();
+		throw new Exception('Gagal memeriksa benturan UUID pembelian: '
+			. (!empty($error['message']) ? $error['message'] : 'kesalahan database.'));
+	}
+
+	foreach ($rows->result() as $row) {
+		$id = (int) $row->id;
+		if ($id === (int) $keep_id) {
+			continue;
+		}
+
+		$assigned = false;
+		for ($attempt = 0; $attempt < 3; $attempt++) {
+			$new_uuid = persediaan_gen_v2_new_uuid($CI);
+			if ($new_uuid === '' || strtolower($new_uuid) === strtolower($uuid)) {
+				continue;
+			}
+			$duplicate = $CI->db->query(
+				"SELECT COUNT(*) AS total FROM `persediaan` AS p
+				WHERE {$month_sql}
+				AND p.`id` <> ?
+				AND LOWER(TRIM(COALESCE(p.`uuid_persediaan`, ''))) = LOWER(?)",
+				array($tgl_awal, $tgl_akhir, $id, $new_uuid)
+			);
+			if ($duplicate === false) {
+				$error = $CI->db->error();
+				throw new Exception('Gagal memeriksa UUID baru untuk lot lama: '
+					. (!empty($error['message']) ? $error['message'] : 'kesalahan database.'));
+			}
+			$duplicate_row = $duplicate->row();
+			if ($duplicate_row && (int) $duplicate_row->total > 0) {
+				continue;
+			}
+
+			$db_debug = $CI->db->db_debug;
+			$CI->db->db_debug = false;
+			$CI->db->where('id', $id);
+			$updated = $CI->db->update('persediaan', array('uuid_persediaan' => $new_uuid));
+			$CI->db->db_debug = $db_debug;
+			if (!$updated) {
+				$error = $CI->db->error();
+				throw new Exception('Gagal mengganti UUID lot persediaan lama agar UUID pembelian tetap digunakan: '
+					. (!empty($error['message']) ? $error['message'] : 'kesalahan database.'));
+			}
+			$assigned = true;
+			break;
+		}
+		if (!$assigned) {
+			throw new Exception('Tidak dapat membuat UUID baru yang unik untuk lot persediaan lama.');
+		}
+	}
+}
+
+function persediaan_gen_v2_sync_purchase_uuid($CI, $ctx, $uuid, $row_persediaan, $tanggal_beli)
+{
+	$id = isset($row_persediaan->id) ? (int) $row_persediaan->id : 0;
+	if ($id <= 0) {
+		throw new Exception('ID persediaan tidak valid saat sinkronisasi UUID pembelian.');
+	}
+	$uuid = trim((string) $uuid);
+	$tanggal_beli = persediaan_gen_v2_purchase_date_key($tanggal_beli);
+	if ($tanggal_beli === '') {
+		throw new Exception('Tanggal beli tidak valid saat sinkronisasi lot persediaan.');
+	}
+	persediaan_gen_v2_reserve_purchase_uuid($CI, $ctx, $uuid, $id);
+	$current_uuid = trim((string) (isset($row_persediaan->uuid_persediaan) ? $row_persediaan->uuid_persediaan : ''));
+	$current_tanggal_beli = persediaan_gen_v2_purchase_date_key(
+		isset($row_persediaan->tanggal_beli) ? $row_persediaan->tanggal_beli : ''
+	);
+	if ($current_uuid !== $uuid || $current_tanggal_beli !== $tanggal_beli) {
+		$update_data = array('uuid_persediaan' => $uuid);
+		if ($CI->db->field_exists('tanggal_beli', 'persediaan')) {
+			$update_data['tanggal_beli'] = $tanggal_beli;
+		}
+		$db_debug = $CI->db->db_debug;
+		$CI->db->db_debug = false;
+		$CI->db->where('id', $id);
+		$updated = $CI->db->update('persediaan', $update_data);
+		$CI->db->db_debug = $db_debug;
+		if (!$updated) {
+			$error = $CI->db->error();
+			throw new Exception('Gagal menyamakan UUID persediaan dengan tbl_pembelian: '
+				. (!empty($error['message']) ? $error['message'] : 'kesalahan database.'));
+		}
+	}
+
+	$updated_row = $CI->db->where('id', $id)->limit(1)->get('persediaan')->row();
+	if (!$updated_row || trim((string) $updated_row->uuid_persediaan) !== $uuid) {
+		throw new Exception('UUID persediaan tidak sesuai dengan UUID tbl_pembelian setelah sinkronisasi.');
+	}
+
+	return $updated_row;
+}
+
 function persediaan_gen_v2_insert_pembelian_row(
 	$CI,
 	$ctx,
@@ -33839,6 +34193,11 @@ function persediaan_gen_v2_insert_pembelian_row(
 	$hpp_raw = isset($row_pembelian->harga_satuan) ? trim((string) $row_pembelian->harga_satuan) : '0';
 	$hpp_t = persediaan_salin_field_hpp_dari_sumber($hpp_raw);
 	$hpp_angka = persediaan_parse_angka($hpp_t);
+	$uuid_pembelian = trim((string) (isset($row_pembelian->uuid_persediaan) ? $row_pembelian->uuid_persediaan : ''));
+	$spop = isset($row_pembelian->spop) ? trim((string) $row_pembelian->spop) : '0';
+	if (persediaan_gen_v2_uuid_kosong($uuid_pembelian)) {
+		throw new Exception('uuid_persediaan tbl_pembelian kosong setelah proses pengisian UUID.');
+	}
 	$jumlah = max(0, (int) floor(persediaan_parse_angka(isset($row_pembelian->jumlah) ? $row_pembelian->jumlah : 0)));
 	if ($jumlah <= 0) {
 		return array(
@@ -33863,21 +34222,22 @@ function persediaan_gen_v2_insert_pembelian_row(
 		);
 	}
 
-	$tanggal_beli = isset($ctx['tanggal_beli_target']) ? trim((string) $ctx['tanggal_beli_target']) : '';
-	if ($tanggal_beli === '' && isset($ctx['tanggal_beli'])) {
-		$tanggal_beli = trim((string) $ctx['tanggal_beli']);
-	}
-	if ($tanggal_beli === '') {
-		$tanggal_beli = date('Y-m-01');
-	}
-
 	$tgl_po_raw = isset($row_pembelian->tgl_po) ? trim((string) $row_pembelian->tgl_po) : '';
+	$tanggal_beli = persediaan_gen_v2_purchase_date_key($tgl_po_raw);
+	if ($tanggal_beli === '') {
+		throw new Exception('Tanggal beli asli tbl_pembelian tidak valid.');
+	}
+	$tanggal_persediaan = isset($ctx['tanggal_beli_target']) ? trim((string) $ctx['tanggal_beli_target']) : '';
+	if ($tanggal_persediaan === '' && isset($ctx['tanggal_beli'])) {
+		$tanggal_persediaan = trim((string) $ctx['tanggal_beli']);
+	}
+	if ($tanggal_persediaan === '') {
+		$tanggal_persediaan = date('Y-m-01');
+	}
 	$tanggal_baru = persediaan_gen_v2_adjust_tanggal_ke_bulan_target(
-		$tgl_po_raw !== '' ? $tgl_po_raw : $tanggal_beli,
-		$tanggal_beli
+		$tanggal_beli,
+		$tanggal_persediaan
 	);
-	$spop = isset($row_pembelian->spop) ? trim((string) $row_pembelian->spop) : '0';
-
 	if ($CI->db->field_exists('uuid_persediaan_lama', 'persediaan')) {
 		$id_pem_marker = (int) $id_pembelian;
 		if (isset($marker_map[$id_pem_marker]) && (int) $marker_map[$id_pem_marker] > 0) {
@@ -33885,7 +34245,8 @@ function persediaan_gen_v2_insert_pembelian_row(
 				->limit(1)
 				->get('persediaan')
 				->row();
-			if ($marked_stock && persediaan_generate_identity_matches($marked_stock, $nama, $hpp_t, $satuan)) {
+			if ($marked_stock && persediaan_gen_v2_purchase_lot_matches($row_pembelian, $marked_stock, $nama, $satuan, $hpp_t)) {
+				$marked_stock = persediaan_gen_v2_sync_purchase_uuid($CI, $ctx, $uuid_pembelian, $marked_stock, $tanggal_beli);
 				$update = persediaan_gen_v2_merge_source_stock(
 					$CI,
 					$ctx,
@@ -33914,21 +34275,32 @@ function persediaan_gen_v2_insert_pembelian_row(
 			->limit(1)
 			->get('persediaan')
 			->row();
-		if ($linked && persediaan_generate_identity_matches($linked, $nama, $hpp_t, $satuan)) {
+		if ($linked && persediaan_gen_v2_purchase_lot_matches($row_pembelian, $linked, $nama, $satuan, $hpp_t)) {
+			$linked = persediaan_gen_v2_sync_purchase_uuid($CI, $ctx, $uuid_pembelian, $linked, $tanggal_beli);
 			return array(
 				'fase' => 'proses_pembelian',
 				'aksi' => 'SKIP',
 				'tabel' => $tabel,
 				'id_pembelian' => $id_pembelian,
 				'id_persediaan' => (int) $linked->id,
+				'uuid_persediaan' => $uuid_pembelian,
 				'keterangan' => 'Pembelian ini sudah dimasukkan ke persediaan bulan ini.',
 			);
 		}
 		$CI->db->where('id', (int) $ledger->id)->delete('persediaan_generate_source_ledger');
 	}
 
-	$existing = persediaan_gen_v2_find_persediaan_by_name($CI, $tanggal_beli, $nama, $satuan, $hpp_t);
+	$existing = persediaan_gen_v2_find_persediaan_purchase_lot(
+		$CI,
+		$ctx,
+		$row_pembelian,
+		$nama,
+		$satuan,
+		$hpp_t,
+		$uuid_pembelian
+	);
 	if ($existing) {
+		$existing = persediaan_gen_v2_sync_purchase_uuid($CI, $ctx, $uuid_pembelian, $existing, $tanggal_beli);
 		$update = persediaan_gen_v2_merge_source_stock(
 			$CI,
 			$ctx,
@@ -33958,11 +34330,13 @@ function persediaan_gen_v2_insert_pembelian_row(
 
 	$new_id = (int) $next_id;
 	$next_id = $new_id + 1;
+	persediaan_gen_v2_reserve_purchase_uuid($CI, $ctx, $uuid_pembelian);
 
 	$data_insert = array(
 		'id' => $new_id,
 		'tanggal_beli' => $tanggal_beli,
 		'tanggal' => $tanggal_baru,
+		'uuid_persediaan' => $uuid_pembelian,
 		'namabarang' => $nama,
 		'satuan' => $satuan,
 		'hpp' => $hpp_t,
@@ -33976,6 +34350,9 @@ function persediaan_gen_v2_insert_pembelian_row(
 
 	if ($CI->db->field_exists('kategori', 'persediaan')) {
 		$data_insert['kategori'] = $kategori;
+	}
+	if ($CI->db->field_exists('tgl_persediaan', 'persediaan')) {
+		$data_insert['tgl_persediaan'] = $tanggal_persediaan;
 	}
 	if ($CI->db->field_exists('spop', 'persediaan')) {
 		$data_insert['spop'] = $spop !== '' ? $spop : '0';
@@ -34009,10 +34386,6 @@ function persediaan_gen_v2_insert_pembelian_row(
 	$db_debug = $CI->db->db_debug;
 	$CI->db->db_debug = false;
 
-	if ($CI->db->field_exists('uuid_persediaan', 'persediaan')) {
-		unset($data_insert['uuid_persediaan']);
-		$CI->db->set('uuid_persediaan', "replace(uuid(),'-','')", FALSE);
-	}
 	$insert_ok = $CI->db->insert('persediaan', $data_insert);
 
 	$CI->db->db_debug = $db_debug;
@@ -34022,12 +34395,11 @@ function persediaan_gen_v2_insert_pembelian_row(
 		throw new Exception(isset($err['message']) ? $err['message'] : 'Gagal insert persediaan dari pembelian.');
 	}
 
-	$uuid_hasil = '';
-	if ($CI->db->field_exists('uuid_persediaan', 'persediaan')) {
-		$row_uuid = $CI->db->select('uuid_persediaan')->where('id', $new_id)->limit(1)->get('persediaan')->row();
-		$uuid_hasil = $row_uuid ? trim((string) $row_uuid->uuid_persediaan) : '';
+	$row_uuid = $CI->db->select('uuid_persediaan')->where('id', $new_id)->limit(1)->get('persediaan')->row();
+	$uuid_hasil = $row_uuid ? trim((string) $row_uuid->uuid_persediaan) : '';
+	if ($uuid_hasil !== $uuid_pembelian) {
+		throw new Exception('UUID hasil insert persediaan tidak sama dengan UUID sumber tbl_pembelian.');
 	}
-	$uuid_hasil = persediaan_generate_ensure_persediaan_uuid($CI, $new_id);
 	persediaan_gen_v2_source_ledger_save($CI, $ctx['bulan'], $tabel, $id_pembelian, $new_id, $jumlah);
 
 	return array(
@@ -34169,6 +34541,17 @@ function persediaan_gen_v2_start_penjualan_phase($CI, $bulan, $limit, &$state, $
 
 function persediaan_gen_v2_finish($CI, $bulan, $ctx, &$state, $state_key, $batch_items)
 {
+	$tanggal_target = isset($ctx['tgl_awal']) ? trim((string) $ctx['tgl_awal']) : '';
+	$target_ts = strtotime($tanggal_target);
+	if ($target_ts === false) {
+		throw new Exception('Tanggal target tidak valid saat verifikasi akhir UUID persediaan.');
+	}
+	persediaan_gen_v2_ensure_purchase_and_inventory_uuids(
+		$CI,
+		date('Y-m-01', $target_ts),
+		date('Y-m-01', strtotime('+1 month', $target_ts))
+	);
+
 	$generated_at = date('Y-m-d H:i:s');
 	$stats = isset($state['stats']) && is_array($state['stats']) ? $state['stats'] : array();
 	$rekap_penjualan_per_unit = persediaan_generate_penjualan_per_unit_rebuild($CI, $bulan);
@@ -34393,6 +34776,13 @@ function persediaan_generate_v2_batch(
 	$ctx['preserve_target_persediaan'] = $preserve_target ? 1 : 0;
 
 	$state = $CI->session->userdata($state_key);
+	if ($start || !is_array($state)) {
+		persediaan_gen_v2_ensure_purchase_and_inventory_uuids(
+			$CI,
+			$tgl_awal,
+			date('Y-m-01', strtotime('+1 month', $ts_target))
+		);
+	}
 	if ($start) {
 		$CI->session->unset_userdata($state_key);
 		$state = null;

@@ -20,8 +20,8 @@ if (!function_exists('persediaan_gen_proses_pembelian_format_tgl')) {
 }
 
 $col_jumlah = $show_kategori ? 8 : 7;
-$col_harga_total = $show_kategori ? 12 : 11;
-$col_count = $show_kategori ? 16 : 15;
+$col_harga_total = $show_kategori ? 13 : 12;
+$col_count = $show_kategori ? 17 : 16;
 $excel_jenis = isset($excel_jenis) ? trim((string) $excel_jenis) : '';
 ?>
 <?php if ($excel_jenis !== '') {
@@ -40,7 +40,6 @@ $excel_jenis = isset($excel_jenis) ? trim((string) $excel_jenis) : '';
 			<tr>
 				<th>No</th>
 				<th>Tgl Po</th>
-				<th>Spop</th>
 				<?php if ($show_kategori) { ?><th>Kategori</th><?php } ?>
 				<th>No. Faktur/Kwitansi</th>
 				<th>Supplier</th>
@@ -50,6 +49,7 @@ $excel_jenis = isset($excel_jenis) ? trim((string) $excel_jenis) : '';
 				<th>Satuan</th>
 				<th>Konsumen</th>
 				<th>Harga Satuan</th>
+				<th>SPOP</th>
 				<th>Harga Total</th>
 				<th>Statuslu</th>
 				<th>Kas/Bank</th>
@@ -68,7 +68,6 @@ $excel_jenis = isset($excel_jenis) ? trim((string) $excel_jenis) : '';
 			<tr>
 				<td><?php echo (int) $no; ?></td>
 				<td><?php echo persediaan_gen_proses_pembelian_format_tgl(isset($row->tgl_po) ? $row->tgl_po : ''); ?></td>
-				<td><?php echo htmlspecialchars(isset($row->spop) ? (string) $row->spop : '', ENT_QUOTES, 'UTF-8'); ?></td>
 				<?php if ($show_kategori) { ?>
 					<td><?php echo htmlspecialchars(isset($row->kategori) ? (string) $row->kategori : '', ENT_QUOTES, 'UTF-8'); ?></td>
 				<?php } ?>
@@ -80,6 +79,7 @@ $excel_jenis = isset($excel_jenis) ? trim((string) $excel_jenis) : '';
 				<td><?php echo htmlspecialchars(isset($row->satuan) ? (string) $row->satuan : '', ENT_QUOTES, 'UTF-8'); ?></td>
 				<td><?php echo htmlspecialchars(isset($row->konsumen) ? (string) $row->konsumen : '', ENT_QUOTES, 'UTF-8'); ?></td>
 				<td class="text-right" data-order="<?php echo htmlspecialchars((string) persediaan_parse_angka($harga_satuan), ENT_QUOTES, 'UTF-8'); ?>"><?php echo persediaan_gen_proses_pembelian_format_nominal($harga_satuan); ?></td>
+				<td><?php echo htmlspecialchars(isset($row->spop) ? (string) $row->spop : '', ENT_QUOTES, 'UTF-8'); ?></td>
 				<td class="text-right" data-order="<?php echo htmlspecialchars((string) persediaan_parse_angka($harga_total), ENT_QUOTES, 'UTF-8'); ?>"><?php echo persediaan_gen_proses_pembelian_format_nominal($harga_total); ?></td>
 				<td><?php echo htmlspecialchars(isset($row->statuslu) ? (string) $row->statuslu : '', ENT_QUOTES, 'UTF-8'); ?></td>
 				<td><?php echo htmlspecialchars(isset($row->kas_bank) ? (string) $row->kas_bank : (isset($row->kasbank) ? (string) $row->kasbank : ''), ENT_QUOTES, 'UTF-8'); ?></td>

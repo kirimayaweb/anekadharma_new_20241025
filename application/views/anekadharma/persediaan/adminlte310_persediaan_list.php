@@ -758,6 +758,7 @@
                                         Saldo awal disalin dari bulan sebelumnya berdasarkan <code>tgl_persediaan</code> dan hanya record
                                         dengan <code>total_10 &gt; 0</code> yang dibawa ke bulan target.
                                         <code>tanggal_beli</code> sumber dipertahankan; saldo awal dan kolom pergerakan diinisialisasi sebelum transaksi bulan target diproses.
+                                        Proses Generate membaca data sumber langsung dari database, bukan dari cache lokal.
                                         <em>Hanya untuk level pengguna yang diberi akses oleh admin.</em>
                                     </p>
                                     <?php if (empty($can_generate_persediaan)) { ?>
@@ -818,7 +819,7 @@
                                 <span id="gen-count-penjualan-bulan" class="d-none" aria-hidden="true">0</span>
                             </div>
                             <div class="alert alert-info" id="gen-persediaan-status">
-                                Pilih bulan dan tahun target, lalu sistem akan mengecek ketersediaan data.
+                                Pilih bulan dan tahun, lalu klik Generate Persediaan untuk membaca data langsung dari database.
                             </div>
                             <div class="card card-outline card-success d-none" id="gen-rekap-bulanan-baru">
                                 <div class="card-header">
@@ -835,13 +836,13 @@
                                         <div class="table-responsive">
                                             <table id="tbl-gen-rekap-saldo" class="table table-sm table-bordered table-striped table-hover display nowrap" style="width:100%;">
                                                 <thead><tr>
-                                                    <th>ID</th><th>Tgl Persediaan</th><th>Nama Barang</th><th>Satuan</th><th>HPP</th>
+                                                    <th>ID</th><th>Tgl Persediaan</th><th>Nama Barang</th><th>Satuan</th><th>HPP</th><th>SPOP</th>
                                                     <th>SA</th><th>Beli</th><th>Tuj</th><th>Total 10</th><th>Nilai Persediaan</th>
                                                     <th>Saldo Akhir Hasil Cek</th><th>Status Cek</th><th>Selisih</th>
                                                 </tr></thead>
                                                 <tbody></tbody>
                                                 <tfoot><tr>
-                                                    <th>TOTAL</th><th></th><th></th><th></th><th></th>
+                                                    <th>TOTAL</th><th></th><th></th><th></th><th></th><th></th>
                                                     <th></th><th></th><th></th><th></th><th></th>
                                                     <th></th><th></th><th></th>
                                                 </tr></tfoot>
@@ -858,8 +859,8 @@
                                         <div class="table-responsive">
                                             <table id="tbl-gen-rekap-pembelian" class="table table-sm table-bordered table-striped table-hover display nowrap" style="width:100%;">
                                                 <thead><tr>
-                                                    <th>ID</th><th>Tgl PO</th><th>SPOP</th><th>Supplier</th><th>Uraian</th>
-                                                    <th>Jumlah</th><th>Satuan</th><th>Harga Satuan</th><th>Harga Total</th><th>UUID Persediaan</th><th>Status</th>
+                                                    <th>ID</th><th>Tgl PO</th><th>Supplier</th><th>Uraian</th>
+                                                    <th>Jumlah</th><th>Satuan</th><th>Harga Satuan</th><th>SPOP</th><th>Harga Total</th><th>UUID Persediaan</th><th>Status</th>
                                                 </tr></thead>
                                                 <tbody></tbody>
                                                 <tfoot><tr>
@@ -886,13 +887,13 @@
                                                 <div class="table-responsive">
                                                     <table id="tbl-gen-rekap-pembelian-updated" class="table table-sm table-bordered table-striped table-hover display nowrap" style="width:100%;">
                                                 <thead><tr>
-                                                    <th>ID</th><th>Tanggal</th><th>SPOP</th><th>Nama Barang</th><th>Satuan</th><th>HPP</th>
-                                                    <th>SA</th><th>Beli</th><th>Total 10</th><th>Nilai Persediaan</th>
+                                                    <th>ID</th><th>Tgl Persediaan</th><th>Tanggal Beli</th><th>Nama Barang</th><th>Satuan</th><th>HPP</th><th>SPOP</th>
+                                                    <th>UUID Persediaan</th><th>SA</th><th>Beli</th><th>Total 10</th><th>Nilai Persediaan</th>
                                                 </tr></thead>
                                                 <tbody></tbody>
                                                 <tfoot><tr>
-                                                    <th>TOTAL</th><th></th><th></th><th></th><th></th>
-                                                    <th></th><th></th><th></th><th></th>
+                                                    <th>TOTAL</th><th></th><th></th><th></th><th></th><th></th>
+                                                    <th></th><th></th><th></th><th></th><th></th><th></th>
                                                 </tr></tfoot>
                                                     </table>
                                                 </div>
@@ -901,8 +902,8 @@
                                                 <p class="small text-muted">Menampilkan persediaan yang berubah menjadi negatif pada fase ini beserta record transaksi terkait.</p>
                                                 <button type="button" class="btn btn-sm btn-success btn-cetak-excel-gen-verify mb-2" data-table="#tbl-gen-rekap-pembelian-updated-negative" data-filename="Saldo_Negatif_Setelah_Pembelian"><i class="fas fa-file-excel mr-1"></i> Cetak ke Excel</button>
                                                 <div class="table-responsive"><table id="tbl-gen-rekap-pembelian-updated-negative" class="table table-sm table-bordered table-striped table-hover display nowrap" style="width:100%;">
-                                                    <thead><tr><th>Fase</th><th>ID Persediaan</th><th>Nama Barang</th><th>Satuan</th><th>HPP</th><th>Stok Sebelum</th><th>Total Transaksi</th><th>ID Transaksi</th><th>Tanggal</th><th>Referensi</th><th>Barang/Transaksi</th><th>Satuan Transaksi</th><th>Qty Transaksi</th><th>Total 10 Sesudah</th><th>Kekurangan</th><th>Qty Melebihi Stok</th><th>Keterangan</th></tr></thead>
-                                                    <tbody></tbody><tfoot><tr><th>TOTAL</th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th></tr></tfoot>
+                                                    <thead><tr><th>Fase</th><th>ID Persediaan</th><th>Nama Barang</th><th>Satuan</th><th>HPP</th><th>SPOP</th><th>Stok Sebelum</th><th>Total Transaksi</th><th>ID Transaksi</th><th>Tanggal</th><th>Referensi</th><th>Barang/Transaksi</th><th>Satuan Transaksi</th><th>Qty Transaksi</th><th>Total 10 Sesudah</th><th>Kekurangan</th><th>Qty Melebihi Stok</th><th>Keterangan</th></tr></thead>
+                                                    <tbody></tbody><tfoot><tr><th>TOTAL</th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th></tr></tfoot>
                                                 </table></div>
                                             </div>
                                         </div>
@@ -918,14 +919,14 @@
                                             <table id="tbl-gen-rekap-produksi" class="table table-sm table-bordered table-striped table-hover display nowrap" style="width:100%;">
                                                 <thead><tr>
                                                     <th>ID Unit Produk</th><th>Tgl Produksi</th><th>Kode Barang</th><th>Nama Barang</th>
-                                                    <th>Satuan</th><th>HPP</th><th>Jumlah Produksi</th><th>Nominal Produksi</th><th>Aksi</th><th>ID Persediaan</th>
+                                                    <th>Satuan</th><th>HPP</th><th>SPOP</th><th>Jumlah Produksi</th><th>Nominal Produksi</th><th>Aksi</th><th>ID Persediaan</th>
                                                     <th>SA Lama</th><th>SA Baru</th><th>Total 10 Lama</th><th>Total 10 Baru</th><th>Jumlah Bahan</th><th>Nominal Bahan</th>
                                                     <th>Pemeriksaan Bahan Produksi</th><th>Keterangan</th>
                                                 </tr></thead>
                                                 <tbody></tbody>
                                                 <tfoot><tr>
-                                                    <th>TOTAL</th><th></th><th></th><th></th><th></th><th></th><th></th><th></th>
-                                                    <th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th>
+                                                    <th>TOTAL</th><th></th><th></th><th></th><th></th>
+                                                    <th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th>
                                                 </tr></tfoot>
                                             </table>
                                         </div>
@@ -947,12 +948,12 @@
                                                 <div class="table-responsive">
                                                     <table id="tbl-gen-rekap-produksi-updated" class="table table-sm table-bordered table-striped table-hover display nowrap" style="width:100%;">
                                                 <thead><tr>
-                                                    <th>ID</th><th>Tanggal</th><th>Nama Barang</th><th>Satuan</th><th>HPP</th>
+                                                    <th>ID</th><th>Tanggal</th><th>Nama Barang</th><th>Satuan</th><th>HPP</th><th>SPOP</th>
                                                     <th>SA</th><th>Beli</th><th>Jumlah Produksi</th><th>Bahan Produksi</th><th>Total 10</th><th>Nilai Persediaan</th>
                                                 </tr></thead>
                                                 <tbody></tbody>
                                                 <tfoot><tr>
-                                                    <th>TOTAL</th><th></th><th></th><th></th><th></th>
+                                                    <th>TOTAL</th><th></th><th></th><th></th><th></th><th></th>
                                                     <th></th><th></th><th></th><th></th><th></th><th></th>
                                                 </tr></tfoot>
                                                     </table>
@@ -962,8 +963,8 @@
                                                 <p class="small text-muted">Menampilkan persediaan yang berubah menjadi negatif pada fase bahan produksi beserta record pemakaian bahan terkait.</p>
                                                 <button type="button" class="btn btn-sm btn-success btn-cetak-excel-gen-verify mb-2" data-table="#tbl-gen-rekap-produksi-updated-negative" data-filename="Saldo_Negatif_Setelah_Produksi"><i class="fas fa-file-excel mr-1"></i> Cetak ke Excel</button>
                                                 <div class="table-responsive"><table id="tbl-gen-rekap-produksi-updated-negative" class="table table-sm table-bordered table-striped table-hover display nowrap" style="width:100%;">
-                                                    <thead><tr><th>Fase</th><th>ID Persediaan</th><th>Nama Barang</th><th>Satuan</th><th>HPP</th><th>Stok Sebelum</th><th>Total Transaksi</th><th>ID Transaksi</th><th>Tanggal</th><th>Referensi</th><th>Barang/Transaksi</th><th>Satuan Transaksi</th><th>Qty Transaksi</th><th>Total 10 Sesudah</th><th>Kekurangan</th><th>Qty Melebihi Stok</th><th>Keterangan</th></tr></thead>
-                                                    <tbody></tbody><tfoot><tr><th>TOTAL</th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th></tr></tfoot>
+                                                    <thead><tr><th>Fase</th><th>ID Persediaan</th><th>Nama Barang</th><th>Satuan</th><th>HPP</th><th>SPOP</th><th>Stok Sebelum</th><th>Total Transaksi</th><th>ID Transaksi</th><th>Tanggal</th><th>Referensi</th><th>Barang/Transaksi</th><th>Satuan Transaksi</th><th>Qty Transaksi</th><th>Total 10 Sesudah</th><th>Kekurangan</th><th>Qty Melebihi Stok</th><th>Keterangan</th></tr></thead>
+                                                    <tbody></tbody><tfoot><tr><th>TOTAL</th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th></tr></tfoot>
                                                 </table></div>
                                             </div>
                                         </div>
@@ -978,14 +979,14 @@
                                         <div class="table-responsive">
                                             <table id="tbl-gen-rekap-pecah-satuan" class="table table-sm table-bordered table-striped table-hover display nowrap" style="width:100%;">
                                                 <thead><tr>
-                                                    <th>ID Pecah</th><th>Tanggal Proses</th><th>Barang Asal</th><th>Satuan</th><th>HPP Asal</th>
-                                                    <th>Jumlah Pecah</th><th>Barang Hasil</th><th>Satuan Hasil</th><th>HPP Hasil</th><th>Jumlah Hasil</th><th>Nominal Pecah Satuan</th>
+                                                    <th>ID Pecah</th><th>Tanggal Proses</th><th>Barang Asal</th><th>Satuan</th><th>HPP Asal</th><th>SPOP Asal</th>
+                                                    <th>Jumlah Pecah</th><th>Barang Hasil</th><th>Satuan Hasil</th><th>HPP Hasil</th><th>SPOP Hasil</th><th>Jumlah Hasil</th><th>Nominal Pecah Satuan</th>
                                                     <th>ID Persediaan Asal</th><th>ID Persediaan Hasil</th><th>Status</th><th>Keterangan</th>
                                                 </tr></thead>
                                                 <tbody></tbody>
                                                 <tfoot><tr>
-                                                    <th>TOTAL</th><th></th><th></th><th></th><th></th><th></th><th></th>
-                                                    <th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th>
+                                                    <th>TOTAL</th><th></th><th></th><th></th><th></th><th></th><th></th><th></th>
+                                                    <th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th>
                                                 </tr></tfoot>
                                             </table>
                                         </div>
@@ -1007,12 +1008,12 @@
                                                 <div class="table-responsive">
                                                     <table id="tbl-gen-rekap-pecah-satuan-updated" class="table table-sm table-bordered table-striped table-hover display nowrap" style="width:100%;">
                                                 <thead><tr>
-                                                    <th>ID</th><th>Tanggal</th><th>Nama Barang</th><th>Satuan</th><th>HPP</th>
+                                                    <th>ID</th><th>Tanggal</th><th>Nama Barang</th><th>Satuan</th><th>HPP</th><th>SPOP</th>
                                                     <th>SA</th><th>Beli</th><th>Produksi</th><th>Bahan Produksi</th><th>Jumlah Pecah Satuan</th><th>Bahan Pecah Satuan</th><th>Total 10</th><th>Nilai Persediaan</th>
                                                 </tr></thead>
                                                 <tbody></tbody>
                                                 <tfoot><tr>
-                                                    <th>TOTAL</th><th></th><th></th><th></th><th></th>
+                                                    <th>TOTAL</th><th></th><th></th><th></th><th></th><th></th>
                                                     <th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th>
                                                 </tr></tfoot>
                                                     </table>
@@ -1022,8 +1023,8 @@
                                                 <p class="small text-muted">Menampilkan persediaan yang berubah menjadi negatif pada fase pecah satuan beserta record pemecahan terkait.</p>
                                                 <button type="button" class="btn btn-sm btn-success btn-cetak-excel-gen-verify mb-2" data-table="#tbl-gen-rekap-pecah-satuan-updated-negative" data-filename="Saldo_Negatif_Setelah_Pecah_Satuan"><i class="fas fa-file-excel mr-1"></i> Cetak ke Excel</button>
                                                 <div class="table-responsive"><table id="tbl-gen-rekap-pecah-satuan-updated-negative" class="table table-sm table-bordered table-striped table-hover display nowrap" style="width:100%;">
-                                                    <thead><tr><th>Fase</th><th>ID Persediaan</th><th>Nama Barang</th><th>Satuan</th><th>HPP</th><th>Stok Sebelum</th><th>Total Transaksi</th><th>ID Transaksi</th><th>Tanggal</th><th>Referensi</th><th>Barang/Transaksi</th><th>Satuan Transaksi</th><th>Qty Transaksi</th><th>Total 10 Sesudah</th><th>Kekurangan</th><th>Qty Melebihi Stok</th><th>Keterangan</th></tr></thead>
-                                                    <tbody></tbody><tfoot><tr><th>TOTAL</th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th></tr></tfoot>
+                                                    <thead><tr><th>Fase</th><th>ID Persediaan</th><th>Nama Barang</th><th>Satuan</th><th>HPP</th><th>SPOP</th><th>Stok Sebelum</th><th>Total Transaksi</th><th>ID Transaksi</th><th>Tanggal</th><th>Referensi</th><th>Barang/Transaksi</th><th>Satuan Transaksi</th><th>Qty Transaksi</th><th>Total 10 Sesudah</th><th>Kekurangan</th><th>Qty Melebihi Stok</th><th>Keterangan</th></tr></thead>
+                                                    <tbody></tbody><tfoot><tr><th>TOTAL</th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th></tr></tfoot>
                                                 </table></div>
                                             </div>
                                         </div>
@@ -1039,13 +1040,10 @@
                                             <table id="tbl-gen-rekap-penjualan" class="table table-sm table-bordered table-striped table-hover display nowrap" style="width:100%;">
                                                 <thead><tr>
                                                     <th>ID</th><th>Tgl Jual</th><th>No. Kirim</th><th>Konsumen</th><th>Nama Barang</th>
-                                                    <th>Jumlah</th><th>Satuan</th><th>Harga Satuan</th><th>Total Nominal</th><th>Unit</th><th>UUID Persediaan</th><th>HPP Persediaan</th><th>Status</th>
+                                                    <th>Jumlah</th><th>Satuan</th><th>Harga Satuan</th><th>Total Nominal</th><th>Unit</th><th>UUID Persediaan</th><th>HPP Persediaan</th><th>SPOP</th><th>Status</th>
                                                 </tr></thead>
                                                 <tbody></tbody>
-                                                <tfoot><tr>
-                                                    <th>TOTAL</th><th></th><th></th><th></th><th></th>
-                                                    <th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th>
-                                                </tr></tfoot>
+                                                <tfoot><tr><th>TOTAL</th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th></tr></tfoot>
                                             </table>
                                         </div>
                                     </div>
@@ -1073,10 +1071,31 @@
                                                 <p class="small text-muted">Menampilkan persediaan yang berubah menjadi negatif pada fase penjualan. Qty transaksi total, stok sebelum penjualan, dan transaksi terkait membantu menemukan penjualan yang melebihi sisa stok.</p>
                                                 <button type="button" class="btn btn-sm btn-success btn-cetak-excel-gen-verify mb-2" data-table="#tbl-gen-rekap-penjualan-updated-negative" data-filename="Saldo_Negatif_Setelah_Penjualan"><i class="fas fa-file-excel mr-1"></i> Cetak ke Excel</button>
                                                 <div class="table-responsive"><table id="tbl-gen-rekap-penjualan-updated-negative" class="table table-sm table-bordered table-striped table-hover display nowrap" style="width:100%;">
-                                                    <thead><tr><th>Fase</th><th>ID Persediaan</th><th>Nama Barang</th><th>Satuan</th><th>HPP</th><th>Stok Sebelum</th><th>Total Transaksi</th><th>ID Transaksi</th><th>Tanggal</th><th>No. Kirim/Pesan</th><th>Barang Terjual</th><th>Unit</th><th>Qty Transaksi</th><th>Total 10 Sesudah</th><th>Kekurangan</th><th>Qty Melebihi Stok</th><th>Keterangan</th></tr></thead>
-                                                    <tbody></tbody><tfoot><tr><th>TOTAL</th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th></tr></tfoot>
+                                                    <thead><tr><th>Fase</th><th>ID Persediaan</th><th>Nama Barang</th><th>Satuan</th><th>HPP</th><th>SPOP</th><th>Stok Sebelum</th><th>Total Transaksi</th><th>ID Transaksi</th><th>Tanggal</th><th>No. Kirim/Pesan</th><th>Barang Terjual</th><th>Unit</th><th>Qty Transaksi</th><th>Total 10 Sesudah</th><th>Kekurangan</th><th>Qty Melebihi Stok</th><th>Keterangan</th></tr></thead>
+                                                    <tbody></tbody><tfoot><tr><th>TOTAL</th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th></tr></tfoot>
                                                 </table></div>
                                             </div>
+                                        </div>
+                                    </div>
+                                    <div class="mt-3" id="gen-source-audit-wrap">
+                                        <div id="gen-source-audit-status" class="alert alert-info py-2 small" role="status" aria-live="polite">
+                                            Hasil pemeriksaan record sumber akan ditampilkan setelah Generate selesai.
+                                        </div>
+                                        <div class="d-flex flex-wrap justify-content-between align-items-center mb-2">
+                                            <h6 class="mb-2">Informasi Record Sumber Belum Masuk ke Persediaan <span class="gen-rekap-target-label"></span></h6>
+                                            <button type="button" class="btn btn-sm btn-success btn-cetak-excel-gen-verify mb-2" data-table="#tbl-gen-source-audit-unmatched" data-filename="Sumber_Belum_Masuk_Persediaan">
+                                                <i class="fas fa-file-excel mr-1"></i> Cetak ke Excel
+                                            </button>
+                                        </div>
+                                        <div class="table-responsive">
+                                            <table id="tbl-gen-source-audit-unmatched" class="table table-sm table-bordered table-striped table-hover display nowrap" style="width:100%;">
+                                                <thead><tr>
+                                                    <th>No</th><th>Sumber</th><th>ID Sumber</th><th>Tanggal</th><th>Nama Barang</th>
+                                                    <th>Satuan</th><th>HPP</th><th>SPOP</th><th>Jumlah</th><th>Status</th><th>Keterangan</th>
+                                                </tr></thead>
+                                                <tbody></tbody>
+                                                <tfoot><tr><th>TOTAL</th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th></tr></tfoot>
+                                            </table>
                                         </div>
                                     </div>
                                     <div class="mt-4" id="gen-rekap-penjualan-unmatched-wrap">
@@ -1094,13 +1113,10 @@
                                             <table id="tbl-gen-rekap-penjualan-unmatched" class="table table-sm table-bordered table-striped table-hover display nowrap" style="width:100%;">
                                                 <thead><tr>
                                                     <th>ID</th><th>Aksi</th><th>Tgl Jual</th><th>No. Kirim</th><th>Nama Barang</th><th>Jumlah</th>
-                                                    <th>Satuan</th><th>HPP Persediaan</th><th>Unit</th><th>UUID Persediaan</th><th>Status</th><th>Masalah / Detail</th>
+                                                    <th>Satuan</th><th>HPP Persediaan</th><th>SPOP</th><th>Unit</th><th>UUID Persediaan</th><th>Status</th><th>Masalah / Detail</th>
                                                 </tr></thead>
                                                 <tbody></tbody>
-                                                <tfoot><tr>
-                                                    <th>TOTAL</th><th></th><th></th><th></th><th></th><th></th>
-                                                    <th></th><th></th><th></th><th></th><th></th><th></th>
-                                                </tr></tfoot>
+                                                <tfoot><tr><th>TOTAL</th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th></tr></tfoot>
                                             </table>
                                         </div>
                                     </div>
@@ -1181,6 +1197,7 @@
                                                     <th>Nama Barang</th>
                                                     <th>Satuan</th>
                                                     <th>HPP</th>
+                                                    <th>SPOP</th>
                                                     <th>Total10 Sumber</th>
                                                     <th>Total10 Target</th>
                                                     <th>Selisih Total10</th>
@@ -1259,6 +1276,7 @@
                                                             <th>Nama Barang</th>
                                                             <th>Satuan</th>
                                                             <th>HPP</th>
+                                                            <th>SPOP</th>
                                                             <th>SA</th>
                                                             <th>Beli</th>
                                                             <th>Penjualan</th>
@@ -1267,19 +1285,15 @@
                                                             <th>Total 10 Lama</th>
                                                             <th>Total 10 Hitung</th>
                                                             <th>Total 10 Final</th>
-                                                            <th>Tgl Beli</th>
+                                                            <th>Tgl Persediaan</th>
+                                                            <th>Tanggal Beli</th>
                                                             <th>Status</th>
                                                             <th>Keterangan</th>
                                                         </tr>
                                                     </thead>
                                                     <tbody></tbody>
                                                     <tfoot>
-                                                        <tr>
-                                                            <th>TOTAL</th>
-                                                            <th></th><th></th><th></th><th></th><th></th>
-                                                            <th></th><th></th><th></th><th></th><th></th>
-                                                            <th></th><th></th><th></th>
-                                                        </tr>
+                                                        <tr><th>TOTAL</th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th></tr>
                                                     </tfoot>
                                                 </table>
                                             </div>
@@ -1328,11 +1342,11 @@
                                                                     <tr>
                                                                         <th>No</th>
                                                                         <th>Tgl PO</th>
-                                                                        <th>SPOP</th>
                                                                         <th>Uraian</th>
                                                                         <th>Jumlah</th>
                                                                         <th>Satuan</th>
                                                                         <th>Harga Satuan</th>
+                                                                        <th>SPOP</th>
                                                                         <th>Harga Total</th>
                                                                         <th>UUID Persediaan</th>
                                                                         <th>ID Persediaan</th>
@@ -1363,11 +1377,11 @@
                                                                     <tr>
                                                                         <th>No</th>
                                                                         <th>Tgl PO</th>
-                                                                        <th>SPOP</th>
                                                                         <th>Uraian</th>
                                                                         <th>Jumlah</th>
                                                                         <th>Satuan</th>
                                                                         <th>Harga Satuan</th>
+                                                                        <th>SPOP</th>
                                                                         <th>Harga Total</th>
                                                                         <th>UUID Persediaan</th>
                                                                         <th>Keterangan</th>
@@ -1388,7 +1402,7 @@
                                                         <div class="persediaan-tab-dt-wrap gen-proses-pembelian-dt-wrap">
                                                             <table id="tbl-gen-pembelian-barang-info" class="table table-sm table-bordered table-striped display nowrap" style="width:100%;">
                                                                 <thead><tr>
-                                                                    <th>No</th><th>Sumber</th><th>ID Sumber</th><th>Tanggal</th><th>Nama Barang</th><th>Satuan</th><th>Jumlah</th><th>HPP</th><th>Status</th><th>Keterangan</th>
+                                                                    <th>No</th><th>Sumber</th><th>ID Sumber</th><th>Tanggal</th><th>Nama Barang</th><th>Satuan</th><th>Jumlah</th><th>HPP</th><th>SPOP</th><th>Status</th><th>Keterangan</th>
                                                                 </tr></thead>
                                                                 <tbody></tbody>
                                                             </table>
@@ -1525,6 +1539,7 @@
                                                                         <th>Nama Barang</th>
                                                                         <th>Satuan</th>
                                                                         <th>HPP</th>
+                                                                        <th>SPOP</th>
                                                                         <th>SA</th>
                                                                         <th>Total 10</th>
                                                                         <th>Nilai Persediaan</th>
@@ -1539,6 +1554,7 @@
                                                                         <th>TOTAL</th>
                                                                         <th></th><th></th><th></th><th></th>
                                                                         <th></th><th></th><th></th><th></th><th></th><th></th>
+                                                                        <th></th>
                                                                     </tr>
                                                                 </tfoot>
                                                             </table>
@@ -1561,6 +1577,8 @@
                                                                         <th>Tgl Transaksi</th>
                                                                         <th>Nama Bahan</th>
                                                                         <th>Satuan</th>
+                                                                        <th>HPP</th>
+                                                                        <th>SPOP</th>
                                                                         <th>Jumlah Bahan</th>
                                                                         <th>Bahan Produksi</th>
                                                                         <th>Total 10</th>
@@ -1574,7 +1592,7 @@
                                                                     <tr>
                                                                         <th>TOTAL</th>
                                                                         <th></th><th></th><th></th><th></th>
-                                                                        <th></th><th></th><th></th><th></th><th></th>
+                                                                        <th></th><th></th><th></th><th></th><th></th><th></th><th></th>
                                                                     </tr>
                                                                 </tfoot>
                                                             </table>
@@ -1611,6 +1629,8 @@
                                                                 <th>Tgl PO</th>
                                                                 <th>Barang Sumber</th>
                                                                 <th>Satuan Sumber</th>
+                                                                <th>HPP</th>
+                                                                <th>SPOP</th>
                                                                 <th>Jumlah Keluar</th>
                                                                 <th>Pecah Satuan</th>
                                                                 <th>Total 10 Sumber</th>
@@ -1618,7 +1638,6 @@
                                                                 <th>Satuan Hasil</th>
                                                                 <th>Jumlah Masuk</th>
                                                                 <th>ID Persediaan Hasil</th>
-                                                                <th>SPOP</th>
                                                                 <th>UUID Persediaan Sumber</th>
                                                                 <th>ID Persediaan Sumber</th>
                                                                 <th>Status</th>
@@ -1626,11 +1645,7 @@
                                                         </thead>
                                                         <tbody></tbody>
                                                         <tfoot>
-                                                            <tr>
-                                                                <th>TOTAL</th>
-                                                                <th></th><th></th><th></th><th></th><th></th><th></th><th></th>
-                                                                <th></th><th></th><th></th><th></th><th></th><th></th><th></th>
-                                                            </tr>
+                                                            <tr><th>TOTAL</th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th></tr>
                                                         </tfoot>
                                                     </table>
                                                 </div>
@@ -1674,6 +1689,8 @@
                                                                         <th>Tgl Jual</th>
                                                                         <th>Nama Barang</th>
                                                                         <th>Satuan</th>
+                                                                        <th>HPP</th>
+                                                                        <th>SPOP</th>
                                                                         <th>Jumlah</th>
                                                                         <th>Konsumen</th>
                                                                         <th>Kolom Unit</th>
@@ -1689,7 +1706,7 @@
                                                                     <tr>
                                                                         <th>TOTAL</th>
                                                                         <th></th><th></th><th></th><th></th><th></th>
-                                                                        <th></th><th></th><th></th><th></th><th></th><th></th>
+                                                                        <th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th>
                                                                     </tr>
                                                                 </tfoot>
                                                             </table>
@@ -1710,6 +1727,8 @@
                                                                         <th>Tgl Jual</th>
                                                                         <th>Nama Barang</th>
                                                                         <th>Satuan</th>
+                                                                        <th>HPP</th>
+                                                                        <th>SPOP</th>
                                                                         <th>Jumlah</th>
                                                                         <th>Konsumen</th>
                                                                         <th>Unit</th>
@@ -1723,7 +1742,7 @@
                                                                     <tr>
                                                                         <th>TOTAL</th>
                                                                         <th></th><th></th><th></th><th></th>
-                                                                        <th></th><th></th><th></th><th></th><th></th><th></th>
+                                                                        <th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th>
                                                                     </tr>
                                                                 </tfoot>
                                                             </table>
@@ -1869,7 +1888,7 @@
                                         <div class="gen-recalc-table-scroll">
                                         <table id="tbl-gen-recalc-pembelian-baru" class="table table-bordered gen-recalc-dt">
                                             <thead><tr>
-                                                <th>No</th><th>ID Pembelian</th><th>ID Persediaan</th><th>Nama</th><th>Satuan</th><th>HPP</th><th>Beli</th><th>Keterangan</th>
+                                                <th>No</th><th>ID Pembelian</th><th>ID Persediaan</th><th>Nama</th><th>Satuan</th><th>HPP</th><th>SPOP</th><th>Beli</th><th>Keterangan</th>
                                             </tr></thead>
                                             <tbody></tbody>
                                             <tfoot><tr></tr></tfoot>
@@ -1918,7 +1937,7 @@
                                         <div class="gen-recalc-table-scroll">
                                         <table id="tbl-gen-recalc-produksi" class="table table-bordered table-striped gen-recalc-dt">
                                             <thead><tr>
-                                                <th>No</th><th>Aksi</th><th>ID Bahan</th><th>ID Persediaan</th><th>Nama</th><th>Satuan</th><th>HPP</th><th>Unit Produksi</th><th>Jumlah Bahan</th><th>Bahan Produksi Baru</th><th>Total_10</th><th>Keterangan</th><th>Check Total_10</th>
+                                                <th>No</th><th>Aksi</th><th>ID Bahan</th><th>ID Persediaan</th><th>Nama</th><th>Satuan</th><th>HPP</th><th>SPOP</th><th>Unit Produksi</th><th>Jumlah Bahan</th><th>Bahan Produksi Baru</th><th>Total_10</th><th>Keterangan</th><th>Check Total_10</th>
                                             </tr></thead>
                                             <tbody></tbody>
                                             <tfoot><tr></tr></tfoot>
@@ -1987,7 +2006,7 @@
                                         <div class="gen-recalc-table-scroll">
                                         <table id="tbl-gen-recalc-pecah-satuan" class="table table-bordered table-striped gen-recalc-dt">
                                             <thead><tr>
-                                                <th>No</th><th>Aksi</th><th>ID Pecah</th><th>ID Sumber</th><th>ID Target</th><th>Nama Sumber</th><th>Satuan</th><th>HPP</th><th>Jumlah Pecah</th><th>Pecah Baru</th><th>Total_10 Sumber</th><th>Nama Baru</th><th>Satuan Baru</th><th>HPP Baru</th><th>Jumlah Baru</th><th>SA Target</th><th>Total_10 Target</th><th>Keterangan</th><th>Check Total_10</th>
+                                                <th>No</th><th>Aksi</th><th>ID Pecah</th><th>ID Sumber</th><th>ID Target</th><th>Nama Sumber</th><th>Satuan</th><th>HPP</th><th>SPOP</th><th>Jumlah Pecah</th><th>Pecah Baru</th><th>Total_10 Sumber</th><th>Nama Baru</th><th>Satuan Baru</th><th>HPP Baru</th><th>SPOP Hasil</th><th>Jumlah Baru</th><th>SA Target</th><th>Total_10 Target</th><th>Keterangan</th><th>Check Total_10</th>
                                             </tr></thead>
                                             <tbody></tbody>
                                             <tfoot><tr></tr></tfoot>
@@ -2033,7 +2052,7 @@
                                     <div class="gen-recalc-dt-block mb-3">
                                         <div class="gen-recalc-table-scroll gen-recalc-summary-scroll">
                                         <table id="tbl-gen-sum-persediaan-lalu" class="table table-bordered table-striped gen-recalc-dt gen-recalc-summary-dt">
-                                            <thead><tr><th>No</th><th>Nama Barang</th><th>Satuan</th><th>HPP</th><th>SA</th><th>SPOP</th><th>Beli</th><th>Total 10</th><th>Nilai Persediaan</th></tr></thead>
+                                            <thead><tr><th>No</th><th>Nama Barang</th><th>Satuan</th><th>HPP</th><th>SPOP</th><th>SA</th><th>Beli</th><th>Total 10</th><th>Nilai Persediaan</th></tr></thead>
                                             <tbody></tbody>
                                             <tfoot><tr></tr></tfoot>
                                         </table>
@@ -2047,7 +2066,7 @@
                                     <div class="gen-recalc-dt-block mb-3">
                                         <div class="gen-recalc-table-scroll gen-recalc-summary-scroll">
                                         <table id="tbl-gen-sum-persediaan-target" class="table table-bordered table-striped gen-recalc-dt gen-recalc-summary-dt">
-                                            <thead><tr><th>No</th><th>Nama Barang</th><th>Satuan</th><th>HPP</th><th>SA</th><th>SPOP</th><th>Beli</th><th>Total 10</th><th>Nilai Persediaan</th></tr></thead>
+                                            <thead><tr><th>No</th><th>Nama Barang</th><th>Satuan</th><th>HPP</th><th>SPOP</th><th>SA</th><th>Beli</th><th>Total 10</th><th>Nilai Persediaan</th></tr></thead>
                                             <tbody></tbody>
                                             <tfoot><tr></tr></tfoot>
                                         </table>
@@ -2061,7 +2080,7 @@
                                     <div class="gen-recalc-dt-block mb-3">
                                         <div class="gen-recalc-table-scroll gen-recalc-summary-scroll">
                                         <table id="tbl-gen-sum-unit-produk" class="table table-bordered table-striped gen-recalc-dt gen-recalc-summary-dt">
-                                            <thead><tr><th>No</th><th>ID Unit Produk</th><th>Tanggal Produksi</th><th>Kode Barang</th><th>Nama Produk</th><th>Satuan</th><th>HPP</th><th>Unit</th><th>Jumlah Produksi</th><th>UUID Persediaan</th><th>Status Proses</th><th>ID Persediaan</th></tr></thead>
+                                            <thead><tr><th>No</th><th>ID Unit Produk</th><th>Tanggal Produksi</th><th>Kode Barang</th><th>Nama Produk</th><th>Satuan</th><th>HPP</th><th>SPOP</th><th>Unit</th><th>Jumlah Produksi</th><th>UUID Persediaan</th><th>Status Proses</th><th>ID Persediaan</th></tr></thead>
                                             <tbody></tbody>
                                             <tfoot><tr></tr></tfoot>
                                         </table>
@@ -2131,7 +2150,7 @@
                                     <div class="gen-recalc-dt-block mb-3">
                                         <div class="gen-recalc-table-scroll gen-recalc-summary-scroll">
                                         <table id="tbl-gen-sum-persediaan-tidak-masuk" class="table table-bordered table-striped gen-recalc-dt gen-recalc-summary-dt">
-                                            <thead><tr><th>No</th><th>Nama Barang</th><th>Satuan</th><th>HPP</th><th>SA</th><th>SPOP</th><th>Beli</th><th>Total 10</th><th>Nilai Persediaan</th></tr></thead>
+                                            <thead><tr><th>No</th><th>Nama Barang</th><th>Satuan</th><th>HPP</th><th>SPOP</th><th>SA</th><th>Beli</th><th>Total 10</th><th>Nilai Persediaan</th></tr></thead>
                                             <tbody></tbody>
                                             <tfoot><tr></tr></tfoot>
                                         </table>
@@ -2293,7 +2312,7 @@
                                             <div class="table-responsive" id="gen-pj-solusi-table-wrap">
                                                 <table class="table table-sm table-bordered table-striped mb-0" id="tbl-gen-pj-solusi-mirip">
                                                     <thead class="thead-light"><tr>
-                                                        <th>Pilih</th><th>Score</th><th>ID</th><th>Nama Barang</th><th>Satuan</th><th>HPP</th><th>SA</th><th>Beli</th><th>Total_10</th><th>Penjualan</th>
+                                                        <th>Pilih</th><th>Score</th><th>ID</th><th>Nama Barang</th><th>Satuan</th><th>HPP</th><th>SPOP</th><th>SA</th><th>Beli</th><th>Total_10</th><th>Penjualan</th>
                                                     </tr></thead>
                                                     <tbody id="gen-pj-solusi-tbody"></tbody>
                                                 </table>
@@ -2327,7 +2346,7 @@
                                             <div class="table-responsive" style="max-height:55vh;">
                                                 <table class="table table-sm table-bordered table-striped mb-0" id="tbl-gen-jan-penjualan-candidates">
                                                     <thead class="thead-light"><tr>
-                                                        <th>Pilih</th><th>Score</th><th>ID</th><th>Nama Barang</th><th>Satuan</th><th>Tanggal Beli</th><th>HPP</th><th>SA</th><th>Beli</th><th>Total_10</th><th>Penjualan</th>
+                                                        <th>Pilih</th><th>Score</th><th>ID</th><th>Nama Barang</th><th>Satuan</th><th>Tanggal Beli</th><th>HPP</th><th>SPOP</th><th>SA</th><th>Beli</th><th>Total_10</th><th>Penjualan</th>
                                                     </tr></thead>
                                                     <tbody id="gen-jan-penjualan-candidates-tbody"></tbody>
                                                 </table>
@@ -2355,7 +2374,7 @@
                                             <div class="table-responsive">
                                                 <table class="table table-sm table-bordered table-striped mb-0" id="tbl-gen-pj-referensi-persediaan" style="width:100%;">
                                                     <thead class="thead-light"><tr>
-                                                        <th>Referensi</th><th>ID</th><th>Nama Barang</th><th>Satuan</th><th>HPP</th><th>SA</th><th>Beli</th><th>Penjualan</th><th>Total 10</th><th>UUID</th>
+                                                        <th>Referensi</th><th>ID</th><th>Nama Barang</th><th>Satuan</th><th>HPP</th><th>SPOP</th><th>SA</th><th>Beli</th><th>Penjualan</th><th>Total 10</th><th>UUID</th>
                                                     </tr></thead>
                                                     <tbody></tbody>
                                                 </table>
@@ -2395,7 +2414,7 @@
                                                 <div class="table-responsive mb-3">
                                                     <table class="table table-sm table-bordered table-striped mb-0">
                                                         <thead class="thead-light"><tr>
-                                                            <th>Pilih</th><th>Score</th><th>ID</th><th>Nama</th><th>Satuan</th><th>HPP</th><th>SA</th><th>Total_10</th>
+                                                            <th>Pilih</th><th>Score</th><th>ID</th><th>Nama</th><th>Satuan</th><th>HPP</th><th>SPOP</th><th>SA</th><th>Total_10</th>
                                                         </tr></thead>
                                                         <tbody id="gen-pj-penyesuaian-mirip-tbody"></tbody>
                                                     </table>
@@ -2463,7 +2482,7 @@
                                             <div class="table-responsive mb-2">
                                                 <table class="table table-sm table-bordered table-striped mb-0" id="tbl-gen-pecah-proses-persediaan">
                                                     <thead class="thead-light"><tr>
-                                                        <th>Pilih</th><th>Score</th><th>ID</th><th>Nama Barang</th><th>Satuan</th><th>HPP</th><th>SA</th><th>Beli</th><th>Penjualan</th><th>Pecah</th><th>Total_10</th>
+                                                        <th>Pilih</th><th>Score</th><th>ID</th><th>Nama Barang</th><th>Satuan</th><th>HPP</th><th>SPOP</th><th>SA</th><th>Beli</th><th>Penjualan</th><th>Pecah</th><th>Total_10</th>
                                                     </tr></thead>
                                                     <tbody id="gen-pecah-proses-tbody"></tbody>
                                                 </table>
@@ -3112,6 +3131,12 @@
                                             </option>
                                         <?php } ?>
                                     </select>
+                                </div>
+                                <div class="col-auto mb-2">
+                                    <label class="small mb-1 d-block">&nbsp;</label>
+                                    <button type="button" id="btn-refresh-cekdata-persediaan" class="btn btn-danger btn-sm" title="Ambil ulang data bulan terpilih dari database">
+                                        <i class="fas fa-sync-alt"></i> Refresh Data
+                                    </button>
                                 </div>
                             </div>
                             <div id="cekdata-load-progress" class="alert alert-info py-2 mb-3 d-none" role="status" aria-live="polite">
@@ -4545,6 +4570,10 @@ window.addEventListener('load', function() {
         return;
     }
     var $ = window.jQuery;
+    $('#panel-generate-persediaan button').filter(function() {
+        return $(this).text().replace(/\s+/g, ' ').trim().toLowerCase().indexOf('refresh data') !== -1;
+    }).remove();
+
     var urlTambahPersediaan = <?php echo json_encode(isset($url_tambah_persediaan) ? $url_tambah_persediaan : site_url('Persediaan/ajax_tambah_persediaan')); ?>;
     var urlGetPersediaanJasa = <?php echo json_encode(isset($url_get_persediaan_jasa) ? $url_get_persediaan_jasa : site_url('Persediaan/ajax_get_persediaan_jasa')); ?>;
     var urlUpdatePersediaanJasa = <?php echo json_encode(isset($url_update_persediaan_jasa) ? $url_update_persediaan_jasa : site_url('Persediaan/ajax_update_persediaan_jasa')); ?>;
@@ -5021,11 +5050,11 @@ window.addEventListener('load', function() {
             + '  <div class="persediaan-tab-dt-wrap gen-proses-pembelian-dt-wrap">'
             + '    <table id="tbl-gen-copy-bulan-sebelumnya" class="table table-sm table-bordered table-striped table-hover gen-recalc-dt display nowrap" style="width:100%;">'
             + '      <thead><tr>'
-            + '        <th>No</th><th>Nama Barang</th><th>Satuan</th><th>HPP</th><th>SA</th><th>Beli</th>'
+            + '        <th>No</th><th>Nama Barang</th><th>Satuan</th><th>HPP</th><th>SPOP</th><th>SA</th><th>Beli</th>'
             + '        <th>Penjualan</th><th>Pecah</th><th>Bahan Prod.</th><th>Total 10 Lama</th>'
-            + '        <th>Total 10 Hitung</th><th>Total 10 Final</th><th>Tgl Beli</th><th>Status</th><th>Keterangan</th>'
+            + '        <th>Total 10 Hitung</th><th>Total 10 Final</th><th>Tgl Persediaan</th><th>Tanggal Beli</th><th>Status</th><th>Keterangan</th>'
             + '      </tr></thead><tbody></tbody>'
-            + '      <tfoot><tr><th>TOTAL</th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th></tr></tfoot>'
+            + '      <tfoot><tr><th>TOTAL</th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th></tr></tfoot>'
             + '    </table>'
             + '  </div>'
             + '</div>'
@@ -5062,7 +5091,7 @@ window.addEventListener('load', function() {
                 + '    </div>'
                 + '    <div class="persediaan-tab-dt-wrap gen-proses-pembelian-dt-wrap">'
                 + '      <table id="tbl-gen-pembelian-barang-info" class="table table-sm table-bordered table-striped display nowrap" style="width:100%;">'
-                + '        <thead><tr><th>No</th><th>Sumber</th><th>ID Sumber</th><th>Tanggal</th><th>Nama Barang</th><th>Satuan</th><th>Jumlah</th><th>HPP</th><th>Status</th><th>Keterangan</th></tr></thead><tbody></tbody>'
+                + '        <thead><tr>                <th>No</th><th>Sumber</th><th>ID Sumber</th><th>Tanggal</th><th>Nama Barang</th><th>Satuan</th><th>Jumlah</th><th>HPP</th><th>SPOP</th><th>Status</th><th>Keterangan</th></tr></thead><tbody></tbody>'
                 + '      </table>'
                 + '    </div>'
                 + '  </div>'
@@ -5089,10 +5118,10 @@ window.addEventListener('load', function() {
             + '    <div class="persediaan-tab-dt-wrap gen-proses-pembelian-dt-wrap">'
             + '      <table id="' + tblM + '" class="table table-sm table-bordered table-striped display nowrap" style="width:100%;">'
             + '        <thead><tr>'
-            + '          <th>No</th><th>Tgl PO</th><th>SPOP</th><th>Uraian</th><th>Jumlah</th><th>Satuan</th>'
-            + '          <th>Harga Satuan</th><th>Harga Total</th><th>UUID Persediaan</th><th>ID Persediaan</th><th>Beli Baru</th><th>Status</th>'
+            + '          <th>No</th><th>Tgl PO</th><th>Uraian</th><th>Jumlah</th><th>Satuan</th>'
+            + '          <th>Harga Satuan</th><th>SPOP</th><th>Harga Total</th><th>UUID Persediaan</th><th>ID Persediaan</th><th>Beli Baru</th><th>Status</th>'
             + '        </tr></thead><tbody></tbody>'
-            + '        <tfoot><tr><th>TOTAL</th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th></tr></tfoot>'
+            + '        <tfoot><tr><th>TOTAL</th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th></tr></tfoot>'
             + '      </table>'
             + '    </div>'
             + '  </div>'
@@ -5104,8 +5133,8 @@ window.addEventListener('load', function() {
             + '    <div class="persediaan-tab-dt-wrap gen-proses-pembelian-dt-wrap">'
             + '      <table id="' + tblU + '" class="table table-sm table-bordered table-striped display nowrap" style="width:100%;">'
             + '        <thead><tr>'
-            + '          <th>No</th><th>Tgl PO</th><th>SPOP</th><th>Uraian</th><th>Jumlah</th><th>Satuan</th>'
-            + '          <th>Harga Satuan</th><th>Harga Total</th><th>UUID Persediaan</th><th>Keterangan</th><th>Status</th>'
+            + '          <th>No</th><th>Tgl PO</th><th>Uraian</th><th>Jumlah</th><th>Satuan</th>'
+            + '          <th>Harga Satuan</th><th>SPOP</th><th>Harga Total</th><th>UUID Persediaan</th><th>Keterangan</th><th>Status</th>'
             + '        </tr></thead><tbody></tbody>'
             + '      </table>'
             + '    </div>'
@@ -5253,10 +5282,10 @@ window.addEventListener('load', function() {
             + '    <div class="persediaan-tab-dt-wrap gen-proses-pembelian-dt-wrap">'
             + '      <table id="tbl-gen-produksi-insert" class="table table-sm table-bordered table-striped display nowrap" style="width:100%;">'
             + '        <thead><tr>'
-            + '          <th>No</th><th>Tgl Transaksi</th><th>Nama Barang</th><th>Satuan</th><th>HPP</th>'
+            + '          <th>No</th><th>Tgl Transaksi</th><th>Nama Barang</th><th>Satuan</th><th>HPP</th><th>SPOP</th>'
             + '          <th>SA</th><th>Total 10</th><th>Nilai Persediaan</th><th>UUID Persediaan</th><th>ID Persediaan</th><th>Status</th>'
             + '        </tr></thead><tbody></tbody>'
-            + '        <tfoot><tr><th>TOTAL</th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th></tr></tfoot>'
+            + '        <tfoot><tr><th>TOTAL</th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th></tr></tfoot>'
             + '      </table>'
             + '    </div>'
             + '  </div>'
@@ -5269,10 +5298,10 @@ window.addEventListener('load', function() {
             + '    <div class="persediaan-tab-dt-wrap gen-proses-pembelian-dt-wrap">'
             + '      <table id="tbl-gen-bahan-produksi" class="table table-sm table-bordered table-striped display nowrap" style="width:100%;">'
             + '        <thead><tr>'
-            + '          <th>No</th><th>Tgl Transaksi</th><th>Nama Bahan</th><th>Satuan</th><th>Jumlah Bahan</th>'
+            + '          <th>No</th><th>Tgl Transaksi</th><th>Nama Bahan</th><th>Satuan</th><th>HPP</th><th>SPOP</th><th>Jumlah Bahan</th>'
             + '          <th>Bahan Produksi</th><th>Total 10</th><th>UUID Persediaan</th><th>ID Persediaan</th><th>Status</th>'
             + '        </tr></thead><tbody></tbody>'
-            + '        <tfoot><tr><th>TOTAL</th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th></tr></tfoot>'
+            + '        <tfoot><tr><th>TOTAL</th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th></tr></tfoot>'
             + '      </table>'
             + '    </div>'
             + '  </div>'
@@ -5293,11 +5322,11 @@ window.addEventListener('load', function() {
             + '<div class="persediaan-tab-dt-wrap gen-proses-pembelian-dt-wrap">'
             + '  <table id="tbl-gen-pecah-satuan" class="table table-sm table-bordered table-striped display nowrap" style="width:100%;">'
             + '    <thead><tr>'
-            + '      <th>No</th><th>Tgl PO</th><th>Barang Sumber</th><th>Satuan Sumber</th><th>Jumlah Keluar</th><th>Pecah Satuan</th>'
+            + '      <th>No</th><th>Tgl PO</th><th>Barang Sumber</th><th>Satuan Sumber</th><th>HPP</th><th>SPOP</th><th>Jumlah Keluar</th><th>Pecah Satuan</th>'
             + '      <th>Total 10 Sumber</th><th>Barang Hasil</th><th>Satuan Hasil</th><th>Jumlah Masuk</th>'
-            + '      <th>ID Persediaan Hasil</th><th>SPOP</th><th>UUID Persediaan Sumber</th><th>ID Persediaan Sumber</th><th>Status</th>'
+            + '      <th>ID Persediaan Hasil</th><th>UUID Persediaan Sumber</th><th>ID Persediaan Sumber</th><th>Status</th>'
             + '    </tr></thead><tbody></tbody>'
-            + '    <tfoot><tr><th>TOTAL</th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th></tr></tfoot>'
+            + '    <tfoot><tr><th>TOTAL</th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th></tr></tfoot>'
             + '  </table>'
             + '</div>';
     }
@@ -5324,11 +5353,11 @@ window.addEventListener('load', function() {
             + '    <div class="persediaan-tab-dt-wrap gen-proses-pembelian-dt-wrap">'
             + '      <table id="tbl-gen-penjualan-matched" class="table table-sm table-bordered table-striped display nowrap" style="width:100%;">'
             + '        <thead><tr>'
-            + '          <th>No</th><th>Tgl Jual</th><th>Nama Barang</th><th>Satuan</th><th>Jumlah</th>'
+            + '          <th>No</th><th>Tgl Jual</th><th>Nama Barang</th><th>Satuan</th><th>HPP</th><th>SPOP</th><th>Jumlah</th>'
             + '          <th>Konsumen</th><th>Kolom Unit</th><th>Penjualan</th><th>Total 10</th>'
             + '          <th>UUID Persediaan</th><th>ID Persediaan</th><th>Status</th>'
             + '        </tr></thead><tbody></tbody>'
-            + '        <tfoot><tr><th>TOTAL</th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th></tr></tfoot>'
+            + '        <tfoot><tr><th>TOTAL</th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th></tr></tfoot>'
             + '      </table>'
             + '    </div>'
             + '  </div>'
@@ -5340,10 +5369,10 @@ window.addEventListener('load', function() {
             + '    <div class="persediaan-tab-dt-wrap gen-proses-pembelian-dt-wrap">'
             + '      <table id="tbl-gen-penjualan-unmatched" class="table table-sm table-bordered table-striped display nowrap" style="width:100%;">'
             + '        <thead><tr>'
-            + '          <th>No</th><th>Referensi</th><th>Tgl Jual</th><th>Nama Barang</th><th>Satuan</th><th>Jumlah</th>'
+            + '          <th>No</th><th>Referensi</th><th>Tgl Jual</th><th>Nama Barang</th><th>Satuan</th><th>HPP</th><th>SPOP</th><th>Jumlah</th>'
             + '          <th>Konsumen</th><th>Unit</th><th>UUID Persediaan</th><th>Keterangan</th><th>Status</th>'
             + '        </tr></thead><tbody></tbody>'
-            + '        <tfoot><tr><th>TOTAL</th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th></tr></tfoot>'
+            + '        <tfoot><tr><th>TOTAL</th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th></tr></tfoot>'
             + '      </table>'
             + '    </div>'
             + '  </div>'
@@ -5426,6 +5455,7 @@ window.addEventListener('load', function() {
                 r.namabarang || '',
                 r.satuan || '',
                 r.hpp || '',
+                r.spop || '',
                 r.total_10_sumber || '',
                 r.total_10_target || '',
                 r.selisih_total_10 || '',
@@ -5460,7 +5490,7 @@ window.addEventListener('load', function() {
                     paginate: { first: 'Awal', last: 'Akhir', next: 'Berikutnya', previous: 'Sebelumnya' }
                 },
                 columnDefs: [
-                    { targets: [0, 5, 6, 7, 8, 9, 10, 11, 12], className: 'text-right' },
+                    { targets: [0, 6, 7, 8, 9, 10, 11, 12, 13], className: 'text-right' },
                     { targets: [1], orderable: false }
                 ]
             });
@@ -5609,6 +5639,7 @@ window.addEventListener('load', function() {
                 r.namabarang || '',
                 r.satuan || '',
                 r.hpp || '',
+                r.spop || '',
                 r.sa || '',
                 r.beli || '',
                 r.penjualan || '',
@@ -5617,6 +5648,7 @@ window.addEventListener('load', function() {
                 r.total_10_lama || '',
                 r.total_10_hitung || '',
                 r.total_10 || '',
+                r.tgl_persediaan || '',
                 r.tanggal_beli || '',
                 statusHtml,
                 r.keterangan || ''
@@ -5629,7 +5661,7 @@ window.addEventListener('load', function() {
         if ($.fn.DataTable && $('#tbl-gen-copy-bulan-sebelumnya').length) {
             if (!$('#tbl-gen-copy-bulan-sebelumnya tfoot').length) {
                 $('#tbl-gen-copy-bulan-sebelumnya').append(
-                    '<tfoot><tr><th>TOTAL</th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th></tr></tfoot>'
+                    '<tfoot><tr><th>TOTAL</th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th></tr></tfoot>'
                 );
             }
             genCopySumberDt = $('#tbl-gen-copy-bulan-sebelumnya').DataTable({
@@ -5652,10 +5684,10 @@ window.addEventListener('load', function() {
                     paginate: { first: 'Awal', last: 'Akhir', next: 'Berikutnya', previous: 'Sebelumnya' }
                 },
                 columnDefs: [
-                    { targets: [0, 4, 5, 6, 7, 8, 9, 10, 11], className: 'text-right' },
-                    { targets: [13], orderable: false }
+                    { targets: [0, 5, 6, 7, 8, 9, 10, 11, 12], className: 'text-right' },
+                    { targets: [15], orderable: false }
                 ],
-                footerCallback: genVerifyFooterSumCols([11])
+                footerCallback: genVerifyFooterSumCols([12])
             });
         }
 
@@ -5743,11 +5775,11 @@ window.addEventListener('load', function() {
         return [
             no,
             r.tgl_po || '',
-            r.spop || '',
             r.uraian || '',
             r.jumlah || '',
             r.satuan || '',
             r.harga_satuan || '',
+            r.spop || '',
             r.harga_total || '',
             r.uuid_persediaan || '',
             r.id_persediaan || '',
@@ -5760,11 +5792,11 @@ window.addEventListener('load', function() {
         return [
             no,
             r.tgl_po || '',
-            r.spop || '',
             r.uraian || '',
             r.jumlah || '',
             r.satuan || '',
             r.harga_satuan || '',
+            r.spop || '',
             r.harga_total || '',
             r.uuid_persediaan || '',
             r.keterangan || '',
@@ -5922,6 +5954,7 @@ window.addEventListener('load', function() {
                 r.satuan || '',
                 r.jumlah || '',
                 r.hpp || '',
+                r.spop || '',
                 '<span class="badge badge-warning">' + escapeHtmlGen(String(r.status || 'TIDAK DIPROSES')) + '</span>',
                 r.keterangan || ''
             ];
@@ -5929,11 +5962,11 @@ window.addEventListener('load', function() {
         var dtJasaM = jasaMatched.map(function(r, i) { return genPemMatchedRow(r, i + 1); });
         var dtJasaU = jasaUnmatched.map(function(r, i) { return genPemUnmatchedRow(r, i + 1); });
 
-        fillOrInitGenPemDt('#tbl-gen-pembelian-barang-matched', dtBarangM, 'Tidak ada pembelian barang yang masuk persediaan', [0, 4, 6, 7, 9, 10], [11], [7, 10]);
-        fillOrInitGenPemDt('#tbl-gen-pembelian-barang-unmatched', dtBarangU, 'Semua pembelian barang sudah masuk persediaan', [0, 4, 6, 7], [9, 10]);
-        fillOrInitGenPemDt('#tbl-gen-pembelian-barang-info', dtBarangInfo, 'Tidak ada sumber yang dilewati atau terdeteksi duplikat', [0, 2, 6, 7], [9]);
-        fillOrInitGenPemDt('#tbl-gen-pembelian-jasa-matched', dtJasaM, 'Tidak ada pembelian jasa yang masuk persediaan', [0, 4, 6, 7, 9, 10], [11], [4, 7, 10]);
-        fillOrInitGenPemDt('#tbl-gen-pembelian-jasa-unmatched', dtJasaU, 'Semua pembelian jasa sudah masuk persediaan', [0, 4, 6, 7], [9, 10]);
+        fillOrInitGenPemDt('#tbl-gen-pembelian-barang-matched', dtBarangM, 'Tidak ada pembelian barang yang masuk persediaan', [0, 3, 5, 7, 9, 10], [11], [7, 10]);
+        fillOrInitGenPemDt('#tbl-gen-pembelian-barang-unmatched', dtBarangU, 'Semua pembelian barang sudah masuk persediaan', [0, 3, 5, 7], [9, 10]);
+        fillOrInitGenPemDt('#tbl-gen-pembelian-barang-info', dtBarangInfo, 'Tidak ada sumber yang dilewati atau terdeteksi duplikat', [0, 2, 6, 7], [10]);
+        fillOrInitGenPemDt('#tbl-gen-pembelian-jasa-matched', dtJasaM, 'Tidak ada pembelian jasa yang masuk persediaan', [0, 3, 5, 7, 9, 10], [11], [4, 7, 10]);
+        fillOrInitGenPemDt('#tbl-gen-pembelian-jasa-unmatched', dtJasaU, 'Semua pembelian jasa sudah masuk persediaan', [0, 3, 5, 7], [9, 10]);
     }
 
     function renderGenProduksiTables(res) {
@@ -5959,6 +5992,7 @@ window.addEventListener('load', function() {
                 r.namabarang || '',
                 r.satuan || '',
                 r.hpp || '',
+                r.spop || r.spop_tampil || '',
                 r.sa || '',
                 r.total_10 || '',
                 r.nilai_persediaan || '',
@@ -5972,9 +6006,9 @@ window.addEventListener('load', function() {
             '#tbl-gen-produksi-insert',
             dtRows,
             'Tidak ada data produksi yang di-insert',
-            [0, 4, 5, 6, 7, 9],
-            [10],
-            [5, 6, 7]
+            [0, 4, 6, 7, 8, 10],
+            [11],
+            [6, 7, 8]
         );
 
         var bahanApply = (res && res.bahan_produksi_apply) ? res.bahan_produksi_apply : {};
@@ -5997,6 +6031,8 @@ window.addEventListener('load', function() {
                 r.tgl_transaksi || '',
                 r.nama_barang_bahan || '',
                 r.satuan_bahan || '',
+                r.hpp || '',
+                r.spop || r.spop_persediaan || '',
                 r.jumlah_bahan || '',
                 r.bahan_produksi || '',
                 r.total_10 || '',
@@ -6010,9 +6046,9 @@ window.addEventListener('load', function() {
             '#tbl-gen-bahan-produksi',
             dtBahan,
             'Tidak ada data bahan produksi',
-            [0, 4, 5, 6, 8],
-            [9],
-            [6]
+            [0, 4, 6, 7, 8, 10],
+            [11],
+            [7, 8]
         );
     }
 
@@ -6039,6 +6075,8 @@ window.addEventListener('load', function() {
                 r.tgl_po || '',
                 r.uraian || '',
                 r.satuan || '',
+                r.hpp || '',
+                r.spop || '',
                 r.jumlah || '',
                 r.pecah_satuan || '',
                 r.total_10 || '',
@@ -6046,7 +6084,6 @@ window.addEventListener('load', function() {
                 r.satuan_barang_baru || '',
                 r.jumlah_barang_baru || '',
                 r.id_persediaan_baru || '',
-                r.spop || '',
                 r.uuid_persediaan || '',
                 r.id_persediaan || '',
                 '<span class="badge ' + badgeCls + '">' + escapeHtmlGen(st || '-') + '</span>'
@@ -6057,8 +6094,8 @@ window.addEventListener('load', function() {
             '#tbl-gen-pecah-satuan',
             dtRows,
             'Tidak ada data pecah satuan',
-            [0, 4, 5, 6, 9, 10, 13],
-            [14],
+            [0, 4, 6, 7, 8, 11, 12, 14],
+            [15],
             [6]
         );
     }
@@ -6086,6 +6123,8 @@ window.addEventListener('load', function() {
                 r.tgl_jual || '',
                 r.nama_barang || r.namabarang || '',
                 r.satuan || '',
+                r.match_hpp || r.hpp_persediaan || '',
+                r.spop || r.spop_persediaan || '',
                 r.jumlah || '',
                 r.konsumen_nama || '',
                 r.kolom_unit || '',
@@ -6107,6 +6146,8 @@ window.addEventListener('load', function() {
                 r.tgl_jual || '',
                 r.nama_barang || '',
                 r.satuan || '',
+                r.match_hpp || r.hpp_persediaan || '',
+                r.spop || r.spop_persediaan || '',
                 r.jumlah || '',
                 r.konsumen_nama || '',
                 r.unit || '',
@@ -6116,13 +6157,8 @@ window.addEventListener('load', function() {
             ];
         });
 
-        fillOrInitGenPemDt('#tbl-gen-penjualan-matched', dtM, 'Tidak ada penjualan yang terproses', [0, 4, 7, 8, 10], [11], [4, 7, 8]);
-        fillOrInitGenPemDt('#tbl-gen-penjualan-unmatched', dtU, 'Semua penjualan sudah terproses ke persediaan', [
-            0, generateRekapTextColumn(1), generateRekapTextColumn(2), generateRekapTextColumn(3),
-            generateRekapTextColumn(4), generateRekapNumberColumn(5), generateRekapTextColumn(6),
-            generateRekapNumberColumn(7), generateRekapTextColumn(8), generateRekapTextColumn(9),
-            generateRekapTextColumn(10), generateRekapTextColumn(11)
-        ], [5], [2, 'asc']);
+        fillOrInitGenPemDt('#tbl-gen-penjualan-matched', dtM, 'Tidak ada penjualan yang terproses', [0, 4, 6, 9, 10, 12], [13], [6, 9, 10]);
+        fillOrInitGenPemDt('#tbl-gen-penjualan-unmatched', dtU, 'Semua penjualan sudah terproses ke persediaan', [0, 5, 7], [1], [7]);
     }
 
     function exportGenVerifyTableExcel(tableSel, filename) {
@@ -6859,6 +6895,8 @@ window.addEventListener('load', function() {
     var PERS_GEN_TAHUN_KEY = 'persediaan_gen_tahun';
     var PERS_COMPARE_BULAN_KEY = 'persediaan_compare_bulan';
     var PERS_COMPARE_TAHUN_KEY = 'persediaan_compare_tahun';
+    var PERS_CEKDATA_BULAN_KEY = 'persediaan_cekdata_bulan';
+    var PERS_CEKDATA_TAHUN_KEY = 'persediaan_cekdata_tahun';
     var PERS_COMPARE_TABEL_KEY = 'persediaan_compare_tabel';
 
     function persediaanParseBulanKey(bulanKey) {
@@ -7005,6 +7043,17 @@ window.addEventListener('load', function() {
                 $('#compare_tahun_persediaan').val(cmpTahun);
             }
         } catch (eCmp) {}
+
+        try {
+            var cekBulan = localStorage.getItem(PERS_CEKDATA_BULAN_KEY);
+            var cekTahun = localStorage.getItem(PERS_CEKDATA_TAHUN_KEY);
+            if (cekBulan && $('#cekdata_bulan_persediaan option[value="' + cekBulan + '"]').length) {
+                $('#cekdata_bulan_persediaan').val(cekBulan);
+            }
+            if (cekTahun && $('#cekdata_tahun_persediaan option[value="' + cekTahun + '"]').length) {
+                $('#cekdata_tahun_persediaan').val(cekTahun);
+            }
+        } catch (eCek) {}
     }
 
     function tryRestoreTab1BulanFromStorage() {
@@ -7117,9 +7166,15 @@ window.addEventListener('load', function() {
         genRecalcData = createEmptyGenRecalcData();
         genRecalcSummaryHtml = '';
         genRecalcV2ProsesReady = false;
-        initGenerateProsesViewsFromLocalOrEmpty(bulanKey);
+        lastGenVerifyResult = null;
+        resetGenerateProsesMountsPlaceholder();
+        setStatusGeneratePersediaan('info',
+            'Generate Persediaan bulan <strong>' + escapeHtmlGen(bulanKey)
+            + '</strong> akan membaca data langsung dari database.'
+        );
         cekGeneratePersediaanBulan();
     });
+
     updateCopyOnlyJanuaryButton();
 
     function buildHtmlAnalisaGenerate(a) {
@@ -8625,18 +8680,16 @@ window.addEventListener('load', function() {
         }
     }
 
-    function initGenerateProsesViewsFromLocalOrEmpty(bulanKey) {
-        return false;
-    }
-
     // Hapus data lokal generate saat logout / menuju halaman login
     $(document).on('click', 'a[href*="logout"], a[href*="Logout"], a[href*="Anekadharmamasuk/logout"], a[href*="masuk/logout"]', function() {
         clearAllGenProsesLocalStorage();
+        clearAllCekDataLocalCache();
     });
     if (/logout|login|masuk/i.test(window.location.pathname + window.location.href)) {
         // Jika kebetulan script ini ikut di halaman login (jarang), bersihkan juga
         if (/\/(logout|login|Anekadharmamasuk)(\/|$)/i.test(window.location.pathname)) {
             clearAllGenProsesLocalStorage();
+            clearAllCekDataLocalCache();
         }
     }
 
@@ -9626,7 +9679,7 @@ window.addEventListener('load', function() {
         var rowsPB = genRecalcData.pembelian_baru.map(function(it, i) {
             return [
                 i + 1, it.id_pembelian || '', it.id_persediaan || '', it.namabarang || '',
-                it.satuan || '', it.hpp || '', it.beli_baru || '', it.keterangan || ''
+                it.satuan || '', it.hpp || '', it.spop || '', it.beli_baru || '', it.keterangan || ''
             ];
         });
         var rowsUnit = genRecalcData.unit_produk.map(function(it, i) {
@@ -9663,7 +9716,7 @@ window.addEventListener('load', function() {
         var rowsProd = genRecalcData.produksi.map(function(it, i) {
             return [
                 i + 1, it.aksi || '', it.id_produksi_bahan || '', it.id_persediaan || '', it.namabarang || '',
-                it.satuan || '', it.hpp || '', it.nama_unit || '', it.jumlah_bahan || '',
+                it.satuan || '', it.hpp || '', it.spop || '', it.nama_unit || '', it.jumlah_bahan || '',
                 it.bahan_produksi_baru || '', it.total_10 || '',
                 it.keterangan || '', it.keterangan_check || ''
             ];
@@ -9679,9 +9732,9 @@ window.addEventListener('load', function() {
         var rowsPecah = genRecalcData.pecah_satuan.map(function(it, i) {
             return [
                 i + 1, it.aksi || '', it.id_pecah_satuan || '', it.id_persediaan_sumber || '', it.id_persediaan_target || '',
-                it.namabarang || '', it.satuan || '', it.hpp || '', it.jumlah_pecah || '', it.pecah_satuan_baru || '',
+                it.namabarang || '', it.satuan || '', it.hpp || '', it.spop || '', it.jumlah_pecah || '', it.pecah_satuan_baru || '',
                 it.total_10_sumber || '', it.nama_barang_baru || '', it.satuan_barang_baru || '', it.hpp_barang_baru || '',
-                it.jumlah_barang_baru || '', it.sa_target || '', it.total_10_target || '',
+                it.spop_barang_baru || it.spop_target || '', it.jumlah_barang_baru || '', it.sa_target || '', it.total_10_target || '',
                 it.keterangan || '', it.keterangan_check || ''
             ];
         });
@@ -10244,7 +10297,7 @@ window.addEventListener('load', function() {
         if (!row || typeof row !== 'object') {
             return fallbackKeys;
         }
-        var preferred = ['no', 'namabarang', 'satuan', 'hpp', 'sa', 'spop', 'beli', 'tuj'];
+        var preferred = ['no', 'namabarang', 'satuan', 'hpp', 'spop', 'sa', 'beli', 'tuj'];
         var unitOrder = [
             'tgl_keluar', 'sekret', 'cetak', 'grafikita', 'dinas_umum', 'atk_rsud', 'ppbmp_kbs', 'kbs', 'ppbmp',
             'medis', 'siiplah_bosda', 'sembako', 'fc_gose', 'fc_manding', 'fc_psamya', 'kop_mp', 'pu_outsor', 'total_10'
@@ -10301,10 +10354,16 @@ window.addEventListener('load', function() {
 
     function syncGenRecalcPersediaanMeta(meta, sampleRow) {
         meta = meta || {};
-        var fallbackKeys = ['no', 'namabarang', 'satuan', 'hpp', 'sa', 'spop', 'beli', 'tuj', 'total_10', 'nilai_persediaan'];
+        var fallbackKeys = ['no', 'namabarang', 'satuan', 'hpp', 'spop', 'sa', 'beli', 'tuj', 'total_10', 'nilai_persediaan'];
         var persKeys = (meta.persediaan_keys && meta.persediaan_keys.length)
             ? meta.persediaan_keys.slice()
             : fallbackKeys.slice();
+        var hppIndex = persKeys.indexOf('hpp');
+        var spopIndex = persKeys.indexOf('spop');
+        if (hppIndex >= 0 && spopIndex >= 0 && spopIndex !== hppIndex + 1) {
+            persKeys.splice(spopIndex, 1);
+            persKeys.splice(hppIndex + 1, 0, 'spop');
+        }
         var persSumKeys = (meta.persediaan_sum_keys && meta.persediaan_sum_keys.length)
             ? meta.persediaan_sum_keys.slice()
             : [];
@@ -10596,7 +10655,7 @@ window.addEventListener('load', function() {
         }
 
         var pembelianSemuaKeys = ['no', 'uraian', 'satuan', 'harga_satuan', 'jumlah', 'spop', 'tgl_po'];
-        var unitProdukKeys = ['no', 'id_unit_produk', 'tgl_transaksi', 'kode_barang', 'nama_barang', 'satuan', 'harga_satuan', 'nama_unit', 'jumlah_produksi', 'uuid_persediaan', 'status_proses', 'id_persediaan'];
+        var unitProdukKeys = ['no', 'id_unit_produk', 'tgl_transaksi', 'kode_barang', 'nama_barang', 'satuan', 'harga_satuan', 'spop', 'nama_unit', 'jumlah_produksi', 'uuid_persediaan', 'status_proses', 'id_persediaan'];
         var unitProdukUpdateKeys = ['no', 'aksi', 'id_unit_produk', 'id_persediaan', 'namabarang', 'satuan', 'hpp', 'spop', 'nama_unit', 'jumlah_produksi', 'sa_lama', 'sa_baru', 'total_10', 'keterangan', 'keterangan_check'];
         var pembelianSpopKeys = ['no', 'status_persediaan', 'id_pembelian', 'uraian', 'satuan', 'harga_satuan', 'jumlah', 'spop', 'tgl_po', 'record_grup', 'keterangan_baris'];
         var pembelianUpdateKeys = ['no', 'aksi', 'id_pembelian', 'id_persediaan', 'namabarang', 'satuan', 'hpp', 'spop', 'jumlah_pembelian', 'record_grup', 'beli_lama', 'beli_baru', 'total_10', 'keterangan'];
@@ -10771,7 +10830,8 @@ window.addEventListener('load', function() {
         options = options || {};
         return new Promise(function(resolve) {
             // Jangan timpa UI verifikasi generate (Data Persediaan Bulan Sebelumnya)
-            if ($('#tbl-gen-copy-bulan-sebelumnya').length || $('#gen-copy-sumber-wrap').length) {
+            if (!options.force
+                && ($('#tbl-gen-copy-bulan-sebelumnya').length || $('#gen-copy-sumber-wrap').length)) {
                 if (lastGenVerifyResult) {
                     try { renderGenCopyBulanSebelumnyaTable(lastGenVerifyResult); } catch (eR) {}
                 }
@@ -11452,7 +11512,7 @@ window.addEventListener('load', function() {
     function renderGenPecahPersediaanRows(rows, selectedId) {
         rows = rows || [];
         if (!rows.length) {
-            $('#gen-pecah-proses-tbody').html('<tr><td colspan="11" class="text-muted text-center small">Tidak ada data persediaan kandidat.</td></tr>');
+            $('#gen-pecah-proses-tbody').html('<tr><td colspan="12" class="text-muted text-center small">Tidak ada data persediaan kandidat.</td></tr>');
             return;
         }
         var html = '';
@@ -11465,6 +11525,7 @@ window.addEventListener('load', function() {
                 + '<td>' + escapeHtmlGen(r.namabarang || '') + '</td>'
                 + '<td>' + escapeHtmlGen(r.satuan || '') + '</td>'
                 + '<td class="text-right">' + escapeHtmlGen(String(r.hpp || '')) + '</td>'
+                + '<td>' + escapeHtmlGen(r.spop || '') + '</td>'
                 + '<td class="text-right">' + escapeHtmlGen(String(r.sa || '')) + '</td>'
                 + '<td class="text-right">' + escapeHtmlGen(String(r.beli || '')) + '</td>'
                 + '<td class="text-right">' + escapeHtmlGen(String(r.penjualan || '')) + '</td>'
@@ -11654,7 +11715,7 @@ window.addEventListener('load', function() {
         rows = rows || [];
         compact = !!compact;
         includeTanggalBeli = !!includeTanggalBeli;
-        var colSpan = (compact ? 8 : 10) + (includeTanggalBeli ? 1 : 0);
+        var colSpan = (compact ? 9 : 11) + (includeTanggalBeli ? 1 : 0);
         if (!rows.length) {
             $tbody.html('<tr><td colspan="' + colSpan + '" class="text-muted text-center small">Tidak ada record persediaan mirip.</td></tr>');
             return;
@@ -11677,6 +11738,7 @@ window.addEventListener('load', function() {
                 ? hpp.toLocaleString('id-ID', { minimumFractionDigits: 0, maximumFractionDigits: 0 })
                 : String(r.hpp || '');
             html += '<td class="text-right">' + escapeHtmlGen(hppText) + '</td>'
+                + '<td>' + escapeHtmlGen(r.spop || '') + '</td>'
                 + '<td class="text-right">' + escapeHtmlGen(String(r.sa || '')) + '</td>';
             if (!compact) {
                 html += '<td class="text-right">' + escapeHtmlGen(String(r.beli !== undefined ? r.beli : '')) + '</td>';
@@ -12153,6 +12215,7 @@ window.addEventListener('load', function() {
                     r.namabarang || '',
                     r.satuan || '',
                     r.hpp || '',
+                    r.spop || '',
                     r.sa || '',
                     r.beli || '',
                     r.penjualan || '',
@@ -12401,7 +12464,7 @@ window.addEventListener('load', function() {
         return steps;
     }
 
-    function runGenProsesViewStepWithTimeout(step, bulanKey, idx, total) {
+    function runGenProsesViewStepWithTimeout(step, bulanKey, idx, total, stepOptions) {
         return new Promise(function(resolve) {
             var done = false;
             var timeoutMs = GEN_RECALC_VIEW_STEP_TIMEOUT_MS;
@@ -12420,7 +12483,7 @@ window.addEventListener('load', function() {
 
             Promise.resolve()
                 .then(function() {
-                    return step.fn(bulanKey, { skipScroll: true, initDelay: 80 });
+                    return step.fn(bulanKey, $.extend({ skipScroll: true, initDelay: 80 }, stepOptions || {}));
                 })
                 .then(function(result) {
                     if (done) {
@@ -12445,7 +12508,7 @@ window.addEventListener('load', function() {
         });
     }
 
-    function runGenProsesViewLoadSequence(bulanKey, steps) {
+    function runGenProsesViewLoadSequence(bulanKey, steps, stepOptions) {
         steps = steps || [];
         if (!steps.length) {
             return Promise.resolve([]);
@@ -12464,7 +12527,7 @@ window.addEventListener('load', function() {
 
         var promises = steps.map(function(step, idx) {
             updateGenRecalcProcessSwal(htmlGenRecalcViewsLoadingProgress(completed, total, step.label + ' — memuat...'));
-            return runGenProsesViewStepWithTimeout(step, bulanKey, idx, total).then(function(result) {
+            return runGenProsesViewStepWithTimeout(step, bulanKey, idx, total, stepOptions).then(function(result) {
                 results[idx] = result;
                 bumpProgress(
                     step.label + (result && result.timeout ? ' — timeout, dilewati' : ' — selesai')
@@ -12521,7 +12584,7 @@ window.addEventListener('load', function() {
 
         if (options.showSwal && typeof Swal !== 'undefined') {
             showGenRecalcProcessSwal(htmlGenRecalcViewsLoadingProgress(0, steps.length, 'Memuat ulang datatable verifikasi...'), true, true);
-            return runGenProsesViewLoadSequence(bulanKey, steps).then(function(results) {
+            return runGenProsesViewLoadSequence(bulanKey, steps, options.force ? { force: true } : null).then(function(results) {
                 if (typeof Swal !== 'undefined' && Swal.isVisible()) {
                     Swal.close();
                 }
@@ -12531,29 +12594,24 @@ window.addEventListener('load', function() {
 
         var completed = 0;
         var total = steps.length;
-        var results = [];
-        var chain = Promise.resolve();
         setGenRecalcButtonPhaseLabel('Memuat ulang verifikasi...');
         setStatusGeneratePersediaan('info',
             '<i class="fas fa-spinner fa-spin"></i> Memuat ulang datatable verifikasi bulan <strong>'
             + escapeHtmlGen(bulanKey) + '</strong>...'
         );
 
-        steps.forEach(function(step) {
-            chain = chain.then(function() {
-                return step.fn(bulanKey, { skipScroll: true, initDelay: 100 }).then(function(result) {
-                    completed++;
-                    results.push(result);
-                    setStatusGeneratePersediaan('info',
-                        '<i class="fas fa-spinner fa-spin"></i> Memuat verifikasi (' + completed + '/' + total + '): '
-                        + escapeHtmlGen(step.label)
-                    );
-                    return result;
-                });
+        var requests = steps.map(function(step, index) {
+            return runGenProsesViewStepWithTimeout(step, bulanKey, index, total).then(function(result) {
+                completed++;
+                setStatusGeneratePersediaan('info',
+                    '<i class="fas fa-spinner fa-spin"></i> Memuat verifikasi (' + completed + '/' + total + '): '
+                    + escapeHtmlGen(step.label)
+                );
+                return result;
             });
         });
 
-        return chain.then(function() {
+        return Promise.all(requests).then(function(results) {
             return new Promise(function(resolve) {
                 setTimeout(function() {
                     try {
@@ -13617,6 +13675,7 @@ window.addEventListener('load', function() {
             '#tbl-gen-rekap-penjualan-updated',
             '#tbl-gen-rekap-penjualan-updated-negative',
             '#tbl-gen-rekap-penjualan-unmatched',
+            '#tbl-gen-source-audit-unmatched',
             '#tbl-gen-rekap-jasa',
             '#tbl-gen-rekap-jasa-unmatched'
         ].forEach(function(selector) {
@@ -13628,6 +13687,10 @@ window.addEventListener('load', function() {
         });
         $('#gen-rekap-penjualan-unmatched-count').text('');
         $('#gen-rekap-jasa-unmatched-count').text('');
+        $('#gen-source-audit-status')
+            .removeClass('alert-success alert-warning alert-danger')
+            .addClass('alert-info')
+            .text('Hasil pemeriksaan record sumber akan ditampilkan setelah Generate selesai.');
         $('#gen-negative-count-pembelian, #gen-negative-count-produksi, #gen-negative-count-pecah, #gen-negative-count-penjualan')
             .text('0').removeClass('badge-danger').addClass('badge-secondary');
         $('#gen-negative-count-pembelian, #gen-negative-count-produksi, #gen-negative-count-pecah, #gen-negative-count-penjualan')
@@ -13680,6 +13743,16 @@ window.addEventListener('load', function() {
 
     function initializeGenerateRekapTable(selector, rows, columnDefs, sumColumns, order, createdRow) {
         var $table = $(selector);
+        var headerColumnCount = $table.find('thead tr').first().children('th, td').toArray().reduce(function(total, cell) {
+            return total + (Number(cell.colSpan) || 1);
+        }, 0);
+        var footerColumnCount = $table.find('tfoot tr').first().children('th, td').toArray().reduce(function(total, cell) {
+            return total + (Number(cell.colSpan) || 1);
+        }, 0);
+        if (headerColumnCount !== columnDefs.length || footerColumnCount !== columnDefs.length) {
+            throw new Error('Jumlah kolom DataTable ' + selector + ' tidak sesuai (header: '
+                + headerColumnCount + ', footer: ' + footerColumnCount + ', konfigurasi: ' + columnDefs.length + ').');
+        }
         $table.DataTable({
             data: rows,
             columns: columnDefs,
@@ -13717,7 +13790,7 @@ window.addEventListener('load', function() {
         return (Array.isArray(rows) ? rows : []).map(function(row) {
             return [
                 row.fase || '', Number(row.id_persediaan) || 0, row.namabarang || '', row.satuan || '',
-                Number(row.hpp) || 0, Number(row.saldo_sebelum) || 0,
+                Number(row.hpp) || 0, row.spop || '', Number(row.saldo_sebelum) || 0,
                 Number(row.jumlah_transaksi_total) || 0, row.id_transaksi || '',
                 row.tanggal_transaksi || '', row.referensi || '', row.nama_transaksi || '',
                 row.unit_transaksi || '', Number(row.jumlah_transaksi) || 0,
@@ -13729,20 +13802,20 @@ window.addEventListener('load', function() {
 
     function saldoNegatifHeaders(isSales) {
         return isSales
-            ? ['Fase', 'ID Persediaan', 'Nama Barang', 'Satuan', 'HPP', 'Stok Sebelum', 'Total Transaksi', 'ID Transaksi', 'Tanggal', 'No. Kirim/Pesan', 'Barang Terjual', 'Unit', 'Qty Transaksi', 'Total 10 Sesudah', 'Kekurangan', 'Qty Melebihi Stok', 'Keterangan']
-            : ['Fase', 'ID Persediaan', 'Nama Barang', 'Satuan', 'HPP', 'Stok Sebelum', 'Total Transaksi', 'ID Transaksi', 'Tanggal', 'Referensi', 'Barang/Transaksi', 'Satuan Transaksi', 'Qty Transaksi', 'Total 10 Sesudah', 'Kekurangan', 'Qty Melebihi Stok', 'Keterangan'];
+            ? ['Fase', 'ID Persediaan', 'Nama Barang', 'Satuan', 'HPP', 'SPOP', 'Stok Sebelum', 'Total Transaksi', 'ID Transaksi', 'Tanggal', 'No. Kirim/Pesan', 'Barang Terjual', 'Unit', 'Qty Transaksi', 'Total 10 Sesudah', 'Kekurangan', 'Qty Melebihi Stok', 'Keterangan']
+            : ['Fase', 'ID Persediaan', 'Nama Barang', 'Satuan', 'HPP', 'SPOP', 'Stok Sebelum', 'Total Transaksi', 'ID Transaksi', 'Tanggal', 'Referensi', 'Barang/Transaksi', 'Satuan Transaksi', 'Qty Transaksi', 'Total 10 Sesudah', 'Kekurangan', 'Qty Melebihi Stok', 'Keterangan'];
     }
 
     function initializeSaldoNegatifTable(selector, badgeSelector, rows) {
         var negativeRows = mapSaldoNegatifRows(rows);
-        var numericColumns = [1, 4, 5, 6, 12, 13, 14, 15];
+        var numericColumns = [1, 4, 6, 7, 13, 14, 15, 16];
         var columns = [];
-        for (var index = 0; index < 17; index++) {
+        for (var index = 0; index < 18; index++) {
             columns.push(numericColumns.indexOf(index) >= 0
                 ? generateRekapNumberColumn(index)
                 : generateRekapTextColumn(index));
         }
-        initializeGenerateRekapTable(selector, negativeRows, columns, [5, 6, 12, 13, 14, 15], [1, 'asc']);
+        initializeGenerateRekapTable(selector, negativeRows, columns, [6, 7, 13, 14, 15, 16], [1, 'asc']);
         $(badgeSelector)
             .text(String(negativeRows.length))
             .toggleClass('badge-danger', negativeRows.length > 0)
@@ -13756,7 +13829,7 @@ window.addEventListener('load', function() {
         var saldoRows = (result.saldo_rows || []).map(function(row) {
             return [
                 row.id, row.tgl_persediaan || row.tanggal_beli, row.namabarang, row.satuan,
-                Number(row.hpp) || 0, Number(row.sa) || 0, Number(row.beli) || 0,
+                Number(row.hpp) || 0, row.spop || '', Number(row.sa) || 0, Number(row.beli) || 0,
                 Number(row.tuj) || 0, Number(row.total_10) || 0,
                 Number(row.nilai_persediaan) || 0,
                 row.saldo_akhir_hasil_cek == null ? '' : (Number(row.saldo_akhir_hasil_cek) || 0),
@@ -13766,8 +13839,8 @@ window.addEventListener('load', function() {
         });
         var pembelianRows = (result.pembelian_rows || []).map(function(row) {
             return [
-                row.id, row.tgl_po, row.spop, row.supplier_nama, row.uraian,
-                Number(row.jumlah) || 0, row.satuan, Number(row.harga_satuan) || 0,
+                row.id, row.tgl_po, row.supplier_nama, row.uraian,
+                Number(row.jumlah) || 0, row.satuan, Number(row.harga_satuan) || 0, row.spop || '',
                 Number(row.harga_total) || 0, row.uuid_persediaan, row.status || ''
             ];
         });
@@ -13777,7 +13850,7 @@ window.addEventListener('load', function() {
             var jumlahBahan = Number(row.jumlah_bahan) || 0;
             return [
                 row.id_unit_produk, row.tgl_transaksi, row.kode_barang, row.namabarang,
-                row.satuan, hpp, jumlahProduksi, jumlahProduksi * hpp,
+                row.satuan, hpp, row.spop || row.spop_tampil || '', jumlahProduksi, jumlahProduksi * hpp,
                 row.status || row.aksi || '', Number(row.id_persediaan) || 0,
                 Number(row.sa_lama) || 0, Number(row.sa_baru) || 0,
                 Number(row.total_10_lama) || 0, Number(row.total_10_baru) || 0,
@@ -13786,14 +13859,15 @@ window.addEventListener('load', function() {
         });
         var purchasedInventoryRows = (result.pembelian_updated_rows || []).map(function(row) {
             return [
-                row.id, row.tanggal_beli, row.spop || '', row.namabarang, row.satuan, Number(row.hpp) || 0,
+                row.id, row.tgl_persediaan, row.tanggal_beli, row.namabarang, row.satuan,
+                Number(row.hpp) || 0, row.spop || '', row.uuid_persediaan || '',
                 Number(row.sa) || 0, Number(row.beli) || 0, Number(row.total_10) || 0,
                 Number(row.nilai_persediaan) || 0
             ];
         });
         var productionInventoryRows = (result.produksi_updated_rows || []).map(function(row) {
             return [
-                row.id, row.tanggal_beli, row.namabarang, row.satuan, Number(row.hpp) || 0,
+                row.id, row.tanggal_beli, row.namabarang, row.satuan, Number(row.hpp) || 0, row.spop || '',
                 Number(row.sa) || 0, Number(row.beli) || 0, Number(row.produksi) || 0,
                 Number(row.bahan_produksi) || 0,
                 Number(row.total_10) || 0,
@@ -13804,16 +13878,16 @@ window.addEventListener('load', function() {
             var hppBarangBaru = Number(row.hpp_barang_baru) || 0;
             var jumlahBarangBaru = Number(row.jumlah_barang_baru) || 0;
             return [
-                row.id_pecah, row.tgl_proses, row.uraian, row.satuan, Number(row.hpp) || 0,
+                row.id_pecah, row.tgl_proses, row.uraian, row.satuan, Number(row.hpp) || 0, row.spop || '',
                 Number(row.jumlah_pecah) || 0, row.nama_barang_baru, row.satuan_barang_baru,
-                hppBarangBaru, jumlahBarangBaru, hppBarangBaru * jumlahBarangBaru,
+                hppBarangBaru, row.spop_barang_baru || row.spop_hasil || '', jumlahBarangBaru, hppBarangBaru * jumlahBarangBaru,
                 Number(row.id_persediaan_sumber) || 0, Number(row.id_persediaan_target) || 0,
                 row.status || '', row.keterangan || ''
             ];
         });
         var pecahInventoryRows = (result.pecah_satuan_updated_rows || []).map(function(row) {
             return [
-                row.id, row.tanggal_beli, row.namabarang, row.satuan, Number(row.hpp) || 0,
+                row.id, row.tanggal_beli, row.namabarang, row.satuan, Number(row.hpp) || 0, row.spop || '',
                 Number(row.sa) || 0, Number(row.beli) || 0,
                 Number(row.produksi) || 0, Number(row.bahan_produksi) || 0,
                 Number(row.pecah_satuan_masuk) || 0, Number(row.pecah_satuan) || 0,
@@ -13825,7 +13899,7 @@ window.addEventListener('load', function() {
                 row.id, row.tgl_jual, row.nmrkirim, row.konsumen_nama, row.nama_barang,
                 Number(row.jumlah) || 0, row.satuan, Number(row.harga_satuan) || 0,
                 Number(row.total_nominal) || 0, row.unit, row.uuid_persediaan,
-                Number(row.hpp_persediaan) || 0, row.status || ''
+                Number(row.hpp_persediaan) || 0, row.spop || row.spop_persediaan || '', row.status || ''
             ];
         });
         var unitColumns = result.unit_columns || [];
@@ -13842,13 +13916,15 @@ window.addEventListener('load', function() {
             return [
                 id, id, row.tgl_jual || '', row.nmrkirim || '', row.nama_barang || '',
                 Number(row.jumlah) || 0, row.satuan || '', Number(row.hpp_persediaan) || 0,
+                row.spop || row.spop_persediaan || '',
                 row.unit || '', row.uuid_persediaan || '', row.status || '', row.detail || ''
             ];
         });
         var salesInventoryData = result.penjualan_updated_rows || [];
         var salesInventoryRows = salesInventoryData.map(function(row) {
             var data = [
-                row.id, row.tanggal_beli, row.namabarang, row.satuan, Number(row.hpp) || 0,
+                row.id, row.tanggal_beli, row.tgl_persediaan || '', row.namabarang, row.satuan,
+                Number(row.hpp) || 0, row.spop || '',
                 Number(row.sa) || 0, Number(row.beli) || 0
             ];
             data.push(Number(row.produksi) || 0, Number(row.bahan_produksi) || 0,
@@ -13863,60 +13939,62 @@ window.addEventListener('load', function() {
 
         initializeGenerateRekapTable('#tbl-gen-rekap-saldo', saldoRows, [
             generateRekapNumberColumn(0), generateRekapTextColumn(1), generateRekapTextColumn(2),
-            generateRekapTextColumn(3), generateRekapNumberColumn(4), generateRekapNumberColumn(5),
+            generateRekapTextColumn(3), generateRekapNumberColumn(4), generateRekapTextColumn(5),
             generateRekapNumberColumn(6), generateRekapNumberColumn(7), generateRekapNumberColumn(8),
-            generateRekapNumberColumn(9), generateRekapNumberColumn(10), generateRekapTextColumn(11),
-            generateRekapNumberColumn(12)
-        ], [5, 6, 7, 8, 9, 10, 12], [2, 'asc']);
+            generateRekapNumberColumn(9), generateRekapNumberColumn(10), generateRekapNumberColumn(11),
+            generateRekapTextColumn(12), generateRekapNumberColumn(13)
+        ], [6, 7, 8, 9, 10, 11, 13], [2, 'asc']);
         initializeGenerateRekapTable('#tbl-gen-rekap-pembelian', pembelianRows, [
             generateRekapNumberColumn(0), generateRekapTextColumn(1), generateRekapTextColumn(2),
-            generateRekapTextColumn(3), generateRekapTextColumn(4), generateRekapNumberColumn(5),
-            generateRekapTextColumn(6), generateRekapNumberColumn(7), generateRekapNumberColumn(8),
+            generateRekapTextColumn(3), generateRekapNumberColumn(4), generateRekapTextColumn(5),
+            generateRekapNumberColumn(6), generateRekapTextColumn(7), generateRekapNumberColumn(8),
             generateRekapTextColumn(9), generateRekapTextColumn(10)
-        ], [5, 8], [1, 'asc']);
+        ], [4, 8], [1, 'asc']);
         initializeGenerateRekapTable('#tbl-gen-rekap-pembelian-updated', purchasedInventoryRows, [
             generateRekapNumberColumn(0), generateRekapTextColumn(1), generateRekapTextColumn(2),
             generateRekapTextColumn(3), generateRekapTextColumn(4), generateRekapNumberColumn(5),
-            generateRekapNumberColumn(6), generateRekapNumberColumn(7), generateRekapNumberColumn(8),
-            generateRekapNumberColumn(9)
-        ], [6, 7, 8, 9], [3, 'asc']);
+            generateRekapTextColumn(6), generateRekapTextColumn(7), generateRekapNumberColumn(8),
+            generateRekapNumberColumn(9), generateRekapNumberColumn(10), generateRekapNumberColumn(11)
+        ], [5, 8, 9, 10, 11], [3, 'asc']);
         initializeGenerateRekapTable('#tbl-gen-rekap-produksi', productionRows, [
             generateRekapNumberColumn(0), generateRekapTextColumn(1), generateRekapTextColumn(2),
             generateRekapTextColumn(3), generateRekapTextColumn(4), generateRekapNumberColumn(5),
-            generateRekapNumberColumn(6), generateRekapNumberColumn(7), generateRekapTextColumn(8),
-            generateRekapNumberColumn(9), generateRekapNumberColumn(10), generateRekapNumberColumn(11),
+            generateRekapTextColumn(6), generateRekapNumberColumn(7), generateRekapNumberColumn(8),
+            generateRekapTextColumn(9), generateRekapNumberColumn(10), generateRekapNumberColumn(11),
             generateRekapNumberColumn(12), generateRekapNumberColumn(13), generateRekapNumberColumn(14),
-            generateRekapNumberColumn(15), generateRekapTextColumn(16), generateRekapTextColumn(17)
-        ], [6, 7, 14, 15], [1, 'asc']);
+            generateRekapNumberColumn(15), generateRekapNumberColumn(16), generateRekapTextColumn(17),
+            generateRekapTextColumn(18)
+        ], [7, 8, 15, 16], [1, 'asc']);
         initializeGenerateRekapTable('#tbl-gen-rekap-produksi-updated', productionInventoryRows, [
             generateRekapNumberColumn(0), generateRekapTextColumn(1), generateRekapTextColumn(2),
-            generateRekapTextColumn(3), generateRekapNumberColumn(4), generateRekapNumberColumn(5),
+            generateRekapTextColumn(3), generateRekapNumberColumn(4), generateRekapTextColumn(5),
             generateRekapNumberColumn(6), generateRekapNumberColumn(7), generateRekapNumberColumn(8),
-            generateRekapNumberColumn(9), generateRekapNumberColumn(10)
+            generateRekapNumberColumn(9), generateRekapNumberColumn(10), generateRekapNumberColumn(11)
         ], [5, 6, 7, 8, 9, 10], [2, 'asc']);
         initializeGenerateRekapTable('#tbl-gen-rekap-pecah-satuan', pecahRows, [
             generateRekapNumberColumn(0), generateRekapTextColumn(1), generateRekapTextColumn(2),
-            generateRekapTextColumn(3), generateRekapNumberColumn(4), generateRekapNumberColumn(5),
-            generateRekapTextColumn(6), generateRekapTextColumn(7), generateRekapNumberColumn(8),
-            generateRekapNumberColumn(9), generateRekapNumberColumn(10), generateRekapNumberColumn(11),
-            generateRekapNumberColumn(12), generateRekapTextColumn(13), generateRekapTextColumn(14)
-        ], [5, 9, 10], [1, 'asc']);
+            generateRekapTextColumn(3), generateRekapNumberColumn(4), generateRekapTextColumn(5),
+            generateRekapNumberColumn(6), generateRekapTextColumn(7), generateRekapTextColumn(8),
+            generateRekapNumberColumn(9), generateRekapTextColumn(10), generateRekapNumberColumn(11),
+            generateRekapNumberColumn(12), generateRekapNumberColumn(13), generateRekapNumberColumn(14),
+            generateRekapTextColumn(15), generateRekapTextColumn(16)
+        ], [6, 11, 12], [1, 'asc']);
         initializeGenerateRekapTable('#tbl-gen-rekap-pecah-satuan-updated', pecahInventoryRows, [
             generateRekapNumberColumn(0), generateRekapTextColumn(1), generateRekapTextColumn(2),
-            generateRekapTextColumn(3), generateRekapNumberColumn(4), generateRekapNumberColumn(5),
+            generateRekapTextColumn(3), generateRekapNumberColumn(4), generateRekapTextColumn(5),
             generateRekapNumberColumn(6), generateRekapNumberColumn(7), generateRekapNumberColumn(8),
             generateRekapNumberColumn(9), generateRekapNumberColumn(10), generateRekapNumberColumn(11),
-            generateRekapNumberColumn(12)
-        ], [5, 6, 7, 8, 9, 10, 11, 12], [2, 'asc']);
+            generateRekapNumberColumn(12), generateRekapNumberColumn(13)
+        ], [6, 7, 8, 9, 10, 11, 12, 13], [2, 'asc']);
         initializeGenerateRekapTable('#tbl-gen-rekap-penjualan', penjualanRows, [
             generateRekapNumberColumn(0), generateRekapTextColumn(1), generateRekapTextColumn(2),
             generateRekapTextColumn(3), generateRekapTextColumn(4), generateRekapNumberColumn(5),
             generateRekapTextColumn(6), generateRekapNumberColumn(7), generateRekapNumberColumn(8),
             generateRekapTextColumn(9), generateRekapTextColumn(10), generateRekapNumberColumn(11),
-            generateRekapTextColumn(12)
+            generateRekapTextColumn(12), generateRekapTextColumn(13)
         ], [5, 8], [1, 'asc']);
 
-        var salesInventoryHeaders = ['ID', 'Tanggal Beli', 'Nama Barang', 'Satuan', 'HPP', 'SA', 'Beli'];
+        var salesInventoryHeaders = ['ID', 'Tanggal Beli', 'Tgl Persediaan', 'Nama Barang', 'Satuan', 'HPP', 'SPOP', 'SA', 'Beli'];
         salesInventoryHeaders.push('Produksi', 'Bahan Produksi', 'Pecah Satuan', 'Bahan Pecah Satuan', 'Penjualan');
         $('#gen-rekap-penjualan-updated-title').text('9. Hasil Akhir Persediaan Setelah Semua Proses');
         unitColumns.forEach(function(field) {
@@ -13932,16 +14010,16 @@ window.addEventListener('load', function() {
         });
         $salesInventoryTable.find('thead').append($salesHeadRow);
         $salesInventoryTable.find('tfoot').append($salesFootRow);
-        var salesSums = [5, 6];
-        salesSums = salesSums.concat([7, 8, 9, 10, 11]);
-        var firstUnitColumn = 12;
+        var salesSums = [7, 8];
+        salesSums = salesSums.concat([9, 10, 11, 12, 13]);
+        var firstUnitColumn = 14;
         for (var unitIndex = 0; unitIndex < unitColumns.length; unitIndex++) {
             salesSums.push(firstUnitColumn + unitIndex);
         }
         salesSums.push(salesInventoryHeaders.length - 2, salesInventoryHeaders.length - 1);
         var salesColumns = [];
         for (var colIndex = 0; colIndex < salesInventoryHeaders.length; colIndex++) {
-            salesColumns.push(colIndex < 4
+            salesColumns.push(colIndex < 5 || colIndex === 6
                 ? (colIndex === 0 ? generateRekapNumberColumn(colIndex) : generateRekapTextColumn(colIndex))
                 : generateRekapNumberColumn(colIndex));
         }
@@ -13987,8 +14065,67 @@ window.addEventListener('load', function() {
             }, generateRekapTextColumn(2), generateRekapTextColumn(3),
             generateRekapTextColumn(4), generateRekapNumberColumn(5), generateRekapTextColumn(6),
             generateRekapNumberColumn(7), generateRekapTextColumn(8), generateRekapTextColumn(9),
-            generateRekapTextColumn(10), generateRekapTextColumn(11)
+            generateRekapTextColumn(10), generateRekapTextColumn(11), generateRekapTextColumn(12)
         ], [5], [2, 'asc']);
+
+        var sourceInfoById = {};
+        (result.generation_info_rows || []).forEach(function(row, index) {
+            var source = row.sumber || '';
+            var sourceId = row.id_sumber == null ? '' : String(row.id_sumber);
+            var key = source + '|' + sourceId;
+            if (!sourceId) {
+                key += '|' + index;
+            }
+            if (!sourceInfoById[key]) {
+                sourceInfoById[key] = row;
+                return;
+            }
+            var oldDetail = String(sourceInfoById[key].keterangan || '');
+            var newDetail = String(row.keterangan || '');
+            if (newDetail && oldDetail.indexOf(newDetail) === -1) {
+                sourceInfoById[key].keterangan = oldDetail ? oldDetail + '; ' + newDetail : newDetail;
+            }
+        });
+        var sourceAuditInfoRows = Object.keys(sourceInfoById).map(function(key, index) {
+            var row = sourceInfoById[key];
+            return [
+                index + 1, row.sumber || '', row.id_sumber || '', row.tanggal || '',
+                row.nama_barang || '', row.satuan || '', Number(row.hpp) || 0, row.spop || '',
+                Number(row.jumlah) || 0, row.status || 'TIDAK MASUK', row.keterangan || ''
+            ];
+        });
+        initializeGenerateRekapTable('#tbl-gen-source-audit-unmatched', sourceAuditInfoRows, [
+            generateRekapNumberColumn(0), generateRekapTextColumn(1), generateRekapTextColumn(2),
+            generateRekapTextColumn(3), generateRekapTextColumn(4), generateRekapTextColumn(5),
+            generateRekapNumberColumn(6), generateRekapTextColumn(7), generateRekapNumberColumn(8),
+            generateRekapTextColumn(9), generateRekapTextColumn(10)
+        ], [], [1, 'asc']);
+        var sourceAudit = result.source_audit || [];
+        var sourceAuditOk = result.source_audit_ok === true;
+        var sourceAuditSummary = sourceAudit.length
+            ? sourceAudit.map(function(item) {
+                return escapeHtmlGen(item.sumber || 'Sumber')
+                    + ': ' + (Number(item.masuk_persediaan) || 0) + '/' + (Number(item.total_sumber) || 0)
+                    + ' record masuk; ' + (Number(item.terperiksa) || 0) + ' terperiksa; '
+                    + (Number(item.belum_masuk) || 0) + ' belum masuk'
+                    + (Number(item.tidak_tercatat_batch) > 0
+                        ? ', ' + Number(item.tidak_tercatat_batch) + ' tidak tercatat pada batch'
+                        : '')
+                    + (item.keterangan ? ' (' + escapeHtmlGen(item.keterangan) + ')' : '');
+            }).join('<br>')
+            : 'Ringkasan pemeriksaan sumber tidak tersedia.';
+        $('#gen-source-audit-status')
+            .removeClass('alert-info alert-success alert-warning alert-danger')
+            .addClass(sourceAuditOk ? 'alert-success' : 'alert-warning')
+            .html('<strong>' + (sourceAuditOk
+                ? 'Pemeriksaan lengkap: semua record sumber terkonfirmasi masuk ke persediaan.'
+                : 'Pemeriksaan menemukan record yang belum masuk atau tidak dapat diverifikasi.') + '</strong><br>'
+                + sourceAuditSummary
+                + (result.source_audit_message
+                    ? '<br>' + escapeHtmlGen(result.source_audit_message)
+                    : '')
+                + '<br>Record yang belum masuk ditampilkan pada datatabel di bawah ini: '
+                + sourceAuditInfoRows.length + ' record.');
 
         var jasaRows = (result.jasa_rekap_rows || []).map(function(row, index) {
             return [
@@ -14102,11 +14239,14 @@ window.addEventListener('load', function() {
                 } catch (error) {
                     finishRunning();
                     console.error('Generate tersimpan, tetapi tabel hasil gagal ditampilkan.', error);
-                    setStatusGeneratePersediaan('warning', 'Generate berhasil disimpan, tetapi tabel hasil gagal ditampilkan. Muat ulang halaman untuk mencoba kembali.');
+                    var errorMessage = error && error.message ? error.message : '';
+                    var errorDetail = errorMessage ? ' Detail: ' + errorMessage : '';
+                    var safeErrorDetail = errorMessage ? ' Detail: ' + escapeHtmlGen(errorMessage) : '';
+                    setStatusGeneratePersediaan('warning', 'Generate berhasil disimpan, tetapi tabel hasil gagal ditampilkan. Muat ulang halaman untuk mencoba kembali.' + safeErrorDetail);
                     Swal.fire({
                         icon: 'error',
                         title: 'Data tersimpan, hasil belum tampil',
-                        text: 'Generate berhasil disimpan, tetapi DataTable hasil gagal dimuat. Muat ulang halaman untuk menampilkan data.'
+                        text: 'Generate berhasil disimpan, tetapi DataTable hasil gagal dimuat. Muat ulang halaman untuk menampilkan data.' + errorDetail
                     });
                     return;
                 }
@@ -15779,6 +15919,93 @@ window.addEventListener('load', function() {
     var cekDataUnitSalesConsumerSeq = 0;
     var cekDataSalesSeq = 0;
     var cekDataSalesOptionsSeq = 0;
+    var cekDataLocalCachePrefix = 'cekDataResult_v1_';
+    var cekDataCacheGeneration = 0;
+
+    function cekDataLocalCacheKey(resource, bulanKey, requestData) {
+        return cekDataLocalCachePrefix + bulanKey + '_' + resource + '_'
+            + encodeURIComponent(JSON.stringify(requestData || {}));
+    }
+
+    function readCekDataLocalCache(resource, bulanKey, requestData) {
+        if (!bulanKey) {
+            return null;
+        }
+        try {
+            var raw = localStorage.getItem(cekDataLocalCacheKey(resource, bulanKey, requestData));
+            return raw ? JSON.parse(raw) : null;
+        } catch (eCacheRead) {
+            console.warn('Gagal membaca cache Cek Data lokal:', eCacheRead);
+            return null;
+        }
+    }
+
+    function saveCekDataLocalCache(resource, bulanKey, requestData, response) {
+        if (!bulanKey || !response || response.ok !== true) {
+            return;
+        }
+        try {
+            localStorage.setItem(
+                cekDataLocalCacheKey(resource, bulanKey, requestData),
+                JSON.stringify(response)
+            );
+        } catch (eCacheSave) {
+            console.warn('Gagal menyimpan cache Cek Data lokal:', eCacheSave);
+        }
+    }
+
+    function requestCekDataJson(resource, url, requestData, options) {
+        var bulanKey = requestData && requestData.bulan ? requestData.bulan : '';
+        var cached = readCekDataLocalCache(resource, bulanKey, requestData);
+        if (cached) {
+            return $.Deferred().resolve(cached).promise();
+        }
+        var cacheGeneration = cekDataCacheGeneration;
+        var requestOptions = $.extend({}, options || {}, {
+            url: url,
+            type: 'POST',
+            dataType: 'json',
+            data: requestData
+        });
+        return $.ajax(requestOptions).done(function(response) {
+            if (cacheGeneration === cekDataCacheGeneration) {
+                saveCekDataLocalCache(resource, bulanKey, requestData, response);
+            }
+        });
+    }
+
+    function clearCekDataLocalCacheForMonth(bulanKey) {
+        if (!bulanKey) {
+            return;
+        }
+        cekDataCacheGeneration++;
+        var monthPrefix = cekDataLocalCachePrefix + bulanKey + '_';
+        try {
+            for (var i = localStorage.length - 1; i >= 0; i--) {
+                var key = localStorage.key(i);
+                if (key && key.indexOf(monthPrefix) === 0) {
+                    localStorage.removeItem(key);
+                }
+            }
+        } catch (eCacheClear) {
+            console.warn('Gagal membersihkan cache Cek Data lokal:', eCacheClear);
+        }
+    }
+
+    function clearAllCekDataLocalCache() {
+        cekDataCacheGeneration++;
+        try {
+            for (var i = localStorage.length - 1; i >= 0; i--) {
+                var key = localStorage.key(i);
+                if (key && key.indexOf(cekDataLocalCachePrefix) === 0) {
+                    localStorage.removeItem(key);
+                }
+            }
+        } catch (eCacheClearAll) {
+            console.warn('Gagal membersihkan seluruh cache Cek Data lokal:', eCacheClearAll);
+        }
+    }
+
     var cekDataProgressState = {
         cycle: 0,
         bulanKey: '',
@@ -15789,7 +16016,8 @@ window.addEventListener('load', function() {
         complete: false,
         hideTimer: null,
         settleTimer: null,
-        notificationActive: false
+        notificationActive: false,
+        manualRefresh: false
     };
 
     function cekDataProgressMonthLabel(bulanKey) {
@@ -15977,6 +16205,10 @@ window.addEventListener('load', function() {
                     allowEscapeKey: true
                 });
             }
+            if (cekDataProgressState.manualRefresh) {
+                cekDataProgressState.manualRefresh = false;
+                $('#btn-refresh-cekdata-persediaan').prop('disabled', false);
+            }
             cekDataProgressState.hideTimer = setTimeout(function() {
                 if (cekDataProgressState.cycle === completedCycle
                     && cekDataProgressState.activeRequests === 0) {
@@ -16057,12 +16289,11 @@ window.addEventListener('load', function() {
     function loadCekDataUnitSalesConsumers(bulanKey) {
         var requestSeq = ++cekDataUnitSalesConsumerSeq;
         var progressToken = startCekDataProgressRequest(bulanKey);
-        $.ajax({
-            url: urlCompareSalesUnitLoad,
-            type: 'POST',
-            dataType: 'json',
-            data: { bulan: bulanKey, uuid_unit: '', konsumen_nama: '' }
-        }).always(function() {
+        requestCekDataJson(
+            'sales-detail',
+            urlCompareSalesUnitLoad,
+            { bulan: bulanKey, uuid_unit: '', konsumen_nama: '' }
+        ).always(function() {
             finishCekDataProgressRequest(progressToken);
         }).done(function(res) {
             if (requestSeq !== cekDataUnitSalesConsumerSeq || bulanKey !== getBulanKeyCekData()) {
@@ -16344,12 +16575,11 @@ window.addEventListener('load', function() {
             return;
         }
         var progressToken = startCekDataProgressRequest(bulanKey);
-        $.ajax({
-            url: urlCompareSalesUnitOptions,
-            type: 'POST',
-            dataType: 'json',
-            data: { bulan: bulanKey, konsumen_nama: currentConsumer }
-        }).always(function() {
+        requestCekDataJson(
+            'sales-options',
+            urlCompareSalesUnitOptions,
+            { bulan: bulanKey, konsumen_nama: currentConsumer }
+        ).always(function() {
             finishCekDataProgressRequest(progressToken);
         }).done(function(res) {
             if (requestSeq !== cekDataSalesOptionsSeq) {
@@ -16424,12 +16654,11 @@ window.addEventListener('load', function() {
             existingDt.clear().draw();
         }
         setCekDataSalesStatus('info', 'Memuat compare penjualan untuk ' + bulanKey + '...');
-        $.ajax({
-            url: urlCompareSalesUnitLoad,
-            type: 'POST',
-            dataType: 'json',
-            data: { bulan: bulanKey, uuid_unit: uuid, konsumen_nama: consumer }
-        }).always(function() {
+        requestCekDataJson(
+            'sales-detail',
+            urlCompareSalesUnitLoad,
+            { bulan: bulanKey, uuid_unit: uuid, konsumen_nama: consumer }
+        ).always(function() {
             finishCekDataProgressRequest(progressToken);
         }).done(function(res) {
             if (requestSeq !== cekDataSalesSeq) {
@@ -16597,36 +16826,36 @@ window.addEventListener('load', function() {
         var tables = [
             {
                 title: '1. Saldo ' + (data.bulan_sumber_label || ''),
-                headers: ['ID', 'Tgl Persediaan', 'Nama Barang', 'Satuan', 'HPP', 'SA', 'Beli', 'Tuj', 'Total 10', 'Nilai Persediaan', 'Saldo Akhir Hasil Cek', 'Status Cek', 'Selisih'],
+                headers: ['ID', 'Tgl Persediaan', 'Nama Barang', 'Satuan', 'HPP', 'SPOP', 'SA', 'Beli', 'Tuj', 'Total 10', 'Nilai Persediaan', 'Saldo Akhir Hasil Cek', 'Status Cek', 'Selisih'],
                 rows: (data.saldo_rows || []).map(function(row) {
                     return [row.id, row.tgl_persediaan || row.tanggal_beli, row.namabarang, row.satuan,
-                        Number(row.hpp) || 0, Number(row.sa) || 0, Number(row.beli) || 0,
+                        Number(row.hpp) || 0, row.spop || '', Number(row.sa) || 0, Number(row.beli) || 0,
                         Number(row.tuj) || 0, Number(row.total_10) || 0, Number(row.nilai_persediaan) || 0,
                         row.saldo_akhir_hasil_cek == null ? '' : (Number(row.saldo_akhir_hasil_cek) || 0),
                         row.status_cek_saldo || '',
                         row.selisih_saldo_akhir == null ? '' : (Number(row.selisih_saldo_akhir) || 0)];
                 }),
-                numeric: [0, 4, 5, 6, 7, 8, 9, 10, 12],
-                sums: [5, 6, 7, 8, 9, 10, 12], order: [2, 'asc']
+                numeric: [0, 4, 6, 7, 8, 9, 10, 11, 13],
+                sums: [6, 7, 8, 9, 10, 11, 13], order: [2, 'asc']
             },
             {
                 title: '2. Data Pembelian ' + (data.bulan_target_label || bulanKey),
-                headers: ['ID', 'Tgl PO', 'SPOP', 'Supplier', 'Uraian', 'Jumlah', 'Satuan', 'Harga Satuan', 'Harga Total', 'UUID Persediaan', 'Status'],
+                headers: ['ID', 'Tgl PO', 'Supplier', 'Uraian', 'Jumlah', 'Satuan', 'Harga Satuan', 'SPOP', 'Harga Total', 'UUID Persediaan', 'Status'],
                 rows: purchaseRows.map(function(row) {
-                    return [row.id, row.tgl_po, row.spop, row.supplier_nama, row.uraian,
-                        Number(row.jumlah) || 0, row.satuan, Number(row.harga_satuan) || 0,
+                    return [row.id, row.tgl_po, row.supplier_nama, row.uraian,
+                        Number(row.jumlah) || 0, row.satuan, Number(row.harga_satuan) || 0, row.spop || '',
                         Number(row.harga_total) || 0, row.uuid_persediaan, row.status || ''];
                 }),
                 pembelianCompare: pembelianCompare,
-                numeric: [0, 5, 7, 8], sums: [5, 8], order: [1, 'asc']
+                numeric: [0, 4, 6, 8], sums: [4, 8], order: [1, 'asc']
             },
             {
                 title: '3. Hasil Pembelian ke Persediaan ' + (data.bulan_target_label || bulanKey),
-                headers: ['ID', 'Tanggal', 'SPOP', 'Nama Barang', 'Satuan', 'HPP', 'SA', 'Beli', 'Nominal Beli', 'Total 10', 'Nilai Persediaan'],
+                headers: ['ID', 'Tanggal', 'Nama Barang', 'Satuan', 'HPP', 'SPOP', 'SA', 'Beli', 'Nominal Beli', 'Total 10', 'Nilai Persediaan'],
                 rows: purchaseSnapshotRows.map(function(row) {
                     var beli = getPurchaseMovement(row);
                     var hpp = Number(row.hpp) || 0;
-                    return [row.id, row.tanggal_beli, row.spop || '', row.namabarang, row.satuan, Number(row.hpp) || 0,
+                    return [row.id, row.tanggal_beli, row.namabarang, row.satuan, Number(row.hpp) || 0, row.spop || '',
                         Number(row.sa) || 0, beli, beli * hpp, Number(row.total_10) || 0,
                         Number(row.nilai_persediaan) || 0];
                 }),
@@ -16641,33 +16870,33 @@ window.addEventListener('load', function() {
                     matchesSource: Math.abs(purchaseMovementQty - purchaseSourceQty) <= 0.0001
                         && Math.abs(purchaseMovementNominal - purchaseSourceNominal) <= 0.01
                 },
-                numeric: [0, 5, 6, 7, 8, 9, 10], sums: [6, 7, 8, 9, 10], order: [3, 'asc']
+                numeric: [0, 4, 6, 7, 8, 9, 10], sums: [6, 7, 8, 9, 10], order: [2, 'asc']
             },
             {
                 title: '4. Data Produksi ' + (data.bulan_target_label || bulanKey),
-                headers: ['ID Unit Produk', 'Tgl Produksi', 'Kode Barang', 'Nama Barang', 'Satuan', 'HPP', 'Jumlah Produksi', 'Nominal Produksi', 'Aksi', 'ID Persediaan', 'SA Lama', 'SA Baru', 'Total 10 Lama', 'Total 10 Baru', 'Jumlah Bahan', 'Nominal Bahan', 'Pemeriksaan Bahan Produksi', 'Keterangan'],
+                headers: ['ID Unit Produk', 'Tgl Produksi', 'Kode Barang', 'Nama Barang', 'Satuan', 'HPP', 'SPOP', 'Jumlah Produksi', 'Nominal Produksi', 'Aksi', 'ID Persediaan', 'SA Lama', 'SA Baru', 'Total 10 Lama', 'Total 10 Baru', 'Jumlah Bahan', 'Nominal Bahan', 'Pemeriksaan Bahan Produksi', 'Keterangan'],
                 rows: (data.produksi_rows || []).map(function(row) {
                     var hpp = Number(row.hpp) || 0;
                     var jumlahProduksi = Number(row.jumlah_produksi) || 0;
                     var jumlahBahan = Number(row.jumlah_bahan) || 0;
                     return [row.id_unit_produk, row.tgl_transaksi, row.kode_barang, row.namabarang,
-                        row.satuan, hpp, jumlahProduksi, jumlahProduksi * hpp,
+                        row.satuan, hpp, row.spop || row.spop_tampil || '', jumlahProduksi, jumlahProduksi * hpp,
                         row.status || row.aksi || '', Number(row.id_persediaan) || 0,
                         Number(row.sa_lama) || 0, Number(row.sa_baru) || 0,
                         Number(row.total_10_lama) || 0, Number(row.total_10_baru) || 0,
                         jumlahBahan, jumlahBahan * hpp,
                         row.pemeriksaan_bahan || '', row.keterangan || ''];
                 }),
-                numeric: [0, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15],
-                sums: [6, 7, 14, 15], order: [1, 'asc']
+                numeric: [0, 5, 7, 8, 10, 11, 12, 13, 14, 15, 16],
+                sums: [7, 8, 15, 16], order: [1, 'asc']
             },
             {
                 title: '5. Hasil Produksi ke Persediaan ' + (data.bulan_target_label || bulanKey),
-                headers: ['ID', 'Tanggal', 'Nama Barang', 'Satuan', 'HPP', 'SA', 'Beli', 'Nominal Beli', 'Jumlah Produksi', 'Bahan Produksi', 'Total 10', 'Nilai Persediaan'],
+                headers: ['ID', 'Tanggal', 'Nama Barang', 'Satuan', 'HPP', 'SPOP', 'SA', 'Beli', 'Nominal Beli', 'Jumlah Produksi', 'Bahan Produksi', 'Total 10', 'Nilai Persediaan'],
                 rows: (data.produksi_updated_rows || []).map(function(row) {
                     var beli = getPurchaseMovement(row);
                     var hpp = Number(row.hpp) || 0;
-                    return [row.id, row.tanggal_beli, row.namabarang, row.satuan, Number(row.hpp) || 0,
+                    return [row.id, row.tanggal_beli, row.namabarang, row.satuan, Number(row.hpp) || 0, row.spop || '',
                         Number(row.sa) || 0, beli, beli * hpp,
                         Number(row.produksi) || 0, Number(row.bahan_produksi) || 0,
                         Number(row.total_10) || 0,
@@ -16675,30 +16904,30 @@ window.addEventListener('load', function() {
                 }),
                 negativeRows: data.produksi_saldo_negatif_rows || [],
                 negativeReportAvailable: Number(data.saldo_negatif_report_version) >= 1,
-                numeric: [0, 4, 5, 6, 7, 8, 9, 10, 11],
-                sums: [5, 6, 7, 8, 9, 10, 11], order: [2, 'asc']
+                numeric: [0, 4, 6, 7, 8, 9, 10, 11, 12],
+                sums: [6, 7, 8, 9, 10, 11, 12], order: [2, 'asc']
             },
             {
                 title: '6. Data Pecah Satuan ' + (data.bulan_target_label || bulanKey),
-                headers: ['ID Pecah', 'Tanggal Proses', 'Barang Asal', 'Satuan', 'HPP Asal', 'Jumlah Pecah', 'Barang Hasil', 'Satuan Hasil', 'HPP Hasil', 'Jumlah Hasil', 'Nominal Pecah Satuan', 'ID Persediaan Asal', 'ID Persediaan Hasil', 'Status', 'Keterangan'],
+                headers: ['ID Pecah', 'Tanggal Proses', 'Barang Asal', 'Satuan', 'HPP Asal', 'SPOP Asal', 'Jumlah Pecah', 'Barang Hasil', 'Satuan Hasil', 'HPP Hasil', 'SPOP Hasil', 'Jumlah Hasil', 'Nominal Pecah Satuan', 'ID Persediaan Asal', 'ID Persediaan Hasil', 'Status', 'Keterangan'],
                 rows: (data.pecah_satuan_rows || []).map(function(row) {
                     var hppBarangBaru = Number(row.hpp_barang_baru) || 0;
                     var jumlahBarangBaru = Number(row.jumlah_barang_baru) || 0;
-                    return [row.id_pecah, row.tgl_proses, row.uraian, row.satuan, Number(row.hpp) || 0,
+                    return [row.id_pecah, row.tgl_proses, row.uraian, row.satuan, Number(row.hpp) || 0, row.spop || '',
                         Number(row.jumlah_pecah) || 0, row.nama_barang_baru, row.satuan_barang_baru,
-                        hppBarangBaru, jumlahBarangBaru, hppBarangBaru * jumlahBarangBaru,
+                        hppBarangBaru, row.spop_barang_baru || row.spop_hasil || '', jumlahBarangBaru, hppBarangBaru * jumlahBarangBaru,
                         Number(row.id_persediaan_sumber) || 0, Number(row.id_persediaan_target) || 0,
                         row.status || '', row.keterangan || ''];
                 }),
-                numeric: [0, 4, 5, 8, 9, 10, 11, 12], sums: [5, 9, 10], order: [1, 'asc']
+                numeric: [0, 4, 6, 9, 11, 12, 13, 14], sums: [6, 11, 12], order: [1, 'asc']
             },
             {
                 title: '7. Hasil Update Pecah Satuan ke Persediaan ' + (data.bulan_target_label || bulanKey),
-                headers: ['ID', 'Tanggal', 'Nama Barang', 'Satuan', 'HPP', 'SA', 'Beli', 'Nominal Beli', 'Produksi', 'Bahan Produksi', 'Jumlah Pecah Satuan', 'Bahan Pecah Satuan', 'Total 10', 'Nilai Persediaan'],
+                headers: ['ID', 'Tanggal', 'Nama Barang', 'Satuan', 'HPP', 'SPOP', 'SA', 'Beli', 'Nominal Beli', 'Produksi', 'Bahan Produksi', 'Jumlah Pecah Satuan', 'Bahan Pecah Satuan', 'Total 10', 'Nilai Persediaan'],
                 rows: (data.pecah_satuan_updated_rows || []).map(function(row) {
                     var beli = getPurchaseMovement(row);
                     var hpp = Number(row.hpp) || 0;
-                    return [row.id, row.tanggal_beli, row.namabarang, row.satuan, Number(row.hpp) || 0,
+                    return [row.id, row.tanggal_beli, row.namabarang, row.satuan, Number(row.hpp) || 0, row.spop || '',
                         Number(row.sa) || 0, beli, beli * hpp,
                         Number(row.produksi) || 0, Number(row.bahan_produksi) || 0,
                         Number(row.pecah_satuan_masuk) || 0, Number(row.pecah_satuan) || 0,
@@ -16706,22 +16935,22 @@ window.addEventListener('load', function() {
                 }),
                 negativeRows: data.pecah_satuan_saldo_negatif_rows || [],
                 negativeReportAvailable: Number(data.saldo_negatif_report_version) >= 1,
-                numeric: [0, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13],
-                sums: [5, 6, 7, 8, 9, 10, 11, 12, 13], order: [2, 'asc']
+                numeric: [0, 4, 6, 7, 8, 9, 10, 11, 12, 13, 14],
+                sums: [6, 7, 8, 9, 10, 11, 12, 13, 14], order: [2, 'asc']
             },
             {
                 title: '8. Data Penjualan ' + (data.bulan_target_label || bulanKey),
-                headers: ['ID', 'Tgl Jual', 'No. Kirim', 'Konsumen', 'Nama Barang', 'Jumlah', 'Satuan', 'Harga Satuan', 'Total Nominal', 'Unit', 'UUID Persediaan', 'HPP Persediaan', 'Status'],
+                headers: ['ID', 'Tgl Jual', 'No. Kirim', 'Konsumen', 'Nama Barang', 'Jumlah', 'Satuan', 'Harga Satuan', 'Total Nominal', 'Unit', 'UUID Persediaan', 'HPP Persediaan', 'SPOP', 'Status'],
                 rows: salesRows.map(function(row) {
                     return [row.id, row.tgl_jual, row.nmrkirim, row.konsumen_nama, row.nama_barang,
                         Number(row.jumlah) || 0, row.satuan, Number(row.harga_satuan) || 0,
                         Number(row.total_nominal) || 0, row.unit, row.uuid_persediaan,
-                        Number(row.hpp_persediaan) || 0, row.status || ''];
+                        Number(row.hpp_persediaan) || 0, row.spop || row.spop_persediaan || '', row.status || ''];
                 }),
                 numeric: [0, 5, 7, 8, 11], sums: [5, 8], order: [1, 'asc']
             }
         ];
-        var salesInventoryHeaders = ['ID', 'Tanggal Beli', 'Nama Barang', 'Satuan', 'HPP', 'SA', 'Beli', 'Nominal Beli'];
+        var salesInventoryHeaders = ['ID', 'Tanggal Beli', 'Tgl Persediaan', 'Nama Barang', 'Satuan', 'HPP', 'SPOP', 'SA', 'Beli', 'Nominal Beli'];
         salesInventoryHeaders.push('Produksi', 'Bahan Produksi', 'Pecah Satuan', 'Bahan Pecah Satuan', 'Penjualan');
         unitColumns.forEach(function(field) { salesInventoryHeaders.push(field); });
         salesInventoryHeaders.push('Total 10', 'Nilai Persediaan');
@@ -16729,8 +16958,8 @@ window.addEventListener('load', function() {
         var salesInventoryRows = salesInventoryData.map(function(row) {
             var beli = getPurchaseMovement(row);
             var hpp = Number(row.hpp) || 0;
-            var values = [row.id, row.tanggal_beli, row.namabarang, row.satuan,
-                hpp, Number(row.sa) || 0, beli, beli * hpp];
+            var values = [row.id, row.tanggal_beli, row.tgl_persediaan || '', row.namabarang, row.satuan,
+                hpp, row.spop || '', Number(row.sa) || 0, beli, beli * hpp];
             values.push(Number(row.produksi) || 0, Number(row.bahan_produksi) || 0,
                 Number(row.pecah_satuan_masuk) || 0, Number(row.pecah_satuan) || 0,
                 Number(row.penjualan) || 0);
@@ -16738,14 +16967,14 @@ window.addEventListener('load', function() {
             values.push(Number(row.total_10) || 0, Number(row.nilai_persediaan) || 0);
             return values;
         });
-        var salesInventorySums = [5, 6, 7];
-        salesInventorySums = salesInventorySums.concat([8, 9, 10, 11, 12]);
-        var firstUnitColumn = 13;
+        var salesInventorySums = [7, 8, 9];
+        salesInventorySums = salesInventorySums.concat([10, 11, 12, 13, 14]);
+        var firstUnitColumn = 15;
         unitColumns.forEach(function(field, index) { salesInventorySums.push(firstUnitColumn + index); });
         salesInventorySums.push(salesInventoryHeaders.length - 2, salesInventoryHeaders.length - 1);
         var salesInventoryNumeric = [];
         for (var inventoryCol = 0; inventoryCol < salesInventoryHeaders.length; inventoryCol++) {
-            if (inventoryCol === 0 || inventoryCol >= 4) {
+            if (inventoryCol === 0 || inventoryCol === 5 || inventoryCol >= 7) {
                 salesInventoryNumeric.push(inventoryCol);
             }
         }
@@ -16764,11 +16993,12 @@ window.addEventListener('load', function() {
         });
         tables.push({
             title: '10. Data Penjualan Belum Masuk ke Persediaan ' + (data.bulan_target_label || bulanKey),
-            headers: ['ID', 'Aksi', 'Tgl Jual', 'No. Kirim', 'Nama Barang', 'Jumlah', 'Satuan', 'HPP Persediaan', 'Unit', 'UUID Persediaan', 'Status', 'Masalah / Detail'],
+            headers: ['ID', 'Aksi', 'Tgl Jual', 'No. Kirim', 'Nama Barang', 'Jumlah', 'Satuan', 'HPP Persediaan', 'SPOP', 'Unit', 'UUID Persediaan', 'Status', 'Masalah / Detail'],
             rows: unmatchedRows.map(function(row) {
                 return [row.id || row.id_penjualan || '', '', row.tgl_jual || '', row.nmrkirim || '', row.nama_barang || '',
                     Number(row.jumlah) || 0, row.satuan || '', Number(row.hpp_persediaan) || 0,
-                    row.unit || '', row.uuid_persediaan || '', row.status || '', row.detail || ''];
+                    row.spop || row.spop_persediaan || '', row.unit || '', row.uuid_persediaan || '',
+                    row.status || '', row.detail || ''];
             }),
             numeric: [0, 5, 7],
             sums: [5],
@@ -17515,13 +17745,12 @@ window.addEventListener('load', function() {
         var requestSeq = cekDataGenerateHistorySeq;
         cekDataGenerateHistoryPendingKey = requestKey;
         var progressToken = startCekDataProgressRequest(bulanKey);
-        $.ajax({
-            url: urlCekDataGenerateLoad,
-            type: 'POST',
-            dataType: 'json',
-            timeout: 60000,
-            data: { bulan: bulanKey, history_id: selectedHistoryId }
-        }).done(function(res) {
+        requestCekDataJson(
+            'generate-history',
+            urlCekDataGenerateLoad,
+            { bulan: bulanKey, history_id: selectedHistoryId },
+            { timeout: 60000 }
+        ).done(function(res) {
             if (requestSeq !== cekDataGenerateHistorySeq || bulanKey !== getBulanKeyCekData()) {
                 finishCekDataProgressRequest(progressToken);
                 return;
@@ -17606,12 +17835,11 @@ window.addEventListener('load', function() {
         cekDataHistoryPendingKey = bulanKey;
         var progressToken = startCekDataProgressRequest(bulanKey);
         setCekDataCompareStatus('info', 'Memuat history compare bulan ' + bulanKey + '...');
-        $.ajax({
-            url: urlCompareHistoryLoad,
-            type: 'POST',
-            dataType: 'json',
-            data: { bulan: bulanKey }
-        }).always(function() {
+        requestCekDataJson(
+            'compare-history',
+            urlCompareHistoryLoad,
+            { bulan: bulanKey }
+        ).always(function() {
             finishCekDataProgressRequest(progressToken);
         }).done(function(res) {
             if (requestSeq !== cekDataHistorySeq) {
@@ -18169,8 +18397,29 @@ window.addEventListener('load', function() {
     });
 
     $('#cekdata_bulan_persediaan, #cekdata_tahun_persediaan').on('change', function() {
+        try {
+            localStorage.setItem(PERS_CEKDATA_BULAN_KEY, String($('#cekdata_bulan_persediaan').val() || ''));
+            localStorage.setItem(PERS_CEKDATA_TAHUN_KEY, String($('#cekdata_tahun_persediaan').val() || ''));
+        } catch (eSaveCekPeriod) {
+            console.warn('Gagal menyimpan pilihan periode Cek Data:', eSaveCekPeriod);
+        }
         var bulanKey = getBulanKeyCekData();
         var cycle = beginCekDataProgressNotification(bulanKey);
+        scheduleCekDataLoadAfterPaint(bulanKey, cycle);
+    });
+
+    $('#btn-refresh-cekdata-persediaan').on('click', function() {
+        var bulanKey = getBulanKeyCekData();
+        if (!bulanKey || !userCanViewCekData || cekDataProgressState.manualRefresh) {
+            return;
+        }
+        clearCekDataLocalCacheForMonth(bulanKey);
+        cekDataProgressState.manualRefresh = true;
+        $(this).prop('disabled', true);
+        var cycle = beginCekDataProgressNotification(bulanKey);
+        $('#cekdata-load-progress-message').text(
+            'Mengambil ulang data Cek Data untuk ' + cekDataProgressMonthLabel(bulanKey) + ' dari database...'
+        );
         scheduleCekDataLoadAfterPaint(bulanKey, cycle);
     });
 
@@ -20861,11 +21110,16 @@ window.addEventListener('load', function() {
     });
 
     setTimeout(function() {
+        var cekDataBulanBeforeRestore = getBulanKeyCekData();
         applySavedFilterControlsFromStorage();
         if (typeof updateInfoBulanTambahPersediaan === 'function') {
             updateInfoBulanTambahPersediaan();
         }
         restorePersediaanTabsFromStorage();
+        if ($('#panel-cek-data').hasClass('active')
+            && getBulanKeyCekData() !== cekDataBulanBeforeRestore) {
+            loadCekDataActiveSubtab();
+        }
         initActivePersediaanDataTable();
         if (getSavedPersediaanMainTabKey() === 'data' && getSavedPersediaanDataSubTabKey() === 'tracking') {
             initPersediaanTrackingTable();

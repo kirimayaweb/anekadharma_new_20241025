@@ -38,13 +38,13 @@ $excel_jenis = isset($excel_jenis) ? trim((string) $excel_jenis) : '';
 			<tr>
 				<th>No</th>
 				<th>Tgl Transaksi</th>
-				<th>SPOP</th>
 				<th>Nama Unit</th>
 				<th>Kode Barang</th>
 				<th>Nama Barang</th>
 				<th>Jumlah Produksi</th>
 				<th>Satuan</th>
 				<th>Harga Satuan</th>
+				<th>SPOP</th>
 				<th>Total Nominal</th>
 				<th>Keterangan</th>
 			</tr>
@@ -69,13 +69,13 @@ $excel_jenis = isset($excel_jenis) ? trim((string) $excel_jenis) : '';
 			<tr>
 				<td><?php echo (int) $no; ?></td>
 				<td><?php echo persediaan_gen_proses_pembelian_format_tgl(isset($row->tgl_transaksi) ? $row->tgl_transaksi : ''); ?></td>
-				<td><?php echo htmlspecialchars($spop_tampil, ENT_QUOTES, 'UTF-8'); ?></td>
 				<td><?php echo htmlspecialchars(isset($row->nama_unit) ? (string) $row->nama_unit : '', ENT_QUOTES, 'UTF-8'); ?></td>
 				<td><?php echo htmlspecialchars(isset($row->kode_barang) ? (string) $row->kode_barang : '', ENT_QUOTES, 'UTF-8'); ?></td>
 				<td><?php echo htmlspecialchars(isset($row->nama_barang) ? (string) $row->nama_barang : '', ENT_QUOTES, 'UTF-8'); ?></td>
 				<td class="text-right" data-order="<?php echo htmlspecialchars((string) persediaan_parse_angka($jumlah), ENT_QUOTES, 'UTF-8'); ?>"><?php echo persediaan_gen_proses_pembelian_format_jumlah($jumlah); ?></td>
 				<td><?php echo htmlspecialchars(isset($row->satuan) ? (string) $row->satuan : '', ENT_QUOTES, 'UTF-8'); ?></td>
 				<td class="text-right" data-order="<?php echo htmlspecialchars((string) persediaan_parse_angka($harga_satuan), ENT_QUOTES, 'UTF-8'); ?>"><?php echo persediaan_gen_proses_pembelian_format_nominal($harga_satuan); ?></td>
+				<td><?php echo htmlspecialchars($spop_tampil, ENT_QUOTES, 'UTF-8'); ?></td>
 				<td class="text-right" data-order="<?php echo htmlspecialchars((string) $total_nominal, ENT_QUOTES, 'UTF-8'); ?>"><?php echo persediaan_gen_proses_pembelian_format_nominal($total_nominal); ?></td>
 				<td><?php echo htmlspecialchars(isset($row->keterangan) ? (string) $row->keterangan : '', ENT_QUOTES, 'UTF-8'); ?></td>
 			</tr>
