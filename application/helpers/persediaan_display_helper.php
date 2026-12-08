@@ -240,6 +240,29 @@ function persediaan_filter_rows_tab_data($rows)
 	return $filtered;
 }
 
+function persediaan_filter_rows_for_data_tab($rows, $want_jasa = false)
+{
+	if (!is_array($rows) || count($rows) === 0) {
+		return array();
+	}
+
+	$CI =& get_instance();
+	$CI->load->helper('pembelian_persediaan');
+	$filtered = array();
+
+	foreach ($rows as $row) {
+		$nama_barang_is_jasa = stripos((string) persediaan_row_get($row, 'namabarang'), 'jasa') !== false;
+		$kategori_is_jasa = function_exists('persediaan_row_is_kategori_jasa')
+			&& persediaan_row_is_kategori_jasa($row);
+
+		if ($want_jasa ? ($nama_barang_is_jasa || $kategori_is_jasa) : !$nama_barang_is_jasa) {
+			$filtered[] = $row;
+		}
+	}
+
+	return $filtered;
+}
+
 /**
  * Record tanpa sumber stok masuk.
  * Generate/recalculate tidak boleh mengisi field penjualan pada kondisi ini.

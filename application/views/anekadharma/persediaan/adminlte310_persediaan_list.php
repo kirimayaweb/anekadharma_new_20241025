@@ -51,16 +51,8 @@
                             $action_cari_form = isset($action_cari) && $action_cari ? $action_cari : site_url('persediaan/search');
                             $Persediaan_data = isset($Persediaan_data) && is_array($Persediaan_data) ? $Persediaan_data : array();
                             $this->load->helper('persediaan_display');
-                            $Persediaan_data_barang = array();
-                            $Persediaan_data_jasa = array();
-                            foreach ($Persediaan_data as $persediaan_row) {
-                                $nama_barang = isset($persediaan_row->namabarang) ? (string) $persediaan_row->namabarang : '';
-                                if (stripos($nama_barang, 'jasa') !== false) {
-                                    $Persediaan_data_jasa[] = $persediaan_row;
-                                } else {
-                                    $Persediaan_data_barang[] = $persediaan_row;
-                                }
-                            }
+                            $Persediaan_data_barang = persediaan_filter_rows_for_data_tab($Persediaan_data, false);
+                            $Persediaan_data_jasa = persediaan_filter_rows_for_data_tab($Persediaan_data, true);
                             $Persediaan_data_verifikasi = persediaan_filter_rows_verifikasi_tanpa_sumber($Persediaan_data);
                             $can_view_persediaan_restricted_tabs = !empty($can_generate_persediaan);
                             if (isset($Persediaan_data_barang_stock) && is_array($Persediaan_data_barang_stock)) {
@@ -186,7 +178,7 @@
                                 </div>
                                 <div class="tab-pane fade" id="panel-persediaan-jasa" role="tabpanel" aria-labelledby="tab-persediaan-jasa">
                                     <div class="d-flex align-items-center flex-wrap mb-2">
-                                        <span class="text-muted small mr-auto">Data persediaan dengan nama barang yang mengandung teks <strong>jasa</strong></span>
+                                        <span class="text-muted small mr-auto">Data persediaan dengan nama barang yang mengandung teks <strong>jasa</strong> atau kategori <strong>jasa</strong></span>
                                         <button type="button" class="btn btn-primary btn-sm btn-cetak-excel-persediaan-tab" data-filter="jasa">
                                             <i class="fas fa-file-excel"></i> Cetak ke Excel
                                         </button>

@@ -1389,82 +1389,84 @@
         justify-content: space-between;
         align-items: flex-start;
         flex-wrap: wrap;
-        gap: 12px;
+        gap: 18px;
         padding: 0 2px 2px;
     }
 
     .dashboard-inventory-chart-header h4 {
         margin: 0 0 5px;
         color: #174e57;
-        font-size: 18px;
+        font-size: 27px;
         font-weight: 700;
         letter-spacing: 0.1px;
     }
 
-    .dashboard-inventory-chart-header p,
-    .dashboard-inventory-chart-footnote {
+    .dashboard-inventory-chart-header p {
         margin: 0;
         color: #647d82;
-        font-size: 12px;
+        font-size: 18px;
     }
 
     .dashboard-inventory-chart-filters {
         display: flex;
         align-items: center;
-        gap: 8px;
+        gap: 12px;
     }
 
     .dashboard-inventory-chart-filters label {
         margin: 0;
         color: #365b60;
-        font-size: 12px;
+        font-size: 18px;
     }
 
     .dashboard-inventory-chart-filters select {
-        min-width: 125px;
-        height: 32px;
-        padding: 4px 8px;
+        min-width: 188px;
+        height: 48px;
+        padding: 6px 12px;
         border: 1px solid #b8d4d7;
-        border-radius: 8px;
+        border-radius: 12px;
         background-color: #fff;
         box-shadow: 0 2px 6px rgba(36, 90, 101, 0.06);
-        font-size: 13px !important;
+        font-size: 19.5px !important;
         line-height: 1.2 !important;
     }
 
     #dashboard-chart-year {
-        min-width: 82px;
+        min-width: 123px;
     }
 
     .dashboard-inventory-chart-actions {
         display: flex;
         align-items: center;
-        gap: 7px;
-        margin-left: 4px;
+        gap: 11px;
+        margin-left: 6px;
     }
 
     .dashboard-inventory-chart-actions .btn {
-        border-radius: 7px;
+        height: 36px;
+        padding: 7px 15px;
+        border-radius: 11px;
+        font-size: 18px;
         white-space: nowrap;
     }
 
     #dashboard-chart-refresh,
     #dashboard-chart-print {
         display: inline-flex;
-        width: 100px;
-        height: 32px;
+        width: 150px;
+        height: 48px;
         align-items: center;
         justify-content: center;
-        padding: 0 6px;
-        font-size: 11px;
+        padding: 0 9px;
+        font-size: 16.5px;
         white-space: nowrap;
     }
 
     .dashboard-inventory-chart-status {
-        min-height: 16px;
-        margin: 5px 2px 5px;
+        min-height: 24px;
+        margin: 8px 3px;
         color: #55757a;
-        font-size: 12px;
+        font-size: 18px;
     }
 
     .dashboard-inventory-chart-stage {

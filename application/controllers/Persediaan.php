@@ -15466,9 +15466,9 @@ class Persediaan extends CI_Controller
 		$Persediaan = $this->get_persediaan_by_bulan($bulan);
 
 		if ($filter === 'jasa') {
-			$Persediaan = persediaan_filter_rows_by_kategori_tab($Persediaan, true);
+			$Persediaan = persediaan_filter_rows_for_data_tab($Persediaan, true);
 		} elseif ($filter === 'barang') {
-			$Persediaan = persediaan_filter_rows_by_kategori_tab($Persediaan, false);
+			$Persediaan = persediaan_filter_rows_for_data_tab($Persediaan, false);
 		} else {
 			$filter = 'semua';
 		}
