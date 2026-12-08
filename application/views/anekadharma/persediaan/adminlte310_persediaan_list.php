@@ -58,6 +58,9 @@
                             if (isset($Persediaan_data_barang_stock) && is_array($Persediaan_data_barang_stock)) {
                                 $Persediaan_data_barang = $Persediaan_data_barang_stock;
                             }
+                            if (isset($Persediaan_data_jasa_stock) && is_array($Persediaan_data_jasa_stock)) {
+                                $Persediaan_data_jasa = $Persediaan_data_jasa_stock;
+                            }
                             $Persediaan_data_draft_referensi = isset($Persediaan_data_draft_referensi) && is_array($Persediaan_data_draft_referensi)
                                 ? $Persediaan_data_draft_referensi
                                 : array();

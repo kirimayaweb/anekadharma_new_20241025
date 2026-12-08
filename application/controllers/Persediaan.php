@@ -1497,13 +1497,16 @@ class Persediaan extends CI_Controller
 	{
 		$this->load->helper(array('persediaan_display', 'pembelian_persediaan'));
 		$Persediaan_data_barang_stock = null;
+		$Persediaan_data_jasa_stock = null;
 		$Persediaan_data_barang_stock_error = '';
 		$bulan = trim((string) $bulan);
 		if (preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $bulan)) {
 			try {
-				$Persediaan_data_barang_stock = $this->get_persediaan_stock_rows_by_bulan($bulan);
+				$Persediaan_data_barang_stock = $this->get_persediaan_stock_rows_by_bulan($bulan, false);
+				$Persediaan_data_jasa_stock = $this->get_persediaan_stock_rows_by_bulan($bulan, true);
 			} catch (Throwable $e) {
 				$Persediaan_data_barang_stock = array();
+				$Persediaan_data_jasa_stock = array();
 				$Persediaan_data_barang_stock_error = 'Data Stok Siap Jual tidak dapat dimuat. Silakan periksa log aplikasi atau hubungi administrator.';
 				log_message('error', 'Persediaan Stok Siap Jual gagal dimuat untuk bulan ' . $bulan . ': ' . $e->getMessage());
 			}
@@ -1530,6 +1533,7 @@ class Persediaan extends CI_Controller
 		return array(
 			'Persediaan_data' => $Persediaan,
 			'Persediaan_data_barang_stock' => $Persediaan_data_barang_stock,
+			'Persediaan_data_jasa_stock' => $Persediaan_data_jasa_stock,
 			'Persediaan_data_barang_stock_error' => $Persediaan_data_barang_stock_error,
 			'action_cari' => site_url('persediaan/search'),
 			'bulan_persediaan_selected' => $bulan,
@@ -15126,13 +15130,20 @@ class Persediaan extends CI_Controller
 		return persediaan_filter_rows_tab_data($rows);
 	}
 
-	private function get_persediaan_stock_rows_by_bulan($bulan)
+	private function get_persediaan_stock_rows_by_bulan($bulan, $want_jasa = false)
 	{
+		$jasa_conditions = array("LOWER(COALESCE(`namabarang`, '')) LIKE '%jasa%'");
+		if ($this->persediaan_field_exists('kategori')) {
+			$jasa_conditions[] = "LOWER(TRIM(COALESCE(`kategori`, ''))) = 'jasa'";
+		}
+		$jasa_condition = '(' . implode(' OR ', $jasa_conditions) . ')';
+		$tab_condition = $want_jasa ? $jasa_condition : 'NOT ' . $jasa_condition;
+
 		$query = $this->db->query(
 			"SELECT *
 			 FROM `persediaan`
 			 WHERE LEFT(COALESCE(`tanggal_beli`, ''), 7) = ?
-			   AND LOWER(COALESCE(`namabarang`, '')) NOT LIKE '%jasa%'
+			   AND " . $tab_condition . "
 			 ORDER BY `namabarang` ASC, `id` ASC",
 			array($bulan)
 		);
