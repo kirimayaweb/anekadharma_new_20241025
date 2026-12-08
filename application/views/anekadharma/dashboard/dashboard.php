@@ -45,6 +45,9 @@
                                             </option>
                                         <?php } ?>
                                     </select>
+                                    <button type="button" id="dashboard-chart-refresh" class="btn btn-danger btn-sm">
+                                        <i class="fa fa-refresh"></i> Refresh data
+                                    </button>
                                     <div class="dashboard-inventory-chart-actions">
                                         <button type="button" id="dashboard-chart-reset" class="btn btn-default btn-sm" title="Kembalikan sudut grafik">
                                             <i class="fa fa-undo"></i> Reset 3D
@@ -78,6 +81,8 @@
                                 var $month = $('#dashboard-chart-month');
                                 var $year = $('#dashboard-chart-year');
                                 var $status = $('#dashboard-chart-status');
+                                var cachePrefix = 'anekadharma.dashboard.inventory-chart.v1.';
+                                var cacheWarning = '';
                                 var activeRequest = null;
                                 var requestSequence = 0;
                                 var rotationX = 0;
@@ -281,7 +286,41 @@
                                     });
                                 }
 
-                                function refreshChart(showFeedback) {
+                                function getCacheKey(month, year) {
+                                    return cachePrefix + year + '-' + ('0' + month).slice(-2);
+                                }
+
+                                function readCachedValues(month, year) {
+                                    try {
+                                        var cached = window.localStorage.getItem(getCacheKey(month, year));
+                                        if (!cached) {
+                                            return null;
+                                        }
+                                        var values = JSON.parse(cached);
+                                        var isValid = chartLabels.every(function(item) {
+                                            return Object.prototype.hasOwnProperty.call(values, item[1]) &&
+                                                isFinite(Number(values[item[1]]));
+                                        });
+                                        if (isValid) {
+                                            return values;
+                                        }
+                                        window.localStorage.removeItem(getCacheKey(month, year));
+                                    } catch (error) {
+                                        cacheWarning = 'Cache browser tidak tersedia; mengambil data dari server.';
+                                        return null;
+                                    }
+                                    return null;
+                                }
+
+                                function saveCachedValues(month, year, values) {
+                                    try {
+                                        window.localStorage.setItem(getCacheKey(month, year), JSON.stringify(values));
+                                    } catch (error) {
+                                        cacheWarning = 'Cache browser tidak dapat disimpan.';
+                                    }
+                                }
+
+                                function refreshChart(forceRefresh) {
                                     var requestId = ++requestSequence;
                                     var selectedMonth = $month.val();
                                     var selectedYear = $year.val();
@@ -290,13 +329,24 @@
                                     if (activeRequest && activeRequest.readyState !== 4) {
                                         activeRequest.abort();
                                     }
+                                    activeRequest = null;
+                                    cacheWarning = '';
 
-                                    $status.text(showFeedback ?
-                                        'Sedang menghitung data bulan ' + selectedMonthName + ' ' + selectedYear + '...' :
-                                        'Memuat data grafik...');
-                                    if (showFeedback) {
-                                        showCalculationProgress(selectedMonthName, selectedYear);
+                                    if (!forceRefresh) {
+                                        var cachedValues = readCachedValues(selectedMonth, selectedYear);
+                                        if (cachedValues) {
+                                            if (window.Swal) {
+                                                Swal.close();
+                                            }
+                                            drawChart(cachedValues);
+                                            $status.text('Data bulan ' + selectedMonthName + ' ' + selectedYear + ' (tersimpan di browser)');
+                                            return;
+                                        }
                                     }
+
+                                    $status.text((cacheWarning ? cacheWarning + ' ' : '') +
+                                        'Sedang menghitung data bulan ' + selectedMonthName + ' ' + selectedYear + '...');
+                                    showCalculationProgress(selectedMonthName, selectedYear);
 
                                     activeRequest = $.ajax({
                                         url: chartUrl,
@@ -314,8 +364,9 @@
                                             var responseMessage = response && response.message ?
                                                 response.message :
                                                 'Data grafik tidak dapat dimuat.';
+                                            Swal.close();
                                             $status.text(responseMessage);
-                                            if (showFeedback) {
+                                            if (forceRefresh) {
                                                 Swal.fire({
                                                     icon: 'error',
                                                     title: 'Grafik gagal diperbarui',
@@ -325,9 +376,11 @@
                                             }
                                             return;
                                         }
+                                        saveCachedValues(selectedMonth, selectedYear, response.values);
                                         drawChart(response.values);
-                                        $status.text('Data bulan ' + selectedMonthName + ' ' + selectedYear);
-                                        if (showFeedback) {
+                                        $status.text('Data bulan ' + selectedMonthName + ' ' + selectedYear +
+                                            (cacheWarning ? ' (' + cacheWarning + ')' : ''));
+                                        if (forceRefresh) {
                                             Swal.fire({
                                                 icon: 'success',
                                                 title: 'Grafik berhasil diperbarui',
@@ -336,6 +389,8 @@
                                                 timer: 2000,
                                                 timerProgressBar: true
                                             });
+                                        } else {
+                                            Swal.close();
                                         }
                                     }).fail(function(xhr, statusText) {
                                         if (requestId !== requestSequence || statusText === 'abort') {
@@ -344,8 +399,9 @@
                                         var message = xhr.responseJSON && xhr.responseJSON.message ?
                                             xhr.responseJSON.message :
                                             'Gagal memuat data grafik. Silakan coba kembali.';
+                                        Swal.close();
                                         $status.text(message);
-                                        if (showFeedback) {
+                                        if (forceRefresh) {
                                             Swal.fire({
                                                 icon: 'error',
                                                 title: 'Grafik gagal dimuat',
@@ -410,8 +466,11 @@
                                 $('#dashboard-chart-print').on('click', function() {
                                     window.print();
                                 });
-                                $month.add($year).on('change', function() {
+                                $('#dashboard-chart-refresh').on('click', function() {
                                     refreshChart(true);
+                                });
+                                $month.add($year).on('change', function() {
+                                    refreshChart(false);
                                 });
                                 refreshChart(false);
                             })(jQuery);

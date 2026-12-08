@@ -2523,7 +2523,7 @@ class Persediaan extends CI_Controller
 			$record = $insert;
 			$record['id'] = $id;
 			$inventory_by_id[$id] = $record;
-			$key = $this->generate_match_key_nama_satuan_hpp(
+			$key = $this->generate_match_key_pembelian_nama_satuan_hpp_exact(
 				isset($record['namabarang']) ? $record['namabarang'] : '',
 				isset($record['satuan']) ? $record['satuan'] : '',
 				isset($record['hpp']) ? $record['hpp'] : 0
@@ -2560,9 +2560,12 @@ class Persediaan extends CI_Controller
 		}
 		$purchase_rows_source = $purchase_query->result();
 		$purchase_totals = array();
+		$purchase_spop_by_id = array();
+		$purchase_uuid_spop_by_id = array();
 		$purchase_rows = array();
 		$purchase_inserted = 0;
 		$sum_purchase_quantity = 0.0;
+		$sum_purchase_nominal = 0.0;
 		$purchase_count = count($purchase_rows_source);
 		$emit(array(
 			'type' => 'progress', 'percent' => 38,
@@ -2576,7 +2579,9 @@ class Persediaan extends CI_Controller
 			$qty = $this->parse_angka_persediaan(isset($purchase->jumlah) ? $purchase->jumlah : 0);
 			$sum_purchase_quantity += $qty;
 			$hpp = $this->parse_angka_persediaan(isset($purchase->harga_satuan) ? $purchase->harga_satuan : 0);
-			$key = $this->generate_match_key_nama_satuan_hpp($name, $unit, $hpp);
+			$purchase_nominal = $qty * $hpp;
+			$sum_purchase_nominal += $purchase_nominal;
+			$key = $this->generate_match_key_pembelian_nama_satuan_hpp_exact($name, $unit, $hpp);
 			$id = ($key !== '' && isset($inventory_key_index[$key])) ? (int) $inventory_key_index[$key] : 0;
 			$inserted = false;
 			if ($id === 0 && $key !== '' && $qty > 0) {
@@ -2662,6 +2667,12 @@ class Persediaan extends CI_Controller
 					$purchase_totals[$id] = 0.0;
 				}
 				$purchase_totals[$id] += $qty;
+				if (isset($purchase->spop) && trim((string) $purchase->spop) !== '') {
+					$purchase_spop_by_id[$id] = trim((string) $purchase->spop);
+				}
+				if (isset($purchase->uuid_spop) && trim((string) $purchase->uuid_spop) !== '') {
+					$purchase_uuid_spop_by_id[$id] = trim((string) $purchase->uuid_spop);
+				}
 			}
 			$purchase_rows[] = array(
 				'id' => isset($purchase->id) ? (int) $purchase->id : 0,
@@ -2672,7 +2683,7 @@ class Persediaan extends CI_Controller
 				'jumlah' => $qty,
 				'satuan' => $unit,
 				'harga_satuan' => $hpp,
-				'harga_total' => $this->parse_angka_persediaan(isset($purchase->harga_total) ? $purchase->harga_total : 0),
+				'harga_total' => $purchase_nominal,
 				'uuid_persediaan' => isset($purchase->uuid_persediaan) ? (string) $purchase->uuid_persediaan : '',
 				'status' => $inserted ? 'INSERT BARU' : ($id > 0 ? 'COCOK' : 'TIDAK COCOK'),
 				'id_persediaan' => $id,
@@ -2695,17 +2706,25 @@ class Persediaan extends CI_Controller
 				. '. Perubahan dibatalkan; periksa pembelian yang nama, satuan, atau HPP-nya kosong.'
 			);
 		}
+		$sum_purchase_applied_nominal = 0.0;
 		foreach ($purchase_totals as $id => $qty) {
 			$record = $inventory_by_id[$id];
 			$sa = $this->parse_angka_persediaan(isset($record['sa']) ? $record['sa'] : 0);
 			$hpp = $this->parse_angka_persediaan(isset($record['hpp']) ? $record['hpp'] : 0);
 			$total = $sa + $qty;
+			$sum_purchase_applied_nominal += $qty * $hpp;
 			$values = array(
 				'beli' => $this->format_angka_persediaan($qty),
 				'total_10' => $this->format_angka_persediaan($total),
 				'nilai_persediaan' => $this->format_angka_persediaan($total * $hpp),
 				'tuj' => $this->format_angka_persediaan($total),
 			);
+			if (isset($purchase_spop_by_id[$id]) && isset($field_lookup['spop'])) {
+				$values[$field_lookup['spop']] = $purchase_spop_by_id[$id];
+			}
+			if (isset($purchase_uuid_spop_by_id[$id]) && isset($field_lookup['uuid_spop'])) {
+				$values[$field_lookup['uuid_spop']] = $purchase_uuid_spop_by_id[$id];
+			}
 			$this->db->where('id', (int) $id);
 			if (!$this->db->update('persediaan', $values)) {
 				throw new Exception('Gagal memperbarui beli persediaan id=' . (int) $id . ': ' . $this->db->error()['message']);
@@ -2713,6 +2732,14 @@ class Persediaan extends CI_Controller
 			foreach ($values as $field => $value) {
 				$inventory_by_id[$id][$field] = $value;
 			}
+		}
+		if (abs($sum_purchase_nominal - $sum_purchase_applied_nominal) > 0.01) {
+			throw new Exception(
+				'Nominal beli persediaan tidak sama dengan SUM(tbl_pembelian.jumlah × harga_satuan). '
+				. 'Sumber=' . $this->format_angka_persediaan($sum_purchase_nominal)
+				. ', terpetakan=' . $this->format_angka_persediaan($sum_purchase_applied_nominal)
+				. '. Perubahan dibatalkan; periksa HPP pada data persediaan.'
+			);
 		}
 		$purchase_updated_rows = array();
 		foreach ($inventory_by_id as $record) {
@@ -3275,6 +3302,12 @@ class Persediaan extends CI_Controller
 			})),
 			'count_purchase_updated' => count($purchase_totals),
 			'count_purchase_inserted' => $purchase_inserted,
+			'sum_purchase_quantity' => $sum_purchase_quantity,
+			'sum_purchase_applied_quantity' => $sum_purchase_applied,
+			'sum_purchase_nominal' => $sum_purchase_nominal,
+			'sum_purchase_applied_nominal' => $sum_purchase_applied_nominal,
+			'purchase_totals_match' => abs($sum_purchase_quantity - $sum_purchase_applied) <= 0.0001
+				&& abs($sum_purchase_nominal - $sum_purchase_applied_nominal) <= 0.01,
 			'count_production' => count($production_rows),
 			'count_production_inserted' => count(array_filter($production_rows, function ($row) {
 				return isset($row['status']) && $row['status'] === 'INSERT';
@@ -3304,6 +3337,7 @@ class Persediaan extends CI_Controller
 		$row = array(
 			'id' => isset($record['id']) ? (int) $record['id'] : 0,
 			'tanggal_beli' => isset($record['tanggal_beli']) ? (string) $record['tanggal_beli'] : '2026-01-01',
+			'spop' => isset($record['spop']) ? (string) $record['spop'] : '',
 			'namabarang' => isset($record['namabarang']) ? (string) $record['namabarang'] : '',
 			'satuan' => isset($record['satuan']) ? (string) $record['satuan'] : '',
 			'hpp' => $this->parse_angka_persediaan(isset($record['hpp']) ? $record['hpp'] : 0),
@@ -3458,9 +3492,10 @@ class Persediaan extends CI_Controller
 			}
 			$rows_pembelian = $query_pembelian->result_array();
 			foreach ($rows_pembelian as &$row) {
-				foreach (array('jumlah', 'harga_satuan', 'harga_total') as $field) {
+				foreach (array('jumlah', 'harga_satuan') as $field) {
 					$row[$field] = $parse_number(isset($row[$field]) ? $row[$field] : 0);
 				}
+				$row['harga_total'] = $row['jumlah'] * $row['harga_satuan'];
 			}
 			unset($row);
 			$totals_pembelian = array(
@@ -3517,7 +3552,7 @@ class Persediaan extends CI_Controller
 			$pecah_satuan_rows = array();
 			$pecah_satuan_updated_rows = array();
 			$penjualan_updated_rows = array();
-			if ($bulan > '2026-01') {
+			if ($bulan !== '2026-01') {
 				$emit(array(
 					'type' => 'progress', 'percent' => 97,
 					'phase_label' => 'Tahap 4 dari 4 — Generate persediaan',
@@ -8093,6 +8128,27 @@ class Persediaan extends CI_Controller
 
 		$saldo_awal_updated_rows = $this->generate_persediaan_snapshot_bulan($tanggal_beli_target);
 		$pembelian_apply = $this->proses_generate_apply_pembelian_ke_beli($bulan_target);
+		if (empty($pembelian_apply['total_beli_ok']) || empty($pembelian_apply['total_nominal_beli_ok'])) {
+			throw new Exception(
+				'Verifikasi jumlah/nominal pembelian gagal: tbl_pembelian='
+				. $this->format_angka_persediaan(isset($pembelian_apply['sum_jumlah_pembelian'])
+					? $pembelian_apply['sum_jumlah_pembelian']
+					: 0)
+				. ', persediaan='
+				. $this->format_angka_persediaan(isset($pembelian_apply['sum_beli_persediaan'])
+					? $pembelian_apply['sum_beli_persediaan']
+					: 0)
+				. ', nominal tbl_pembelian='
+				. $this->format_angka_persediaan(isset($pembelian_apply['sum_nominal_pembelian'])
+					? $pembelian_apply['sum_nominal_pembelian']
+					: 0)
+				. ', nominal persediaan='
+				. $this->format_angka_persediaan(isset($pembelian_apply['sum_nominal_beli_persediaan'])
+					? $pembelian_apply['sum_nominal_beli_persediaan']
+					: 0)
+				. '. Periksa kecocokan record dan kolom beli/HPP persediaan.'
+			);
+		}
 		$this->generate_persediaan_recalculate_total_10_bulan($tanggal_beli_target, 'pembelian');
 		$pembelian_updated_rows = $this->generate_persediaan_snapshot_bulan($tanggal_beli_target);
 		$pembelian_saldo_negatif_rows = $this->generate_persediaan_build_saldo_negatif_rows(
@@ -8183,6 +8239,11 @@ class Persediaan extends CI_Controller
 			. ' vs SUM tbl_pembelian='
 			. $this->format_angka_persediaan(isset($pembelian_apply['sum_jumlah_pembelian']) ? $pembelian_apply['sum_jumlah_pembelian'] : 0)
 			. (!empty($pembelian_apply['total_beli_ok']) ? ' (SAMA)' : ' (BEDA)')
+			. ' | SUM nominal persediaan='
+			. $this->format_angka_persediaan(isset($pembelian_apply['sum_nominal_beli_persediaan']) ? $pembelian_apply['sum_nominal_beli_persediaan'] : 0)
+			. ' vs nominal tbl_pembelian='
+			. $this->format_angka_persediaan(isset($pembelian_apply['sum_nominal_pembelian']) ? $pembelian_apply['sum_nominal_pembelian'] : 0)
+			. (!empty($pembelian_apply['total_nominal_beli_ok']) ? ' (SAMA)' : ' (BEDA)')
 			. '.';
 
 		$msg_produksi = ' Produksi: insert='
@@ -8332,7 +8393,7 @@ class Persediaan extends CI_Controller
 			'id', 'tanggal_beli', 'namabarang', 'satuan', 'hpp', 'sa', 'total_10',
 		);
 		foreach (array(
-			'uuid_persediaan', 'beli', 'produksi', 'pecah_satuan_masuk',
+			'uuid_persediaan', 'uuid_spop', 'spop', 'beli', 'produksi', 'pecah_satuan_masuk',
 			'penjualan', 'pecah_satuan', 'bahan_produksi', 'nilai_persediaan',
 		) as $optional_field) {
 			if ($this->db->field_exists($optional_field, 'persediaan')) {
@@ -8558,7 +8619,10 @@ class Persediaan extends CI_Controller
 				'inserted_fase3' => 0,
 				'sum_jumlah_pembelian' => 0,
 				'sum_beli_persediaan' => 0,
+				'sum_nominal_pembelian' => 0,
+				'sum_nominal_beli_persediaan' => 0,
 				'total_beli_ok' => false,
+				'total_nominal_beli_ok' => false,
 			);
 		}
 
@@ -8590,7 +8654,7 @@ class Persediaan extends CI_Controller
 			$pid = (int) $p->id;
 			$by_id[$pid] = $p;
 
-			$key = $this->generate_match_key_pembelian_persediaan(
+			$key = $this->generate_match_key_pembelian_persediaan_exact(
 				isset($p->uuid_persediaan) ? $p->uuid_persediaan : '',
 				isset($p->namabarang) ? $p->namabarang : '',
 				isset($p->satuan) ? $p->satuan : '',
@@ -8600,7 +8664,7 @@ class Persediaan extends CI_Controller
 				$index[$key] = $pid;
 			}
 
-			$key3 = $this->generate_match_key_nama_satuan_hpp(
+			$key3 = $this->generate_match_key_pembelian_nama_satuan_hpp_exact(
 				isset($p->namabarang) ? $p->namabarang : '',
 				isset($p->satuan) ? $p->satuan : '',
 				isset($p->hpp) ? $p->hpp : ''
@@ -8649,10 +8713,14 @@ class Persediaan extends CI_Controller
 
 		$agg_beli = array();
 		$agg_tgl_po = array();
+		$agg_spop = array();
+		$agg_uuid_spop = array();
 		$matched = array();
 		$unmatched = array();
 		$total_pembelian = 0;
 		$sum_jumlah_pembelian = 0.0;
+		$sum_nominal_pembelian = 0.0;
+		$sum_nominal_beli_persediaan = 0.0;
 		$no_m = 0;
 		$matched_fase1 = 0;
 
@@ -8698,10 +8766,12 @@ class Persediaan extends CI_Controller
 				$harga = isset($r->harga_satuan) ? $r->harga_satuan : 0;
 				$jumlah = $this->parse_angka_persediaan(isset($r->jumlah) ? $r->jumlah : 0);
 				$sum_jumlah_pembelian += $jumlah;
-				$harga_total = isset($r->harga_total) ? $r->harga_total : ($jumlah * $this->parse_angka_persediaan($harga));
+				$harga_n = $this->parse_angka_persediaan($harga);
+				$harga_total = $jumlah * $harga_n;
+				$sum_nominal_pembelian += $harga_total;
 				$tgl_po_norm = $this->normalize_tanggal_po_persediaan(isset($r->tgl_po) ? $r->tgl_po : '');
 
-				$key = $this->generate_match_key_pembelian_persediaan($uuid, $uraian, $satuan, $harga);
+				$key = $this->generate_match_key_pembelian_persediaan_exact($uuid, $uraian, $satuan, $harga);
 				$base = array(
 					'sumber_tabel' => $tabel,
 					'id_pembelian' => isset($r->id) ? (int) $r->id : 0,
@@ -8717,7 +8787,7 @@ class Persediaan extends CI_Controller
 					'satuan' => $satuan,
 					'konsumen' => isset($r->konsumen) ? (string) $r->konsumen : '',
 					'harga_satuan' => isset($r->harga_satuan) ? (string) $r->harga_satuan : '',
-					'harga_total' => $this->format_angka_persediaan($this->parse_angka_persediaan($harga_total)),
+					'harga_total' => $this->format_angka_persediaan($harga_total),
 					'statuslu' => isset($r->statuslu) ? (string) $r->statuslu : '',
 					'uuid_persediaan' => $uuid,
 					'uuid_barang' => isset($r->uuid_barang) ? trim((string) $r->uuid_barang) : '',
@@ -8732,6 +8802,12 @@ class Persediaan extends CI_Controller
 					$agg_beli[$pid] += $jumlah;
 					if ($tgl_po_norm !== '') {
 						$agg_tgl_po[$pid] = $tgl_po_norm;
+					}
+					if (trim((string) $base['spop']) !== '') {
+						$agg_spop[$pid] = trim((string) $base['spop']);
+					}
+					if (trim((string) $base['uuid_spop']) !== '') {
+						$agg_uuid_spop[$pid] = trim((string) $base['uuid_spop']);
 					}
 
 					$no_m++;
@@ -8777,7 +8853,7 @@ class Persediaan extends CI_Controller
 			if ($tgl_po_norm === '') {
 				$tgl_po_norm = $this->normalize_tanggal_po_persediaan(isset($urow['tgl_po']) ? $urow['tgl_po'] : '');
 			}
-			$key3 = $this->generate_match_key_nama_satuan_hpp($uraian, $satuan, $harga);
+			$key3 = $this->generate_match_key_pembelian_nama_satuan_hpp_exact($uraian, $satuan, $harga);
 
 			$pid = 0;
 			if ($key3 !== '') {
@@ -8788,11 +8864,11 @@ class Persediaan extends CI_Controller
 				}
 			}
 
-			if ($pid > 0 && $uuid !== '') {
+			if ($pid > 0) {
 				$pers = isset($by_id[$pid]) ? $by_id[$pid] : null;
 				$uuid_lama = $pers ? trim((string) $pers->uuid_persediaan) : '';
 
-				if (strtolower($uuid_lama) !== strtolower($uuid)) {
+				if ($uuid !== '' && strtolower($uuid_lama) !== strtolower($uuid)) {
 					$this->db->where('id', $pid);
 					$this->db->update('persediaan', array('uuid_persediaan' => $uuid));
 					$uuid_synced++;
@@ -8802,8 +8878,8 @@ class Persediaan extends CI_Controller
 					}
 				}
 
-				$key_baru = $this->generate_match_key_pembelian_persediaan($uuid, $uraian, $satuan, $harga);
-				if ($key_baru !== '') {
+				$key_baru = $this->generate_match_key_pembelian_persediaan_exact($uuid, $uraian, $satuan, $harga);
+				if ($key_baru !== '' && $uuid !== '') {
 					$index[$key_baru] = $pid;
 				}
 
@@ -8813,6 +8889,12 @@ class Persediaan extends CI_Controller
 				$agg_beli[$pid] += $jumlah;
 				if ($tgl_po_norm !== '') {
 					$agg_tgl_po[$pid] = $tgl_po_norm;
+				}
+				if (trim((string) $urow['spop']) !== '') {
+					$agg_spop[$pid] = trim((string) $urow['spop']);
+				}
+				if (trim((string) $urow['uuid_spop']) !== '') {
+					$agg_uuid_spop[$pid] = trim((string) $urow['uuid_spop']);
 				}
 
 				$no_m++;
@@ -8847,6 +8929,8 @@ class Persediaan extends CI_Controller
 					$sa_val = $this->parse_angka_persediaan(isset($row_fresh->sa) ? $row_fresh->sa : 0);
 				}
 			}
+			$hpp_beli = $this->parse_angka_persediaan($pers && isset($pers->hpp) ? $pers->hpp : 0);
+			$sum_nominal_beli_persediaan += (float) $sum_jumlah * $hpp_beli;
 			$total_10_baru = $sa_val + (float) $sum_jumlah;
 			$total_10_tampil = $this->format_angka_persediaan($total_10_baru);
 
@@ -8864,6 +8948,12 @@ class Persediaan extends CI_Controller
 				}
 			} elseif ($has_tanggal) {
 				$data_upd['tanggal'] = $tanggal_tampil_bulan;
+			}
+			if (isset($agg_spop[$pid]) && $this->db->field_exists('spop', 'persediaan')) {
+				$data_upd['spop'] = $agg_spop[$pid];
+			}
+			if (isset($agg_uuid_spop[$pid]) && $this->db->field_exists('uuid_spop', 'persediaan')) {
+				$data_upd['uuid_spop'] = $agg_uuid_spop[$pid];
 			}
 
 			$this->db->where('id', (int) $pid);
@@ -8935,6 +9025,12 @@ class Persediaan extends CI_Controller
 				'tuj' => $total_10_tampil,
 				'spop' => isset($urow['spop']) ? (string) $urow['spop'] : '0',
 			);
+			if ($uuid !== '' && $this->db->field_exists('uuid_persediaan', 'persediaan')) {
+				$data_insert['uuid_persediaan'] = $uuid;
+			}
+			if (!empty($urow['uuid_spop']) && $this->db->field_exists('uuid_spop', 'persediaan')) {
+				$data_insert['uuid_spop'] = (string) $urow['uuid_spop'];
+			}
 			if ($has_tgl_persediaan) {
 				$data_insert['tgl_persediaan'] = $tgl_awal;
 			}
@@ -8987,6 +9083,7 @@ class Persediaan extends CI_Controller
 
 			$inserted_fase3++;
 			$updated_beli++;
+			$sum_nominal_beli_persediaan += $jumlah * $hpp_n;
 			$no_m++;
 			$urow['no'] = $no_m;
 			$urow['status'] = 'INSERT_BARU';
@@ -9025,6 +9122,7 @@ class Persediaan extends CI_Controller
 		}
 		$sum_beli_persediaan = $row_sum_beli ? (float) $row_sum_beli->total_beli : 0.0;
 		$total_beli_ok = abs($sum_beli_persediaan - $sum_jumlah_pembelian) < 0.0001;
+		$total_nominal_beli_ok = abs($sum_nominal_beli_persediaan - $sum_nominal_pembelian) < 0.01;
 
 		return array(
 			'ok' => true,
@@ -9042,7 +9140,10 @@ class Persediaan extends CI_Controller
 			'inserted_fase3' => $inserted_fase3,
 			'sum_jumlah_pembelian' => $sum_jumlah_pembelian,
 			'sum_beli_persediaan' => $sum_beli_persediaan,
+			'sum_nominal_pembelian' => $sum_nominal_pembelian,
+			'sum_nominal_beli_persediaan' => $sum_nominal_beli_persediaan,
 			'total_beli_ok' => $total_beli_ok,
+			'total_nominal_beli_ok' => $total_nominal_beli_ok,
 			'tgl_awal' => $tgl_awal,
 			'tgl_akhir' => $tgl_akhir,
 		);
@@ -9062,6 +9163,32 @@ class Persediaan extends CI_Controller
 			return '';
 		}
 		return date('Y-m-d', $ts);
+	}
+
+	private function generate_match_key_pembelian_nama_satuan_hpp_exact($nama, $satuan, $hpp)
+	{
+		$nama = trim((string) $nama);
+		$satuan = trim((string) $satuan);
+		if ($nama === '' || $satuan === '') {
+			return '';
+		}
+
+		return serialize(array(
+			$nama,
+			$satuan,
+			number_format($this->parse_angka_persediaan($hpp), 4, '.', ''),
+		));
+	}
+
+	private function generate_match_key_pembelian_persediaan_exact($uuid, $nama, $satuan, $hpp)
+	{
+		$uuid = strtolower(trim((string) $uuid));
+		$key = $this->generate_match_key_pembelian_nama_satuan_hpp_exact($nama, $satuan, $hpp);
+		if ($uuid === '' || $key === '') {
+			return '';
+		}
+
+		return $uuid . '|' . $key;
 	}
 
 	/**
@@ -12192,10 +12319,182 @@ class Persediaan extends CI_Controller
 	/**
 	 * AJAX: baca snapshot Generate yang dipilih, atau yang terakhir, untuk bulan terpilih.
 	 */
+	private function _cek_data_pembelian_history_compare($bulan, array $history_rows)
+	{
+		$unavailable = array(
+			'available' => false,
+			'message' => 'Data pembelian sumber tidak dapat dibandingkan.',
+			'difference_count' => 0,
+			'differences' => array(),
+		);
+		$ts_bulan = strtotime($bulan . '-01');
+		if ($ts_bulan === false || !$this->db->table_exists('tbl_pembelian')) {
+			$unavailable['message'] = 'Tabel tbl_pembelian tidak tersedia untuk dibandingkan.';
+			return $unavailable;
+		}
+
+		$tgl_awal = date('Y-m-01 00:00:00', $ts_bulan);
+		$tgl_akhir = date('Y-m-t 23:59:59', $ts_bulan);
+		$query = $this->db->query(
+			"SELECT `id`, `tgl_po`, `spop`, `supplier_nama`, `uraian`, `jumlah`, `satuan`, `harga_satuan`
+			FROM `tbl_pembelian`
+			WHERE `tgl_po` BETWEEN ? AND ?
+			ORDER BY `tgl_po`, `spop`, `id`",
+			array($tgl_awal, $tgl_akhir)
+		);
+		if ($query === false) {
+			$error = $this->db->error();
+			$unavailable['message'] = 'Gagal membaca data tbl_pembelian: '
+				. (!empty($error['message']) ? $error['message'] : 'query gagal.');
+			log_message('error', 'Cek Data Generate gagal membaca tbl_pembelian bulan ' . $bulan . ': ' . $unavailable['message']);
+			return $unavailable;
+		}
+
+		$source_rows = $query->result_array();
+		$history_by_id = array();
+		$source_by_id = array();
+		$history_qty = 0.0;
+		$history_amount = 0.0;
+		$source_qty = 0.0;
+		$source_amount = 0.0;
+		$differences = array();
+		$get_value = function ($row, $key, $default = '') {
+			if (is_array($row) && array_key_exists($key, $row)) {
+				return $row[$key];
+			}
+			if (is_object($row) && isset($row->$key)) {
+				return $row->$key;
+			}
+			return $default;
+		};
+		$number = function ($value) {
+			return persediaan_parse_angka($value);
+		};
+		$add_difference = function ($status, $history, $source, $field_names) use ($get_value, $number) {
+			$history_qty = $get_value($history, 'jumlah', '');
+			$source_qty = $get_value($source, 'jumlah', '');
+			$history_price = $get_value($history, 'harga_satuan', '');
+			$source_price = $get_value($source, 'harga_satuan', '');
+			$history_total = $get_value($history, 'harga_total', '');
+			$source_total = $source === null
+				? ''
+				: $number($source_qty) * $number($source_price);
+			$history_id = (int) $get_value($history, 'id', 0);
+			if ($history_id < 1) {
+				$history_id = $get_value($history, 'id_pembelian', '');
+			}
+			$source_id = $get_value($source, 'id', '');
+
+			return array(
+				'status' => $status,
+				'id' => $history_id !== '' ? $history_id : $source_id,
+				'field_diff' => implode(', ', $field_names),
+				'tgl_po_history' => $get_value($history, 'tgl_po', ''),
+				'tgl_po_pembelian' => $get_value($source, 'tgl_po', ''),
+				'spop_history' => $get_value($history, 'spop', ''),
+				'spop_pembelian' => $get_value($source, 'spop', ''),
+				'supplier_history' => $get_value($history, 'supplier_nama', ''),
+				'supplier_pembelian' => $get_value($source, 'supplier_nama', ''),
+				'uraian_history' => $get_value($history, 'uraian', ''),
+				'uraian_pembelian' => $get_value($source, 'uraian', ''),
+				'jumlah_history' => $history_qty,
+				'jumlah_pembelian' => $source_qty,
+				'satuan_history' => $get_value($history, 'satuan', ''),
+				'satuan_pembelian' => $get_value($source, 'satuan', ''),
+				'harga_satuan_history' => $history_price,
+				'harga_satuan_pembelian' => $source_price,
+				'harga_total_history' => $history_total,
+				'harga_total_pembelian' => $source_total,
+			);
+		};
+
+		foreach ($history_rows as $row) {
+			$id = (int) $get_value($row, 'id', 0);
+			if ($id < 1) {
+				$id = (int) $get_value($row, 'id_pembelian', 0);
+			}
+			$history_qty += $number($get_value($row, 'jumlah', 0));
+			$history_amount += $number($get_value($row, 'harga_total', 0));
+			if ($id < 1) {
+				$differences[] = $add_difference('ID tidak tersedia di history', $row, null, array('ID'));
+				continue;
+			}
+			$history_by_id[$id] = $row;
+		}
+
+		foreach ($source_rows as $row) {
+			$id = (int) $get_value($row, 'id', 0);
+			$source_by_id[$id] = $row;
+			$qty = $number($get_value($row, 'jumlah', 0));
+			$price = $number($get_value($row, 'harga_satuan', 0));
+			$source_qty += $qty;
+			$source_amount += $qty * $price;
+		}
+
+		$labels = array(
+			'tgl_po' => 'Tanggal',
+			'spop' => 'SPOP',
+			'supplier_nama' => 'Supplier',
+			'uraian' => 'Uraian',
+			'jumlah' => 'Jumlah',
+			'satuan' => 'Satuan',
+			'harga_satuan' => 'Harga satuan',
+			'harga_total' => 'Harga total',
+		);
+		foreach ($history_by_id as $id => $history) {
+			if (!isset($source_by_id[$id])) {
+				$differences[] = $add_difference('Hanya di history Generate', $history, null, array('Record'));
+				continue;
+			}
+			$source = $source_by_id[$id];
+			$field_differences = array();
+			foreach ($labels as $field => $label) {
+				$history_value = $get_value($history, $field, '');
+				if ($field === 'harga_total') {
+					$history_value = $number($history_value);
+					$source_value = $number($get_value($source, 'jumlah', 0))
+						* $number($get_value($source, 'harga_satuan', 0));
+					$is_different = round($history_value, 2) !== round($source_value, 2);
+				} elseif (in_array($field, array('jumlah', 'harga_satuan'), true)) {
+					$source_value = $number($get_value($source, $field, 0));
+					$is_different = abs($number($history_value) - $source_value) > 0.00000001;
+				} else {
+					$source_value = trim((string) $get_value($source, $field, ''));
+					$is_different = trim((string) $history_value) !== $source_value;
+				}
+				if ($is_different) {
+					$field_differences[] = $label;
+				}
+			}
+			if (!empty($field_differences)) {
+				$differences[] = $add_difference('Nilai record berbeda', $history, $source, $field_differences);
+			}
+		}
+
+		foreach ($source_by_id as $id => $source) {
+			if (!isset($history_by_id[$id])) {
+				$differences[] = $add_difference('Hanya di tbl_pembelian', null, $source, array('Record'));
+			}
+		}
+
+		return array(
+			'available' => true,
+			'message' => '',
+			'history_count' => count($history_rows),
+			'source_count' => count($source_rows),
+			'history_qty' => $history_qty,
+			'source_qty' => $source_qty,
+			'history_amount' => $history_amount,
+			'source_amount' => $source_amount,
+			'difference_count' => count($differences),
+			'differences' => $differences,
+		);
+	}
+
 	public function ajax_cek_data_generate_load()
 	{
 		// Read-only snapshot access is shared with authenticated users of the Penjualan page.
-		$this->load->helper('pembelian_persediaan');
+		$this->load->helper(array('pembelian_persediaan', 'persediaan_display'));
 
 		$bulan = trim((string) $this->input->post('bulan', TRUE));
 		if (!preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $bulan)) {
@@ -12293,6 +12592,12 @@ class Persediaan extends CI_Controller
 					$rekap_data[$table_key] = $table_rows;
 				}
 				$rekap_data = array_merge($meta_rows[0], $rekap_data);
+				$rekap_data['pembelian_compare'] = $this->_cek_data_pembelian_history_compare(
+					$bulan,
+					isset($rekap_data['pembelian_rows']) && is_array($rekap_data['pembelian_rows'])
+						? $rekap_data['pembelian_rows']
+						: array()
+				);
 				$result = array(
 					'ok' => true,
 					'found' => true,

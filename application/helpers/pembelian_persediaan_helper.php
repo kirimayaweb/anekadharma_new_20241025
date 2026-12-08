@@ -18380,9 +18380,62 @@ function persediaan_history_generate_rekap_jenis_definitions()
 /**
  * Pastikan semua tabel history + generate_* siap (lokal & server).
  */
+function persediaan_generate_ensure_beli_column_capacity($CI)
+{
+	if (!$CI->db->table_exists('persediaan')) {
+		return;
+	}
+
+	$query = $CI->db->query(
+		"SHOW COLUMNS FROM `persediaan` LIKE " . $CI->db->escape('beli')
+	);
+	if ($query === false) {
+		$error = $CI->db->error();
+		throw new Exception('Gagal memeriksa kolom persediaan.beli: '
+			. (!empty($error['message']) ? $error['message'] : 'query gagal.'));
+	}
+
+	$field = $query->row();
+	if (!$field) {
+		throw new Exception('Kolom persediaan.beli tidak ditemukan.');
+	}
+
+	$type = strtolower(trim((string) $field->Type));
+	if (!preg_match('/^(?:var)?char\((\d+)\)$/', $type, $matches)
+		|| (int) $matches[1] >= 50) {
+		return;
+	}
+
+	$nullable = strtoupper((string) $field->Null) === 'YES' ? 'NULL' : 'NOT NULL';
+	$default = $field->Default === null
+		? ''
+		: ' DEFAULT ' . $CI->db->escape($field->Default);
+	$alter_ok = $CI->db->query(
+		'ALTER TABLE `persediaan` MODIFY COLUMN `beli` VARCHAR(50) '
+			. $nullable . $default
+	);
+	if (!$alter_ok) {
+		$error = $CI->db->error();
+		$message = !empty($error['message']) ? $error['message'] : 'kesalahan database tidak diketahui.';
+		log_message('error', 'Gagal memperbesar kolom persediaan.beli: ' . $message);
+		throw new Exception('Gagal memperbesar kolom persediaan.beli: ' . $message);
+	}
+
+	$verify_query = $CI->db->query(
+		"SHOW COLUMNS FROM `persediaan` LIKE " . $CI->db->escape('beli')
+	);
+	$verify_field = $verify_query ? $verify_query->row() : null;
+	if (!$verify_field
+		|| !preg_match('/^(?:var)?char\((\d+)\)$/', strtolower((string) $verify_field->Type), $verify_matches)
+		|| (int) $verify_matches[1] < 50) {
+		throw new Exception('Verifikasi kapasitas kolom persediaan.beli gagal setelah perubahan skema.');
+	}
+}
+
 function persediaan_generate_schema_ensure_all($CI, $include_purchase_tracking = true)
 {
 	persediaan_generate_ensure_transaction_audit_columns($CI, $include_purchase_tracking);
+	persediaan_generate_ensure_beli_column_capacity($CI);
 	$hist_ok = persediaan_history_generate_ensure_tables($CI);
 	$gen_ok = generate_hasil_datatable_ensure_tables($CI);
 	tbl_penjualan_ensure_verified_persediaan_column($CI);

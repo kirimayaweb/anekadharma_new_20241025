@@ -886,7 +886,7 @@
                                                 <div class="table-responsive">
                                                     <table id="tbl-gen-rekap-pembelian-updated" class="table table-sm table-bordered table-striped table-hover display nowrap" style="width:100%;">
                                                 <thead><tr>
-                                                    <th>ID</th><th>Tanggal</th><th>Nama Barang</th><th>Satuan</th><th>HPP</th>
+                                                    <th>ID</th><th>Tanggal</th><th>SPOP</th><th>Nama Barang</th><th>Satuan</th><th>HPP</th>
                                                     <th>SA</th><th>Beli</th><th>Total 10</th><th>Nilai Persediaan</th>
                                                 </tr></thead>
                                                 <tbody></tbody>
@@ -3063,7 +3063,7 @@
                                 <div class="col-md-12">
                                     <h5 class="mb-2">Cek Data Persediaan</h5>
                                     <p class="text-muted small mb-0">
-                                        Menampilkan hasil Generate yang tersimpan untuk bulan terpilih tanpa menjalankan kalkulasi. Data Compare dibaca terpisah saat tab Data Compare dibuka.
+                                        Menampilkan hasil Generate dari history tanpa menjalankan kalkulasi. Data Pembelian diperiksa terhadap tbl_pembelian untuk periode yang sama; data Compare dibaca saat tab Data Compare dibuka.
                                     </p>
                                 </div>
                             </div>
@@ -13727,7 +13727,7 @@ window.addEventListener('load', function() {
         });
         var purchasedInventoryRows = (result.pembelian_updated_rows || []).map(function(row) {
             return [
-                row.id, row.tanggal_beli, row.namabarang, row.satuan, Number(row.hpp) || 0,
+                row.id, row.tanggal_beli, row.spop || '', row.namabarang, row.satuan, Number(row.hpp) || 0,
                 Number(row.sa) || 0, Number(row.beli) || 0, Number(row.total_10) || 0,
                 Number(row.nilai_persediaan) || 0
             ];
@@ -13817,9 +13817,10 @@ window.addEventListener('load', function() {
         ], [5, 8], [1, 'asc']);
         initializeGenerateRekapTable('#tbl-gen-rekap-pembelian-updated', purchasedInventoryRows, [
             generateRekapNumberColumn(0), generateRekapTextColumn(1), generateRekapTextColumn(2),
-            generateRekapTextColumn(3), generateRekapNumberColumn(4), generateRekapNumberColumn(5),
-            generateRekapNumberColumn(6), generateRekapNumberColumn(7), generateRekapNumberColumn(8)
-        ], [5, 6, 7, 8], [2, 'asc']);
+            generateRekapTextColumn(3), generateRekapTextColumn(4), generateRekapNumberColumn(5),
+            generateRekapNumberColumn(6), generateRekapNumberColumn(7), generateRekapNumberColumn(8),
+            generateRekapNumberColumn(9)
+        ], [6, 7, 8, 9], [3, 'asc']);
         initializeGenerateRekapTable('#tbl-gen-rekap-produksi', productionRows, [
             generateRekapNumberColumn(0), generateRekapTextColumn(1), generateRekapTextColumn(2),
             generateRekapTextColumn(3), generateRekapTextColumn(4), generateRekapNumberColumn(5),
@@ -14069,7 +14070,17 @@ window.addEventListener('load', function() {
                         + ', saldo bukan nol untuk bulan berikutnya: '
                         + (Number(result.count_carry_forward) || 0) + ' record, total_10='
                         + formatGenerateRekapNumber(Number(result.carry_forward_total_10) || 0)
-                        + '. Sepuluh DataTable Januari 2026 berhasil dimuat.'
+                        + '. Rekonsiliasi pembelian: jumlah '
+                        + formatGenerateRekapNumber(Number(result.sum_purchase_quantity) || 0)
+                        + ' sumber = '
+                        + formatGenerateRekapNumber(Number(result.sum_purchase_applied_quantity) || 0)
+                        + ' beli persediaan; nominal '
+                        + formatGenerateRekapNumber(Number(result.sum_purchase_nominal) || 0)
+                        + ' sumber = '
+                        + formatGenerateRekapNumber(Number(result.sum_purchase_applied_nominal) || 0)
+                        + ' nominal beli persediaan. '
+                        + (result.purchase_totals_match ? 'SAMA.' : 'BERBEDA.')
+                        + ' Sepuluh DataTable Januari 2026 berhasil dimuat.'
                     : 'Tiga tabel rekap ' + result.bulan_target_label + ' berhasil dimuat.';
                 resultText += result.history_saved
                     ? ' Riwayat tersimpan (#' + result.history_id + ').'
@@ -16475,6 +16486,50 @@ window.addEventListener('load', function() {
     function renderCekDataGenerateRekapHistory(res, bulanKey) {
         var $results = $('#cekdata-generate-results');
         var data = res.rekap_data || {};
+        var pembelianCompare = data.pembelian_compare || null;
+        var purchaseRows = Array.isArray(data.pembelian_rows) ? data.pembelian_rows : [];
+        var purchaseSnapshotRows = Array.isArray(data.pembelian_updated_rows) ? data.pembelian_updated_rows : [];
+        var purchaseMovementById = Object.create(null);
+        var purchaseSnapshotBeliTotal = 0;
+        var purchaseMovementQty = 0;
+        var purchaseMovementNominal = 0;
+        purchaseSnapshotRows.forEach(function(row) {
+            var id = String(Number(row.id) || 0);
+            if (id === '0') {
+                return;
+            }
+            var sa = Number(row.sa) || 0;
+            var total10 = Number(row.total_10) || 0;
+            var hpp = Number(row.hpp) || 0;
+            var beli = total10 - sa;
+            purchaseMovementById[id] = beli;
+            purchaseSnapshotBeliTotal += Number(row.beli) || 0;
+            purchaseMovementQty += beli;
+            purchaseMovementNominal += beli * hpp;
+        });
+        var hasPurchaseMovementSnapshot = Object.keys(purchaseMovementById).length > 0;
+        var purchaseSourceQty = pembelianCompare && pembelianCompare.available
+            ? Number(pembelianCompare.source_qty) || 0
+            : purchaseRows.reduce(function(total, row) {
+                return total + (Number(row.jumlah) || 0);
+            }, 0);
+        var purchaseSourceNominal = pembelianCompare && pembelianCompare.available
+            ? Number(pembelianCompare.source_amount) || 0
+            : purchaseRows.reduce(function(total, row) {
+                var totalHarga = Number(row.harga_total);
+                return total + (isFinite(totalHarga)
+                    ? totalHarga
+                    : (Number(row.jumlah) || 0) * (Number(row.harga_satuan) || 0));
+            }, 0);
+        function getPurchaseMovement(row) {
+            var id = String(Number(row && row.id) || 0);
+            if (hasPurchaseMovementSnapshot) {
+                return Object.prototype.hasOwnProperty.call(purchaseMovementById, id)
+                    ? purchaseMovementById[id]
+                    : 0;
+            }
+            return Number(row && row.beli) || 0;
+        }
         var unitColumns = Array.isArray(data.unit_columns) ? data.unit_columns : [];
         var salesRows = Array.isArray(data.penjualan_rows) ? data.penjualan_rows : [];
         var unmatchedRows = salesRows.filter(function(row) {
@@ -16502,24 +16557,36 @@ window.addEventListener('load', function() {
             {
                 title: '2. Data Pembelian ' + (data.bulan_target_label || bulanKey),
                 headers: ['ID', 'Tgl PO', 'SPOP', 'Supplier', 'Uraian', 'Jumlah', 'Satuan', 'Harga Satuan', 'Harga Total', 'UUID Persediaan', 'Status'],
-                rows: (data.pembelian_rows || []).map(function(row) {
+                rows: purchaseRows.map(function(row) {
                     return [row.id, row.tgl_po, row.spop, row.supplier_nama, row.uraian,
                         Number(row.jumlah) || 0, row.satuan, Number(row.harga_satuan) || 0,
                         Number(row.harga_total) || 0, row.uuid_persediaan, row.status || ''];
                 }),
+                pembelianCompare: pembelianCompare,
                 numeric: [0, 5, 7, 8], sums: [5, 8], order: [1, 'asc']
             },
             {
                 title: '3. Hasil Pembelian ke Persediaan ' + (data.bulan_target_label || bulanKey),
-                headers: ['ID', 'Tanggal', 'Nama Barang', 'Satuan', 'HPP', 'SA', 'Beli', 'Total 10', 'Nilai Persediaan'],
-                rows: (data.pembelian_updated_rows || []).map(function(row) {
-                    return [row.id, row.tanggal_beli, row.namabarang, row.satuan, Number(row.hpp) || 0,
-                        Number(row.sa) || 0, Number(row.beli) || 0, Number(row.total_10) || 0,
+                headers: ['ID', 'Tanggal', 'SPOP', 'Nama Barang', 'Satuan', 'HPP', 'SA', 'Beli', 'Nominal Beli', 'Total 10', 'Nilai Persediaan'],
+                rows: purchaseSnapshotRows.map(function(row) {
+                    var beli = getPurchaseMovement(row);
+                    var hpp = Number(row.hpp) || 0;
+                    return [row.id, row.tanggal_beli, row.spop || '', row.namabarang, row.satuan, Number(row.hpp) || 0,
+                        Number(row.sa) || 0, beli, beli * hpp, Number(row.total_10) || 0,
                         Number(row.nilai_persediaan) || 0];
                 }),
                 negativeRows: data.pembelian_saldo_negatif_rows || [],
                 negativeReportAvailable: Number(data.saldo_negatif_report_version) >= 1,
-                numeric: [0, 4, 5, 6, 7, 8], sums: [5, 6, 7, 8], order: [2, 'asc']
+                pembelianMovement: {
+                    sourceQty: purchaseSourceQty,
+                    sourceNominal: purchaseSourceNominal,
+                    snapshotBeliQty: purchaseSnapshotBeliTotal,
+                    movementQty: purchaseMovementQty,
+                    movementNominal: purchaseMovementNominal,
+                    matchesSource: Math.abs(purchaseMovementQty - purchaseSourceQty) <= 0.0001
+                        && Math.abs(purchaseMovementNominal - purchaseSourceNominal) <= 0.01
+                },
+                numeric: [0, 5, 6, 7, 8, 9, 10], sums: [6, 7, 8, 9, 10], order: [3, 'asc']
             },
             {
                 title: '4. Data Produksi ' + (data.bulan_target_label || bulanKey),
@@ -16541,18 +16608,20 @@ window.addEventListener('load', function() {
             },
             {
                 title: '5. Hasil Produksi ke Persediaan ' + (data.bulan_target_label || bulanKey),
-                headers: ['ID', 'Tanggal', 'Nama Barang', 'Satuan', 'HPP', 'SA', 'Beli', 'Jumlah Produksi', 'Bahan Produksi', 'Total 10', 'Nilai Persediaan'],
+                headers: ['ID', 'Tanggal', 'Nama Barang', 'Satuan', 'HPP', 'SA', 'Beli', 'Nominal Beli', 'Jumlah Produksi', 'Bahan Produksi', 'Total 10', 'Nilai Persediaan'],
                 rows: (data.produksi_updated_rows || []).map(function(row) {
+                    var beli = getPurchaseMovement(row);
+                    var hpp = Number(row.hpp) || 0;
                     return [row.id, row.tanggal_beli, row.namabarang, row.satuan, Number(row.hpp) || 0,
-                        Number(row.sa) || 0, Number(row.beli) || 0,
+                        Number(row.sa) || 0, beli, beli * hpp,
                         Number(row.produksi) || 0, Number(row.bahan_produksi) || 0,
                         Number(row.total_10) || 0,
                         Number(row.nilai_persediaan) || 0];
                 }),
                 negativeRows: data.produksi_saldo_negatif_rows || [],
                 negativeReportAvailable: Number(data.saldo_negatif_report_version) >= 1,
-                numeric: [0, 4, 5, 6, 7, 8, 9, 10],
-                sums: [5, 6, 7, 8, 9, 10], order: [2, 'asc']
+                numeric: [0, 4, 5, 6, 7, 8, 9, 10, 11],
+                sums: [5, 6, 7, 8, 9, 10, 11], order: [2, 'asc']
             },
             {
                 title: '6. Data Pecah Satuan ' + (data.bulan_target_label || bulanKey),
@@ -16570,18 +16639,20 @@ window.addEventListener('load', function() {
             },
             {
                 title: '7. Hasil Update Pecah Satuan ke Persediaan ' + (data.bulan_target_label || bulanKey),
-                headers: ['ID', 'Tanggal', 'Nama Barang', 'Satuan', 'HPP', 'SA', 'Beli', 'Produksi', 'Bahan Produksi', 'Jumlah Pecah Satuan', 'Bahan Pecah Satuan', 'Total 10', 'Nilai Persediaan'],
+                headers: ['ID', 'Tanggal', 'Nama Barang', 'Satuan', 'HPP', 'SA', 'Beli', 'Nominal Beli', 'Produksi', 'Bahan Produksi', 'Jumlah Pecah Satuan', 'Bahan Pecah Satuan', 'Total 10', 'Nilai Persediaan'],
                 rows: (data.pecah_satuan_updated_rows || []).map(function(row) {
+                    var beli = getPurchaseMovement(row);
+                    var hpp = Number(row.hpp) || 0;
                     return [row.id, row.tanggal_beli, row.namabarang, row.satuan, Number(row.hpp) || 0,
-                        Number(row.sa) || 0, Number(row.beli) || 0,
+                        Number(row.sa) || 0, beli, beli * hpp,
                         Number(row.produksi) || 0, Number(row.bahan_produksi) || 0,
                         Number(row.pecah_satuan_masuk) || 0, Number(row.pecah_satuan) || 0,
                         Number(row.total_10) || 0, Number(row.nilai_persediaan) || 0];
                 }),
                 negativeRows: data.pecah_satuan_saldo_negatif_rows || [],
                 negativeReportAvailable: Number(data.saldo_negatif_report_version) >= 1,
-                numeric: [0, 4, 5, 6, 7, 8, 9, 10, 11, 12],
-                sums: [5, 6, 7, 8, 9, 10, 11, 12], order: [2, 'asc']
+                numeric: [0, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13],
+                sums: [5, 6, 7, 8, 9, 10, 11, 12, 13], order: [2, 'asc']
             },
             {
                 title: '8. Data Penjualan ' + (data.bulan_target_label || bulanKey),
@@ -16595,14 +16666,16 @@ window.addEventListener('load', function() {
                 numeric: [0, 5, 7, 8, 11], sums: [5, 8], order: [1, 'asc']
             }
         ];
-        var salesInventoryHeaders = ['ID', 'Tanggal Beli', 'Nama Barang', 'Satuan', 'HPP', 'SA', 'Beli'];
+        var salesInventoryHeaders = ['ID', 'Tanggal Beli', 'Nama Barang', 'Satuan', 'HPP', 'SA', 'Beli', 'Nominal Beli'];
         salesInventoryHeaders.push('Produksi', 'Bahan Produksi', 'Pecah Satuan', 'Bahan Pecah Satuan', 'Penjualan');
         unitColumns.forEach(function(field) { salesInventoryHeaders.push(field); });
         salesInventoryHeaders.push('Total 10', 'Nilai Persediaan');
         var salesInventoryData = data.penjualan_updated_rows || [];
         var salesInventoryRows = salesInventoryData.map(function(row) {
+            var beli = getPurchaseMovement(row);
+            var hpp = Number(row.hpp) || 0;
             var values = [row.id, row.tanggal_beli, row.namabarang, row.satuan,
-                Number(row.hpp) || 0, Number(row.sa) || 0, Number(row.beli) || 0];
+                hpp, Number(row.sa) || 0, beli, beli * hpp];
             values.push(Number(row.produksi) || 0, Number(row.bahan_produksi) || 0,
                 Number(row.pecah_satuan_masuk) || 0, Number(row.pecah_satuan) || 0,
                 Number(row.penjualan) || 0);
@@ -16610,9 +16683,9 @@ window.addEventListener('load', function() {
             values.push(Number(row.total_10) || 0, Number(row.nilai_persediaan) || 0);
             return values;
         });
-        var salesInventorySums = [5, 6];
-        salesInventorySums = salesInventorySums.concat([7, 8, 9, 10, 11]);
-        var firstUnitColumn = 12;
+        var salesInventorySums = [5, 6, 7];
+        salesInventorySums = salesInventorySums.concat([8, 9, 10, 11, 12]);
+        var firstUnitColumn = 13;
         unitColumns.forEach(function(field, index) { salesInventorySums.push(firstUnitColumn + index); });
         salesInventorySums.push(salesInventoryHeaders.length - 2, salesInventoryHeaders.length - 1);
         var salesInventoryNumeric = [];
@@ -16746,6 +16819,29 @@ window.addEventListener('load', function() {
             });
         });
 
+        var pembelianDifferenceFields = [
+            'status', 'id', 'field_diff',
+            'tgl_po_history', 'tgl_po_pembelian',
+            'spop_history', 'spop_pembelian',
+            'supplier_history', 'supplier_pembelian',
+            'uraian_history', 'uraian_pembelian',
+            'jumlah_history', 'jumlah_pembelian',
+            'satuan_history', 'satuan_pembelian',
+            'harga_satuan_history', 'harga_satuan_pembelian',
+            'harga_total_history', 'harga_total_pembelian'
+        ];
+        var pembelianDifferenceHeaders = [
+            'Status', 'ID Pembelian', 'Field Berbeda',
+            'Tgl PO History', 'Tgl PO tbl_pembelian',
+            'SPOP History', 'SPOP tbl_pembelian',
+            'Supplier History', 'Supplier tbl_pembelian',
+            'Uraian History', 'Uraian tbl_pembelian',
+            'Jumlah History', 'Jumlah tbl_pembelian',
+            'Satuan History', 'Satuan tbl_pembelian',
+            'Harga Satuan History', 'Harga Satuan tbl_pembelian',
+            'Harga Total History', 'Harga Total tbl_pembelian'
+        ];
+        var pembelianDifferenceNumeric = [1, 11, 12, 15, 16, 17, 18];
         var html = '';
         tables.forEach(function(table, index) {
             var hasNegativeTab = Array.isArray(table.negativeRows);
@@ -16757,6 +16853,53 @@ window.addEventListener('load', function() {
             var negativeReportAvailable = table.negativeReportAvailable === true;
             html += '<div class="mb-4"><div class="d-flex flex-wrap justify-content-between align-items-center mb-2">'
                 + '<h5 class="mb-2">' + escapeHtmlGen(table.title) + '</h5></div>';
+            if (index === 2 && table.pembelianMovement) {
+                var movement = table.pembelianMovement;
+                var snapshotBeliMismatch = Math.abs(movement.snapshotBeliQty - movement.movementQty) > 0.0001;
+                var movementClass = !movement.matchesSource
+                    ? 'alert-danger'
+                    : (snapshotBeliMismatch ? 'alert-warning' : 'alert-success');
+                html += '<div class="alert ' + movementClass + ' py-2">'
+                    + '<strong>Rekonsiliasi pembelian ' + escapeHtmlGen(bulanKey) + ':</strong> '
+                    + 'Sumber pembelian ' + escapeHtmlGen(formatGenerateRekapNumber(movement.sourceQty))
+                    + ' jumlah, nominal ' + escapeHtmlGen(formatGenerateRekapNumber(movement.sourceNominal))
+                    + '. Hasil persediaan ' + escapeHtmlGen(formatGenerateRekapNumber(movement.movementQty))
+                    + ' jumlah, nominal ' + escapeHtmlGen(formatGenerateRekapNumber(movement.movementNominal))
+                    + '. Status: <strong>' + (movement.matchesSource ? 'SAMA' : 'BERBEDA') + '</strong>.'
+                    + (snapshotBeliMismatch
+                        ? ' Kolom Beli pada snapshot lama tidak utuh; nilai tabel dihitung dari Total 10 dikurangi SA pada tahap pembelian.'
+                        : '')
+                    + '</div>';
+            }
+            if (index === 1 && table.pembelianCompare) {
+                if (table.pembelianCompare.available) {
+                    var hasPurchaseDifferences = Number(table.pembelianCompare.difference_count) > 0;
+                    var purchaseSummaryClass = hasPurchaseDifferences ? 'alert-warning' : 'alert-success';
+                    html += '<div class="alert ' + purchaseSummaryClass + ' py-2">'
+                        + '<strong>Perbandingan data pembelian ' + escapeHtmlGen(bulanKey) + ':</strong> '
+                        + 'History ' + escapeHtmlGen(formatGenerateRekapNumber(table.pembelianCompare.history_count || 0))
+                        + ' record, jumlah ' + escapeHtmlGen(formatGenerateRekapNumber(table.pembelianCompare.history_qty || 0))
+                        + ', total pembelian ' + escapeHtmlGen(formatGenerateRekapNumber(table.pembelianCompare.history_amount || 0))
+                        + '. tbl_pembelian ' + escapeHtmlGen(formatGenerateRekapNumber(table.pembelianCompare.source_count || 0))
+                        + ' record, jumlah ' + escapeHtmlGen(formatGenerateRekapNumber(table.pembelianCompare.source_qty || 0))
+                        + ', total pembelian ' + escapeHtmlGen(formatGenerateRekapNumber(table.pembelianCompare.source_amount || 0))
+                        + '. Selisih record: <strong>'
+                        + escapeHtmlGen(formatGenerateRekapNumber(table.pembelianCompare.difference_count || 0))
+                        + '</strong>.</div>';
+                    if (hasPurchaseDifferences) {
+                        html += '<ul class="nav nav-tabs generate-history-tabs mb-2" role="tablist">'
+                            + '<li class="nav-item"><a class="nav-link active" data-toggle="tab" href="#cekdata-pembelian-history-pane" role="tab">1. Data Pembelian</a></li>'
+                            + '<li class="nav-item"><a class="nav-link" data-toggle="tab" href="#cekdata-pembelian-differences-pane" role="tab">2. Record Berbeda <span class="badge badge-danger">'
+                            + escapeHtmlGen(formatGenerateRekapNumber(table.pembelianCompare.difference_count))
+                            + '</span></a></li></ul>'
+                            + '<div class="tab-content"><div class="tab-pane fade show active" id="cekdata-pembelian-history-pane" role="tabpanel">';
+                    }
+                } else {
+                    html += '<div class="alert alert-warning py-2">Perbandingan dengan tbl_pembelian tidak tersedia: '
+                        + escapeHtmlGen(table.pembelianCompare.message || 'Data sumber gagal dibaca.')
+                        + '</div>';
+                }
+            }
             if (hasNegativeTab) {
                 html += '<ul class="nav nav-tabs generate-history-tabs mb-2" role="tablist">'
                     + '<li class="nav-item"><a class="nav-link active" data-toggle="tab" href="#' + normalPaneId + '" role="tab">1. Data hasil proses</a></li>'
@@ -16774,6 +16917,15 @@ window.addEventListener('load', function() {
                 html += '<th>' + (columnIndex === 0 ? 'TOTAL' : '') + '</th>';
             });
             html += '</tr></tfoot></table></div>';
+            if (index === 1 && table.pembelianCompare && table.pembelianCompare.available
+                && Number(table.pembelianCompare.difference_count) > 0) {
+                html += '</div><div class="tab-pane fade" id="cekdata-pembelian-differences-pane" role="tabpanel">'
+                    + '<div class="table-responsive"><table id="cekdata-pembelian-differences-table"'
+                    + ' class="table table-sm table-bordered table-striped table-hover display nowrap" style="width:100%;">'
+                    + '<thead><tr>' + pembelianDifferenceHeaders.map(function(header) {
+                        return '<th>' + escapeHtmlGen(header) + '</th>';
+                    }).join('') + '</tr></thead><tbody></tbody></table></div></div></div>';
+            }
             if (hasNegativeTab) {
                 html += '</div><div class="tab-pane fade" id="' + negativePaneId + '" role="tabpanel">'
                     + '<p class="small text-muted">'
@@ -16937,6 +17089,49 @@ window.addEventListener('load', function() {
                 });
             }
         });
+        if (pembelianCompare && pembelianCompare.available
+            && Number(pembelianCompare.difference_count) > 0) {
+            var pembelianDifferenceRows = (pembelianCompare.differences || []).map(function(row) {
+                return pembelianDifferenceFields.map(function(field) {
+                    return row[field] == null ? '' : row[field];
+                });
+            });
+            $('#cekdata-pembelian-differences-table').DataTable({
+                data: pembelianDifferenceRows,
+                columns: pembelianDifferenceHeaders.map(function(header, columnIndex) {
+                    return {
+                        data: columnIndex,
+                        className: pembelianDifferenceNumeric.indexOf(columnIndex) >= 0 ? 'text-right' : '',
+                        render: function(value, type) {
+                            if (pembelianDifferenceNumeric.indexOf(columnIndex) < 0) {
+                                return type === 'display'
+                                    ? escapeHtmlGen(value == null ? '' : String(value))
+                                    : (value == null ? '' : value);
+                            }
+                            var number = Number(value) || 0;
+                            return type === 'display' ? formatGenerateRekapNumber(number) : number;
+                        }
+                    };
+                }),
+                pageLength: 10,
+                lengthMenu: [[10, 25, 50, 100, -1], [10, 25, 50, 100, 'Semua']],
+                order: [],
+                ordering: true,
+                searching: true,
+                paging: true,
+                scrollX: true,
+                autoWidth: false,
+                language: {
+                    emptyTable: 'Tidak ada record berbeda',
+                    info: 'Menampilkan _START_ sampai _END_ dari _TOTAL_ data',
+                    infoEmpty: 'Menampilkan 0 data',
+                    search: 'Cari:',
+                    lengthMenu: 'Tampil _MENU_',
+                    zeroRecords: 'Tidak ada data yang cocok',
+                    paginate: { first: 'Awal', last: 'Akhir', next: 'Berikutnya', previous: 'Sebelumnya' }
+                }
+            });
+        }
         var header = res.header || {};
         var timestamp = header.tanggal_selesai || header.tanggal_klik_generate || '';
         var order = parseInt(res.selected_history_order, 10) || 1;
