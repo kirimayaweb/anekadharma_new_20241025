@@ -609,6 +609,7 @@ $render_modal_pilih_barang = penjualan_render_modal_pilih_barang($this, array(
                                 <th style="text-align:center">No</th>
                                 <th style="text-align:center">Pilih</th>
                                 <th style="text-align:center">Tgl Persediaan</th>
+                                <th style="text-align:center">Tanggal beli</th>
                                 <th style="text-align:center">SPOP</th>
                                 <th style="text-align:center">Kategori</th>
                                 <th style="text-align:center">Nama barang</th>
@@ -1030,7 +1031,7 @@ window.initDataTablePilihBarang = function(onReady, onFinish) {
             lengthChange: true,
             info: true,
             autoWidth: false,
-            order: [[5, 'asc'], [2, 'asc']],
+            order: [[6, 'asc'], [2, 'asc']],
             pageLength: 10,
             lengthMenu: [[10, 25, 50, 100], [10, 25, 50, 100]],
             dom: '<"row align-items-center mb-2"<"col-sm-6"l><"col-sm-6"f>>rt<"row mt-2"<"col-sm-5"i><"col-sm-7"p>>',
@@ -1158,13 +1159,26 @@ window.initDataTablePilihBarang = function(onReady, onFinish) {
                         return data;
                     }
                 },
-                { data: 3 },
+                {
+                    data: 3,
+                    render: function(data, type) {
+                        if (type === 'sort' || type === 'type') {
+                            var match = String(data || '').match(/data-order="([^"]*)"/);
+                            return match ? match[1] : '';
+                        }
+                        if (type === 'filter') {
+                            return $('<div>').html(data || '').text();
+                        }
+                        return data;
+                    }
+                },
                 { data: 4 },
                 { data: 5 },
-                { data: 6, className: 'text-right' },
-                { data: 7 },
-                { data: 8, className: 'text-right' },
-                { data: 9, orderable: false, searchable: false, className: 'text-center' }
+                { data: 6 },
+                { data: 7, className: 'text-right' },
+                { data: 8 },
+                { data: 9, className: 'text-right' },
+                { data: 10, orderable: false, searchable: false, className: 'text-center' }
             ],
             language: {
                 processing: 'Memuat...',

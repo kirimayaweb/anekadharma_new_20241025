@@ -560,6 +560,16 @@ if (!function_exists('penjualan_modal_format_datatable_row')) {
 			$tanggal_tampil = $timestamp ? date('d/m/Y', $timestamp) : htmlspecialchars((string) $tanggal, ENT_QUOTES, 'UTF-8');
 		}
 		$tanggal_cell = '<span data-order="' . htmlspecialchars((string) $tanggal, ENT_QUOTES, 'UTF-8') . '">' . $tanggal_tampil . '</span>';
+		$tanggal_beli = isset($row->tanggal_beli) ? trim((string) $row->tanggal_beli) : '';
+		$tanggal_beli_tampil = '';
+		if ($tanggal_beli !== '' && strpos($tanggal_beli, '0000-00-00') === false) {
+			$tanggal_beli_timestamp = strtotime($tanggal_beli);
+			$tanggal_beli_tampil = $tanggal_beli_timestamp
+				? date('d/m/Y', $tanggal_beli_timestamp)
+				: htmlspecialchars($tanggal_beli, ENT_QUOTES, 'UTF-8');
+		}
+		$tanggal_beli_cell = '<span data-order="' . htmlspecialchars($tanggal_beli, ENT_QUOTES, 'UTF-8') . '">'
+			. $tanggal_beli_tampil . '</span>';
 		$button_class = $selectable ? 'btn-success' : 'btn-secondary';
 		$disabled = $selectable ? '' : ' disabled';
 		$button_attributes = $client_side
@@ -571,6 +581,7 @@ if (!function_exists('penjualan_modal_format_datatable_row')) {
 			$nomor,
 			$button,
 			$tanggal_cell,
+			$tanggal_beli_cell,
 			$spop . '<br><small class="text-muted">persediaan</small>',
 			$kategori,
 			$nama,
