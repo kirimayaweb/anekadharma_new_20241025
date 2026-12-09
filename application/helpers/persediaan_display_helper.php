@@ -6,6 +6,13 @@
 
 function persediaan_format_bulan_tahun($row, $bulan_filter = '')
 {
+	if (is_object($row) && !empty($row->tgl_persediaan)) {
+		$ts = strtotime($row->tgl_persediaan);
+		if ($ts !== false) {
+			return date('m/Y', $ts);
+		}
+	}
+
 	if (is_object($row) && !empty($row->tanggal_beli)) {
 		$ts = strtotime($row->tanggal_beli);
 		if ($ts !== false) {
@@ -254,8 +261,9 @@ function persediaan_filter_rows_for_data_tab($rows, $want_jasa = false)
 		$nama_barang_is_jasa = stripos((string) persediaan_row_get($row, 'namabarang'), 'jasa') !== false;
 		$kategori_is_jasa = function_exists('persediaan_row_is_kategori_jasa')
 			&& persediaan_row_is_kategori_jasa($row);
+		$is_jasa = $nama_barang_is_jasa || $kategori_is_jasa;
 
-		if ($want_jasa ? ($nama_barang_is_jasa || $kategori_is_jasa) : !$nama_barang_is_jasa) {
+		if ($want_jasa ? $is_jasa : !$is_jasa) {
 			$filtered[] = $row;
 		}
 	}
@@ -1732,7 +1740,8 @@ function persediaan_filter_rows_by_kategori_tab($rows, $want_jasa = false)
 
 	$filtered = array();
 	foreach ($rows as $row) {
-		$is_jasa = persediaan_row_is_kategori_jasa($row);
+		$is_jasa = stripos((string) persediaan_row_get($row, 'namabarang'), 'jasa') !== false
+			|| persediaan_row_is_kategori_jasa($row);
 		if ($want_jasa ? $is_jasa : !$is_jasa) {
 			$filtered[] = $row;
 		}
@@ -1742,7 +1751,7 @@ function persediaan_filter_rows_by_kategori_tab($rows, $want_jasa = false)
 }
 
 /**
- * Baris persediaan tab Barang — sama dengan persediaan/search tab 1 (GROUP BY + filter).
+ * Baris persediaan tab Barang — sama dengan persediaan/search tab 1 (filter bulan + kategori).
  *
  * @return array
  */

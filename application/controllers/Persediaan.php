@@ -15066,97 +15066,45 @@ class Persediaan extends CI_Controller
 	{
 		$this->load->helper(array('pembelian_persediaan', 'persediaan_display'));
 		$bulan = trim((string) $bulan);
-		$rows = array();
-
 		if ($bulan === '') {
-			$rows = $this->Persediaan_model->get_all();
-		} else {
-			$ts = strtotime($bulan . '-01');
-			if ($ts === false) {
-				$rows = array();
-			} else {
-				$bulan_key = date('Y-m', $ts);
-				$select_parts = array(
-					'MIN(`id`) AS `id`',
-					$this->persediaan_select_sql_column('uuid_persediaan'),
-					$this->persediaan_select_sql_column('uuid_spop'),
-					$this->persediaan_select_sql_column('uuid_gudang'),
-					$this->persediaan_select_sql_column('nama_gudang'),
-					$this->persediaan_select_sql_column('uuid_barang'),
-					$this->persediaan_select_sql_column('kode_barang'),
-					$this->persediaan_select_sql_column('tanggal_beli'),
-					$this->persediaan_select_sql_column('tanggal'),
-					$this->persediaan_select_sql_column('kode'),
-					$this->persediaan_select_sql_column('kategori'),
-					$this->persediaan_select_sql_column('tuj'),
-					$this->persediaan_select_sql_column('tgl_keluar'),
-					'`namabarang`',
-					'`satuan`',
-					'`hpp`',
-					'`spop`',
-					$this->persediaan_aggregate_sql_column('sa'),
-					$this->persediaan_aggregate_sql_column('beli'),
-					$this->persediaan_aggregate_sql_column('sekret', 'sekret'),
-					$this->persediaan_aggregate_sql_column('cetak', 'cetak'),
-					$this->persediaan_aggregate_sql_column('grafikita', 'grafikita'),
-					$this->persediaan_aggregate_sql_column('dinas_umum', 'dinas_umum'),
-					$this->persediaan_aggregate_sql_column('atk_rsud', 'atk_rsud'),
-					$this->persediaan_aggregate_sql_column('ppbmp_kbs', 'ppbmp_kbs'),
-					$this->persediaan_aggregate_sql_column('kbs', 'kbs'),
-					$this->persediaan_aggregate_sql_column('ppbmp', 'ppbmp'),
-					$this->persediaan_aggregate_sql_column('medis', 'medis'),
-					$this->persediaan_aggregate_sql_column('siiplah_bosda', 'siiplah_bosda'),
-					$this->persediaan_aggregate_sql_column('sembako', 'sembako'),
-					$this->persediaan_aggregate_sql_column('fc_gose', 'fc_gose'),
-					$this->persediaan_aggregate_sql_column('fc_manding', 'fc_manding'),
-					$this->persediaan_aggregate_sql_column('fc_psamya', 'fc_psamya'),
-					$this->persediaan_aggregate_sql_column('total_10', 'total_10'),
-					$this->persediaan_aggregate_sql_column('nilai_persediaan', 'nilai_persediaan'),
-					$this->persediaan_aggregate_sql_column('penjualan', 'penjualan'),
-					$this->persediaan_aggregate_sql_column('pecah_satuan', 'pecah_satuan'),
-					$this->persediaan_aggregate_sql_column('bahan_produksi', 'bahan_produksi')
-				);
-				$sql = "SELECT " . implode(",\n\t\t\t\t\t\t", $select_parts) . "
-					FROM `persediaan`
-					WHERE LEFT(COALESCE(`tanggal_beli`, ''), 7) = ?
-					GROUP BY `spop`, `namabarang`, `satuan`, `hpp`
-					ORDER BY `namabarang` ASC, `spop` ASC";
-				$rows = $this->db->query($sql, array($bulan_key))->result();
-			}
+			return $this->Persediaan_model->get_all();
 		}
 
-		$rows = persediaan_export_sort_rows_by_namabarang($rows, 'namabarang');
+		if (!preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $bulan)) {
+			return array();
+		}
+		if (!$this->persediaan_field_exists('tgl_persediaan')) {
+			throw new RuntimeException('Kolom persediaan.tgl_persediaan tidak ditemukan.');
+		}
 
+		$start = $bulan . '-01';
+		$end = date('Y-m-01', strtotime('+1 month', strtotime($start)));
+		$query = $this->db->query(
+			"SELECT * FROM `persediaan`
+			 WHERE `tgl_persediaan` >= ? AND `tgl_persediaan` < ?
+			 ORDER BY `namabarang` ASC, `id` ASC",
+			array($start, $end)
+		);
+		if ($query === false) {
+			$error = $this->db->error();
+			throw new RuntimeException(isset($error['message']) ? $error['message'] : 'Gagal mengambil persediaan bulan terpilih.');
+		}
+
+		$rows = $query->result();
 		return persediaan_filter_rows_tab_data($rows);
 	}
 
 	private function get_persediaan_stock_rows_by_bulan($bulan, $want_jasa = false)
 	{
-		$jasa_conditions = array("LOWER(COALESCE(`namabarang`, '')) LIKE '%jasa%'");
-		if ($this->persediaan_field_exists('kategori')) {
-			$jasa_conditions[] = "LOWER(TRIM(COALESCE(`kategori`, ''))) = 'jasa'";
-		}
-		$jasa_condition = '(' . implode(' OR ', $jasa_conditions) . ')';
-		$tab_condition = $want_jasa ? $jasa_condition : 'NOT ' . $jasa_condition;
-
-		$query = $this->db->query(
-			"SELECT *
-			 FROM `persediaan`
-			 WHERE LEFT(COALESCE(`tanggal_beli`, ''), 7) = ?
-			   AND " . $tab_condition . "
-			 ORDER BY `namabarang` ASC, `id` ASC",
-			array($bulan)
+		$this->load->helper('persediaan_display');
+		return persediaan_filter_rows_for_data_tab(
+			$this->get_persediaan_by_bulan($bulan),
+			(bool) $want_jasa
 		);
-		if ($query === false) {
-			$error = $this->db->error();
-			throw new RuntimeException(isset($error['message']) ? $error['message'] : 'Gagal mengambil stok persediaan bulan terpilih.');
-		}
-
-		return $query->result();
 	}
 
 	/**
-	 * Baris persediaan sama persis dengan tab Data (Barang/Jasa): GROUP BY spop+nama+satuan+hpp.
+	 * Record persediaan bulan terpilih dari tgl_persediaan, sama dengan tab Data.
 	 */
 	public function get_persediaan_tab_rows_for_bulan($bulan)
 	{
@@ -15484,7 +15432,7 @@ class Persediaan extends CI_Controller
 			$filter = 'semua';
 		}
 
-		persediaan_export_excel_tab_data_output($this, $bulan, $Persediaan, $filter);
+		persediaan_export_excel_tab_data_output($this, $bulan, $Persediaan, $filter, true, '', true);
 		exit();
 	}
 

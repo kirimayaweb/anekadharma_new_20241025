@@ -10,6 +10,7 @@ $tab_mode = isset($tab_mode) ? (string) $tab_mode : 'barang';
 $is_jasa_tab = (strtolower(trim($tab_mode)) === 'jasa');
 $is_draft_referensi_tab = (strtolower(trim($tab_mode)) === 'draft_referensi');
 $is_stock_tab = (strtolower(trim($tab_mode)) === 'stock_barang');
+$use_stored_inventory_values = !empty($use_stored_inventory_values) || $is_draft_referensi_tab;
 $show_id_column = (!$is_jasa_tab && !$is_draft_referensi_tab);
 $show_keluar_nominal_columns = $show_id_column;
 $col_offset = $show_id_column ? 1 : 0;
@@ -70,7 +71,7 @@ $format_table9_number = function ($value) {
 	<thead>
 		<tr>
 			<th>ID</th>
-			<th>Tanggal Beli</th>
+			<th>Tanggal Persediaan</th>
 			<th>Nama Barang</th>
 			<th>Satuan</th>
 			<th class="text-right">HPP</th>
@@ -87,7 +88,7 @@ $format_table9_number = function ($value) {
 		<?php foreach ($Persediaan_rows as $persediaan) { ?>
 		<tr>
 			<td class="text-right" data-order="<?php echo (int) $persediaan->id; ?>"><?php echo $format_table9_number($persediaan->id); ?></td>
-			<td><?php echo htmlspecialchars(isset($persediaan->tanggal_beli) ? (string) $persediaan->tanggal_beli : '', ENT_QUOTES, 'UTF-8'); ?></td>
+			<td><?php echo htmlspecialchars(isset($persediaan->tgl_persediaan) ? (string) $persediaan->tgl_persediaan : '', ENT_QUOTES, 'UTF-8'); ?></td>
 			<td><?php echo htmlspecialchars(isset($persediaan->namabarang) ? (string) $persediaan->namabarang : '', ENT_QUOTES, 'UTF-8'); ?></td>
 			<td><?php echo htmlspecialchars(isset($persediaan->satuan) ? (string) $persediaan->satuan : '', ENT_QUOTES, 'UTF-8'); ?></td>
 			<td class="text-right"><?php echo $format_table9_number(isset($persediaan->hpp) ? $persediaan->hpp : 0); ?></td>
@@ -187,6 +188,9 @@ $format_table9_number = function ($value) {
 				// History referensi: tampilkan nilai tersimpan apa adanya (jangan pakai rumus kalkulasi).
 				$total_10_row = persediaan_parse_angka(isset($persediaan->total_10) ? $persediaan->total_10 : 0);
 				$nilai_persediaan_row = persediaan_parse_angka(isset($persediaan->nilai_persediaan) ? $persediaan->nilai_persediaan : 0);
+			} elseif ($use_stored_inventory_values) {
+				$total_10_row = persediaan_parse_angka(isset($persediaan->total_10) ? $persediaan->total_10 : 0);
+				$nilai_persediaan_row = persediaan_parse_angka(isset($persediaan->nilai_persediaan) ? $persediaan->nilai_persediaan : 0);
 			} else {
 				$total_10_row = persediaan_hitung_total_10_kalkulasi($persediaan);
 				$nilai_persediaan_row = persediaan_hitung_nilai_persediaan_row($persediaan);
@@ -277,7 +281,7 @@ $format_table9_number = function ($value) {
 						if ($field_tgl_total === 'total_10') {
 							if ($is_stock_tab) {
 								echo persediaan_row_get($persediaan, 'total_10');
-							} elseif ($is_draft_referensi_tab) {
+							} elseif ($use_stored_inventory_values) {
 								echo persediaan_format_angka_tampil($total_10_row);
 							} else {
 								echo persediaan_tampil_total_10_net_row($persediaan);
@@ -291,7 +295,7 @@ $format_table9_number = function ($value) {
 					<?php } ?>
 				<?php } ?>
 				<td class="text-right persediaan-col-money<?php echo $is_stock_tab ? ' stock-total-value' : ''; ?>"<?php echo $is_stock_tab ? ' data-total="' . htmlspecialchars((string) $nilai_persediaan_row, ENT_QUOTES, 'UTF-8') . '"' : ''; ?>><?php
-					if ($is_draft_referensi_tab) {
+					if ($use_stored_inventory_values) {
 						echo persediaan_format_rupiah_tampil($nilai_persediaan_row, true);
 					} else {
 						echo persediaan_tampil_nilai_persediaan_row($persediaan);

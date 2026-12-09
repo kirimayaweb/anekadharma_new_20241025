@@ -191,6 +191,7 @@
                                         'table_id' => 'table-persediaan-jasa',
                                         'bulan_tampil' => $bulan_tampil,
                                         'tab_mode' => 'jasa',
+                                        'use_stored_inventory_values' => true,
                                     )); ?>
                                 </div>
                                 <?php if ($can_view_persediaan_restricted_tabs) : ?>

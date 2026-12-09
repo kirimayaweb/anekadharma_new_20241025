@@ -218,6 +218,7 @@ $all_label = $all_ok ? 'Verifikasi Lengkap OK' : 'Verifikasi Lengkap BELUM SESUA
 					'table_id' => 'table-gen-proses-full-target-barang',
 					'bulan_tampil' => $bulan_target,
 					'tab_mode' => 'barang',
+					'use_stored_inventory_values' => true,
 					'excel_jenis' => 'proses_persediaan_full_barang',
 				)); ?>
 			</div>
@@ -227,6 +228,7 @@ $all_label = $all_ok ? 'Verifikasi Lengkap OK' : 'Verifikasi Lengkap BELUM SESUA
 					'table_id' => 'table-gen-proses-full-target-jasa',
 					'bulan_tampil' => $bulan_target,
 					'tab_mode' => 'jasa',
+					'use_stored_inventory_values' => true,
 					'excel_jenis' => 'proses_persediaan_full_jasa',
 				)); ?>
 			</div>
