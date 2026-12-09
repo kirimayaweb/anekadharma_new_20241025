@@ -608,7 +608,7 @@ $render_modal_pilih_barang = penjualan_render_modal_pilih_barang($this, array(
                             <tr>
                                 <th style="text-align:center">No</th>
                                 <th style="text-align:center">Pilih</th>
-                                <th style="text-align:center">Tgl Persediaan</th>
+                                <th style="text-align:center">Bulan Persediaan</th>
                                 <th style="text-align:center">Tanggal beli</th>
                                 <th style="text-align:center">SPOP</th>
                                 <th style="text-align:center">Kategori</th>

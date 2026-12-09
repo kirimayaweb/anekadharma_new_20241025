@@ -557,7 +557,7 @@ if (!function_exists('penjualan_modal_format_datatable_row')) {
 		$tanggal_tampil = '';
 		if (!empty($tanggal) && strpos((string) $tanggal, '0000-00-00') === false) {
 			$timestamp = strtotime($tanggal);
-			$tanggal_tampil = $timestamp ? date('d/m/Y', $timestamp) : htmlspecialchars((string) $tanggal, ENT_QUOTES, 'UTF-8');
+			$tanggal_tampil = $timestamp ? date('m-Y', $timestamp) : htmlspecialchars((string) $tanggal, ENT_QUOTES, 'UTF-8');
 		}
 		$tanggal_cell = '<span data-order="' . htmlspecialchars((string) $tanggal, ENT_QUOTES, 'UTF-8') . '">' . $tanggal_tampil . '</span>';
 		$tanggal_beli = isset($row->tanggal_beli) ? trim((string) $row->tanggal_beli) : '';
