@@ -282,6 +282,9 @@ scratch. This page gets rid of all links and provides the needed markup only.
 
             ?>
             <li class="nav-item">
+              <a href="<?php echo base_url() ?>index.php/Kasir" class="nav-link">KASIR</a>
+            </li>
+            <li class="nav-item">
               <a href="<?php echo base_url() ?>index.php/Anekadharmamasuk/logout" class="nav-link">LOGOUT</a>
             </li>
 

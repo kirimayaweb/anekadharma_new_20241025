@@ -25,7 +25,13 @@ class Barcode extends CI_Controller
         // Load in folder Zend
         $this->zend->load('Zend/Barcode');
         // Generate barcode
-        Zend_Barcode::render('code128', 'image', array('text' => $code), array());
+        Zend_Barcode::render('code128', 'image', array(
+            'text' => $code,
+            'factor' => 2,
+            'barHeight' => 70,
+            'drawText' => true,
+            'withQuietZones' => true,
+        ), array());
     }
 
 

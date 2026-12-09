@@ -405,6 +405,11 @@ class Anekadharmamasuk extends CI_Controller
             $level = (string) $this->session->userdata('id_user_level');
         }
 
+        if ($level === '7') {
+            redirect('Kasir');
+            return;
+        }
+
         if (login_can_redirect_dashboard($level)) {
             redirect('Dashboard');
             return;

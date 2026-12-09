@@ -1,0 +1,323 @@
+<?php
+defined('BASEPATH') OR exit('No direct script access allowed');
+
+class Kasir_model extends CI_Model
+{
+    private $sales_table = 'kasir_penjualan';
+    private $details_table = 'kasir_penjualan_detail';
+
+    private function parse_number($value)
+    {
+        $value = preg_replace('/[^0-9,.\-]/', '', trim((string) $value));
+        if ($value === '' || $value === '-') {
+            return 0;
+        }
+
+        $comma = strrpos($value, ',');
+        $dot = strrpos($value, '.');
+        if ($comma !== false && $dot !== false) {
+            if ($comma > $dot) {
+                $value = str_replace('.', '', $value);
+                $value = str_replace(',', '.', $value);
+            } else {
+                $value = str_replace(',', '', $value);
+            }
+        } elseif ($comma !== false) {
+            $digits_after = strlen($value) - $comma - 1;
+            $value = $digits_after === 3
+                ? str_replace(',', '', $value)
+                : str_replace(',', '.', $value);
+        } elseif ($dot !== false && strlen($value) - $dot - 1 === 3) {
+            $value = str_replace('.', '', $value);
+        }
+
+        return is_numeric($value) ? (float) $value : 0;
+    }
+
+    private function lookup_inventory($value, $kind)
+    {
+        $this->db->from('persediaan');
+        if ($kind === 'uuid') {
+            $this->db->where('uuid_barang', $value);
+        } elseif ($kind === 'code') {
+            $this->db->group_start()
+                ->where('kode_barang', $value)
+                ->or_where('kode', $value)
+                ->group_end();
+        } else {
+            $this->db->where('id', (int) $value);
+        }
+
+        $this->db->order_by('id', 'DESC');
+        $this->db->limit(1);
+        return $this->db->get()->row();
+    }
+
+    private function inventory_rows($product, $lock = false)
+    {
+        if (!empty($product->uuid_barang)) {
+            $sql = 'SELECT * FROM `persediaan` WHERE `uuid_barang` = ? ORDER BY `id` ASC';
+            return $this->db->query($sql . ($lock ? ' FOR UPDATE' : ''), array($product->uuid_barang))->result();
+        }
+
+        if (!empty($product->kode_barang)) {
+            $sql = 'SELECT * FROM `persediaan` WHERE `kode_barang` = ? ORDER BY `id` ASC';
+            return $this->db->query($sql . ($lock ? ' FOR UPDATE' : ''), array($product->kode_barang))->result();
+        }
+
+        if (!empty($product->kode)) {
+            $sql = 'SELECT * FROM `persediaan` WHERE `kode` = ? ORDER BY `id` ASC';
+            return $this->db->query($sql . ($lock ? ' FOR UPDATE' : ''), array($product->kode))->result();
+        }
+
+        $sql = 'SELECT * FROM `persediaan` WHERE `id` = ?' . ($lock ? ' FOR UPDATE' : '');
+        return $this->db->query($sql, array((int) $product->id))->result();
+    }
+
+    private function lot_available($lot)
+    {
+        $stock = $this->parse_number($lot->total_10)
+            - $this->parse_number($lot->penjualan)
+            - $this->parse_number(isset($lot->pecah_satuan) ? $lot->pecah_satuan : 0)
+            - $this->parse_number(isset($lot->bahan_produksi) ? $lot->bahan_produksi : 0);
+        return max(0, (int) floor($stock));
+    }
+
+    private function product_data($row)
+    {
+        if (!$row) {
+            return null;
+        }
+
+        if (!empty($row->uuid_barang)) {
+            $key = 'uuid:' . $row->uuid_barang;
+        } elseif (!empty($row->kode_barang)) {
+            $key = 'code:' . $row->kode_barang;
+        } elseif (!empty($row->kode)) {
+            $key = 'code:' . $row->kode;
+        } else {
+            $key = 'id:' . (int) $row->id;
+        }
+
+        $rows = $this->inventory_rows($row);
+        $stock = 0;
+        foreach ($rows as $lot) {
+            $stock += $this->lot_available($lot);
+        }
+
+        $price = $this->parse_number($row->hpp);
+        if ($this->db->table_exists('kasir_produk_harga')) {
+            $saved_price = $this->db->get_where('kasir_produk_harga', array('product_key' => $key))->row();
+            if ($saved_price) {
+                $price = (float) $saved_price->harga_jual;
+            }
+        }
+
+        return array(
+            'key' => $key,
+            'name' => (string) $row->namabarang,
+            'code' => !empty($row->kode_barang) ? (string) $row->kode_barang : (string) $row->kode,
+            'unit' => isset($row->satuan) ? (string) $row->satuan : '',
+            'stock' => round($stock, 3),
+            'price' => round($price, 2),
+        );
+    }
+
+    public function find_product($code)
+    {
+        $code = trim((string) $code);
+        if ($code === '' || strlen($code) > 255) {
+            return null;
+        }
+
+        $this->db->from('persediaan');
+        $this->db->group_start()
+            ->where('kode_barang', $code)
+            ->or_where('kode', $code)
+            ->or_where('uuid_barang', $code);
+        if (ctype_digit($code)) {
+            $this->db->or_where('id', (int) $code);
+        }
+        $this->db->group_end();
+        $this->db->order_by('id', 'DESC');
+        $this->db->limit(1);
+        return $this->product_data($this->db->get()->row());
+    }
+
+    private function get_product_by_key($key)
+    {
+        $key = (string) $key;
+        $separator = strpos($key, ':');
+        if ($separator === false) {
+            return null;
+        }
+
+        $kind = substr($key, 0, $separator);
+        $value = substr($key, $separator + 1);
+        if ($value === '' || strlen($value) > 255 || !in_array($kind, array('uuid', 'code', 'id'), true)) {
+            return null;
+        }
+
+        return $this->lookup_inventory($value, $kind);
+    }
+
+    public function checkout($items, $paid, $cashier_id, $cashier_name)
+    {
+        if (!is_array($items) || count($items) < 1 || count($items) > 100) {
+            return array('ok' => false, 'message' => 'Keranjang kosong atau jumlah barang tidak valid.');
+        }
+        if (!is_scalar($paid) || !is_numeric($paid) || (float) $paid < 0) {
+            return array('ok' => false, 'message' => 'Nominal pembayaran tidak valid.');
+        }
+
+        $lines = array();
+        $seen_products = array();
+        $total = 0;
+        foreach ($items as $item) {
+            if (!is_array($item) || !isset($item['key'], $item['quantity'], $item['price'])) {
+                return array('ok' => false, 'message' => 'Data barang tidak lengkap.');
+            }
+            if (!is_scalar($item['key']) || !is_scalar($item['quantity']) || !is_scalar($item['price'])) {
+                return array('ok' => false, 'message' => 'Data barang tidak valid.');
+            }
+            $key = trim((string) $item['key']);
+            if (isset($seen_products[$key])) {
+                return array('ok' => false, 'message' => 'Barang yang sama tidak boleh dikirim berulang dalam satu keranjang.');
+            }
+            $seen_products[$key] = true;
+            if (!is_numeric($item['quantity']) || floor((float) $item['quantity']) !== (float) $item['quantity']) {
+                return array('ok' => false, 'message' => 'Jumlah barang harus berupa bilangan bulat.');
+            }
+            $quantity = (int) $item['quantity'];
+            $price = round((float) $item['price'], 2);
+            if ($quantity <= 0 || $quantity > 100000 || $price <= 0 || $price > 999999999999) {
+                return array('ok' => false, 'message' => 'Jumlah atau harga barang tidak valid.');
+            }
+
+            $product = $this->get_product_by_key($key);
+            if (!$product) {
+                return array('ok' => false, 'message' => 'Barang tidak ditemukan lagi. Silakan scan ulang.');
+            }
+            $line_total = round($quantity * $price, 2);
+            $total += $line_total;
+            $lines[] = array(
+                'key' => $key,
+                'product' => $product,
+                'quantity' => $quantity,
+                'price' => $price,
+                'line_total' => $line_total,
+            );
+        }
+        $total = round($total, 2);
+        $paid = round((float) $paid, 2);
+        if ($paid < $total) {
+            return array('ok' => false, 'message' => 'Uang pembayaran masih kurang.');
+        }
+
+        $this->db->trans_begin();
+        foreach ($lines as $index => $line) {
+            $product = $this->get_product_by_key($line['key']);
+            if (!$product) {
+                $this->db->trans_rollback();
+                return array('ok' => false, 'message' => 'Barang tidak ditemukan lagi. Silakan scan ulang.');
+            }
+
+            $lots = $this->inventory_rows($product, true);
+            $available = 0;
+            foreach ($lots as $lot) {
+                $available += $this->lot_available($lot);
+            }
+            if ($line['quantity'] > $available) {
+                $this->db->trans_rollback();
+                return array(
+                    'ok' => false,
+                    'message' => 'Stok ' . $product->namabarang . ' tidak mencukupi. Tersedia ' . $available . '.',
+                );
+            }
+            $lines[$index]['lots'] = $lots;
+        }
+
+        $invoice = 'KS' . date('YmdHis') . strtoupper(bin2hex(random_bytes(3)));
+        $sale = array(
+            'invoice' => $invoice,
+            'cashier_id' => (int) $cashier_id,
+            'cashier_name' => substr((string) $cashier_name, 0, 100),
+            'total' => $total,
+            'paid' => $paid,
+            'change_amount' => round($paid - $total, 2),
+            'created_at' => date('Y-m-d H:i:s'),
+        );
+        $this->db->insert($this->sales_table, $sale);
+        $sale_id = (int) $this->db->insert_id();
+        if ($sale_id <= 0) {
+            $this->db->trans_rollback();
+            return array('ok' => false, 'message' => 'Transaksi tidak dapat disimpan.');
+        }
+
+        foreach ($lines as $line) {
+            $remaining = $line['quantity'];
+            foreach ($line['lots'] as $lot) {
+                $lot_stock = $this->lot_available($lot);
+                $deduct = min($remaining, $lot_stock);
+                if ($deduct <= 0) {
+                    continue;
+                }
+
+                $sold = $this->parse_number($lot->penjualan) + $deduct;
+                $this->db->where('id', (int) $lot->id);
+                $this->db->update('persediaan', array('penjualan' => number_format($sold, 0, '.', '')));
+                if ($this->db->affected_rows() !== 1) {
+                    $this->db->trans_rollback();
+                    return array('ok' => false, 'message' => 'Gagal memperbarui stok. Transaksi dibatalkan.');
+                }
+                $remaining -= $deduct;
+                if ($remaining <= 0) {
+                    break;
+                }
+            }
+
+            $product = $line['product'];
+            $this->db->insert($this->details_table, array(
+                'sale_id' => $sale_id,
+                'product_key' => $line['key'],
+                'product_code' => substr((string) $product->kode_barang, 0, 100),
+                'product_name' => substr((string) $product->namabarang, 0, 255),
+                'unit' => substr(isset($product->satuan) ? (string) $product->satuan : '', 0, 30),
+                'quantity' => $line['quantity'],
+                'unit_price' => $line['price'],
+                'line_total' => $line['line_total'],
+            ));
+            $this->db->query(
+                'INSERT INTO `kasir_produk_harga` (`product_key`, `harga_jual`, `updated_at`) VALUES (?, ?, NOW())
+                 ON DUPLICATE KEY UPDATE `harga_jual` = VALUES(`harga_jual`), `updated_at` = VALUES(`updated_at`)',
+                array($line['key'], $line['price'])
+            );
+        }
+
+        if ($this->db->trans_status() === false) {
+            $this->db->trans_rollback();
+            return array('ok' => false, 'message' => 'Transaksi gagal disimpan. Tidak ada perubahan stok.');
+        }
+        $this->db->trans_commit();
+
+        return array(
+            'ok' => true,
+            'invoice' => $invoice,
+            'total' => $total,
+            'paid' => $paid,
+            'change' => round($paid - $total, 2),
+        );
+    }
+
+    public function get_sale($invoice)
+    {
+        $sale = $this->db->get_where($this->sales_table, array('invoice' => $invoice))->row();
+        if (!$sale) {
+            return null;
+        }
+
+        $this->db->where('sale_id', (int) $sale->id);
+        $this->db->order_by('id', 'ASC');
+        return array('sale' => $sale, 'items' => $this->db->get($this->details_table)->result());
+    }
+}

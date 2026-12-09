@@ -143,6 +143,12 @@
 
           <!-- CONFIG -->
           <ul class="navbar-nav">
+            <li class="nav-item">
+              <a href="<?php echo base_url() ?>index.php/Kasir" class="nav-link">Kasir</a>
+            </li>
+          </ul>
+
+          <ul class="navbar-nav">
             <li class="nav-item dropdown">
               <a id="dropdownSubMenu1" href="#" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" class="nav-link dropdown-toggle">CONFIG </a>
               <ul aria-labelledby="dropdownSubMenu1" class="dropdown-menu border-0 shadow">
