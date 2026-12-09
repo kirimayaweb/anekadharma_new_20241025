@@ -2238,6 +2238,12 @@ class Tbl_penjualan extends CI_Controller
 		tbl_penjualan_ensure_source_referensi_columns($this);
 		$data = array_merge($data, tbl_penjualan_resolve_source_referensi_payload($this, $row_pen_tmp, $data_barang));
 
+		$ledger_ready = penjualan_ensure_persediaan_penjualan_recalculate_table($this);
+		if (empty($ledger_ready['ok'])) {
+			$this->_respon_simpan_barang(false, $ledger_ready['message'], $uuid_penjualan);
+			return;
+		}
+
 		if (!$this->db->trans_begin()) {
 			$this->_respon_simpan_barang(false, 'Transaksi database tidak dapat dimulai.', $uuid_penjualan);
 			return;
@@ -2277,6 +2283,13 @@ class Tbl_penjualan extends CI_Controller
 			return;
 		}
 
+		$id_detail_penjualan = (int) $this->db->insert_id();
+		if ($id_detail_penjualan <= 0) {
+			$this->db->trans_rollback();
+			$this->_respon_simpan_barang(false, 'ID detail penjualan tidak tersedia untuk mencatat recalculate stok.', $uuid_penjualan);
+			return;
+		}
+
 		$hasil_persediaan = penjualan_update_persediaan_saat_jual(
 			$this,
 			$id_persediaan_barang,
@@ -2296,6 +2309,36 @@ class Tbl_penjualan extends CI_Controller
 			return;
 		}
 
+		$bulan_recalculate_sumber = $bulan_stock_simpan;
+		if (!preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $bulan_recalculate_sumber)) {
+			$tanggal_persediaan_sumber = isset($data_barang->tgl_persediaan)
+				? $data_barang->tgl_persediaan
+				: '';
+			$bulan_recalculate_sumber = penjualan_get_bulan_key_from_tgl($tanggal_persediaan_sumber);
+			if (!preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $bulan_recalculate_sumber)) {
+				$bulan_recalculate_sumber = penjualan_modal_bulan_persediaan_row($data_barang);
+			}
+		}
+
+		$hasil_recalculate_lanjutan = penjualan_recalculate_persediaan_bulan_lanjutan(
+			$this,
+			$data_barang,
+			$jumlah_simpan,
+			$bulan_recalculate_sumber,
+			$id_detail_penjualan
+		);
+		if (empty($hasil_recalculate_lanjutan['ok'])) {
+			$this->db->trans_rollback();
+			$this->_respon_simpan_barang(
+				false,
+				isset($hasil_recalculate_lanjutan['message'])
+					? $hasil_recalculate_lanjutan['message']
+					: 'Gagal recalculate persediaan bulan lanjutan.',
+				$uuid_penjualan
+			);
+			return;
+		}
+
 		if ($this->db->trans_status() === false) {
 			$db_err = $this->db->error();
 			$msg_db = !empty($db_err['message']) ? $db_err['message'] : 'Gagal menyimpan perubahan stok persediaan.';
@@ -2310,6 +2353,7 @@ class Tbl_penjualan extends CI_Controller
 			'jumlah' => (int) $jumlah_simpan,
 			'nama_barang' => $data['nama_barang'],
 			'sumber_data' => 'persediaan',
+			'recalculate' => $hasil_recalculate_lanjutan,
 		));
 	}
 
@@ -2581,6 +2625,7 @@ class Tbl_penjualan extends CI_Controller
 	public function create_action_nmrkirim_update_per_id_penjualan($id)
 	{
 		$is_ajax = $this->_is_ajax_penjualan_request();
+		$trans_update_open = false;
 
 		try {
 			$row_penjualan = $this->Tbl_penjualan_model->get_by_id($id);
@@ -2599,16 +2644,37 @@ class Tbl_penjualan extends CI_Controller
 			$harga_satuan_x = penjualan_parse_harga_satuan_input($this->input->post('harga_satuan', TRUE));
 			$konfirmasi_ubah_harga = ($this->input->post('konfirmasi_ubah_harga', TRUE) === '1');
 
+			$ledger_ready = penjualan_ensure_persediaan_penjualan_recalculate_table($this);
+			if (empty($ledger_ready['ok'])) {
+				throw new Exception($ledger_ready['message']);
+			}
+			if (!$this->db->trans_begin()) {
+				throw new Exception('Transaksi database tidak dapat dimulai untuk mengubah detail penjualan.');
+			}
+			$trans_update_open = true;
+
 			$hasil = penjualan_proses_ubah_barang_per_id($this, $id, $jumlah_Jual_ubah, $harga_satuan_x, $konfirmasi_ubah_harga);
 			if (!is_array($hasil)) {
+				$this->db->trans_rollback();
+				$trans_update_open = false;
 				throw new Exception('Fungsi proses ubah barang tidak mengembalikan data valid.');
 			}
 
 			$ok = !empty($hasil['ok']);
 			if (!$ok) {
+				$this->db->trans_rollback();
+				$trans_update_open = false;
 				$pesan = isset($hasil['message']) ? $hasil['message'] : 'Gagal memperbarui data penjualan.';
 				$this->session->set_flashdata('message', $pesan);
+			} elseif ($this->db->trans_status() === false) {
+				$this->db->trans_rollback();
+				$trans_update_open = false;
+				$ok = false;
+				$pesan = 'Transaksi update penjualan gagal.';
+				$this->session->set_flashdata('message', $pesan);
 			} else {
+				$this->db->trans_commit();
+				$trans_update_open = false;
 				$pesan = 'Proses update selesai. Data penjualan berhasil diperbarui.';
 				$this->session->set_flashdata('message', $pesan);
 			}
@@ -2622,6 +2688,9 @@ class Tbl_penjualan extends CI_Controller
 			}
 			redirect($redirect_url);
 		} catch (Exception $e) {
+			if ($trans_update_open) {
+				$this->db->trans_rollback();
+			}
 			$pesan = 'Error: ' . $e->getMessage();
 			log_message('error', 'create_action_nmrkirim_update_per_id_penjualan id=' . (int) $id . ' — ' . $e->getMessage());
 			if ($is_ajax) {
@@ -2632,6 +2701,9 @@ class Tbl_penjualan extends CI_Controller
 			$this->session->set_flashdata('message', $pesan);
 			redirect(penjualan_resolve_redirect_setelah_ubah_hapus($this));
 		} catch (Throwable $e) {
+			if ($trans_update_open) {
+				$this->db->trans_rollback();
+			}
 			$pesan = 'Error fatal: ' . $e->getMessage();
 			log_message('error', 'create_action_nmrkirim_update_per_id_penjualan id=' . (int) $id . ' — ' . $e->getMessage());
 			if ($is_ajax) {
@@ -2726,7 +2798,7 @@ class Tbl_penjualan extends CI_Controller
 
 	public function ubah_group_detail_penjualan()
 	{
-		$this->load->helper('pembelian_persediaan');
+		$this->load->helper(array('pembelian_persediaan', 'penjualan_modal'));
 		$uuid_penjualan = trim((string) $this->input->post('uuid_penjualan', TRUE));
 		$group = $this->_get_penjualan_detail_group_rows(
 			$uuid_penjualan,
@@ -2756,16 +2828,48 @@ class Tbl_penjualan extends CI_Controller
 
 		$rows = $group['rows'];
 		$keeper = array_shift($rows);
-		$this->db->trans_begin();
+		$ledger_ready = penjualan_ensure_persediaan_penjualan_recalculate_table($this);
+		if (empty($ledger_ready['ok'])) {
+			$message = $ledger_ready['message'];
+			if ($this->_penjualan_respond_ubah_barang_ajax(false, $message, $redirect_url)) {
+				return;
+			}
+			$this->session->set_flashdata('message', $message);
+			redirect($redirect_url);
+			return;
+		}
+		if (!$this->db->trans_begin()) {
+			$message = 'Transaksi database tidak dapat dimulai untuk mengubah kelompok barang.';
+			if ($this->_penjualan_respond_ubah_barang_ajax(false, $message, $redirect_url)) {
+				return;
+			}
+			$this->session->set_flashdata('message', $message);
+			redirect($redirect_url);
+			return;
+		}
 		try {
 			foreach ($rows as $row) {
+				$hasil_balik_recalculate = penjualan_recalculate_persediaan_bulan_lanjutan_balik(
+					$this,
+					(int) $row->id
+				);
+				if (empty($hasil_balik_recalculate['ok'])) {
+					throw new Exception(isset($hasil_balik_recalculate['message'])
+						? $hasil_balik_recalculate['message']
+						: 'Gagal mengembalikan stok recalculate detail duplikat.');
+				}
 				if (!empty($row->id_persediaan_barang)) {
+					$row_sumber = penjualan_resolve_row_persediaan_dari_penjualan($this, $row);
+					$bulan_sumber = !empty($row_sumber->tgl_persediaan)
+						? penjualan_get_bulan_key_from_tgl($row_sumber->tgl_persediaan)
+						: penjualan_modal_bulan_persediaan_row($row_sumber);
 					$result = penjualan_update_persediaan_saat_jual(
 						$this,
 						(int) $row->id_persediaan_barang,
 						isset($row->uuid_unit) ? $row->uuid_unit : '',
 						(int) $row->jumlah,
-						'kurangi'
+						'kurangi',
+						$bulan_sumber
 					);
 					if (empty($result['ok'])) {
 						throw new Exception(isset($result['message']) ? $result['message'] : 'Gagal mengembalikan stok detail duplikat.');
@@ -2811,7 +2915,7 @@ class Tbl_penjualan extends CI_Controller
 
 	public function hapus_group_detail_penjualan()
 	{
-		$this->load->helper('pembelian_persediaan');
+		$this->load->helper(array('pembelian_persediaan', 'penjualan_modal'));
 		$uuid_penjualan = trim((string) $this->input->post('uuid_penjualan', TRUE));
 		$group = $this->_get_penjualan_detail_group_rows(
 			$uuid_penjualan,
@@ -2825,16 +2929,41 @@ class Tbl_penjualan extends CI_Controller
 			return;
 		}
 
-		$this->db->trans_begin();
+		$ledger_ready = penjualan_ensure_persediaan_penjualan_recalculate_table($this);
+		if (empty($ledger_ready['ok'])) {
+			$this->session->set_flashdata('message', $ledger_ready['message']);
+			redirect($redirect_url);
+			return;
+		}
+
+		if (!$this->db->trans_begin()) {
+			$this->session->set_flashdata('message', 'Transaksi database tidak dapat dimulai untuk menghapus kelompok barang.');
+			redirect($redirect_url);
+			return;
+		}
 		try {
 			foreach ($group['rows'] as $row) {
+				$hasil_balik_recalculate = penjualan_recalculate_persediaan_bulan_lanjutan_balik(
+					$this,
+					(int) $row->id
+				);
+				if (empty($hasil_balik_recalculate['ok'])) {
+					throw new Exception(isset($hasil_balik_recalculate['message'])
+						? $hasil_balik_recalculate['message']
+						: 'Gagal mengembalikan stok recalculate detail barang.');
+				}
 				if (!empty($row->id_persediaan_barang)) {
+					$row_sumber = penjualan_resolve_row_persediaan_dari_penjualan($this, $row);
+					$bulan_sumber = !empty($row_sumber->tgl_persediaan)
+						? penjualan_get_bulan_key_from_tgl($row_sumber->tgl_persediaan)
+						: penjualan_modal_bulan_persediaan_row($row_sumber);
 					$result = penjualan_update_persediaan_saat_jual(
 						$this,
 						(int) $row->id_persediaan_barang,
 						isset($row->uuid_unit) ? $row->uuid_unit : '',
 						(int) $row->jumlah,
-						'kurangi'
+						'kurangi',
+						$bulan_sumber
 					);
 					if (empty($result['ok'])) {
 						throw new Exception(isset($result['message']) ? $result['message'] : 'Gagal mengembalikan stok barang.');
@@ -3272,11 +3401,37 @@ class Tbl_penjualan extends CI_Controller
 
 	public function delete($id = null, $uuid_penjualan = null, $source_form = null)
 	{
+		$this->load->helper(array('pembelian_persediaan', 'penjualan_modal'));
 		$row = $this->Tbl_penjualan_model->get_by_id($id);
 
 		if (empty($row)) {
 			$this->session->set_flashdata('message', 'Record Not Found');
 			redirect(penjualan_resolve_redirect_setelah_ubah_hapus($this, $uuid_penjualan, $source_form));
+			return;
+		}
+
+		$redirect_url = penjualan_resolve_redirect_setelah_ubah_hapus($this, $uuid_penjualan, $source_form);
+		$ledger_ready = penjualan_ensure_persediaan_penjualan_recalculate_table($this);
+		if (empty($ledger_ready['ok'])) {
+			$this->session->set_flashdata('message', $ledger_ready['message']);
+			redirect($redirect_url);
+			return;
+		}
+		if (!$this->db->trans_begin()) {
+			$this->session->set_flashdata('message', 'Transaksi database tidak dapat dimulai untuk menghapus penjualan.');
+			redirect($redirect_url);
+			return;
+		}
+		$hasil_balik_recalculate = penjualan_recalculate_persediaan_bulan_lanjutan_balik($this, (int) $row->id);
+		if (empty($hasil_balik_recalculate['ok'])) {
+			$this->db->trans_rollback();
+			$this->session->set_flashdata(
+				'message',
+				isset($hasil_balik_recalculate['message'])
+					? $hasil_balik_recalculate['message']
+					: 'Gagal mengembalikan stok recalculate penjualan.'
+			);
+			redirect($redirect_url);
 			return;
 		}
 
@@ -3306,6 +3461,12 @@ class Tbl_penjualan extends CI_Controller
 
 			// Cek nominal penjualan di tabel persediaan berdasarkan id_persediaan_barang
 			$row_data_persediaan = $this->Persediaan_model->get_by_id($Get_id_persediaan_barang);
+			if (empty($row_data_persediaan)) {
+				$this->db->trans_rollback();
+				$this->session->set_flashdata('message', 'Record persediaan sumber penjualan tidak ditemukan.');
+				redirect($redirect_url);
+				return;
+			}
 
 			// print_r($row_data_persediaan);
 			// print_r("<br/>");
@@ -3339,14 +3500,26 @@ class Tbl_penjualan extends CI_Controller
 
 			// if ($Get_total_penjualan_by_id_persediaan > 0 and $Get_total_penjualan_by_id_persediaan > $row->jumlah) {
 			if ($Get_total_penjualan_by_id_persediaan >= $row->jumlah) {
-
-				penjualan_update_persediaan_saat_jual(
+				$bulan_sumber = !empty($row_data_persediaan->tgl_persediaan)
+					? penjualan_get_bulan_key_from_tgl($row_data_persediaan->tgl_persediaan)
+					: penjualan_modal_bulan_persediaan_row($row_data_persediaan);
+				$hasil_persediaan = penjualan_update_persediaan_saat_jual(
 					$this,
 					$Get_id_persediaan_barang,
 					isset($row->uuid_unit) ? $row->uuid_unit : '',
 					$row->jumlah,
-					'kurangi'
+					'kurangi',
+					$bulan_sumber
 				);
+				if (empty($hasil_persediaan['ok'])) {
+					$this->db->trans_rollback();
+					$this->session->set_flashdata(
+						'message',
+						isset($hasil_persediaan['message']) ? $hasil_persediaan['message'] : 'Gagal mengembalikan stok persediaan.'
+					);
+					redirect($redirect_url);
+					return;
+				}
 
 				// } else {
 				// 	// print_r("Buat fieldnya jadi 0");
@@ -3357,7 +3530,13 @@ class Tbl_penjualan extends CI_Controller
 
 				// Hapus record di tabel penjualan
 				$this->Tbl_penjualan_model->delete($id);
-
+				if ($this->db->trans_status() === false) {
+					$this->db->trans_rollback();
+					$this->session->set_flashdata('message', 'Gagal menghapus detail penjualan.');
+					redirect($redirect_url);
+					return;
+				}
+				$this->db->trans_commit();
 
 				$this->session->set_flashdata('message', 'Delete Record Success');
 
@@ -3366,6 +3545,7 @@ class Tbl_penjualan extends CI_Controller
 
 				redirect(penjualan_resolve_redirect_setelah_ubah_hapus($this, $uuid_penjualan, $source_form));
 			} else {
+				$this->db->trans_rollback();
 				$this->session->set_flashdata('message', 'Record Not Found');
 				redirect(penjualan_resolve_redirect_setelah_ubah_hapus($this, $uuid_penjualan, $source_form));
 			}
@@ -3373,6 +3553,13 @@ class Tbl_penjualan extends CI_Controller
 			// print_r("TIDAK ADA DATA");
 			// hapus data di penjualan berdasarkan id penjualan dan kembali ke halaman source
 			$this->Tbl_penjualan_model->delete($id);
+			if ($this->db->trans_status() === false) {
+				$this->db->trans_rollback();
+				$this->session->set_flashdata('message', 'Gagal menghapus detail penjualan.');
+				redirect($redirect_url);
+				return;
+			}
+			$this->db->trans_commit();
 			redirect(penjualan_resolve_redirect_setelah_ubah_hapus($this, $uuid_penjualan, $source_form));
 		}
 	}

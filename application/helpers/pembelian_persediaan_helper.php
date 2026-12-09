@@ -1485,6 +1485,277 @@ function penjualan_update_persediaan_saat_jual($CI, $id_persediaan, $uuid_unit, 
 }
 
 /**
+ * Teruskan dampak penjualan bulan lama ke record persediaan bulan-bulan berikutnya.
+ */
+function penjualan_ensure_persediaan_penjualan_recalculate_table($CI)
+{
+	if (!$CI->db->table_exists('tbl_penjualan_persediaan_recalculate')) {
+		$sql = "CREATE TABLE IF NOT EXISTS `tbl_penjualan_persediaan_recalculate` (
+			`id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+			`id_penjualan` BIGINT UNSIGNED NOT NULL,
+			`id_persediaan` BIGINT UNSIGNED NOT NULL,
+			`jumlah_dikurangi` DECIMAL(20,4) NOT NULL DEFAULT 0,
+			`jumlah_sa_dikurangi` DECIMAL(20,4) NOT NULL DEFAULT 0,
+			`created_at` DATETIME NOT NULL,
+			PRIMARY KEY (`id`),
+			UNIQUE KEY `uq_penjualan_persediaan_recalculate` (`id_penjualan`, `id_persediaan`),
+			KEY `idx_penjualan_persediaan_recalculate_persediaan` (`id_persediaan`)
+		) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4";
+		if (!$CI->db->query($sql)) {
+			$error = $CI->db->error();
+			return array(
+				'ok' => false,
+				'message' => !empty($error['message'])
+					? $error['message']
+					: 'Gagal menyiapkan tabel riwayat recalculate penjualan.',
+			);
+		}
+	}
+	if (!$CI->db->field_exists('jumlah_sa_dikurangi', 'tbl_penjualan_persediaan_recalculate')) {
+		if (!$CI->db->query(
+			'ALTER TABLE `tbl_penjualan_persediaan_recalculate`
+				ADD COLUMN `jumlah_sa_dikurangi` DECIMAL(20,4) NOT NULL DEFAULT 0
+				AFTER `jumlah_dikurangi`'
+		)) {
+			$error = $CI->db->error();
+			return array(
+				'ok' => false,
+				'message' => !empty($error['message'])
+					? $error['message']
+					: 'Gagal menyiapkan kolom riwayat pengurangan sa.',
+			);
+		}
+	}
+	return array('ok' => true);
+}
+
+/**
+ * Balikkan persis pengurangan stok lanjutan yang tercatat untuk satu detail penjualan.
+ */
+function penjualan_recalculate_persediaan_bulan_lanjutan_balik($CI, $id_penjualan)
+{
+	$id_penjualan = (int) $id_penjualan;
+	if ($id_penjualan <= 0 || !$CI->db->table_exists('tbl_penjualan_persediaan_recalculate')) {
+		return array('ok' => false, 'had_history' => false, 'message' => 'Riwayat recalculate detail penjualan tidak tersedia.');
+	}
+
+	$query = $CI->db->query(
+		'SELECT id_persediaan, jumlah_dikurangi
+			FROM tbl_penjualan_persediaan_recalculate
+			WHERE id_penjualan = ?
+			ORDER BY id ASC
+			FOR UPDATE',
+		array($id_penjualan)
+	);
+	if ($query === false) {
+		$error = $CI->db->error();
+		return array(
+			'ok' => false,
+			'had_history' => false,
+			'message' => !empty($error['message']) ? $error['message'] : 'Gagal membaca riwayat recalculate penjualan.',
+		);
+	}
+
+	$history = $query->result();
+	foreach ($history as $entry) {
+		$id_persediaan = (int) $entry->id_persediaan;
+		if ($id_persediaan <= 0) {
+			continue;
+		}
+
+		$row_query = $CI->db->query(
+			'SELECT * FROM persediaan WHERE id = ? FOR UPDATE',
+			array($id_persediaan)
+		);
+		if ($row_query === false || !$row_query->num_rows()) {
+			$error = $CI->db->error();
+			return array(
+				'ok' => false,
+				'had_history' => true,
+				'message' => !empty($error['message'])
+					? $error['message']
+					: 'Record persediaan riwayat recalculate tidak ditemukan (id ' . $id_persediaan . ').',
+			);
+		}
+
+		$row = $row_query->row();
+		$jumlah_dikurangi = max(0, persediaan_parse_angka($entry->jumlah_dikurangi));
+		$jumlah_sa_dikurangi = max(0, persediaan_parse_angka($entry->jumlah_sa_dikurangi));
+		$update = array(
+			'sa' => persediaan_parse_angka(isset($row->sa) ? $row->sa : 0) + $jumlah_sa_dikurangi,
+			'total_10' => persediaan_parse_angka(isset($row->total_10) ? $row->total_10 : 0) + $jumlah_dikurangi,
+		);
+		if ($CI->db->field_exists('nilai_persediaan', 'persediaan')) {
+			$update['nilai_persediaan'] = (int) floor(
+				$update['total_10'] * persediaan_parse_angka(isset($row->hpp) ? $row->hpp : 0)
+			);
+		}
+		if (!$CI->db->where('id', $id_persediaan)->update('persediaan', $update)) {
+			$error = $CI->db->error();
+			return array(
+				'ok' => false,
+				'had_history' => true,
+				'message' => !empty($error['message']) ? $error['message'] : 'Gagal membalikkan recalculate stok persediaan.',
+			);
+		}
+	}
+
+	if (!$CI->db->where('id_penjualan', $id_penjualan)->delete('tbl_penjualan_persediaan_recalculate')) {
+		$error = $CI->db->error();
+		return array(
+			'ok' => false,
+			'had_history' => !empty($history),
+			'message' => !empty($error['message']) ? $error['message'] : 'Gagal menghapus riwayat recalculate penjualan.',
+		);
+	}
+
+	return array('ok' => true, 'had_history' => !empty($history));
+}
+
+function penjualan_recalculate_persediaan_bulan_lanjutan($CI, $row_sumber, $jumlah, $bulan_sumber, $id_penjualan)
+{
+	$jumlah = (int) preg_replace('/[^0-9]/', '', (string) $jumlah);
+	$id_penjualan = (int) $id_penjualan;
+	$bulan_sumber = trim((string) $bulan_sumber);
+	$bulan_sekarang = date('Y-m');
+	$hasil = array(
+		'ok' => true,
+		'record_diperbarui' => 0,
+		'bulan_terakhir' => '',
+		'bulan_sampai' => $bulan_sekarang,
+		'berhenti_total_nol' => false,
+	);
+
+	if (!is_object($row_sumber) || $jumlah <= 0 || $id_penjualan <= 0
+		|| !preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $bulan_sumber)) {
+		return array('ok' => false, 'message' => 'Data sumber recalculate persediaan tidak valid.');
+	}
+	if (!$CI->db->table_exists('tbl_penjualan_persediaan_recalculate')) {
+		return array('ok' => false, 'message' => 'Tabel riwayat recalculate penjualan belum tersedia.');
+	}
+	$riwayat_lama = $CI->db->where('id_penjualan', $id_penjualan)
+		->get('tbl_penjualan_persediaan_recalculate');
+	if ($riwayat_lama === false || $riwayat_lama->num_rows() > 0) {
+		return array('ok' => false, 'message' => 'Riwayat recalculate detail penjualan sudah ada; balikkan terlebih dahulu sebelum diproses ulang.');
+	}
+
+	$uuid_persediaan = trim((string) (isset($row_sumber->uuid_persediaan) ? $row_sumber->uuid_persediaan : ''));
+	if ($uuid_persediaan === '') {
+		return array('ok' => false, 'message' => 'UUID persediaan sumber tidak tersedia untuk recalculate.');
+	}
+	foreach (array('uuid_persediaan', 'namabarang', 'satuan', 'hpp', 'sa', 'total_10') as $field) {
+		if (!$CI->db->field_exists($field, 'persediaan')) {
+			return array('ok' => false, 'message' => 'Kolom persediaan.' . $field . ' tidak ditemukan.');
+		}
+	}
+	$marker = array(
+		'id_penjualan' => $id_penjualan,
+		'id_persediaan' => 0,
+		'jumlah_dikurangi' => 0,
+		'jumlah_sa_dikurangi' => 0,
+		'created_at' => date('Y-m-d H:i:s'),
+	);
+	if (!$CI->db->insert('tbl_penjualan_persediaan_recalculate', $marker)) {
+		$error = $CI->db->error();
+		return array(
+			'ok' => false,
+			'message' => !empty($error['message']) ? $error['message'] : 'Gagal menyimpan riwayat recalculate penjualan.',
+		);
+	}
+	if ($bulan_sumber >= $bulan_sekarang) {
+		return $hasil;
+	}
+
+	$awal_bulan_lanjutan = date('Y-m-01', strtotime('+1 month', strtotime($bulan_sumber . '-01')));
+	$awal_bulan_berikutnya = date('Y-m-01', strtotime('+1 month', strtotime($bulan_sekarang . '-01')));
+	$tanggal_expr = $CI->db->field_exists('tgl_persediaan', 'persediaan')
+		? 'DATE(p.tgl_persediaan)'
+		: penjualan_sql_tanggal_persediaan_expr('p');
+	$query = $CI->db->query(
+		"SELECT p.*, {$tanggal_expr} AS tgl_recalculate
+			FROM persediaan p
+			WHERE BINARY TRIM(COALESCE(p.uuid_persediaan, '')) = BINARY ?
+			  AND {$tanggal_expr} >= ?
+			  AND {$tanggal_expr} < ?
+			ORDER BY {$tanggal_expr} ASC, p.id ASC
+			FOR UPDATE",
+		array($uuid_persediaan, $awal_bulan_lanjutan, $awal_bulan_berikutnya)
+	);
+	if ($query === false) {
+		$error = $CI->db->error();
+		return array(
+			'ok' => false,
+			'message' => !empty($error['message']) ? $error['message'] : 'Gagal membaca record persediaan bulan lanjutan.',
+		);
+	}
+
+	$nama_sumber = strtolower(trim((string) (isset($row_sumber->namabarang) ? $row_sumber->namabarang : '')));
+	$satuan_sumber = strtolower(trim((string) (isset($row_sumber->satuan) ? $row_sumber->satuan : '')));
+	$hpp_sumber = sprintf('%.4F', (float) persediaan_parse_angka(isset($row_sumber->hpp) ? $row_sumber->hpp : 0));
+
+	foreach ($query->result() as $row) {
+		if (strtolower(trim((string) $row->namabarang)) !== $nama_sumber
+			|| strtolower(trim((string) $row->satuan)) !== $satuan_sumber
+			|| sprintf('%.4F', (float) persediaan_parse_angka($row->hpp)) !== $hpp_sumber) {
+			continue;
+		}
+
+		$total_10_lama = max(0, persediaan_parse_angka($row->total_10));
+		$stok_tersedia = (int) floor($total_10_lama);
+		if ($stok_tersedia <= 0) {
+			$hasil['berhenti_total_nol'] = true;
+			break;
+		}
+
+		$jumlah_dikurangi = min($jumlah, $stok_tersedia);
+		$total_10_baru = max(0, $total_10_lama - $jumlah_dikurangi);
+		$sa_lama = max(0, persediaan_parse_angka(isset($row->sa) ? $row->sa : 0));
+		$jumlah_sa_dikurangi = min($jumlah_dikurangi, $sa_lama);
+		$sa_baru = $sa_lama - $jumlah_sa_dikurangi;
+		$update = array(
+			'sa' => $sa_baru,
+			'total_10' => $total_10_baru,
+		);
+		if ($CI->db->field_exists('nilai_persediaan', 'persediaan')) {
+			$update['nilai_persediaan'] = (int) floor(
+				$total_10_baru * persediaan_parse_angka(isset($row->hpp) ? $row->hpp : 0)
+			);
+		}
+
+		$updated = $CI->db->where('id', (int) $row->id)->update('persediaan', $update);
+		if (!$updated) {
+			$error = $CI->db->error();
+			return array(
+				'ok' => false,
+				'message' => !empty($error['message']) ? $error['message'] : 'Gagal memperbarui stok persediaan bulan lanjutan.',
+			);
+		}
+		if (!$CI->db->insert('tbl_penjualan_persediaan_recalculate', array(
+			'id_penjualan' => $id_penjualan,
+			'id_persediaan' => (int) $row->id,
+			'jumlah_dikurangi' => $jumlah_dikurangi,
+			'jumlah_sa_dikurangi' => $jumlah_sa_dikurangi,
+			'created_at' => date('Y-m-d H:i:s'),
+		))) {
+			$error = $CI->db->error();
+			return array(
+				'ok' => false,
+				'message' => !empty($error['message']) ? $error['message'] : 'Gagal menyimpan detail riwayat recalculate penjualan.',
+			);
+		}
+
+		$hasil['record_diperbarui']++;
+		$hasil['bulan_terakhir'] = substr((string) $row->tgl_recalculate, 0, 7);
+		if ($total_10_baru <= 0) {
+			$hasil['berhenti_total_nol'] = true;
+			break;
+		}
+	}
+
+	return $hasil;
+}
+
+/**
  * Tambah/kurangi hanya kolom unit di persediaan (field penjualan global tidak diubah).
  */
 function penjualan_update_persediaan_kolom_unit_saja($CI, $id_persediaan, $kolom_unit, $jumlah, $mode = 'tambah')
@@ -2017,7 +2288,7 @@ function penjualan_proses_ubah_barang_per_id($CI, $id, $jumlah_baru, $harga_satu
 {
 	$CI->load->model('Tbl_penjualan_model');
 	$CI->load->model('Persediaan_model');
-	$CI->load->helper('persediaan_display');
+	$CI->load->helper(array('persediaan_display', 'penjualan_modal'));
 
 	$id = (int) $id;
 	$jumlah_baru = (int) preg_replace('/[^0-9]/', '', (string) $jumlah_baru);
@@ -2052,7 +2323,6 @@ function penjualan_proses_ubah_barang_per_id($CI, $id, $jumlah_baru, $harga_satu
 
 	$delta_jumlah = $jumlah_baru - $jumlah_lama;
 	if ($delta_jumlah > 0) {
-		$CI->load->helper('penjualan_modal');
 		$sisa_setelah_penjualan_lanjutan = penjualan_modal_sisa_stok_setelah_penjualan_lanjutan($CI, $row_sumber);
 		if ($delta_jumlah > $sisa_setelah_penjualan_lanjutan) {
 			return array(
@@ -2063,13 +2333,15 @@ function penjualan_proses_ubah_barang_per_id($CI, $id, $jumlah_baru, $harga_satu
 		}
 	}
 
-	if (!$harga_berubah) {
-		$CI->Tbl_penjualan_model->update($id, array(
-			'jumlah' => $jumlah_baru,
-			'harga_satuan' => $harga_satuan_baru,
-			'total_nominal' => $total_nominal,
-		));
+	$riwayat_recalculate = null;
+	if ($delta_jumlah !== 0 || $harga_berubah) {
+		$riwayat_recalculate = penjualan_recalculate_persediaan_bulan_lanjutan_balik($CI, $id);
+		if (empty($riwayat_recalculate['ok'])) {
+			return $riwayat_recalculate;
+		}
+	}
 
+	if (!$harga_berubah) {
 		if ($jumlah_baru !== $jumlah_lama) {
 			$hasil_persediaan = penjualan_update_persediaan_selisih_jumlah_dan_total10(
 				$CI,
@@ -2081,11 +2353,42 @@ function penjualan_proses_ubah_barang_per_id($CI, $id, $jumlah_baru, $harga_satu
 			if (empty($hasil_persediaan['ok'])) {
 				return $hasil_persediaan;
 			}
+
+			$bulan_sumber = isset($row_sumber->tgl_persediaan)
+				? penjualan_get_bulan_key_from_tgl($row_sumber->tgl_persediaan)
+				: '';
+			if (!preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $bulan_sumber)) {
+				$bulan_sumber = penjualan_modal_bulan_persediaan_row($row_sumber);
+			}
+			$hasil_recalculate = penjualan_recalculate_persediaan_bulan_lanjutan(
+				$CI,
+				$row_sumber,
+				$jumlah_baru,
+				$bulan_sumber,
+				$id
+			);
+			if (empty($hasil_recalculate['ok'])) {
+				return $hasil_recalculate;
+			}
+		}
+
+		$CI->Tbl_penjualan_model->update($id, array(
+			'jumlah' => $jumlah_baru,
+			'harga_satuan' => $harga_satuan_baru,
+			'total_nominal' => $total_nominal,
+		));
+		$db_err = $CI->db->error();
+		if (!empty($db_err['code'])) {
+			return array(
+				'ok' => false,
+				'message' => !empty($db_err['message']) ? $db_err['message'] : 'Gagal memperbarui detail penjualan.',
+			);
 		}
 
 		return array(
 			'ok' => true,
 			'uuid_penjualan' => isset($row_penjualan->uuid_penjualan) ? $row_penjualan->uuid_penjualan : '',
+			'recalculate' => isset($hasil_recalculate) ? $hasil_recalculate : array(),
 		);
 	}
 

@@ -54,6 +54,24 @@ $render_modal_pilih_barang = penjualan_render_modal_pilih_barang($this, array(
 ));
 ?>
 <style>
+	.penjualan-recalculate-progress {
+		height: 8px;
+		margin: 12px 0 8px;
+		overflow: hidden;
+		border-radius: 4px;
+		background: #e9ecef;
+	}
+	.penjualan-recalculate-progress-bar {
+		width: 38%;
+		height: 100%;
+		background: #17a2b8;
+		animation: penjualan-recalculate-progress 1.2s ease-in-out infinite;
+	}
+	@keyframes penjualan-recalculate-progress {
+		from { transform: translateX(-110%); }
+		to { transform: translateX(290%); }
+	}
+
 	/* Modal pilih barang: ~1 cm dari pinggir layar (kiri/kanan/atas/bawah) */
 	#modal-xl.modal-pilih-barang-penjualan {
 		padding: 1cm !important;
@@ -1719,8 +1737,11 @@ function penjualanInitInputBarangScript() {
 
         if (typeof Swal !== 'undefined') {
             Swal.fire({
-                title: 'Menambahkan data penjualan',
-                html: 'Sedang memproses <strong>' + $('<div>').text(namaBarang).html() + '</strong>...<br><small>Mohon tunggu sebentar</small>',
+                title: 'Menyimpan dan menghitung ulang stok',
+                html: 'Memproses penjualan <strong>' + $('<div>').text(namaBarang).html() + '</strong>, '
+                    + 'lalu menyesuaikan record persediaan bulan berikutnya sampai bulan ini atau stok habis.'
+                    + '<div class="penjualan-recalculate-progress"><div class="penjualan-recalculate-progress-bar"></div></div>'
+                    + '<small>Mohon tunggu, jangan tutup halaman ini.</small>',
                 allowOutsideClick: false,
                 allowEscapeKey: false,
                 showConfirmButton: false,
@@ -1740,20 +1761,28 @@ function penjualanInitInputBarangScript() {
             if (res && res.ok) {
                 window.clearPenjualanPilihBarangCache();
                 var redirectUrl = res.redirect || cfg.urlKasirPenjualan;
+                var recalculate = res.recalculate || {};
+                var recalculateMessage = 'Record persediaan bulan lanjutan yang disesuaikan: '
+                    + (parseInt(recalculate.record_diperbarui, 10) || 0) + '.';
+                if (recalculate.berhenti_total_nol) {
+                    recalculateMessage += ' Proses dihentikan karena total_10 mencapai 0.';
+                } else if (recalculate.bulan_sampai) {
+                    recalculateMessage += ' Pemeriksaan dilakukan sampai bulan ' + recalculate.bulan_sampai + '.';
+                }
                 if (typeof Swal !== 'undefined') {
                     Swal.fire({
                         icon: 'success',
-                        title: 'Berhasil menambahkan barang penjualan',
-                        text: (res.message || 'Barang berhasil ditambahkan ke list penjualan.'),
+                        title: 'Sukses',
+                        text: (res.message || 'Barang berhasil ditambahkan ke list penjualan.') + ' ' + recalculateMessage,
                         confirmButtonText: 'OK',
-                        timer: 1800,
+                        timer: 2000,
                         timerProgressBar: true
                     }).then(function() {
                         window.location.href = redirectUrl;
                     });
                     setTimeout(function() {
                         window.location.href = redirectUrl;
-                    }, 1900);
+                    }, 2100);
                 } else {
                     alert((res.message || 'Barang berhasil ditambahkan.'));
                     window.location.href = redirectUrl;
