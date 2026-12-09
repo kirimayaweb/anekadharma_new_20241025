@@ -2161,11 +2161,25 @@ class Tbl_penjualan extends CI_Controller
 		}
 
 		$bulan_stock_simpan = trim((string) $this->input->post('bulan_persediaan', TRUE));
-		$sisa_stock_simpan = penjualan_modal_sisa_stok_setelah_penjualan_lanjutan(
-			$this,
-			$data_barang,
-			$bulan_stock_simpan
-		);
+		if (preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $bulan_stock_simpan)) {
+			$this->load->helper('persediaan_display');
+			$bulan_record_persediaan = isset($data_barang->tgl_persediaan)
+				? substr(trim((string) $data_barang->tgl_persediaan), 0, 7)
+				: '';
+			if ($bulan_record_persediaan !== $bulan_stock_simpan) {
+				$this->_respon_simpan_barang(false, 'Record persediaan tidak sesuai dengan bulan yang dipilih.', $uuid_penjualan);
+				return;
+			}
+			$sisa_stock_simpan = max(0, (int) floor(persediaan_parse_angka(
+				isset($data_barang->total_10) ? $data_barang->total_10 : 0
+			)));
+		} else {
+			$sisa_stock_simpan = penjualan_modal_sisa_stok_setelah_penjualan_lanjutan(
+				$this,
+				$data_barang,
+				$bulan_stock_simpan
+			);
+		}
 		if ((int) $jumlah_simpan > $sisa_stock_simpan) {
 			$this->_respon_simpan_barang(
 				false,

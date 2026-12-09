@@ -100,6 +100,53 @@ if (!function_exists('penjualan_modal_datatable_persediaan')) {
 			);
 		}
 
+		if ($all_records && $sales_picker) {
+			if (!$CI->db->field_exists('tgl_persediaan', 'persediaan')) {
+				throw new Exception('Kolom persediaan.tgl_persediaan tidak ditemukan.');
+			}
+
+			$awal_bulan_persediaan = $bulan_persediaan . '-01';
+			$awal_bulan_berikutnya = date(
+				'Y-m-01',
+				strtotime('+1 month', strtotime($awal_bulan_persediaan))
+			);
+			$jasa_condition = $CI->db->field_exists('kategori', 'persediaan')
+				? "LOWER(TRIM(COALESCE(p.kategori, ''))) = 'jasa'"
+				: '0 = 1';
+			$query = $CI->db->query(
+				"SELECT p.*, p.tgl_persediaan AS tanggal_urut
+				 FROM persediaan p
+				 WHERE p.tgl_persediaan >= ? AND p.tgl_persediaan < ?
+				   AND LOWER(COALESCE(p.namabarang, '')) NOT LIKE '%jasa%'
+				   AND NOT ({$jasa_condition})
+				 ORDER BY p.namabarang ASC, p.id ASC",
+				array($awal_bulan_persediaan, $awal_bulan_berikutnya)
+			);
+			if ($query === false) {
+				$error = $CI->db->error();
+				throw new Exception(isset($error['message']) ? $error['message'] : 'Gagal mengambil persediaan bulan terpilih.');
+			}
+
+			$CI->load->helper('persediaan_display');
+			$rows = array();
+			foreach ($query->result() as $row) {
+				$stock = max(0, persediaan_parse_angka(isset($row->total_10) ? $row->total_10 : 0));
+				if ($stock <= 0) {
+					continue;
+				}
+				$row->stok_tersedia = $stock;
+				$rows[] = $row;
+			}
+
+			return array(
+				'recordsTotal' => count($rows),
+				'recordsFiltered' => count($rows),
+				'start' => 0,
+				'tanggalAkhir' => $tgl_akhir_filter,
+				'rows' => $rows,
+			);
+		}
+
 		if ($all_records) {
 			$CI->load->helper('persediaan_display');
 			$sql = "SELECT p.*, {$tanggal_expr} AS tanggal_urut,

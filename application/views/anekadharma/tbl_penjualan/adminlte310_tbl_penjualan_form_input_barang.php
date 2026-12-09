@@ -562,7 +562,7 @@ $render_modal_pilih_barang = penjualan_render_modal_pilih_barang($this, array(
     <div class="modal-dialog modal-pilih-barang-wide">
         <div class="modal-content">
             <div class="modal-header">
-                <h4 class="modal-title">Pilih Barang <small class="text-muted" id="modal-pilih-barang-bulan-label">(Saldo bulan terpilih setelah dikurangi penjualan bulan berikutnya)</small></h4>
+                <h4 class="modal-title">Pilih Barang <small class="text-muted" id="modal-pilih-barang-bulan-label">(Saldo total_10 bulan terpilih dari tabel persediaan)</small></h4>
                 <button type="button" class="close" data-dismiss="modal" aria-label="Close">
                     <span aria-hidden="true">&times;</span>
                 </button>
@@ -590,7 +590,7 @@ $render_modal_pilih_barang = penjualan_render_modal_pilih_barang($this, array(
                             <tr>
                                 <th style="text-align:center">No</th>
                                 <th style="text-align:center">Pilih</th>
-                                <th style="text-align:center">Tgl PO</th>
+                                <th style="text-align:center">Tgl Persediaan</th>
                                 <th style="text-align:center">SPOP</th>
                                 <th style="text-align:center">Kategori</th>
                                 <th style="text-align:center">Nama barang</th>
@@ -839,7 +839,7 @@ window.updatePenjualanPilihBarangRangeLabel = function(payload) {
         monthLabel = monthMatch[2] + '/' + monthMatch[1];
     }
     $('#modal-pilih-barang-bulan-label').text(
-        '(Stok ' + monthLabel + ' setelah penjualan bulan berikutnya, ' + count + ' barang)'
+        '(Stok total_10 ' + monthLabel + ', ' + count + ' barang)'
     );
 };
 
@@ -1088,7 +1088,7 @@ window.initDataTablePilihBarang = function(onReady, onFinish) {
                     window.penjualanStockCacheById = json.stockData || {};
                     $('#container-modal-pilih-barang-nested').empty();
                     $('#modal-pilih-barang-cache-status').text(
-                        'Menampilkan saldo bulan terpilih setelah dikurangi penjualan pada bulan-bulan sesudahnya sampai hari ini.'
+                        'Menampilkan nilai total_10 tersimpan dari tabel persediaan pada bulan terpilih.'
                     );
                     window.updatePenjualanPilihBarangRangeLabel(json);
                     json.draw = data.draw;

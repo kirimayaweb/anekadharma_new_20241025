@@ -1410,22 +1410,24 @@ function penjualan_update_persediaan_saat_jual($CI, $id_persediaan, $uuid_unit, 
 	$kolom_unit = penjualan_resolve_kolom_persediaan_unit($CI, $uuid_unit);
 	$penjualan_lama = (int) floor(persediaan_parse_angka($row->penjualan));
 	$sisa_sebelum = penjualan_get_sisa_stock_penjualan($row, $kolom_unit);
+	$bulan_stock = trim((string) $bulan_stock);
+	$gunakan_total_10_bulan_pilihan = ($bulan_stock !== '');
 
 	if ($mode === 'tambah') {
-		if (trim((string) $bulan_stock) !== '') {
-			$CI->load->helper('persediaan_display');
-			$sisa_sebelum = max(0, (int) floor(persediaan_hitung_total_10_kalkulasi($row)));
-			$CI->load->helper('penjualan_modal');
-			$sisa_setelah_penjualan_lanjutan = penjualan_modal_sisa_stok_setelah_penjualan_lanjutan(
-				$CI,
-				$row,
-				$bulan_stock
-			);
-			if ($jumlah > $sisa_setelah_penjualan_lanjutan) {
+		if ($gunakan_total_10_bulan_pilihan) {
+			$bulan_record = isset($row->tgl_persediaan)
+				? substr(trim((string) $row->tgl_persediaan), 0, 7)
+				: '';
+			if ($bulan_record !== $bulan_stock) {
+				return array('ok' => false, 'message' => 'Record persediaan tidak sesuai dengan bulan yang dipilih.');
+			}
+			$sisa_sebelum = max(0, (int) floor(persediaan_parse_angka(
+				isset($row->total_10) ? $row->total_10 : 0
+			)));
+			if ($jumlah > $sisa_sebelum) {
 				return array(
 					'ok' => false,
-					'message' => 'Jumlah melebihi stok yang masih tersedia setelah memperhitungkan penjualan bulan berikutnya ('
-						. (int) $sisa_setelah_penjualan_lanjutan . ').',
+					'message' => 'Jumlah melebihi total_10 pada persediaan bulan terpilih (' . $sisa_sebelum . ').',
 				);
 			}
 		}
@@ -1454,7 +1456,16 @@ function penjualan_update_persediaan_saat_jual($CI, $id_persediaan, $uuid_unit, 
 
 	$stock_gross = persediaan_parse_angka(isset($row->sa) ? $row->sa : 0)
 		+ persediaan_parse_angka(isset($row->beli) ? $row->beli : 0);
-	if ($stock_gross > 0 && $CI->db->field_exists('total_10', 'persediaan')) {
+	if ($gunakan_total_10_bulan_pilihan && $CI->db->field_exists('total_10', 'persediaan')) {
+		$total_10_lama = persediaan_parse_angka(isset($row->total_10) ? $row->total_10 : 0);
+		$delta_total_10 = ($mode === 'tambah') ? -$jumlah : $jumlah;
+		$update['total_10'] = max(0, (int) floor($total_10_lama + $delta_total_10));
+		if ($CI->db->field_exists('nilai_persediaan', 'persediaan')) {
+			$update['nilai_persediaan'] = (int) floor(
+				$update['total_10'] * persediaan_parse_angka(isset($row->hpp) ? $row->hpp : 0)
+			);
+		}
+	} elseif ($stock_gross > 0 && $CI->db->field_exists('total_10', 'persediaan')) {
 		$row_setelah = clone $row;
 		$row_setelah->penjualan = $update['penjualan'];
 		$update['total_10'] = persediaan_hitung_total_10_kalkulasi($row_setelah);
