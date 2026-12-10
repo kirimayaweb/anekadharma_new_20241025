@@ -357,8 +357,9 @@ class Tbl_penjualan_model extends CI_Model
 
 
 
-    function insert_new($data)
+    function insert_new($data, &$insert_id = null)
     {
+        $insert_id = 0;
 
         // print_r("inser new");
         // die;
@@ -377,28 +378,29 @@ class Tbl_penjualan_model extends CI_Model
 
         $this->db->set('uuid_penjualan_proses', "replace(uuid(),'-','')", FALSE);
         $this->db->set('uuid_penjualan', "replace(uuid(),'-','')", FALSE);
-        $this->db->insert($this->table, $data);
+        if (!$this->db->insert($this->table, $data)) {
+            return null;
+        }
 
-        $datainsert = array(
-            'PROCESS' => 'INSERT',
-            'id' => $this->db->insert_id()
-        );
+        $insert_id = (int) $this->db->insert_id();
+        if ($insert_id <= 0) {
+            return null;
+        }
 
-
-        // print_r("<br/>");
-        // print_r($datainsert['id']);
-        // print_r("<br/>");
-        $this->db->where($this->id, $datainsert['id']);
-        $uuid_penjualan = $this->db->get($this->table)->row()->uuid_penjualan;
-        // print_r($uuid_penjualan);
+        $this->db->where($this->id, $insert_id);
+        $row = $this->db->get($this->table)->row();
+        if (empty($row) || empty($row->uuid_penjualan)) {
+            return null;
+        }
         // die;
-        return $uuid_penjualan;
+        return $row->uuid_penjualan;
         // die;
 
 
     }
-    function insert_add_barang($data)
+    function insert_add_barang($data, &$insert_id = null)
     {
+        $insert_id = 0;
 
         // print_r("insert_add_barang");
         // print_r("<br/>");

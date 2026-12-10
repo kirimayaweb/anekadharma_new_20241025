@@ -2249,11 +2249,12 @@ class Tbl_penjualan extends CI_Controller
 			return;
 		}
 
+		$id_detail_penjualan = 0;
 		if ($is_new) {
-			$uuid_penjualan = $this->Tbl_penjualan_model->insert_new($data);
+			$uuid_penjualan = $this->Tbl_penjualan_model->insert_new($data, $id_detail_penjualan);
 		} else {
 			$data['uuid_penjualan'] = $uuid_penjualan;
-			$uuid_hasil = $this->Tbl_penjualan_model->insert_add_barang($data);
+			$uuid_hasil = $this->Tbl_penjualan_model->insert_add_barang($data, $id_detail_penjualan);
 			if (empty($uuid_hasil)) {
 				$db_err = $this->db->error();
 				$msg_db = !empty($db_err['message']) ? $db_err['message'] : 'Insert penjualan gagal.';
@@ -2283,8 +2284,7 @@ class Tbl_penjualan extends CI_Controller
 			return;
 		}
 
-		$id_detail_penjualan = (int) $this->db->insert_id();
-		if ($id_detail_penjualan <= 0) {
+		if ((int) $id_detail_penjualan <= 0) {
 			$this->db->trans_rollback();
 			$this->_respon_simpan_barang(false, 'ID detail penjualan tidak tersedia untuk mencatat recalculate stok.', $uuid_penjualan);
 			return;
