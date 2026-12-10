@@ -1489,7 +1489,8 @@ function penjualan_update_persediaan_saat_jual($CI, $id_persediaan, $uuid_unit, 
  */
 function penjualan_ensure_persediaan_penjualan_recalculate_table($CI)
 {
-	if (!$CI->db->table_exists('tbl_penjualan_persediaan_recalculate')) {
+	$table = 'tbl_penjualan_persediaan_recalculate';
+	if (!$CI->db->table_exists($table)) {
 		$sql = "CREATE TABLE IF NOT EXISTS `tbl_penjualan_persediaan_recalculate` (
 			`id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
 			`id_penjualan` BIGINT UNSIGNED NOT NULL,
@@ -1510,8 +1511,15 @@ function penjualan_ensure_persediaan_penjualan_recalculate_table($CI)
 					: 'Gagal menyiapkan tabel riwayat recalculate penjualan.',
 			);
 		}
+		unset($CI->db->data_cache['table_names']);
+		if (isset($CI->db->data_cache['field_names'][$table])) {
+			unset($CI->db->data_cache['field_names'][$table]);
+		}
+		if (!$CI->db->table_exists($table)) {
+			return array('ok' => false, 'message' => 'Tabel riwayat recalculate penjualan tidak ditemukan setelah dibuat.');
+		}
 	}
-	if (!$CI->db->field_exists('jumlah_sa_dikurangi', 'tbl_penjualan_persediaan_recalculate')) {
+	if (!$CI->db->field_exists('jumlah_sa_dikurangi', $table)) {
 		if (!$CI->db->query(
 			'ALTER TABLE `tbl_penjualan_persediaan_recalculate`
 				ADD COLUMN `jumlah_sa_dikurangi` DECIMAL(20,4) NOT NULL DEFAULT 0
@@ -1524,6 +1532,12 @@ function penjualan_ensure_persediaan_penjualan_recalculate_table($CI)
 					? $error['message']
 					: 'Gagal menyiapkan kolom riwayat pengurangan sa.',
 			);
+		}
+		if (isset($CI->db->data_cache['field_names'][$table])) {
+			unset($CI->db->data_cache['field_names'][$table]);
+		}
+		if (!$CI->db->field_exists('jumlah_sa_dikurangi', $table)) {
+			return array('ok' => false, 'message' => 'Kolom riwayat pengurangan sa tidak ditemukan setelah ditambahkan.');
 		}
 	}
 	return array('ok' => true);

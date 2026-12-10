@@ -455,7 +455,8 @@
 					width: max-content;
 					min-width: 100%;
 					border-collapse: separate;
-					border-spacing: 0;
+					border-spacing: 1mm 3mm;
+					background: #f2f7f3;
 					margin: 0;
 				}
 

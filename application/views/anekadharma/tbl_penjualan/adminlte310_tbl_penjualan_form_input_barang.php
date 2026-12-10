@@ -413,6 +413,7 @@ $render_modal_pilih_barang = penjualan_render_modal_pilih_barang($this, array(
                                                         </button> -->
                                                         <form action="<?php echo $action_hapus_group_penjualan; ?>" method="post" class="d-inline" onsubmit="return confirm('Anda yakin akan menghapus seluruh jumlah pada kelompok barang ini?');">
                                                             <input type="hidden" name="uuid_penjualan" value="<?php echo htmlspecialchars($uuid_penjualan, ENT_QUOTES, 'UTF-8'); ?>">
+                                                            <input type="hidden" name="id_penjualan" value="<?php echo (int) $list_data->id; ?>">
                                                             <?php foreach ($list_data->group_ids as $group_id) { ?>
                                                                 <input type="hidden" name="group_ids[]" value="<?php echo (int) $group_id; ?>">
                                                             <?php } ?>

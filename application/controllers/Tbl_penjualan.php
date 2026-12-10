@@ -2956,9 +2956,14 @@ class Tbl_penjualan extends CI_Controller
 		$redirect_url = penjualan_resolve_redirect_setelah_ubah_hapus($this, $uuid_penjualan);
 		$transaksi_terbuka = false;
 		try {
+			$posted_ids = $this->input->post('group_ids');
+			if (!is_array($posted_ids) || empty($posted_ids)) {
+				$id_penjualan_post = (int) $this->input->post('id_penjualan', TRUE);
+				$posted_ids = $id_penjualan_post > 0 ? array($id_penjualan_post) : array();
+			}
 			$group = $this->_get_penjualan_detail_group_rows(
 				$uuid_penjualan,
-				$this->input->post('group_ids')
+				$posted_ids
 			);
 			if (empty($group['ok'])) {
 				$message = isset($group['message']) ? $group['message'] : 'Kelompok barang tidak valid.';
@@ -2984,9 +2989,61 @@ class Tbl_penjualan extends CI_Controller
 						? $hasil_balik_recalculate['message']
 						: 'Gagal mengembalikan stok recalculate detail barang.');
 				}
-				$row_sumber = penjualan_resolve_row_persediaan_dari_penjualan($this, $row);
+				$uuid_persediaan_penjualan = trim((string) (
+					isset($row->uuid_persediaan) ? $row->uuid_persediaan : ''
+				));
+				$id_persediaan_penjualan = isset($row->id_persediaan_barang)
+					? (int) $row->id_persediaan_barang
+					: 0;
+				$row_sumber = null;
+				if ($id_persediaan_penjualan > 0) {
+					$query_sumber_id = $this->db->query(
+						'SELECT * FROM `persediaan` WHERE `id` = ? LIMIT 1',
+						array($id_persediaan_penjualan)
+					);
+					if ($query_sumber_id === false) {
+						$db_error = $this->db->error();
+						throw new Exception(!empty($db_error['message'])
+							? 'Gagal mencari persediaan id ' . $id_persediaan_penjualan . ': ' . $db_error['message']
+							: 'Gagal mencari persediaan sumber penjualan.');
+					}
+					$candidate_sumber = $query_sumber_id->row();
+					$candidate_uuid = !empty($candidate_sumber) && isset($candidate_sumber->uuid_persediaan)
+						? trim((string) $candidate_sumber->uuid_persediaan)
+						: '';
+					if (!empty($candidate_sumber)
+						&& ($uuid_persediaan_penjualan === ''
+							|| strcasecmp($candidate_uuid, $uuid_persediaan_penjualan) === 0)) {
+						$row_sumber = $candidate_sumber;
+					}
+				}
+				if (empty($row_sumber) && $uuid_persediaan_penjualan !== '') {
+					$query_sumber_uuid = $this->db->query(
+						'SELECT * FROM `persediaan` WHERE TRIM(COALESCE(`uuid_persediaan`, \'\')) = ? ORDER BY `id` DESC',
+						array($uuid_persediaan_penjualan)
+					);
+					if ($query_sumber_uuid === false) {
+						$db_error = $this->db->error();
+						throw new Exception(!empty($db_error['message'])
+							? 'Gagal mencari persediaan uuid ' . $uuid_persediaan_penjualan . ': ' . $db_error['message']
+							: 'Gagal mencari persediaan berdasarkan UUID.');
+					}
+					$sumber_uuid_rows = $query_sumber_uuid->result();
+					if (count($sumber_uuid_rows) === 1) {
+						$row_sumber = $sumber_uuid_rows[0];
+					} elseif (count($sumber_uuid_rows) > 1) {
+						throw new Exception('UUID persediaan ' . $uuid_persediaan_penjualan . ' ditemukan pada beberapa record; ID sumber pada detail penjualan perlu diperiksa.');
+					}
+				}
 				if (empty($row_sumber) || empty($row_sumber->id)) {
-					throw new Exception('Persediaan sumber detail barang tidak ditemukan.');
+					throw new Exception('Persediaan sumber untuk detail penjualan id ' . (int) $row->id . ' tidak ditemukan berdasarkan id_persediaan_barang/uuid_persediaan.');
+				}
+				$uuid_persediaan_sumber = trim((string) (
+					isset($row_sumber->uuid_persediaan) ? $row_sumber->uuid_persediaan : ''
+				));
+				if ($uuid_persediaan_penjualan !== ''
+					&& strcasecmp($uuid_persediaan_sumber, $uuid_persediaan_penjualan) !== 0) {
+					throw new Exception('UUID persediaan sumber tidak cocok untuk detail penjualan id ' . (int) $row->id . '.');
 				}
 				$bulan_sumber = !empty($row_sumber->tgl_persediaan)
 					? penjualan_get_bulan_key_from_tgl($row_sumber->tgl_persediaan)
@@ -3000,11 +3057,24 @@ class Tbl_penjualan extends CI_Controller
 					$bulan_sumber
 				);
 				if (empty($result['ok'])) {
-					throw new Exception(isset($result['message']) ? $result['message'] : 'Gagal mengembalikan stok barang.');
+					throw new Exception(
+						(isset($result['message']) ? $result['message'] : 'Gagal mengembalikan stok barang.')
+						. ' (detail penjualan id ' . (int) $row->id
+						. ', persediaan id ' . (int) $row_sumber->id . ').'
+					);
 				}
-				$this->Tbl_penjualan_model->delete((int) $row->id);
+				$delete_ok = $this->db
+					->where('id', (int) $row->id)
+					->where('uuid_penjualan', $uuid_penjualan)
+					->delete('tbl_penjualan');
+				if (!$delete_ok) {
+					$db_error = $this->db->error();
+					throw new Exception(!empty($db_error['message'])
+						? 'Gagal menghapus tbl_penjualan id ' . (int) $row->id . ': ' . $db_error['message']
+						: 'Gagal menghapus tbl_penjualan id ' . (int) $row->id . '.');
+				}
 				if ((int) $this->db->affected_rows() !== 1) {
-					throw new Exception('Detail penjualan tidak terhapus; pengembalian stok dibatalkan.');
+					throw new Exception('tbl_penjualan id ' . (int) $row->id . ' tidak terhapus; pengembalian stok dibatalkan.');
 				}
 				if ($this->db->trans_status() === false) {
 					throw new Exception('Gagal menghapus detail barang.');
