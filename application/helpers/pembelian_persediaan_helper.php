@@ -1537,12 +1537,18 @@ function penjualan_recalculate_persediaan_bulan_lanjutan_balik($CI, $id_penjuala
 	$CI->load->helper('persediaan_display');
 
 	$id_penjualan = (int) $id_penjualan;
-	if ($id_penjualan <= 0 || !$CI->db->table_exists('tbl_penjualan_persediaan_recalculate')) {
-		return array('ok' => false, 'had_history' => false, 'message' => 'Riwayat recalculate detail penjualan tidak tersedia.');
+	if ($id_penjualan <= 0) {
+		return array('ok' => false, 'had_history' => false, 'message' => 'ID detail penjualan tidak valid untuk membalikkan recalculate.');
+	}
+	if (!$CI->db->table_exists('tbl_penjualan_persediaan_recalculate')) {
+		return array('ok' => true, 'had_history' => false);
 	}
 
+	$jumlah_sa_expr = $CI->db->field_exists('jumlah_sa_dikurangi', 'tbl_penjualan_persediaan_recalculate')
+		? 'jumlah_sa_dikurangi'
+		: '0 AS jumlah_sa_dikurangi';
 	$query = $CI->db->query(
-		'SELECT id_persediaan, jumlah_dikurangi, jumlah_sa_dikurangi
+		'SELECT id_persediaan, jumlah_dikurangi, ' . $jumlah_sa_expr . '
 			FROM tbl_penjualan_persediaan_recalculate
 			WHERE id_penjualan = ?
 			ORDER BY id ASC

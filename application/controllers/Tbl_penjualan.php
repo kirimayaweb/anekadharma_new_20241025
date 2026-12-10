@@ -2967,13 +2967,6 @@ class Tbl_penjualan extends CI_Controller
 				return;
 			}
 
-			$ledger_ready = penjualan_ensure_persediaan_penjualan_recalculate_table($this);
-			if (empty($ledger_ready['ok'])) {
-				$this->session->set_flashdata('message', $ledger_ready['message']);
-				redirect($redirect_url);
-				return;
-			}
-
 			if (!$this->db->trans_begin()) {
 				$this->session->set_flashdata('message', 'Transaksi database tidak dapat dimulai untuk menghapus kelompok barang.');
 				redirect($redirect_url);
