@@ -371,7 +371,7 @@ $render_modal_pilih_barang = penjualan_render_modal_pilih_barang($this, array(
                                 if (isset($data_penjualan_per_uuid_penjualan)) {
                                 ?>
 
-                                    <table id="example1" class="display nowrap" style="width:100%">
+                                    <table id="example1" class="display nowrap" data-skip-layout-datatable="true" style="width:100%">
                                         <thead>
                                             <tr>
                                                 <th style="text-align:center">No</th>
