@@ -269,11 +269,15 @@ function neraca_calc_system_nominal($CI, $field_neraca, $tahun_neraca, $bulan_tr
     return (float) $saldo['debet'] - (float) $saldo['kredit'];
 }
 
-function neraca_compute_all_system_totals($CI, $tahun_neraca, $bulan_transaksi = 0)
+function neraca_compute_all_system_totals($CI, $tahun_neraca, $bulan_transaksi = 0, $saldo_map = null, $settings_by_field = null)
 {
-    $saldo_map = neraca_get_neraca_saldo_map($CI, $tahun_neraca, $bulan_transaksi);
+    if (!is_array($saldo_map) || !isset($saldo_map['rows_by_kode'])) {
+        $saldo_map = neraca_get_neraca_saldo_map($CI, $tahun_neraca, $bulan_transaksi);
+    }
     $rows_by_kode = $saldo_map['rows_by_kode'];
-    $settings_by_field = neraca_preload_field_kode_lists($CI);
+    if (!is_array($settings_by_field)) {
+        $settings_by_field = neraca_preload_field_kode_lists($CI);
+    }
 
     $totals = array();
     foreach (array_keys(neraca_field_labels()) as $field_neraca) {

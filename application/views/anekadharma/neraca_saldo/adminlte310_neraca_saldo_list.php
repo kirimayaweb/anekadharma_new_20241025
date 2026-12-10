@@ -158,7 +158,7 @@
                         </div>
 
                         <div class="ns-datatable-wrap" id="ns-datatable-wrap">
-                        <table id="tglSPOPFreeze" class="display nowrap ns-datatable-green" style="width:100%">
+                        <table id="tglSPOPFreeze" class="display nowrap ns-datatable-green" data-skip-layout-datatable="true" style="width:100%">
                             <thead>
                                 <tr>
                                     <th rowspan="2" style="text-align:center" width="10px">No</th>
@@ -569,8 +569,6 @@
     }
 </style>
 
-<script src="<?php echo base_url();?>assets/offline-vendor/jquery/3.5.1/jquery.js"></script>
-<script src="<?php echo base_url();?>assets/offline-vendor/datatables/1.11.4/js/jquery.dataTables.min.js"></script>
 <script>
 (function() {
     var LS_BULAN_NS = 'ns_bulan_ns';

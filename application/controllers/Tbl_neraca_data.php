@@ -1295,7 +1295,62 @@ class Tbl_neraca_data extends CI_Controller
 			$data['data_tbl_neraca_data'] = neraca_prepare_form_row_defaults();
 		}
 
-		$data['neraca_system_totals'] = neraca_compute_all_system_totals($this, $tahun_neraca, $bulan_transaksi);
+		$neraca_saldo_map = neraca_get_neraca_saldo_map($this, $tahun_neraca, $bulan_transaksi);
+		$neraca_settings_by_field = neraca_preload_field_kode_lists($this);
+		$data['neraca_system_totals'] = neraca_compute_all_system_totals(
+			$this,
+			$tahun_neraca,
+			$bulan_transaksi,
+			$neraca_saldo_map,
+			$neraca_settings_by_field
+		);
+		$data['neraca_kode_akun_settings'] = $neraca_settings_by_field;
+		$data['neraca_kode_akun_saldo_by_kode'] = array();
+		foreach ($neraca_saldo_map['rows_by_kode'] as $kode_akun => $saldo_row) {
+			$data['neraca_kode_akun_saldo_by_kode'][(string) $kode_akun] = array(
+				'ns_debet_raw' => isset($saldo_row['ns_debet_raw']) ? (float) $saldo_row['ns_debet_raw'] : 0,
+				'ns_kredit_raw' => isset($saldo_row['ns_kredit_raw']) ? (float) $saldo_row['ns_kredit_raw'] : 0,
+			);
+		}
+
+		$this->load->model('Sys_kode_akun_model');
+		$all_kode_akun = $this->Sys_kode_akun_model->get_all_order_by_kode_akun_ASC();
+		$data['neraca_kode_akun_accounts'] = array();
+		$akun_codes_by_group = array();
+		foreach ($all_kode_akun as $akun) {
+			$kode_akun = (string) $akun->kode_akun;
+			$data['neraca_kode_akun_accounts'][] = array(
+				'kode_akun' => $kode_akun,
+				'nama_akun' => (string) $akun->nama_akun,
+			);
+			$group = isset($akun->group) ? (string) $akun->group : '';
+			if ($group !== '') {
+				if (!isset($akun_codes_by_group[$group])) {
+					$akun_codes_by_group[$group] = array();
+				}
+				$akun_codes_by_group[$group][] = $kode_akun;
+			}
+		}
+
+		$data['neraca_kode_akun_fallback_codes'] = array();
+		$field_fallback_groups = neraca_field_fallback_groups();
+		foreach (array_keys(neraca_field_labels()) as $field_neraca) {
+			if ($field_neraca === 'kas') {
+				$data['neraca_kode_akun_fallback_codes'][$field_neraca] = array('11101');
+			} else {
+				$fallback_group = isset($field_fallback_groups[$field_neraca])
+					? $field_fallback_groups[$field_neraca]
+					: null;
+				$data['neraca_kode_akun_fallback_codes'][$field_neraca] = ($fallback_group !== null && isset($akun_codes_by_group[$fallback_group]))
+					? $akun_codes_by_group[$fallback_group]
+					: array();
+			}
+		}
+
+		$data['neraca_field_is_pasiva'] = array();
+		foreach (array_keys(neraca_field_labels()) as $field_neraca) {
+			$data['neraca_field_is_pasiva'][$field_neraca] = neraca_is_pasiva_field($field_neraca);
+		}
 		$data['neraca_tahun_neraca'] = $tahun_neraca;
 		$data['neraca_bulan_transaksi'] = $bulan_transaksi;
 		$this->template->set('page_footer_scripts', $this->load->view(

@@ -142,6 +142,74 @@ function cms_can_manage()
     return false;
 }
 
+function cms_can_edit_publication()
+{
+    static $can_edit = null;
+    if ($can_edit !== null) {
+        return $can_edit;
+    }
+
+    $ci = get_instance();
+    if (!is_logged_in()) {
+        $can_edit = false;
+        return $can_edit;
+    }
+
+    $email = strtolower(trim((string) $ci->session->userdata('sess_email_user')));
+    if ($email === '') {
+        $email = strtolower(trim((string) $ci->session->userdata('email')));
+    }
+    if ($email === 'iwanesia.id@gmail.com') {
+        $can_edit = true;
+        return $can_edit;
+    }
+
+    $level_id = $ci->session->userdata('sess_id_user_level');
+    if ($level_id === null || $level_id === '') {
+        $level_id = $ci->session->userdata('id_user_level');
+    }
+    if ($level_id === null || $level_id === '') {
+        $can_edit = false;
+        return $can_edit;
+    }
+
+    if ($ci->db->table_exists('tbl_user_level') && $ci->db->field_exists('nama_level', 'tbl_user_level')) {
+        $level = $ci->db->get_where('tbl_user_level', array(
+            'id_user_level' => (int) $level_id,
+        ))->row();
+        $level_name = $level ? strtolower(trim($level->nama_level)) : '';
+        $can_edit = in_array($level_name, array('admin', 'administrator'), true);
+        return $can_edit;
+    }
+
+    $can_edit = in_array((int) $level_id, array(1, 99), true);
+    return $can_edit;
+}
+
+function cms_inline_edit_button($type, $id, $label = 'Ubah')
+{
+    if (!cms_can_edit_publication()) {
+        return '';
+    }
+
+    return '<button type="button" class="btn btn-warning btn-sm cms-inline-edit"'
+        . ' data-cms-editor-type="' . htmlspecialchars($type, ENT_QUOTES, 'UTF-8') . '"'
+        . ' data-cms-editor-id="' . (int) $id . '"'
+        . ' aria-label="' . htmlspecialchars($label, ENT_QUOTES, 'UTF-8') . '">'
+        . '<i class="bi bi-pencil-square me-1" aria-hidden="true"></i>'
+        . htmlspecialchars($label, ENT_QUOTES, 'UTF-8') . '</button>';
+}
+
+function cms_gallery_manager_button()
+{
+    if (!cms_can_edit_publication()) {
+        return '';
+    }
+
+    return '<button type="button" class="btn btn-warning btn-sm cms-gallery-manager-open" title="Kelola Galeri &amp; Media" aria-label="Ubah Galeri &amp; Media">'
+        . '<i class="bi bi-pencil-square me-1" aria-hidden="true"></i>Ubah</button>';
+}
+
 function cms_require_manage()
 {
     is_login();
@@ -198,6 +266,12 @@ function cms_extract_youtube_id($url)
     return '';
 }
 
+function cms_youtube_thumbnail_url($url)
+{
+    $id = cms_extract_youtube_id($url);
+    return $id !== '' ? 'https://i.ytimg.com/vi/' . $id . '/hqdefault.jpg' : '';
+}
+
 function cms_youtube_embed($url, $attrs = '')
 {
     $id = cms_extract_youtube_id($url);
@@ -206,7 +280,7 @@ function cms_youtube_embed($url, $attrs = '')
     }
     return '<div class="ratio ratio-16x9 cms-video-embed"><iframe src="https://www.youtube.com/embed/'
         . htmlspecialchars($id, ENT_QUOTES, 'UTF-8')
-        . '" title="YouTube video" allowfullscreen loading="lazy" ' . $attrs . '></iframe></div>';
+        . '" title="YouTube video" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen loading="lazy" ' . $attrs . '></iframe></div>';
 }
 
 function cms_sanitize_html($html)
@@ -215,8 +289,105 @@ function cms_sanitize_html($html)
     if ($html === '') {
         return '';
     }
-    $allowed = '<p><br><strong><b><em><i><u><ul><ol><li><a><img><h1><h2><h3><h4><h5><h6><blockquote><table><thead><tbody><tr><th><td><span><div><hr><figure><figcaption><iframe><em>';
-    return strip_tags($html, $allowed);
+
+    $previous = libxml_use_internal_errors(true);
+    $document = new DOMDocument('1.0', 'UTF-8');
+    $loaded = $document->loadHTML('<?xml encoding="UTF-8"><div id="cms-content-root">' . $html . '</div>');
+    libxml_clear_errors();
+    libxml_use_internal_errors($previous);
+    if (!$loaded) {
+        return htmlspecialchars(strip_tags($html), ENT_QUOTES, 'UTF-8');
+    }
+
+    $allowed_tags = array(
+        'p', 'br', 'strong', 'b', 'em', 'i', 'u', 'ul', 'ol', 'li', 'a', 'img',
+        'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'blockquote', 'table', 'thead',
+        'tbody', 'tr', 'th', 'td', 'span', 'div', 'hr', 'figure', 'figcaption', 'iframe',
+    );
+    $remove_tags = array('script', 'style', 'svg', 'math', 'object', 'embed', 'form', 'input', 'button', 'textarea');
+    $root = $document->getElementById('cms-content-root');
+    if (!$root) {
+        return '';
+    }
+
+    $sanitize_nodes = function ($parent) use (&$sanitize_nodes, $allowed_tags, $remove_tags) {
+        $children = array();
+        foreach ($parent->childNodes as $child) {
+            $children[] = $child;
+        }
+        foreach ($children as $child) {
+            if ($child->nodeType === XML_COMMENT_NODE) {
+                $parent->removeChild($child);
+                continue;
+            }
+            if ($child->nodeType !== XML_ELEMENT_NODE) {
+                continue;
+            }
+
+            $tag = strtolower($child->nodeName);
+            if (in_array($tag, $remove_tags, true)) {
+                $parent->removeChild($child);
+                continue;
+            }
+            if (!in_array($tag, $allowed_tags, true)) {
+                $sanitize_nodes($child);
+                while ($child->firstChild) {
+                    $parent->insertBefore($child->firstChild, $child);
+                }
+                $parent->removeChild($child);
+                continue;
+            }
+
+            $allowed_attributes = array();
+            if ($tag === 'a') {
+                $allowed_attributes = array('href', 'title');
+            } elseif ($tag === 'img') {
+                $allowed_attributes = array('src', 'alt', 'title', 'width', 'height');
+            } elseif ($tag === 'iframe') {
+                $allowed_attributes = array('src', 'title', 'allow', 'allowfullscreen', 'loading', 'referrerpolicy');
+            } elseif ($tag === 'td' || $tag === 'th') {
+                $allowed_attributes = array('colspan', 'rowspan');
+            }
+
+            $attributes = array();
+            foreach ($child->attributes as $attribute) {
+                $attributes[] = $attribute->name;
+            }
+            foreach ($attributes as $attribute_name) {
+                $attribute = $child->getAttribute($attribute_name);
+                if (!in_array($attribute_name, $allowed_attributes, true)) {
+                    $child->removeAttribute($attribute_name);
+                    continue;
+                }
+                if ($attribute_name === 'href' || $attribute_name === 'src') {
+                    $url = trim($attribute);
+                    $valid_url = $url !== ''
+                        && !preg_match('/[\x00-\x20]/', $url)
+                        && preg_match('#^(https?://|/|#|mailto:|tel:)#i', $url);
+                    if ($tag === 'iframe') {
+                        $parts = parse_url($url);
+                        $host = isset($parts['host']) ? strtolower($parts['host']) : '';
+                        $valid_url = preg_match('#^https://#i', $url)
+                            && in_array($host, array('www.youtube.com', 'youtube.com', 'www.youtube-nocookie.com', 'youtube-nocookie.com', 'player.vimeo.com'), true);
+                    }
+                    if (!$valid_url) {
+                        $child->removeAttribute($attribute_name);
+                    }
+                }
+            }
+            if ($tag === 'a' && $child->hasAttribute('href')) {
+                $child->setAttribute('rel', 'noopener noreferrer');
+            }
+            $sanitize_nodes($child);
+        }
+    };
+
+    $sanitize_nodes($root);
+    $result = '';
+    foreach ($root->childNodes as $child) {
+        $result .= $document->saveHTML($child);
+    }
+    return $result;
 }
 
 function cms_excerpt($text, $limit = 160)
@@ -393,9 +564,9 @@ function cms_gallery_image_url($item)
         return cms_featured_image_url($item->external_url);
     }
     if (!empty($item->external_url)) {
-        $yt = cms_extract_youtube_id($item->external_url);
-        if ($yt) {
-            return 'https://img.youtube.com/vi/' . $yt . '/hqdefault.jpg';
+        $youtube_thumbnail = cms_youtube_thumbnail_url($item->external_url);
+        if ($youtube_thumbnail !== '') {
+            return $youtube_thumbnail;
         }
     }
     return cms_featured_image_url('');
@@ -454,8 +625,19 @@ function cms_render_media_card($item, $show_share = true)
 
     $title = htmlspecialchars($item->title, ENT_QUOTES, 'UTF-8');
     $desc = !empty($item->description) ? htmlspecialchars($item->description, ENT_QUOTES, 'UTF-8') : '';
-    $thumb = !empty($item->thumbnail_url) ? cms_featured_image_url($item->thumbnail_url) : '';
     $platform = isset($item->platform) ? $item->platform : '';
+    $youtube_id = $platform === 'youtube' ? cms_extract_youtube_id($item->source_url) : '';
+    $thumb = !empty($item->thumbnail_url) ? cms_featured_image_url($item->thumbnail_url) : '';
+    if ($youtube_id !== '') {
+        $stored_thumbnail = isset($item->thumbnail_url) ? (string) $item->thumbnail_url : '';
+        $stored_youtube_id = '';
+        if (preg_match('#(?:youtube\.com|ytimg\.com)/(?:vi|vi_webp)/([A-Za-z0-9_-]{11})/#i', $stored_thumbnail, $thumbnail_match)) {
+            $stored_youtube_id = $thumbnail_match[1];
+        }
+        if ($thumb === '' || ($stored_youtube_id !== '' && $stored_youtube_id !== $youtube_id)) {
+            $thumb = cms_youtube_thumbnail_url($item->source_url);
+        }
+    }
 
     $ci = get_instance();
     $ci->config->load('cms', true);
@@ -478,13 +660,27 @@ function cms_render_media_card($item, $show_share = true)
     <div class="cms-media-card" data-aos="fade-up">
         <div class="cms-media-card-head">
             <span class="cms-media-platform"><i class="<?php echo htmlspecialchars($picon, ENT_QUOTES, 'UTF-8'); ?>"></i> <?php echo htmlspecialchars($plabel, ENT_QUOTES, 'UTF-8'); ?></span>
+            <?php echo cms_inline_edit_button('media_embed', $item->id); ?>
         </div>
-        <?php if ($thumb && in_array($platform, array('youtube'), true)): ?>
-            <div class="cms-media-thumb" style="background-image:url('<?php echo htmlspecialchars($thumb, ENT_QUOTES, 'UTF-8'); ?>')"></div>
+        <?php if ($platform === 'youtube' && $youtube_id !== ''): ?>
+            <a class="cms-media-thumb" href="<?php echo htmlspecialchars($item->source_url, ENT_QUOTES, 'UTF-8'); ?>"
+               data-cms-video="https://www.youtube-nocookie.com/embed/<?php echo htmlspecialchars($youtube_id, ENT_QUOTES, 'UTF-8'); ?>?autoplay=1"
+               data-cms-video-title="<?php echo $title; ?>"
+               aria-label="Putar <?php echo $title; ?> di pemutar video">
+                <img src="<?php echo htmlspecialchars($thumb, ENT_QUOTES, 'UTF-8'); ?>" alt="<?php echo $title; ?>" loading="lazy">
+                <span class="cms-media-thumb-play" aria-hidden="true"><i class="bi bi-play-fill"></i></span>
+                <span class="cms-media-thumb-cta">Putar video</span>
+            </a>
+        <?php elseif ($platform === 'youtube' && filter_var($item->source_url, FILTER_VALIDATE_URL)): ?>
+            <div class="cms-media-embed-wrap">
+                <a class="btn btn-outline-danger btn-sm" href="<?php echo htmlspecialchars($item->source_url, ENT_QUOTES, 'UTF-8'); ?>">Buka video di YouTube</a>
+            </div>
         <?php endif; ?>
-        <div class="cms-media-embed-wrap">
-            <?php echo cms_render_media_embed($item); ?>
-        </div>
+        <?php if ($platform !== 'youtube'): ?>
+            <div class="cms-media-embed-wrap">
+                <?php echo cms_render_media_embed($item); ?>
+            </div>
+        <?php endif; ?>
         <div class="cms-media-card-body">
             <h3 class="h6 fw-bold mb-1"><?php echo $title; ?></h3>
             <?php if ($desc): ?><p class="small text-muted mb-0"><?php echo $desc; ?></p><?php endif; ?>

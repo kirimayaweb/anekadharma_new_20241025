@@ -8,8 +8,8 @@
 	}
 
 	#modalNeracaKodeAkun .modal-dialog {
-		max-width: 96vw;
-		width: 1400px;
+		max-width: 90vw;
+		width: 90vw;
 		z-index: 20051 !important;
 	}
 
@@ -50,15 +50,21 @@
 		overflow-y: auto !important;
 	}
 
-	#modalNeracaKodeAkun .neraca-selected-total {
-		margin-top: 10px;
-		padding: 8px 12px;
+	#modalNeracaKodeAkun .table th,
+	#modalNeracaKodeAkun .table td {
+		padding: 0.65rem 0.75rem;
+		vertical-align: middle;
+		font-size: 0.95rem;
+	}
+
+	#modalNeracaKodeAkun #tblNeracaKodeAkunSelected th:nth-child(4),
+	#modalNeracaKodeAkun #tblNeracaKodeAkunSelected td:nth-child(4) {
+		white-space: nowrap;
+	}
+
+	#modalNeracaKodeAkun #tblNeracaKodeAkunSelected tfoot th {
 		background: #f8f9fa;
-		border: 1px solid #dee2e6;
-		border-radius: 4px;
-		text-align: right;
 		font-weight: bold;
-		font-size: 1rem;
 	}
 
 	.neraca-kode-akun-backdrop {
@@ -74,6 +80,15 @@
 		padding: 24px;
 		text-align: center;
 		font-weight: 600;
+	}
+
+	#customers.neraca-form-table .neraca-row-calc .neraca-col-nominal {
+		width: 70%;
+		padding-right: 4px;
+	}
+
+	#customers.neraca-form-table .neraca-row-calc .neraca-col-calc-save {
+		width: 30%;
 	}
 </style>
 
@@ -118,17 +133,20 @@
 							<table id="tblNeracaKodeAkunSelected" class="table table-bordered table-striped table-sm w-100">
 								<thead class="thead-light">
 									<tr>
-										<th style="min-width:100px;">Kode Akun</th>
-										<th style="min-width:160px;">Nama Akun</th>
-										<th style="min-width:130px;">Nominal NS</th>
-										<th style="min-width:80px;">Aksi</th>
+										<th style="min-width:100px;">Aksi</th>
+										<th style="min-width:110px;">Kode Akun</th>
+										<th style="min-width:200px;">Nama Akun</th>
+										<th style="min-width:220px;">Nominal NS</th>
 									</tr>
 								</thead>
 								<tbody></tbody>
+								<tfoot class="thead-light">
+									<tr>
+										<th colspan="3" class="text-right">Total Nominal: Rp.</th>
+										<th id="neracaKodeAkunSelectedTotal" class="text-right">0,00</th>
+									</tr>
+								</tfoot>
 							</table>
-						</div>
-						<div class="neraca-selected-total">
-							Total Nominal: Rp. <span id="neracaKodeAkunSelectedTotal">0,00</span>
 						</div>
 					</div>
 				</div>

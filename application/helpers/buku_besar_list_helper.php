@@ -37,11 +37,17 @@ function buku_besar_parse_bulan_ns($bulan_ns, $fallback_month = null, $fallback_
 {
 	$bulan_ns = trim((string) $bulan_ns);
 	if (preg_match('/^(\d{4})-(\d{2})$/', $bulan_ns, $m)) {
-		return array('year' => (int) $m[1], 'month' => (int) $m[2]);
+		$year = (int) $m[1];
+		$month = (int) $m[2];
+	} else {
+		$year = $fallback_year !== null ? (int) $fallback_year : (int) date('Y');
+		$month = $fallback_month !== null ? (int) $fallback_month : (int) date('m');
 	}
+
 	return array(
-		'year' => $fallback_year !== null ? (int) $fallback_year : (int) date('Y'),
-		'month' => $fallback_month !== null ? (int) $fallback_month : (int) date('m'),
+		'year' => $year,
+		'month' => $month,
+		'bulan_ns' => sprintf('%04d-%02d', $year, $month),
 	);
 }
 

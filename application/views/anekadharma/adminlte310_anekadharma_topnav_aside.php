@@ -591,8 +591,9 @@ scratch. This page gets rid of all links and provides the needed markup only.
     // } );
 
     $(document).ready(function() {
-      if ($('#tglSPOPFreeze').length && $.fn.DataTable) {
-        var table = $('#tglSPOPFreeze').DataTable({
+      var $table = $('#tglSPOPFreeze');
+      if ($table.length && $.fn.DataTable && !$table.is('[data-skip-layout-datatable="true"]')) {
+        var table = $table.DataTable({
           scrollX: true,
           scrollY: "700px",
           scrollCollapse: true,

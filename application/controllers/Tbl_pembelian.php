@@ -7112,7 +7112,7 @@ class Tbl_pembelian extends CI_Controller
 			'jurnal_pembelian2_rows' => $jurnal['rows'],
 			'jurnal_pembelian2_totals' => $jurnal['totals'],
 			'jurnal_pembelian2_spop_stats' => $spop_kode_akun_stats,
-			'bulan_ns_selected' => $parsed['bulan_ns'],
+			'bulan_ns_selected' => sprintf('%04d-%02d', (int) $parsed['year'], (int) $parsed['month']),
 			'bulan_label' => buku_besar_bulan_teks($parsed['month']) . ' ' . $parsed['year'],
 			'sys_kode_akun_list' => $sys_kode_akun_list,
 			'url_jurnal_pembelian2_update_kode_akun' => site_url('Tbl_pembelian/ajax_jurnal_pembelian2_update_kode_akun'),

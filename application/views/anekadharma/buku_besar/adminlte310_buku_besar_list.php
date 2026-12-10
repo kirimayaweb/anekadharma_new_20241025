@@ -291,33 +291,26 @@ $compare_sections = array(
                                                 </tr>
                                                 <?php } ?>
                                             </tbody>
+                                            <tfoot>
+                                                <tr class="bb-row-grand-total">
+                                                    <th></th>
+                                                    <th></th>
+                                                    <th></th>
+                                                    <th></th>
+                                                    <th></th>
+                                                    <th></th>
+                                                    <th></th>
+                                                    <th></th>
+                                                    <th></th>
+                                                    <th></th>
+                                                    <th></th>
+                                                    <th class="text-right bb-total-label">GRAND TOTAL</th>
+                                                    <th class="text-right bb-total-debet"><?php echo buku_besar_format_rupiah($total_debet, true); ?></th>
+                                                    <th class="text-right bb-total-kredit"><?php echo buku_besar_format_rupiah($total_kredit, true); ?></th>
+                                                </tr>
+                                            </tfoot>
                                         </table>
                                     </div>
-                                    <table id="table-buku-besar-footer" class="table table-bordered bb-main-dt bb-footer-table">
-                                        <colgroup>
-                                            <col class="bb-col-no">
-                                            <col class="bb-col-sumber">
-                                            <col class="bb-col-kode">
-                                            <col class="bb-col-kode-akun">
-                                            <col class="bb-col-nama-akun">
-                                            <col class="bb-col-barang">
-                                            <col class="bb-col-spop">
-                                            <col class="bb-col-unit">
-                                            <col class="bb-col-konsumen">
-                                            <col class="bb-col-harga">
-                                            <col class="bb-col-jumlah">
-                                            <col class="bb-col-total-harga">
-                                            <col class="bb-col-debet">
-                                            <col class="bb-col-kredit">
-                                        </colgroup>
-                                        <tfoot>
-                                            <tr class="bb-row-grand-total">
-                                                <th colspan="12" class="text-right">GRAND TOTAL</th>
-                                                <th class="text-right bb-total-debet"><?php echo buku_besar_format_rupiah($total_debet, true); ?></th>
-                                                <th class="text-right bb-total-kredit"><?php echo buku_besar_format_rupiah($total_kredit, true); ?></th>
-                                            </tr>
-                                        </tfoot>
-                                    </table>
                                 </div>
 
                                 <div class="modal fade bb-jurnal-shell-modal" id="modalBbJurnalPembelian" tabindex="-1" role="dialog" aria-hidden="true">
@@ -582,12 +575,12 @@ $compare_sections = array(
     .bb-filter-teks-wrap { width: 260px; max-width: 100%; }
     .bb-dt-wrap { border: 2px solid #007bff; border-radius: 8px; overflow: hidden; box-shadow: 0 2px 10px rgba(0,123,255,.12); padding: 8px; background: #fff; }
     .bb-table-scroll { max-height: 480px; overflow-y: auto; overflow-x: auto; border: 1px solid #dee2e6; border-bottom: none; border-radius: 4px 4px 0 0; scrollbar-gutter: stable; }
-    .bb-footer-table { border-top: none !important; border-radius: 0 0 4px 4px; margin-top: 0 !important; min-width: 2200px; }
-    .bb-footer-table tfoot th {
+    .bb-main-dt tfoot th {
         background: #fff3cd !important; font-weight: 700;
         border-color: #ffc107 !important; padding: 12px;
         font-variant-numeric: tabular-nums; font-size: 15px;
     }
+    .bb-main-dt tfoot .bb-total-label { white-space: nowrap; font-size: 12px; padding-left: 4px; padding-right: 4px; }
     .bb-main-dt { width: 100%; min-width: 2200px; table-layout: fixed; border-collapse: collapse; margin-bottom: 0 !important; font-size: 14px; }
     .bb-main-dt col.bb-col-no { width: 48px; }
     .bb-main-dt col.bb-col-sumber { width: 110px; }
@@ -937,8 +930,8 @@ $compare_sections = array(
     }
 
     function updateBbGrandTotals(totalDebet, totalKredit) {
-        jQuery('#table-buku-besar-footer .bb-total-debet').text(totalDebet || '—');
-        jQuery('#table-buku-besar-footer .bb-total-kredit').text(totalKredit || '—');
+        jQuery('#table-buku-besar-data .bb-total-debet').text(totalDebet || '—');
+        jQuery('#table-buku-besar-data .bb-total-kredit').text(totalKredit || '—');
     }
 
     function destroyBbMainDt() {
@@ -959,7 +952,6 @@ $compare_sections = array(
         if (jQuery.fn.DataTable.isDataTable($t[0])) {
             bbMainDt = $t.DataTable();
             bbMainDtReady = true;
-            syncBbFooterTableWidth();
             return;
         }
         destroyBbMainDt();
@@ -986,10 +978,7 @@ $compare_sections = array(
                 { targets: 8, width: '160px' },
                 { targets: [9, 10, 11, 12, 13], width: '120px', className: 'text-right', type: 'num' }
             ],
-            language: { url: '<?php echo base_url();?>assets/offline-vendor/datatables/1.11.4/i18n/id.json' },
-            drawCallback: function() {
-                syncBbFooterTableWidth();
-            }
+            language: { url: '<?php echo base_url();?>assets/offline-vendor/datatables/1.11.4/i18n/id.json' }
         });
         bbMainDtReady = true;
         var $length = jQuery('#bb-dt-toolbar');
@@ -997,7 +986,6 @@ $compare_sections = array(
         if ($length.length && $lenBar.length) {
             $length.empty().append($lenBar);
         }
-        syncBbFooterTableWidth();
     }
 
     function updateBbSourceStats(stats) {
@@ -1071,13 +1059,6 @@ $compare_sections = array(
         });
     }
 
-    function syncBbFooterTableWidth() {
-        var $scroll = jQuery('.bb-table-scroll');
-        var $footer = jQuery('#table-buku-besar-footer');
-        if (!$scroll.length || !$footer.length) return;
-        $footer.css('width', $scroll[0].clientWidth + 'px');
-    }
-
     function loadBukuBesarData() {
         if (!window.jQuery) return;
         jQuery.ajax({
@@ -1140,8 +1121,6 @@ $compare_sections = array(
         jQuery('#tab-bb-data').on('shown.bs.tab', function() {
             if (!bbMainDtReady && jQuery.fn.DataTable && !jQuery.fn.DataTable.isDataTable('#table-buku-besar-data')) {
                 initBbMainDt();
-            } else {
-                syncBbFooterTableWidth();
             }
         });
 
@@ -1154,9 +1133,6 @@ $compare_sections = array(
                 loadBukuBesarData();
             });
         }
-
-        syncBbFooterTableWidth();
-        jQuery(window).on('resize.bbTable', syncBbFooterTableWidth);
 
         jQuery('#btn-bb-stat-pembelian').on('click', function() {
             openBbJurnalModal(urlModalJurnalPembelian, jQuery('#modalBbJurnalPembelian'), jQuery('#modalBbJurnalPembelianBody'), 'pembelian');

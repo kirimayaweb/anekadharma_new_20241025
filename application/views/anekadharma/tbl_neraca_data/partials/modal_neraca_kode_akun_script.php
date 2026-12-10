@@ -21,13 +21,16 @@
 	}
 
 	var neracaKodeAkunUrls = {
-		list: <?php echo json_encode(site_url('Tbl_neraca_data/ajax_neraca_setting_kode_akun')); ?>,
 		pilih: <?php echo json_encode(site_url('Tbl_neraca_data/ajax_neraca_setting_kode_akun_pilih')); ?>,
-		hapus: <?php echo json_encode(site_url('Tbl_neraca_data/ajax_neraca_setting_kode_akun_hapus')); ?>,
-		calc: <?php echo json_encode(site_url('Tbl_neraca_data/ajax_neraca_calc_nominal')); ?>
+		hapus: <?php echo json_encode(site_url('Tbl_neraca_data/ajax_neraca_setting_kode_akun_hapus')); ?>
 	};
 	var neracaFieldLabels = <?php echo json_encode(isset($neraca_field_labels) ? $neraca_field_labels : array()); ?>;
 	var neracaSystemTotals = <?php echo json_encode(isset($neraca_system_totals) ? $neraca_system_totals : array()); ?>;
+	var neracaKodeAkunAccounts = <?php echo json_encode(isset($neraca_kode_akun_accounts) ? $neraca_kode_akun_accounts : array()); ?>;
+	var neracaKodeAkunSettings = <?php echo json_encode(isset($neraca_kode_akun_settings) ? $neraca_kode_akun_settings : array()); ?>;
+	var neracaKodeAkunFallbackCodes = <?php echo json_encode(isset($neraca_kode_akun_fallback_codes) ? $neraca_kode_akun_fallback_codes : array()); ?>;
+	var neracaKodeAkunSaldoByKode = <?php echo json_encode(isset($neraca_kode_akun_saldo_by_kode) ? $neraca_kode_akun_saldo_by_kode : array()); ?>;
+	var neracaFieldIsPasiva = <?php echo json_encode(isset($neraca_field_is_pasiva) ? $neraca_field_is_pasiva : array()); ?>;
 	var neracaTahun = <?php echo json_encode(isset($neraca_tahun_neraca) ? (int) $neraca_tahun_neraca : (int) date('Y')); ?>;
 	var neracaBulan = <?php echo json_encode(isset($neraca_bulan_transaksi) ? (int) $neraca_bulan_transaksi : 0); ?>;
 	var currentField = '';
@@ -101,17 +104,8 @@
 			return;
 		}
 		var $table = $(selector);
-		if (!$table.length) {
-			return;
-		}
-		if ($.fn.DataTable.isDataTable($table)) {
-			try {
-				$table.DataTable().clear().destroy();
-			} catch (e) {
-				try {
-					$table.DataTable().destroy();
-				} catch (e2) {}
-			}
+		if ($table.length && $.fn.DataTable.isDataTable($table)) {
+			$table.DataTable().clear().destroy();
 		}
 	}
 
@@ -174,29 +168,29 @@
 			availableRows += '<tr>' +
 				'<td>' + escapeHtml(row.kode_akun) + '</td>' +
 				'<td>' + escapeHtml(row.nama_akun) + '</td>' +
-				'<td><button type="button" class="btn btn-success btn-xs btn-neraca-pilih-kode" data-kode="' + escapeHtml(row.kode_akun) + '">Pilih</button></td>' +
+				'<td><button type="button" class="btn btn-success btn-xs btn-neraca-pilih-kode" data-kode="' + escapeHtml(row.kode_akun) + '">Pilih <i class="fa fa-arrow-right" aria-hidden="true"></i></button></td>' +
 				'</tr>';
 		});
 
 		(payload.terpilih || []).forEach(function(row) {
 			selectedRows += '<tr>' +
+				'<td><button type="button" class="btn btn-danger btn-xs btn-neraca-hapus-kode" data-kode="' + escapeHtml(row.kode_akun) + '"><i class="fa fa-arrow-left" aria-hidden="true"></i> Hapus</button></td>' +
 				'<td>' + escapeHtml(row.kode_akun) + '</td>' +
 				'<td>' + escapeHtml(row.nama_akun) + '</td>' +
-				'<td class="text-right">' + escapeHtml(row.nominal_formatted || formatNominal(row.nominal || 0)) + '</td>' +
-				'<td><button type="button" class="btn btn-danger btn-xs btn-neraca-hapus-kode" data-kode="' + escapeHtml(row.kode_akun) + '">Hapus</button></td>' +
+				'<td class="text-right text-nowrap">' + escapeHtml(row.nominal_formatted || formatNominal(row.nominal || 0)) + '</td>' +
 				'</tr>';
 		});
 
 		destroyDataTables();
-		$('#tblNeracaKodeAkunAvailable tbody').html(availableRows || '<tr><td colspan="3" class="text-center text-muted">Semua kode akun sudah dipilih.</td></tr>');
-		$('#tblNeracaKodeAkunSelected tbody').html(selectedRows || '<tr><td colspan="4" class="text-center text-muted">Belum ada kode akun terpilih.</td></tr>');
+		$('#tblNeracaKodeAkunAvailable tbody').html(availableRows);
+		$('#tblNeracaKodeAkunSelected tbody').html(selectedRows);
 		$('#neracaKodeAkunSelectedTotal').text(payload.total_terpilih_formatted || formatNominal(payload.total_terpilih || 0));
 
 		initDataTable('#tblNeracaKodeAkunAvailable');
 		initDataTable('#tblNeracaKodeAkunSelected', {
-			order: [[0, 'asc']],
+			order: [[1, 'asc']],
 			columnDefs: [
-				{ targets: 2, className: 'text-right' }
+				{ targets: 3, className: 'text-right' }
 			]
 		});
 	}
@@ -250,8 +244,9 @@
 	function buildNeracaRowCalc($calcSpan) {
 		var $rowCalc = $('<div class="neraca-row-calc"></div>');
 		var $colNominal = $('<div class="neraca-col-nominal"></div>');
+		var $colCalcSave = $('<div class="neraca-col-calc-save"></div>');
 		$colNominal.append($calcSpan);
-		$rowCalc.append($colNominal);
+		$rowCalc.append($colNominal).append($colCalcSave);
 		return $rowCalc;
 	}
 
@@ -431,12 +426,17 @@
 		var $calc = findCalcDisplay($form);
 		$calc.addClass('neraca-calc-display').attr('data-field-neraca', field);
 		$calc.removeClass('neraca-nominal-match neraca-nominal-mismatch');
+		var isMatch = Math.abs(systemVal - manualVal) < 0.01;
 
-		if (Math.abs(systemVal - manualVal) < 0.01) {
+		if (isMatch) {
 			$calc.addClass('neraca-nominal-match');
 		} else {
 			$calc.addClass('neraca-nominal-mismatch');
 		}
+
+		$form.find('button[type="submit"]').first()
+			.toggleClass('btn-secondary', isMatch)
+			.toggleClass('btn-success', !isMatch);
 	}
 
 	function refreshFieldNominal(fieldName, systemTotal) {
@@ -463,17 +463,6 @@
 		});
 	}
 
-	function fetchAndRefreshNominal(fieldName) {
-		return $.getJSON(neracaKodeAkunUrls.calc + '/' + encodeURIComponent(fieldName), {
-			tahun: neracaTahun,
-			bulan: neracaBulan
-		}).done(function(res) {
-			if (res && res.ok) {
-				refreshFieldNominal(fieldName, res.system_total);
-			}
-		});
-	}
-
 	function setNeracaKodeAkunLoading(isLoading) {
 		if (isLoading) {
 			$('#neracaKodeAkunLoading').show();
@@ -484,32 +473,93 @@
 		}
 	}
 
+	function getNeracaAccountNominal(kodeAkun, fieldName) {
+		var saldo = neracaKodeAkunSaldoByKode[String(kodeAkun)];
+		if (!saldo) {
+			return 0;
+		}
+		var debet = parseFloat(saldo.ns_debet_raw) || 0;
+		var kredit = parseFloat(saldo.ns_kredit_raw) || 0;
+		return neracaFieldIsPasiva[fieldName] ? kredit - debet : debet - kredit;
+	}
+
+	function buildNeracaKodeAkunPayload(fieldName) {
+		var selectedKodes = neracaKodeAkunSettings[fieldName] || [];
+		var selectedMap = {};
+		var payload = {
+			ok: true,
+			label_neraca: neracaFieldLabels[fieldName] || fieldName,
+			tahun: neracaTahun,
+			bulan: neracaBulan,
+			periode_label: 'Neraca saldo ' + neracaBulan + '/' + neracaTahun,
+			available: [],
+			terpilih: [],
+			total_terpilih: 0
+		};
+		selectedKodes.forEach(function(kodeAkun) {
+			selectedMap[String(kodeAkun)] = true;
+		});
+		neracaKodeAkunAccounts.forEach(function(akun) {
+			var kodeAkun = String(akun.kode_akun);
+			if (selectedMap[kodeAkun]) {
+				var nominal = getNeracaAccountNominal(kodeAkun, fieldName);
+				payload.terpilih.push({
+					kode_akun: kodeAkun,
+					nama_akun: akun.nama_akun,
+					nominal: nominal,
+					nominal_formatted: formatNominal(nominal)
+				});
+				payload.total_terpilih += nominal;
+			} else {
+				payload.available.push(akun);
+			}
+		});
+		payload.total_terpilih_formatted = formatNominal(payload.total_terpilih);
+		return payload;
+	}
+
+	function refreshNeracaFieldTotalFromSettings(fieldName) {
+		var kodeList = neracaKodeAkunSettings[fieldName];
+		if (!kodeList || !kodeList.length) {
+			kodeList = neracaKodeAkunFallbackCodes[fieldName] || [];
+		}
+		var total = 0;
+		kodeList.forEach(function(kodeAkun) {
+			total += getNeracaAccountNominal(kodeAkun, fieldName);
+		});
+		refreshFieldNominal(fieldName, total);
+	}
+
+	function updateNeracaSettingCodes(fieldName, kodeAkun, isSelected) {
+		var codes = (neracaKodeAkunSettings[fieldName] || []).map(String);
+		var kode = String(kodeAkun);
+		var index = codes.indexOf(kode);
+		if (isSelected && index === -1) {
+			codes.push(kode);
+		} else if (!isSelected && index !== -1) {
+			codes.splice(index, 1);
+		}
+		codes.sort();
+		neracaKodeAkunSettings[fieldName] = codes;
+		if (currentField === fieldName) {
+			loadNeracaKodeAkun(fieldName);
+		}
+		refreshNeracaFieldTotalFromSettings(fieldName);
+	}
+
 	function loadNeracaKodeAkun(fieldName) {
 		currentField = fieldName;
 		$('#neracaKodeAkunFieldName').val(fieldName);
 		setNeracaKodeAkunLoading(true);
-
-		$.getJSON(neracaKodeAkunUrls.list + '/' + encodeURIComponent(fieldName), {
-			tahun: neracaTahun,
-			bulan: neracaBulan
-		})
-			.done(function(res) {
-				if (!res || !res.ok) {
-					alert((res && res.message) ? res.message : 'Gagal memuat data kode akun.');
-					setNeracaKodeAkunLoading(false);
-					return;
-				}
-				var fieldLabel = res.label_neraca || fieldName;
-				$('#neracaKodeAkunFieldLabelBottom').text(fieldLabel);
-				$('#neracaKodeAkunModalTitle').text('Setting Kode Akun ' + fieldLabel);
-				$('#neracaKodeAkunPeriodInfo').text(res.periode_label || ('Neraca saldo tahun ' + neracaTahun));
-				renderTables(res);
-				setNeracaKodeAkunLoading(false);
-			})
-			.fail(function(xhr) {
-				setNeracaKodeAkunLoading(false);
-				alert('Gagal memuat data kode akun. (' + xhr.status + ')');
-			});
+		var payload = buildNeracaKodeAkunPayload(fieldName);
+		var fieldLabel = payload.label_neraca;
+		var bulanNama = ['', 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+		payload.periode_label = 'Neraca saldo periode ' + (bulanNama[neracaBulan] || neracaBulan) + ' ' + neracaTahun;
+		$('#neracaKodeAkunFieldLabelBottom').text(fieldLabel);
+		$('#neracaKodeAkunModalTitle').text('Setting Kode Akun ' + fieldLabel);
+		$('#neracaKodeAkunPeriodInfo').text(payload.periode_label);
+		renderTables(payload);
+		setNeracaKodeAkunLoading(false);
 	}
 
 	function hideNeracaKodeAkunModal() {
@@ -636,16 +686,16 @@
 		$(document).on('click', '.btn-neraca-pilih-kode', function(e) {
 			e.preventDefault();
 			var kodeAkun = $(this).data('kode');
+			var fieldName = currentField;
 			$.post(neracaKodeAkunUrls.pilih, {
-				field_neraca: currentField,
+				field_neraca: fieldName,
 				kode_akun: kodeAkun
 			}).done(function(res) {
 				if (!res || !res.ok) {
 					alert((res && res.message) ? res.message : 'Gagal memilih kode akun.');
 					return;
 				}
-				loadNeracaKodeAkun(currentField);
-				fetchAndRefreshNominal(currentField);
+				updateNeracaSettingCodes(fieldName, kodeAkun, true);
 			}).fail(function(xhr) {
 				alert('Gagal memilih kode akun. (' + xhr.status + ')');
 			});
@@ -654,16 +704,16 @@
 		$(document).on('click', '.btn-neraca-hapus-kode', function(e) {
 			e.preventDefault();
 			var kodeAkun = $(this).data('kode');
+			var fieldName = currentField;
 			$.post(neracaKodeAkunUrls.hapus, {
-				field_neraca: currentField,
+				field_neraca: fieldName,
 				kode_akun: kodeAkun
 			}).done(function(res) {
 				if (!res || !res.ok) {
 					alert((res && res.message) ? res.message : 'Gagal menghapus kode akun.');
 					return;
 				}
-				loadNeracaKodeAkun(currentField);
-				fetchAndRefreshNominal(currentField);
+				updateNeracaSettingCodes(fieldName, kodeAkun, false);
 			}).fail(function(xhr) {
 				alert('Gagal menghapus kode akun. (' + xhr.status + ')');
 			});
