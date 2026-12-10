@@ -4,6 +4,7 @@
             <span class="cms-badge">Tentang Kami</span>
             <h1 class="cms-section-title"><?php echo htmlspecialchars($company_name, ENT_QUOTES, 'UTF-8'); ?></h1>
             <p class="mb-0 fs-5"><?php echo nl2br(htmlspecialchars($company_about, ENT_QUOTES, 'UTF-8')); ?></p>
+            <?php echo cms_inline_edit_button('settings', 1, 'Ubah profil perusahaan'); ?>
         </div>
 
         <?php if (!empty($posts)): ?>
@@ -22,6 +23,7 @@
                                 <?php if ($post->video_url && $post->video_type !== 'none'): ?>
                                     <div class="mt-3"><?php echo cms_render_video_block($post); ?></div>
                                 <?php endif; ?>
+                                <?php echo cms_inline_edit_button('post', $post->id); ?>
                             </div>
                         </article>
                     </div>

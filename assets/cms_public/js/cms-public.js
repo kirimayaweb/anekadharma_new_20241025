@@ -168,21 +168,24 @@
             });
         }
 
-        document.querySelectorAll('[data-cms-video]').forEach(function (btn) {
-            btn.addEventListener('click', function (e) {
-                e.preventDefault();
-                var url = btn.getAttribute('data-cms-video');
-                if (!url) return;
-                var modal = document.getElementById('cmsVideoModal');
-                if (!modal) return;
-                var iframe = modal.querySelector('iframe');
-                iframe.src = url;
-                var bsModal = new bootstrap.Modal(modal);
-                bsModal.show();
-                modal.addEventListener('hidden.bs.modal', function () {
-                    iframe.src = '';
-                }, { once: true });
-            });
+        document.addEventListener('click', function (e) {
+            var btn = e.target.closest('[data-cms-video]');
+            if (!btn) return;
+            e.preventDefault();
+            var url = btn.getAttribute('data-cms-video');
+            var modal = document.getElementById('cmsVideoModal');
+            if (!url || !modal) return;
+            var iframe = modal.querySelector('iframe');
+            var modalTitle = modal.querySelector('#cmsVideoModalTitle');
+            if (!iframe) return;
+            if (modalTitle) {
+                modalTitle.textContent = btn.getAttribute('data-cms-video-title') || 'Video YouTube';
+            }
+            iframe.src = url;
+            bootstrap.Modal.getOrCreateInstance(modal).show();
+            modal.addEventListener('hidden.bs.modal', function () {
+                iframe.src = '';
+            }, { once: true });
         });
     });
 })();

@@ -13,7 +13,7 @@
     <link href="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/aos@2.3.4/dist/aos.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/glightbox/dist/css/glightbox.min.css" rel="stylesheet">
-    <link href="<?php echo base_url('assets/cms_public/css/cms-public.css'); ?>" rel="stylesheet">
+    <link href="<?php echo base_url('assets/cms_public/css/cms-public.css?v=' . filemtime(FCPATH . 'assets/cms_public/css/cms-public.css')); ?>" rel="stylesheet">
     <style>
         :root {
             --cms-primary: <?php echo htmlspecialchars(isset($settings['primary_color']) ? $settings['primary_color'] : '#2563eb', ENT_QUOTES, 'UTF-8'); ?>;
@@ -97,6 +97,9 @@ $cms_tagline = isset($settings['site_tagline']) ? $settings['site_tagline'] : 'P
                         </div>
                     </form>
                 </li>
+                <?php if (cms_can_edit_publication()): ?>
+                    <li class="nav-item ms-lg-2"><?php echo cms_inline_edit_button('settings', 1, 'Edit Situs'); ?></li>
+                <?php endif; ?>
             </ul>
         </div>
     </div>

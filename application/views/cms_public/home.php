@@ -71,6 +71,7 @@ $hero_float_cards = array_slice($hero_ticker_items, 0, 4);
                                             <i class="bi bi-lightning-charge-fill"></i>
                                             <span>Publikasi Resmi Aneka Dharma</span>
                                         </div>
+                                        <?php echo cms_inline_edit_button('slider', $slide->id); ?>
                                         <?php if ($slide->title): ?>
                                             <h1 class="cms-hero-title cms-hero-title-reveal"><?php echo htmlspecialchars($slide->title, ENT_QUOTES, 'UTF-8'); ?></h1>
                                         <?php endif; ?>
@@ -190,7 +191,6 @@ $hero_float_cards = array_slice($hero_ticker_items, 0, 4);
     </div>
 </section>
 <?php endif; ?>
-
 <section class="cms-section" id="konten-utama">
     <div class="container">
         <div class="row align-items-center g-4">
@@ -199,6 +199,7 @@ $hero_float_cards = array_slice($hero_ticker_items, 0, 4);
                     <span class="cms-badge">Company Profile</span>
                     <h2 class="cms-section-title"><?php echo htmlspecialchars($company_name, ENT_QUOTES, 'UTF-8'); ?></h2>
                     <p class="mb-0"><?php echo nl2br(htmlspecialchars($about, ENT_QUOTES, 'UTF-8')); ?></p>
+                    <?php echo cms_inline_edit_button('settings', 1, 'Ubah profil perusahaan'); ?>
                     <div class="cms-stat-grid">
                         <div class="cms-stat-item"><strong><?php echo count($latest_news); ?>+</strong><span>Berita</span></div>
                         <div class="cms-stat-item"><strong><?php echo count($info_posts); ?>+</strong><span>Informasi</span></div>
@@ -216,6 +217,7 @@ $hero_float_cards = array_slice($hero_ticker_items, 0, 4);
                             <h3 class="cms-card-title"><a href="<?php echo cms_public_url('berita/' . $p->slug); ?>"><?php echo htmlspecialchars($p->title, ENT_QUOTES, 'UTF-8'); ?></a></h3>
                             <p class="cms-card-excerpt"><?php echo htmlspecialchars(cms_excerpt($p->excerpt ? $p->excerpt : $p->content, 140), ENT_QUOTES, 'UTF-8'); ?></p>
                             <a class="cms-link-more" href="<?php echo cms_public_url('profil'); ?>">Lihat profil lengkap <i class="bi bi-arrow-right"></i></a>
+                            <?php echo cms_inline_edit_button('post', $p->id); ?>
                         </div>
                     </div>
                 <?php endif; ?>
@@ -242,6 +244,7 @@ $hero_float_cards = array_slice($hero_ticker_items, 0, 4);
                         <div class="cms-service-body">
                             <h3 class="h5 fw-bold"><?php echo htmlspecialchars($svc->title, ENT_QUOTES, 'UTF-8'); ?></h3>
                             <p class="small text-muted mb-0"><?php echo htmlspecialchars(cms_excerpt($svc->description, 120), ENT_QUOTES, 'UTF-8'); ?></p>
+                            <?php echo cms_inline_edit_button('service', $svc->id); ?>
                         </div>
                     </div>
                 </div>
@@ -294,6 +297,7 @@ $hero_float_cards = array_slice($hero_ticker_items, 0, 4);
                             <h3 class="cms-card-title"><a href="<?php echo cms_public_url('berita/' . $post->slug); ?>"><?php echo htmlspecialchars($post->title, ENT_QUOTES, 'UTF-8'); ?></a></h3>
                             <div class="cms-card-meta"><i class="bi bi-calendar3 me-1"></i><?php echo cms_format_date($post->published_at); ?></div>
                             <p class="cms-card-excerpt"><?php echo htmlspecialchars(cms_excerpt($post->excerpt ? $post->excerpt : $post->content), ENT_QUOTES, 'UTF-8'); ?></p>
+                            <?php echo cms_inline_edit_button('post', $post->id); ?>
                         </div>
                     </article>
                 </div>
@@ -325,6 +329,7 @@ $hero_float_cards = array_slice($hero_ticker_items, 0, 4);
                             <div class="cms-card-body">
                                 <h3 class="cms-card-title"><a href="<?php echo cms_public_url('berita/' . $post->slug); ?>"><?php echo htmlspecialchars($post->title, ENT_QUOTES, 'UTF-8'); ?></a></h3>
                                 <div class="cms-card-meta"><?php echo cms_format_date($post->published_at); ?></div>
+                                <?php echo cms_inline_edit_button('post', $post->id); ?>
                             </div>
                         </article>
                     </div>
@@ -334,13 +339,17 @@ $hero_float_cards = array_slice($hero_ticker_items, 0, 4);
     </div>
 </section>
 
-<?php if (!empty($gallery)): ?>
+<?php if (!empty($gallery) || cms_can_edit_publication()): ?>
 <section class="cms-section pt-0">
     <div class="container">
         <div class="text-center mb-4" data-aos="fade-up">
-            <h2 class="cms-section-title">Galeri & Media</h2>
+            <div class="d-flex flex-wrap align-items-center justify-content-center gap-3">
+                <h2 class="cms-section-title mb-0">Galeri & Media</h2>
+                <?php echo cms_gallery_manager_button(); ?>
+            </div>
             <p class="cms-section-sub">Foto, video, dan konten visual menarik</p>
         </div>
+        <?php if (!empty($gallery)): ?>
         <div class="cms-gallery-grid">
             <?php foreach (array_slice($gallery, 0, 12) as $i => $item): ?>
                 <?php
@@ -356,12 +365,17 @@ $hero_float_cards = array_slice($hero_ticker_items, 0, 4);
                 }
                 $share_title = !empty($item->share_title) ? $item->share_title : $item->title;
                 ?>
+                <div class="cms-gallery-entry">
                 <a href="<?php echo htmlspecialchars($href, ENT_QUOTES, 'UTF-8'); ?>" class="cms-gallery-item glightbox" data-aos="fade-up" data-aos-delay="<?php echo min($i * 50, 200); ?>" data-title="<?php echo htmlspecialchars($share_title, ENT_QUOTES, 'UTF-8'); ?>">
                     <img src="<?php echo htmlspecialchars($img, ENT_QUOTES, 'UTF-8'); ?>" alt="<?php echo htmlspecialchars($item->title, ENT_QUOTES, 'UTF-8'); ?>">
                     <div class="cms-gallery-overlay"><?php echo htmlspecialchars($item->title ? $item->title : 'Media', ENT_QUOTES, 'UTF-8'); ?></div>
                 </a>
+                </div>
             <?php endforeach; ?>
         </div>
+        <?php elseif (cms_can_edit_publication()): ?>
+            <div class="alert alert-light border text-center">Galeri masih kosong. Klik “Ubah” untuk menambahkan gambar.</div>
+        <?php endif; ?>
         <div class="text-center mt-4">
             <a href="<?php echo cms_public_url('galeri'); ?>" class="btn btn-cms-primary rounded-pill px-4">Jelajahi Galeri</a>
         </div>
@@ -377,22 +391,15 @@ $hero_float_cards = array_slice($hero_ticker_items, 0, 4);
             <p class="mb-4 opacity-75">Ikuti media sosial kami untuk update terbaru</p>
             <div class="cms-social-row justify-content-center">
                 <?php foreach ($social_links as $social): ?>
+                    <span class="cms-inline-object">
                     <a href="<?php echo htmlspecialchars($social->url, ENT_QUOTES, 'UTF-8'); ?>" class="cms-social-btn" target="_blank" rel="noopener noreferrer" style="background:rgba(255,255,255,0.15);">
                         <i class="<?php echo htmlspecialchars($social->icon_class ? $social->icon_class : 'bi bi-link-45deg', ENT_QUOTES, 'UTF-8'); ?>"></i>
                     </a>
+                    <?php echo cms_inline_edit_button('social', $social->id); ?>
+                    </span>
                 <?php endforeach; ?>
             </div>
         </div>
     </div>
 </section>
 <?php endif; ?>
-
-<div class="modal fade" id="cmsVideoModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered modal-lg">
-        <div class="modal-content bg-dark border-0">
-            <div class="modal-body p-0">
-                <div class="ratio ratio-16x9"><iframe src="" allowfullscreen></iframe></div>
-            </div>
-        </div>
-    </div>
-</div>

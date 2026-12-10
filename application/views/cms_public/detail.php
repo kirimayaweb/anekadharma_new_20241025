@@ -45,6 +45,7 @@
                             <?php endforeach; ?>
                         </div>
                     <?php endif; ?>
+                    <?php echo cms_inline_edit_button('post', $post->id); ?>
                 </article>
             </div>
             <div class="col-lg-4">
@@ -64,6 +65,7 @@
                             <div class="mb-3 pb-3 border-bottom">
                                 <a href="<?php echo cms_public_url('berita/' . $rel->slug); ?>" class="fw-semibold text-decoration-none text-dark"><?php echo htmlspecialchars($rel->title, ENT_QUOTES, 'UTF-8'); ?></a>
                                 <div class="small text-muted"><?php echo cms_format_date($rel->published_at); ?></div>
+                                <?php echo cms_inline_edit_button('post', $rel->id); ?>
                             </div>
                         <?php endforeach; ?>
                     </div>

@@ -31,6 +31,7 @@
                                 <div class="cms-card-meta"><i class="bi bi-calendar3 me-1"></i><?php echo cms_format_date($post->published_at); ?> · <i class="bi bi-eye ms-2 me-1"></i><?php echo (int) $post->view_count; ?></div>
                                 <p class="cms-card-excerpt"><?php echo htmlspecialchars(cms_excerpt($post->excerpt ? $post->excerpt : $post->content), ENT_QUOTES, 'UTF-8'); ?></p>
                                 <a class="cms-link-more" href="<?php echo cms_public_url('berita/' . $post->slug); ?>">Baca selengkapnya</a>
+                                <?php echo cms_inline_edit_button('post', $post->id); ?>
                             </div>
                         </article>
                     </div>

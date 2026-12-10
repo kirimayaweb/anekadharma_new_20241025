@@ -1,7 +1,10 @@
 <section class="cms-section">
     <div class="container">
         <div class="text-center mb-4" data-aos="fade-up">
-            <h1 class="cms-section-title">Galeri Foto</h1>
+            <div class="d-flex flex-wrap align-items-center justify-content-center gap-3">
+                <h1 class="cms-section-title mb-0">Galeri Foto</h1>
+                <?php echo cms_gallery_manager_button(); ?>
+            </div>
             <p class="cms-section-sub mb-3">ATK · Fotokopi · Percetakan · Jasa — ilustrasi bebas publikasi (Unsplash)</p>
             <div class="cms-gallery-filters btn-group flex-wrap" role="group">
                 <button type="button" class="btn btn-sm btn-outline-primary active" data-filter="all">Semua</button>
@@ -31,6 +34,7 @@
                     }
                     $share_title = !empty($item->share_title) ? $item->share_title : $item->title;
                     ?>
+                    <div class="cms-gallery-entry">
                     <a href="<?php echo htmlspecialchars($href, ENT_QUOTES, 'UTF-8'); ?>"
                        class="cms-gallery-item glightbox cms-gal-cat-<?php echo htmlspecialchars($cat, ENT_QUOTES, 'UTF-8'); ?>"
                        data-category="<?php echo htmlspecialchars($cat, ENT_QUOTES, 'UTF-8'); ?>"
@@ -42,6 +46,7 @@
                             <?php echo htmlspecialchars($item->title ? $item->title : 'Media', ENT_QUOTES, 'UTF-8'); ?>
                         </div>
                     </a>
+                    </div>
                 <?php endforeach; ?>
             </div>
         <?php endif; ?>
