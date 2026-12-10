@@ -1540,7 +1540,7 @@ function penjualan_recalculate_persediaan_bulan_lanjutan_balik($CI, $id_penjuala
 	}
 
 	$query = $CI->db->query(
-		'SELECT id_persediaan, jumlah_dikurangi
+		'SELECT id_persediaan, jumlah_dikurangi, jumlah_sa_dikurangi
 			FROM tbl_penjualan_persediaan_recalculate
 			WHERE id_penjualan = ?
 			ORDER BY id ASC

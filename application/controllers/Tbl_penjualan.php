@@ -2745,12 +2745,19 @@ class Tbl_penjualan extends CI_Controller
 			return array('ok' => false, 'message' => 'Daftar detail barang gabungan tidak valid.');
 		}
 
-		$rows = $this->db
+		$query_rows = $this->db
 			->where('uuid_penjualan', $uuid_penjualan)
 			->where_in('id', $ids)
 			->order_by('id', 'ASC')
-			->get('tbl_penjualan')
-			->result();
+			->get('tbl_penjualan');
+		if ($query_rows === false) {
+			$db_error = $this->db->error();
+			return array(
+				'ok' => false,
+				'message' => !empty($db_error['message']) ? $db_error['message'] : 'Gagal membaca detail barang penjualan.',
+			);
+		}
+		$rows = $query_rows->result();
 		if (count($rows) !== count($ids)) {
 			return array('ok' => false, 'message' => 'Sebagian detail barang tidak ditemukan pada transaksi ini.');
 		}
@@ -2765,10 +2772,18 @@ class Tbl_penjualan extends CI_Controller
 		$date_by_inventory = array();
 		if (!empty($inventory_ids)) {
 			$date_expr = penjualan_sql_tanggal_persediaan_expr('p');
-			$date_rows = $this->db->query(
+			$date_query = $this->db->query(
 				"SELECT p.id, {$date_expr} AS tanggal_persediaan
 				FROM persediaan p WHERE p.id IN (" . implode(',', $inventory_ids) . ')'
-			)->result();
+			);
+			if ($date_query === false) {
+				$db_error = $this->db->error();
+				return array(
+					'ok' => false,
+					'message' => !empty($db_error['message']) ? $db_error['message'] : 'Gagal membaca tanggal persediaan detail penjualan.',
+				);
+			}
+			$date_rows = $date_query->result();
 			foreach ($date_rows as $date_row) {
 				$date_by_inventory[(int) $date_row->id] = isset($date_row->tanggal_persediaan)
 					? (string) $date_row->tanggal_persediaan
@@ -2780,10 +2795,10 @@ class Tbl_penjualan extends CI_Controller
 		foreach ($rows as $row) {
 			$inventory_id = isset($row->id_persediaan_barang) ? (int) $row->id_persediaan_barang : 0;
 			$key = implode("\x1f", array(
-				strtolower(trim((string) $row->uuid_persediaan)),
-				strtolower(trim((string) $row->nama_barang)),
-				strtolower(trim((string) $row->satuan)),
-				sprintf('%.4F', (float) $row->harga_satuan),
+				strtolower(trim((string) (isset($row->uuid_persediaan) ? $row->uuid_persediaan : ''))),
+				strtolower(trim((string) (isset($row->nama_barang) ? $row->nama_barang : ''))),
+				strtolower(trim((string) (isset($row->satuan) ? $row->satuan : ''))),
+				sprintf('%.4F', (float) (isset($row->harga_satuan) ? $row->harga_satuan : 0)),
 				isset($date_by_inventory[$inventory_id]) ? $date_by_inventory[$inventory_id] : '',
 			));
 			if ($group_key === null) {
@@ -2860,6 +2875,9 @@ class Tbl_penjualan extends CI_Controller
 				}
 				if (!empty($row->id_persediaan_barang)) {
 					$row_sumber = penjualan_resolve_row_persediaan_dari_penjualan($this, $row);
+					if (empty($row_sumber)) {
+						throw new Exception('Persediaan sumber detail barang tidak ditemukan.');
+					}
 					$bulan_sumber = !empty($row_sumber->tgl_persediaan)
 						? penjualan_get_bulan_key_from_tgl($row_sumber->tgl_persediaan)
 						: penjualan_modal_bulan_persediaan_row($row_sumber);
@@ -2908,6 +2926,13 @@ class Tbl_penjualan extends CI_Controller
 				return;
 			}
 			$this->session->set_flashdata('message', $e->getMessage());
+		} catch (Throwable $e) {
+			$this->db->trans_rollback();
+			log_message('error', 'ubah_group_detail_penjualan: ' . $e->getMessage());
+			if ($this->_penjualan_respond_ubah_barang_ajax(false, $e->getMessage(), $redirect_url)) {
+				return;
+			}
+			$this->session->set_flashdata('message', $e->getMessage());
 		}
 
 		redirect($redirect_url);
@@ -2917,31 +2942,34 @@ class Tbl_penjualan extends CI_Controller
 	{
 		$this->load->helper(array('pembelian_persediaan', 'penjualan_modal'));
 		$uuid_penjualan = trim((string) $this->input->post('uuid_penjualan', TRUE));
-		$group = $this->_get_penjualan_detail_group_rows(
-			$uuid_penjualan,
-			$this->input->post('group_ids')
-		);
 		$redirect_url = penjualan_resolve_redirect_setelah_ubah_hapus($this, $uuid_penjualan);
-		if (empty($group['ok'])) {
-			$message = isset($group['message']) ? $group['message'] : 'Kelompok barang tidak valid.';
-			$this->session->set_flashdata('message', $message);
-			redirect($redirect_url);
-			return;
-		}
-
-		$ledger_ready = penjualan_ensure_persediaan_penjualan_recalculate_table($this);
-		if (empty($ledger_ready['ok'])) {
-			$this->session->set_flashdata('message', $ledger_ready['message']);
-			redirect($redirect_url);
-			return;
-		}
-
-		if (!$this->db->trans_begin()) {
-			$this->session->set_flashdata('message', 'Transaksi database tidak dapat dimulai untuk menghapus kelompok barang.');
-			redirect($redirect_url);
-			return;
-		}
+		$transaksi_terbuka = false;
 		try {
+			$group = $this->_get_penjualan_detail_group_rows(
+				$uuid_penjualan,
+				$this->input->post('group_ids')
+			);
+			if (empty($group['ok'])) {
+				$message = isset($group['message']) ? $group['message'] : 'Kelompok barang tidak valid.';
+				$this->session->set_flashdata('message', $message);
+				redirect($redirect_url);
+				return;
+			}
+
+			$ledger_ready = penjualan_ensure_persediaan_penjualan_recalculate_table($this);
+			if (empty($ledger_ready['ok'])) {
+				$this->session->set_flashdata('message', $ledger_ready['message']);
+				redirect($redirect_url);
+				return;
+			}
+
+			if (!$this->db->trans_begin()) {
+				$this->session->set_flashdata('message', 'Transaksi database tidak dapat dimulai untuk menghapus kelompok barang.');
+				redirect($redirect_url);
+				return;
+			}
+			$transaksi_terbuka = true;
+
 			foreach ($group['rows'] as $row) {
 				$hasil_balik_recalculate = penjualan_recalculate_persediaan_bulan_lanjutan_balik(
 					$this,
@@ -2954,6 +2982,9 @@ class Tbl_penjualan extends CI_Controller
 				}
 				if (!empty($row->id_persediaan_barang)) {
 					$row_sumber = penjualan_resolve_row_persediaan_dari_penjualan($this, $row);
+					if (empty($row_sumber)) {
+						throw new Exception('Persediaan sumber detail barang tidak ditemukan.');
+					}
 					$bulan_sumber = !empty($row_sumber->tgl_persediaan)
 						? penjualan_get_bulan_key_from_tgl($row_sumber->tgl_persediaan)
 						: penjualan_modal_bulan_persediaan_row($row_sumber);
@@ -2975,9 +3006,18 @@ class Tbl_penjualan extends CI_Controller
 				}
 			}
 			$this->db->trans_commit();
+			$transaksi_terbuka = false;
 			$this->session->set_flashdata('message', 'Kelompok barang berhasil dihapus.');
 		} catch (Exception $e) {
-			$this->db->trans_rollback();
+			if ($transaksi_terbuka) {
+				$this->db->trans_rollback();
+			}
+			log_message('error', 'hapus_group_detail_penjualan: ' . $e->getMessage());
+			$this->session->set_flashdata('message', $e->getMessage());
+		} catch (Throwable $e) {
+			if ($transaksi_terbuka) {
+				$this->db->trans_rollback();
+			}
 			log_message('error', 'hapus_group_detail_penjualan: ' . $e->getMessage());
 			$this->session->set_flashdata('message', $e->getMessage());
 		}
