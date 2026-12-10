@@ -14,8 +14,10 @@ $config['cms_upload_url_path'] = 'assets/cms_uploads/';
 
 $config['cms_allowed_image_types'] = 'gif|jpg|jpeg|png|webp';
 $config['cms_allowed_video_types'] = 'mp4|webm';
+$config['cms_allowed_document_types'] = 'pdf|doc|docx';
 $config['cms_max_image_size_kb']   = 5120;
 $config['cms_max_video_size_kb']   = 51200;
+$config['cms_max_document_size_kb'] = 10240;
 
 /* Level user default yang boleh akses CMS Admin (selain tbl_hak_akses & cms_admin_access) */
 $config['cms_default_admin_levels'] = array(1, 2, 99);

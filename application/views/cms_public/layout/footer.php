@@ -183,10 +183,66 @@
 </div>
 <?php endif; ?>
 
+<?php if (cms_can_edit_publication()): ?>
+<div class="modal fade" id="cmsProfileEditor" tabindex="-1" aria-labelledby="cmsProfileEditorTitle" aria-hidden="true"
+     data-content-url="<?php echo htmlspecialchars(site_url('publikasi/editor/profile'), ENT_QUOTES, 'UTF-8'); ?>"
+     data-save-url="<?php echo htmlspecialchars(site_url('publikasi/editor/profile-save'), ENT_QUOTES, 'UTF-8'); ?>"
+     data-document-upload-url="<?php echo htmlspecialchars(site_url('publikasi/editor/profile-document-upload'), ENT_QUOTES, 'UTF-8'); ?>"
+     data-document-delete-url="<?php echo htmlspecialchars(site_url('publikasi/editor/profile-document-delete'), ENT_QUOTES, 'UTF-8'); ?>"
+     data-image-upload-url="<?php echo htmlspecialchars(site_url('publikasi/editor/profile-image-upload'), ENT_QUOTES, 'UTF-8'); ?>">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable cms-profile-editor-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div>
+                    <h5 class="modal-title" id="cmsProfileEditorTitle">Ubah deskripsi profil</h5>
+                    <div class="small text-muted">Simpan deskripsi, sisipkan gambar, dan kelola dokumen profil.</div>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+            </div>
+            <div class="modal-body">
+                <div class="d-none mb-3" id="cmsProfileEditorProgress">
+                    <div class="d-flex justify-content-between small mb-1">
+                        <span id="cmsProfileEditorProgressLabel">Menyiapkan penyimpanan...</span>
+                        <span id="cmsProfileEditorProgressPercent">0%</span>
+                    </div>
+                    <div class="progress" role="progressbar" aria-label="Progres penyimpanan profil" aria-valuemin="0" aria-valuemax="100">
+                        <div class="progress-bar progress-bar-striped progress-bar-animated" id="cmsProfileEditorProgressBar" style="width: 0%" aria-valuenow="0"></div>
+                    </div>
+                </div>
+                <?php echo cms_csrf_field(); ?>
+                <label class="form-label fw-semibold" for="cmsProfileEditorContent">Deskripsi profil</label>
+                <div class="cms-profile-editor-toolbar mb-2" role="toolbar" aria-label="Format deskripsi profil">
+                    <button type="button" class="btn btn-light btn-sm" data-profile-command="bold" title="Tebal"><i class="bi bi-type-bold"></i></button>
+                    <button type="button" class="btn btn-light btn-sm" data-profile-command="italic" title="Miring"><i class="bi bi-type-italic"></i></button>
+                    <button type="button" class="btn btn-light btn-sm" data-profile-command="insertUnorderedList" title="Daftar berpoin"><i class="bi bi-list-ul"></i></button>
+                    <button type="button" class="btn btn-light btn-sm" data-profile-command="createLink" title="Sisipkan tautan"><i class="bi bi-link-45deg"></i></button>
+                    <button type="button" class="btn btn-light btn-sm" data-profile-command="insertImage" title="Sisipkan gambar dari URL"><i class="bi bi-image"></i></button>
+                    <button type="button" class="btn btn-outline-primary btn-sm" id="cmsProfileEditorUploadImage"><i class="bi bi-upload me-1"></i>Unggah gambar ke editor</button>
+                    <input type="file" id="cmsProfileEditorImageFile" class="d-none" accept=".jpg,.jpeg,.png,.gif,.webp,image/jpeg,image/png,image/gif,image/webp">
+                </div>
+                <div class="cms-profile-editor-content" id="cmsProfileEditorContent" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Deskripsi profil"></div>
+                <div class="d-flex flex-wrap align-items-center gap-3 mt-4 mb-2">
+                    <button type="button" class="btn btn-outline-primary" id="cmsProfileEditorUploadDocument"><i class="bi bi-file-earmark-arrow-up me-1"></i>Unggah dokumen</button>
+                    <input type="file" id="cmsProfileEditorDocumentFiles" class="d-none" accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" multiple>
+                    <span class="small text-muted">PDF, DOC, atau DOCX, maksimal 10 MB per dokumen.</span>
+                </div>
+                <div class="cms-profile-editor-documents" id="cmsProfileEditorDocuments"></div>
+            </div>
+            <div class="modal-footer justify-content-between">
+                <button type="button" class="btn btn-light" data-bs-dismiss="modal">Tutup</button>
+                <button type="button" class="btn btn-primary" id="cmsProfileEditorSave"><i class="bi bi-check2 me-1"></i>Simpan perubahan</button>
+            </div>
+        </div>
+    </div>
+</div>
+<?php endif; ?>
+
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <?php if (cms_can_edit_publication()): ?>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 <script src="<?php echo base_url('assets/cms_public/js/cms-inline-editor.js?v=' . filemtime(FCPATH . 'assets/cms_public/js/cms-inline-editor.js')); ?>"></script>
 <script src="<?php echo base_url('assets/cms_public/js/cms-gallery-manager.js?v=' . filemtime(FCPATH . 'assets/cms_public/js/cms-gallery-manager.js')); ?>"></script>
+<script src="<?php echo base_url('assets/cms_public/js/cms-profile-editor.js?v=' . filemtime(FCPATH . 'assets/cms_public/js/cms-profile-editor.js')); ?>"></script>
 <?php endif; ?>
 <script src="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/aos@2.3.4/dist/aos.js"></script>

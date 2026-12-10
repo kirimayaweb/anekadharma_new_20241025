@@ -186,17 +186,22 @@ function cms_can_edit_publication()
     return $can_edit;
 }
 
-function cms_inline_edit_button($type, $id, $label = 'Ubah')
+function cms_inline_edit_button($type, $id, $label = 'Ubah', $post_type = '')
 {
     if (!cms_can_edit_publication()) {
         return '';
     }
 
+    $icon = $type === 'post' && (int) $id === 0 ? 'bi-plus-lg' : 'bi-pencil-square';
+    $post_type_attribute = $post_type !== ''
+        ? ' data-cms-editor-post-type="' . htmlspecialchars($post_type, ENT_QUOTES, 'UTF-8') . '"'
+        : '';
     return '<button type="button" class="btn btn-warning btn-sm cms-inline-edit"'
         . ' data-cms-editor-type="' . htmlspecialchars($type, ENT_QUOTES, 'UTF-8') . '"'
         . ' data-cms-editor-id="' . (int) $id . '"'
+        . $post_type_attribute
         . ' aria-label="' . htmlspecialchars($label, ENT_QUOTES, 'UTF-8') . '">'
-        . '<i class="bi bi-pencil-square me-1" aria-hidden="true"></i>'
+        . '<i class="bi ' . $icon . ' me-1" aria-hidden="true"></i>'
         . htmlspecialchars($label, ENT_QUOTES, 'UTF-8') . '</button>';
 }
 
@@ -208,6 +213,16 @@ function cms_gallery_manager_button()
 
     return '<button type="button" class="btn btn-warning btn-sm cms-gallery-manager-open" title="Kelola Galeri &amp; Media" aria-label="Ubah Galeri &amp; Media">'
         . '<i class="bi bi-pencil-square me-1" aria-hidden="true"></i>Ubah</button>';
+}
+
+function cms_profile_editor_button()
+{
+    if (!cms_can_edit_publication()) {
+        return '';
+    }
+
+    return '<button type="button" class="btn btn-warning btn-sm cms-profile-editor-open" aria-label="Ubah deskripsi dan dokumen profil">'
+        . '<i class="bi bi-pencil-square me-1" aria-hidden="true"></i>Ubah profil</button>';
 }
 
 function cms_require_manage()
@@ -449,16 +464,24 @@ function cms_upload_file($field_name, $subdir = 'images')
     $ext = strtolower(pathinfo($_FILES[$field_name]['name'], PATHINFO_EXTENSION));
     $allowed_images = explode('|', $ci->config->item('cms_allowed_image_types', 'cms'));
     $allowed_videos = explode('|', $ci->config->item('cms_allowed_video_types', 'cms'));
-    $allowed = array_merge($allowed_images, $allowed_videos);
+    $allowed_documents = $subdir === 'documents'
+        ? explode('|', $ci->config->item('cms_allowed_document_types', 'cms'))
+        : array();
+    $allowed = array_merge($allowed_images, $allowed_videos, $allowed_documents);
 
     if (!in_array($ext, $allowed, true)) {
         return array('success' => false, 'error' => 'Tipe file tidak diizinkan.');
     }
 
     $is_video = in_array($ext, $allowed_videos, true);
-    $max_kb = $is_video
-        ? (int) $ci->config->item('cms_max_video_size_kb', 'cms')
-        : (int) $ci->config->item('cms_max_image_size_kb', 'cms');
+    $is_document = $subdir === 'documents' && in_array($ext, $allowed_documents, true);
+    if ($is_video) {
+        $max_kb = (int) $ci->config->item('cms_max_video_size_kb', 'cms');
+    } elseif ($is_document) {
+        $max_kb = (int) $ci->config->item('cms_max_document_size_kb', 'cms');
+    } else {
+        $max_kb = (int) $ci->config->item('cms_max_image_size_kb', 'cms');
+    }
 
     if ($_FILES[$field_name]['size'] > ($max_kb * 1024)) {
         return array('success' => false, 'error' => 'Ukuran file melebihi batas.');

@@ -420,7 +420,7 @@
         sliderSelectElement.disabled = false;
     }
 
-    function loadEditorItem(type, id) {
+    function loadEditorItem(type, id, postType) {
         currentType = type;
         currentId = String(id);
         var thisRequest = ++requestId;
@@ -430,7 +430,7 @@
         toolbarElement.classList.add('d-none');
         titleElement.textContent = 'Memuat konten...';
         saveButton.disabled = true;
-        deleteButton.hidden = currentType === 'settings';
+        deleteButton.hidden = currentType === 'settings' || (currentType === 'post' && currentId === '0');
         document.getElementById('cmsInlineEditorType').value = currentType;
         document.getElementById('cmsInlineEditorId').value = currentId;
         if (currentType === 'slider') {
@@ -443,11 +443,16 @@
         var url = modalElement.getAttribute('data-item-url')
             + '?type=' + encodeURIComponent(currentType)
             + '&id=' + encodeURIComponent(currentId);
+        if (postType) {
+            url += '&post_type=' + encodeURIComponent(postType);
+        }
         requestJson(url, { credentials: 'same-origin' }).then(function (payload) {
             if (thisRequest !== requestId) {
                 return;
             }
-            titleElement.textContent = 'Ubah: ' + payload.item.title;
+            titleElement.textContent = payload.item.is_new
+                ? 'Tambah: ' + payload.item.title
+                : 'Ubah: ' + payload.item.title;
             document.getElementById('cmsInlineEditorType').value = payload.item.type;
             document.getElementById('cmsInlineEditorId').value = payload.item.id;
             if (currentType === 'slider') {
@@ -475,7 +480,8 @@
         modal.show();
         loadEditorItem(
             button.getAttribute('data-cms-editor-type'),
-            button.getAttribute('data-cms-editor-id')
+            button.getAttribute('data-cms-editor-id'),
+            button.getAttribute('data-cms-editor-post-type')
         );
     });
 
@@ -546,7 +552,7 @@
     successOkButton.addEventListener('click', finishSaveSuccess);
 
     deleteButton.addEventListener('click', function () {
-        if (currentType === 'settings' || !window.confirm('Hapus objek ini beserta foto yang diunggah? Tindakan ini tidak dapat dibatalkan.')) {
+        if (currentType === 'settings' || (currentType === 'post' && currentId === '0') || !window.confirm('Hapus objek ini beserta foto yang diunggah? Tindakan ini tidak dapat dibatalkan.')) {
             return;
         }
         hideMessage();

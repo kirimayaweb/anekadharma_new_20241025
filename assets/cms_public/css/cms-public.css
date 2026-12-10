@@ -1203,6 +1203,37 @@ body.cms-public-body {
     background: #e2e8f0;
 }
 .cms-gallery-manager-card .card-body { min-width: 0; }
+.cms-profile-description img { max-width: 100%; height: auto; }
+.cms-profile-editor-dialog {
+    width: min(1000px, calc(100% - 1rem));
+    max-width: none;
+}
+.cms-profile-editor-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    padding: 0.5rem;
+    border: 1px solid rgba(148,163,184,0.3);
+    border-radius: 0.5rem;
+    background: #f8fafc;
+}
+.cms-profile-editor-content {
+    min-height: 280px;
+    max-height: 55vh;
+    overflow: auto;
+    padding: 0.9rem;
+    border: 1px solid #cbd5e1;
+    border-radius: 0.65rem;
+    background: #fff;
+    overflow-wrap: anywhere;
+}
+.cms-profile-editor-content:focus {
+    outline: 0;
+    border-color: #7c6de8;
+    box-shadow: 0 0 0 0.22rem rgba(124,109,232,.18);
+}
+.cms-profile-editor-content img { max-width: 100%; height: auto; }
+.cms-profile-editor-documents .list-group-item { min-width: 0; }
 
 .cms-inline-edit {
     margin-top: 0.6rem;

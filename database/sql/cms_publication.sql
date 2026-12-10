@@ -13,6 +13,27 @@ CREATE TABLE IF NOT EXISTS `cms_settings` (
   UNIQUE KEY `uk_cms_settings_key` (`setting_key`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 
+CREATE TABLE IF NOT EXISTS `cms_profile_content` (
+  `id` tinyint(3) unsigned NOT NULL,
+  `description_html` longtext DEFAULT NULL,
+  `updated_at` datetime DEFAULT NULL,
+  `updated_by` int(11) DEFAULT NULL,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS `cms_profile_documents` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `title` varchar(255) NOT NULL,
+  `original_name` varchar(255) NOT NULL,
+  `file_path` varchar(500) NOT NULL,
+  `mime_type` varchar(150) NOT NULL,
+  `file_size` bigint(20) unsigned NOT NULL DEFAULT 0,
+  `created_at` datetime NOT NULL,
+  `created_by` int(11) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_cms_profile_documents_created` (`created_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
 CREATE TABLE IF NOT EXISTS `cms_categories` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `slug` varchar(150) NOT NULL,

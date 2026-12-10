@@ -1,7 +1,7 @@
 <?php
 $company_name = isset($settings['company_name']) ? $settings['company_name'] : 'Perusahaan Kami';
 $tagline = isset($settings['site_tagline']) ? $settings['site_tagline'] : 'Informasi dan publikasi terkini';
-$about = isset($settings['company_about']) ? $settings['company_about'] : '';
+$about = isset($profile_description_html) ? $profile_description_html : '';
 
 /* Item ticker hero: berita, informasi, layanan */
 $hero_ticker_items = array();
@@ -198,8 +198,8 @@ $hero_float_cards = array_slice($hero_ticker_items, 0, 4);
                 <div class="cms-profile-panel">
                     <span class="cms-badge">Company Profile</span>
                     <h2 class="cms-section-title"><?php echo htmlspecialchars($company_name, ENT_QUOTES, 'UTF-8'); ?></h2>
-                    <p class="mb-0"><?php echo nl2br(htmlspecialchars($about, ENT_QUOTES, 'UTF-8')); ?></p>
-                    <?php echo cms_inline_edit_button('settings', 1, 'Ubah profil perusahaan'); ?>
+                    <div class="cms-profile-description"><?php echo cms_sanitize_html($about); ?></div>
+                    <?php echo cms_profile_editor_button(); ?>
                     <div class="cms-stat-grid">
                         <div class="cms-stat-item"><strong><?php echo count($latest_news); ?>+</strong><span>Berita</span></div>
                         <div class="cms-stat-item"><strong><?php echo count($info_posts); ?>+</strong><span>Informasi</span></div>

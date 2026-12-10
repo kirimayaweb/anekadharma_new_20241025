@@ -21,12 +21,17 @@ class Cms extends CI_Controller
             'Cms_gallery_model',
             'Cms_social_model',
             'Cms_settings_model',
+            'Cms_profile_model',
             'Cms_service_model',
             'Cms_media_embed_model',
         ));
 
         if (cms_is_installed()) {
             $this->settings = cms_get_settings_map();
+            $legacy_about = isset($this->settings['company_about']) ? $this->settings['company_about'] : '';
+            if (!$this->Cms_profile_model->ensure_schema($legacy_about)) {
+                show_error('Tabel konten profil tidak dapat disiapkan.', 500);
+            }
         }
     }
 
@@ -60,6 +65,7 @@ class Cms extends CI_Controller
             'info_posts' => $this->Cms_post_model->get_published(6, 0, 'informasi'),
             'profile_posts' => $this->Cms_post_model->get_published(2, 0, 'profil'),
             'gallery' => $this->Cms_gallery_model->get_all(true, true),
+            'profile_description_html' => $this->Cms_profile_model->get_description(),
         );
 
         $this->render('home', $data);
@@ -121,7 +127,8 @@ class Cms extends CI_Controller
         $data = array(
             'page_title' => 'Company Profile',
             'posts' => $this->Cms_post_model->get_published(null, 0, 'profil'),
-            'company_about' => isset($this->settings['company_about']) ? $this->settings['company_about'] : '',
+            'profile_description_html' => $this->Cms_profile_model->get_description(),
+            'profile_documents' => $this->Cms_profile_model->get_documents(),
             'company_name' => isset($this->settings['company_name']) ? $this->settings['company_name'] : '',
         );
 
@@ -239,7 +246,8 @@ class Cms extends CI_Controller
         $type = (string) $this->input->get('type', true);
         $id = (int) $this->input->get('id');
         $definition = $this->_editor_definition($type);
-        if (!$definition || ($type !== 'settings' && $id < 1)) {
+        $is_new_post = $type === 'post' && $id === 0;
+        if (!$definition || ($type !== 'settings' && $id < 1 && !$is_new_post)) {
             $this->_editor_reply(array('success' => false, 'message' => 'Objek tidak valid.'), 400);
             return;
         }
@@ -247,6 +255,31 @@ class Cms extends CI_Controller
         if ($type === 'settings') {
             $row = $this->Cms_settings_model->get_all_map();
             $item_id = 1;
+        } elseif ($is_new_post) {
+            if (!$this->db->table_exists($definition['table'])) {
+                $this->_editor_reply(array('success' => false, 'message' => 'Objek tidak tersedia.'), 404);
+                return;
+            }
+            $requested_post_type = (string) $this->input->get('post_type', true);
+            $post_types = $this->config->item('cms_post_types', 'cms');
+            if ($requested_post_type === '') {
+                $requested_post_type = 'berita';
+            }
+            if (!is_array($post_types) || !isset($post_types[$requested_post_type])) {
+                $this->_editor_reply(array('success' => false, 'message' => 'Jenis konten baru tidak valid.'), 400);
+                return;
+            }
+            $max_order = $this->db->select_max('sort_order', 'max_sort_order')->get($definition['table'])->row();
+            $row = array(
+                'title' => '',
+                'post_type' => $requested_post_type,
+                'category_id' => '',
+                'video_type' => 'none',
+                'sort_order' => ($max_order ? (int) $max_order->max_sort_order : 0) + 1,
+                'is_published' => 1,
+                'is_featured' => 0,
+            );
+            $item_id = 0;
         } else {
             if (!$this->db->table_exists($definition['table'])) {
                 $this->_editor_reply(array('success' => false, 'message' => 'Objek tidak tersedia.'), 404);
@@ -256,7 +289,7 @@ class Cms extends CI_Controller
             $item_id = $id;
         }
 
-        if (!$row) {
+        if (!$row && $type !== 'settings') {
             $this->_editor_reply(array('success' => false, 'message' => 'Objek tidak ditemukan.'), 404);
             return;
         }
@@ -290,7 +323,8 @@ class Cms extends CI_Controller
             'item' => array(
                 'type' => $type,
                 'id' => $item_id,
-                'title' => $this->_editor_title($type, $row),
+                'title' => $is_new_post ? cms_post_type_label($row['post_type']) . ' baru' : $this->_editor_title($type, $row),
+                'is_new' => $is_new_post,
                 'fields' => $fields,
             ),
             'slider_items' => $slider_items,
@@ -409,6 +443,185 @@ class Cms extends CI_Controller
         $this->_editor_reply(array('success' => true, 'message' => 'Gambar berhasil ditambahkan.'));
     }
 
+    public function editor_profile_content()
+    {
+        if (!$this->_editor_require_access()) {
+            return;
+        }
+        if (!cms_is_installed()) {
+            $this->_editor_reply(array('success' => false, 'message' => 'CMS belum diinstal.'), 503);
+            return;
+        }
+
+        $documents = array();
+        foreach ($this->Cms_profile_model->get_documents() as $document) {
+            $documents[] = $this->_editor_profile_document_data($document);
+        }
+        $this->_editor_reply(array(
+            'success' => true,
+            'description_html' => cms_sanitize_html($this->Cms_profile_model->get_description()),
+            'documents' => $documents,
+        ));
+    }
+
+    public function editor_profile_save()
+    {
+        if (!$this->_editor_require_access() || !$this->_editor_verify_csrf()) {
+            return;
+        }
+        if (!cms_is_installed()) {
+            $this->_editor_reply(array('success' => false, 'message' => 'CMS belum diinstal.'), 503);
+            return;
+        }
+
+        $description_html = (string) $this->input->post('description_html', false);
+        $description_html = cms_sanitize_html($description_html);
+        $user_id = $this->session->userdata('sess_iduser');
+        if (!$this->Cms_profile_model->save_description($description_html, $user_id)) {
+            $this->_editor_reply(array('success' => false, 'message' => 'Deskripsi profil gagal disimpan.'), 500);
+            return;
+        }
+
+        $this->_editor_reply(array('success' => true, 'message' => 'Deskripsi profil berhasil disimpan.'));
+    }
+
+    public function editor_profile_document_upload()
+    {
+        if (!$this->_editor_require_access() || !$this->_editor_verify_csrf()) {
+            return;
+        }
+        if (!cms_is_installed()) {
+            $this->_editor_reply(array('success' => false, 'message' => 'CMS belum diinstal.'), 503);
+            return;
+        }
+        if (!isset($_FILES['profile_document']) || !isset($_FILES['profile_document']['error'])) {
+            $this->_editor_reply(array('success' => false, 'message' => 'Pilih dokumen yang akan diunggah.'), 400);
+            return;
+        }
+        if ($_FILES['profile_document']['error'] !== UPLOAD_ERR_OK) {
+            $this->_editor_reply(array('success' => false, 'message' => $this->_editor_upload_error_message($_FILES['profile_document']['error'])), 400);
+            return;
+        }
+
+        $original_name = str_replace('\\', '/', (string) $_FILES['profile_document']['name']);
+        $original_name = basename($original_name);
+        $extension = strtolower(pathinfo($original_name, PATHINFO_EXTENSION));
+        $allowed_documents = explode('|', (string) $this->config->item('cms_allowed_document_types', 'cms'));
+        if (!in_array($extension, $allowed_documents, true)) {
+            $this->_editor_reply(array('success' => false, 'message' => 'Dokumen harus berformat PDF, DOC, atau DOCX.'), 400);
+            return;
+        }
+
+        $upload = cms_upload_file('profile_document', 'documents');
+        if (!$upload['success']) {
+            $this->_editor_reply(array('success' => false, 'message' => $upload['error']), 400);
+            return;
+        }
+
+        $title = pathinfo($original_name, PATHINFO_FILENAME);
+        $title = trim(preg_replace('/[\x00-\x1F\x7F]/', ' ', $title));
+        if ($title === '') {
+            $title = 'Dokumen Profil';
+        }
+        $title = function_exists('mb_substr') ? mb_substr($title, 0, 255, 'UTF-8') : substr($title, 0, 255);
+        $original_name = function_exists('mb_substr') ? mb_substr($original_name, 0, 255, 'UTF-8') : substr($original_name, 0, 255);
+        $mime_types = array(
+            'pdf' => 'application/pdf',
+            'doc' => 'application/msword',
+            'docx' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        );
+        $document_id = $this->Cms_profile_model->add_document(array(
+            'title' => $title,
+            'original_name' => $original_name,
+            'file_path' => $upload['filename'],
+            'mime_type' => $mime_types[$extension],
+            'file_size' => (int) filesize($upload['full_path']),
+            'created_at' => date('Y-m-d H:i:s'),
+            'created_by' => $this->session->userdata('sess_iduser') ? (int) $this->session->userdata('sess_iduser') : null,
+        ));
+        if (!$document_id) {
+            cms_delete_upload($upload['filename']);
+            $this->_editor_reply(array('success' => false, 'message' => 'Dokumen terunggah, tetapi data penyimpanan gagal dibuat.'), 500);
+            return;
+        }
+
+        $this->_editor_reply(array(
+            'success' => true,
+            'message' => 'Dokumen berhasil diunggah.',
+            'document' => $this->_editor_profile_document_data($this->Cms_profile_model->get_document($document_id)),
+        ));
+    }
+
+    public function editor_profile_document_delete()
+    {
+        if (!$this->_editor_require_access() || !$this->_editor_verify_csrf()) {
+            return;
+        }
+        if (!cms_is_installed()) {
+            $this->_editor_reply(array('success' => false, 'message' => 'CMS belum diinstal.'), 503);
+            return;
+        }
+
+        $id = (int) $this->input->post('id');
+        $document = $this->Cms_profile_model->get_document($id);
+        if (!$document) {
+            $this->_editor_reply(array('success' => false, 'message' => 'Dokumen tidak ditemukan.'), 404);
+            return;
+        }
+        if (!$this->Cms_profile_model->delete_document($id)) {
+            $this->_editor_reply(array('success' => false, 'message' => 'Dokumen gagal dihapus.'), 500);
+            return;
+        }
+
+        $this->_editor_delete_upload($document->file_path);
+        $this->_editor_reply(array('success' => true, 'message' => 'Dokumen profil berhasil dihapus.'));
+    }
+
+    public function editor_profile_image_upload()
+    {
+        if (!$this->_editor_require_access() || !$this->_editor_verify_csrf()) {
+            return;
+        }
+        if (!cms_is_installed()) {
+            $this->_editor_reply(array('success' => false, 'message' => 'CMS belum diinstal.'), 503);
+            return;
+        }
+        if (!isset($_FILES['profile_image']) || !isset($_FILES['profile_image']['error'])) {
+            $this->_editor_reply(array('success' => false, 'message' => 'Pilih gambar untuk dimasukkan ke editor.'), 400);
+            return;
+        }
+        if ($_FILES['profile_image']['error'] !== UPLOAD_ERR_OK) {
+            $this->_editor_reply(array('success' => false, 'message' => $this->_editor_upload_error_message($_FILES['profile_image']['error'])), 400);
+            return;
+        }
+
+        $extension = strtolower(pathinfo((string) $_FILES['profile_image']['name'], PATHINFO_EXTENSION));
+        $allowed_images = explode('|', (string) $this->config->item('cms_allowed_image_types', 'cms'));
+        if (!in_array($extension, $allowed_images, true)) {
+            $this->_editor_reply(array('success' => false, 'message' => 'Gunakan gambar JPG, PNG, GIF, atau WEBP.'), 400);
+            return;
+        }
+
+        $upload = cms_upload_file('profile_image', 'images');
+        if (!$upload['success']) {
+            $this->_editor_reply(array('success' => false, 'message' => $upload['error']), 400);
+            return;
+        }
+        $image_info = @getimagesize($upload['full_path']);
+        if (!$image_info || !in_array($image_info[2], array(IMAGETYPE_GIF, IMAGETYPE_JPEG, IMAGETYPE_PNG, IMAGETYPE_WEBP), true)) {
+            cms_delete_upload($upload['filename']);
+            $this->_editor_reply(array('success' => false, 'message' => 'Isi file bukan gambar yang valid.'), 400);
+            return;
+        }
+
+        $this->_editor_reply(array(
+            'success' => true,
+            'message' => 'Gambar berhasil diunggah.',
+            'url' => cms_upload_url($upload['filename']),
+            'alt' => pathinfo((string) $_FILES['profile_image']['name'], PATHINFO_FILENAME),
+        ));
+    }
+
     public function editor_save()
     {
         if (!$this->_editor_require_access() || !$this->_editor_verify_csrf()) {
@@ -422,7 +635,8 @@ class Cms extends CI_Controller
         $type = (string) $this->input->post('type', true);
         $id = (int) $this->input->post('id');
         $definition = $this->_editor_definition($type);
-        if (!$definition || ($type !== 'settings' && $id < 1)) {
+        $is_new_post = $type === 'post' && $id === 0;
+        if (!$definition || ($type !== 'settings' && $id < 1 && !$is_new_post)) {
             $this->_editor_reply(array('success' => false, 'message' => 'Objek tidak valid.'), 400);
             return;
         }
@@ -431,6 +645,11 @@ class Cms extends CI_Controller
         $old = array();
         if ($type === 'settings') {
             $old = $this->Cms_settings_model->get_all_map();
+        } elseif ($is_new_post) {
+            if (!$this->db->table_exists($definition['table'])) {
+                $this->_editor_reply(array('success' => false, 'message' => 'Objek tidak tersedia.'), 404);
+                return;
+            }
         } else {
             if (!$this->db->table_exists($definition['table'])) {
                 $this->_editor_reply(array('success' => false, 'message' => 'Objek tidak tersedia.'), 404);
@@ -593,6 +812,20 @@ class Cms extends CI_Controller
                 $this->_editor_reply(array('success' => false, 'message' => 'Pengaturan gagal disimpan.'), 500);
                 return;
             }
+        } elseif ($is_new_post) {
+            $user_id = $this->session->userdata('sess_iduser');
+            $payload['created_at'] = date('Y-m-d H:i:s');
+            $payload['created_by'] = $user_id ? (int) $user_id : null;
+            $payload['updated_by'] = $user_id ? (int) $user_id : null;
+            $payload['view_count'] = 0;
+            $this->db->trans_start();
+            $inserted = $this->db->insert($definition['table'], $payload);
+            $new_id = (int) $this->db->insert_id();
+            $this->db->trans_complete();
+            if (!$inserted || !$this->db->trans_status() || $new_id < 1) {
+                $this->_editor_reply(array('success' => false, 'message' => 'Berita gagal disimpan.'), 500);
+                return;
+            }
         } else {
             $this->db->where('id', $id);
             if (!$this->db->update($definition['table'], $payload)) {
@@ -696,6 +929,38 @@ class Cms extends CI_Controller
             ->set_status_header($status)
             ->set_content_type('application/json', 'utf-8')
             ->set_output(json_encode($data));
+    }
+
+    private function _editor_profile_document_data($document)
+    {
+        if (!$document) {
+            return array();
+        }
+        return array(
+            'id' => (int) $document->id,
+            'title' => (string) $document->title,
+            'original_name' => (string) $document->original_name,
+            'url' => cms_upload_url($document->file_path),
+            'mime_type' => (string) $document->mime_type,
+            'file_size' => (int) $document->file_size,
+        );
+    }
+
+    private function _editor_upload_error_message($error_code)
+    {
+        $upload_errors = array(
+            UPLOAD_ERR_INI_SIZE => 'Ukuran file melebihi batas upload server.',
+            UPLOAD_ERR_FORM_SIZE => 'Ukuran file melebihi batas formulir.',
+            UPLOAD_ERR_PARTIAL => 'File hanya terunggah sebagian. Silakan coba lagi.',
+            UPLOAD_ERR_NO_FILE => 'Pilih file yang akan diunggah.',
+            UPLOAD_ERR_NO_TMP_DIR => 'Folder sementara upload tidak tersedia.',
+            UPLOAD_ERR_CANT_WRITE => 'Server gagal menyimpan file.',
+            UPLOAD_ERR_EXTENSION => 'Upload dihentikan oleh konfigurasi server.',
+        );
+        $error_code = (int) $error_code;
+        return isset($upload_errors[$error_code])
+            ? $upload_errors[$error_code]
+            : 'Upload gagal dengan kode ' . $error_code . '.';
     }
 
     private function _editor_definition($type)
@@ -832,7 +1097,6 @@ class Cms extends CI_Controller
                 array('name' => 'site_title', 'label' => 'Judul situs', 'type' => 'text'),
                 array('name' => 'site_tagline', 'label' => 'Slogan situs', 'type' => 'text'),
                 array('name' => 'company_name', 'label' => 'Nama perusahaan', 'type' => 'text'),
-                array('name' => 'company_about', 'label' => 'Deskripsi perusahaan', 'type' => 'textarea'),
                 array('name' => 'contact_email', 'label' => 'Email kontak', 'type' => 'text'),
                 array('name' => 'contact_phone', 'label' => 'Telepon', 'type' => 'text'),
                 array('name' => 'contact_address', 'label' => 'Alamat', 'type' => 'textarea'),
@@ -887,7 +1151,7 @@ class Cms extends CI_Controller
         if (strpos($path, $upload_url) === 0) {
             $path = substr($path, strlen($upload_url));
         }
-        if (preg_match('#^(images|sliders|videos)/[A-Za-z0-9_.-]+$#', $path)) {
+        if (preg_match('#^(images|sliders|videos|documents)/[A-Za-z0-9_.-]+$#', $path)) {
             cms_delete_upload($path);
         }
     }

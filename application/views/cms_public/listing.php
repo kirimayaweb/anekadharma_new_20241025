@@ -1,16 +1,24 @@
 <section class="cms-section">
     <div class="container">
-        <div class="mb-4" data-aos="fade-up">
-            <h1 class="cms-section-title"><?php echo htmlspecialchars($page_title, ENT_QUOTES, 'UTF-8'); ?></h1>
-            <p class="cms-section-sub mb-0">
-                <?php if (isset($post_type) && $post_type === 'berita'): ?>
-                    Informasi harga pasar ATK, harga pabrik, fotokopi & percetakan — update terkini
-                <?php elseif (isset($category) && $category): ?>
-                    Kategori: <?php echo htmlspecialchars($category->name, ENT_QUOTES, 'UTF-8'); ?>
-                <?php elseif (isset($post_type)): ?>
-                    <?php echo htmlspecialchars(cms_post_type_label($post_type), ENT_QUOTES, 'UTF-8'); ?>
-                <?php endif; ?>
-            </p>
+        <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4" data-aos="fade-up">
+            <div>
+                <h1 class="cms-section-title"><?php echo htmlspecialchars($page_title, ENT_QUOTES, 'UTF-8'); ?></h1>
+                <p class="cms-section-sub mb-0">
+                    <?php if (isset($post_type) && $post_type === 'berita'): ?>
+                        Informasi harga pasar ATK, harga pabrik, fotokopi & percetakan — update terkini
+                    <?php elseif (isset($category) && $category): ?>
+                        Kategori: <?php echo htmlspecialchars($category->name, ENT_QUOTES, 'UTF-8'); ?>
+                    <?php elseif (isset($post_type)): ?>
+                        <?php echo htmlspecialchars(cms_post_type_label($post_type), ENT_QUOTES, 'UTF-8'); ?>
+                    <?php endif; ?>
+                </p>
+            </div>
+            <?php if (isset($post_type) && in_array($post_type, array('berita', 'informasi'), true)): ?>
+                <?php
+                $add_post_label = $post_type === 'informasi' ? 'Tambah informasi' : 'Tambah berita';
+                echo cms_inline_edit_button('post', 0, $add_post_label, $post_type);
+                ?>
+            <?php endif; ?>
         </div>
 
         <div class="row g-4">
