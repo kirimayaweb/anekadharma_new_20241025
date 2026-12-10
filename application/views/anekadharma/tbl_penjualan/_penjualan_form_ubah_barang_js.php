@@ -59,17 +59,6 @@
 </style>
 <script>
 (function() {
-    function parseHargaInputPenjualan(raw) {
-        var s = String(raw || '').replace(/\s/g, '');
-        if (s.indexOf(',') !== -1 && s.indexOf('.') !== -1) {
-            s = s.replace(/\./g, '').replace(',', '.');
-        } else if (s.indexOf(',') !== -1) {
-            s = s.replace(',', '.');
-        }
-        var n = parseFloat(s);
-        return isNaN(n) ? 0 : n;
-    }
-
     function isRekapUbahForm(form) {
         var inp = form.querySelector('input[name="redirect_rekap"]');
         return !!(inp && String(inp.value) === '1');
@@ -90,7 +79,7 @@
             + '<div class="penjualan-ubah-spinner-ring"></div>'
             + '<div class="penjualan-ubah-pulse-dots"><span></span><span></span><span></span></div>'
             + '<p class="mt-3 mb-1"><strong>Memproses perubahan data...</strong></p>'
-            + '<p class="text-muted small mb-0">Menyinkronkan penjualan dan persediaan, mohon tunggu.</p>'
+            + '<p class="text-muted small mb-0">Menyimpan penjualan dan menyesuaikan stok bila jumlah berubah, mohon tunggu.</p>'
             + '<div class="penjualan-ubah-progress-track"><div class="penjualan-ubah-progress-bar"></div></div>'
             + '</div>';
     }
@@ -301,91 +290,7 @@
 
     function handleRekapFormSubmit(form, e) {
         e.preventDefault();
-
-        var hargaInput = form.querySelector('input[name="harga_satuan"]');
-        if (!hargaInput) {
-            proceedRekapUbahSubmit(form);
-            return;
-        }
-
-        var hargaAwal = parseFloat(hargaInput.getAttribute('data-harga-awal') || '0');
-        var hargaBaru = parseHargaInputPenjualan(hargaInput.value);
-        var hargaAwalTampil = hargaInput.getAttribute('data-harga-awal-tampil') || hargaInput.value;
-
-        if (Math.abs(hargaBaru - hargaAwal) < 0.01) {
-            proceedRekapUbahSubmit(form);
-            return;
-        }
-
-        Swal.fire({
-            title: 'Konfirmasi',
-            html: 'Anda akan merubah harga satuan?<br/>Jika Ya, data persediaan akan ada perubahan daftar barang baru yang namanya sama tetapi dengan harga satuan yang berbeda.',
-            icon: 'warning',
-            showCancelButton: true,
-            confirmButtonText: 'Ya',
-            cancelButtonText: 'Tidak',
-            reverseButtons: true,
-            focusCancel: true
-        }).then(function(result) {
-            if (result.isConfirmed) {
-                var konfirm = form.querySelector('input[name="konfirmasi_ubah_harga"]');
-                if (!konfirm) {
-                    konfirm = document.createElement('input');
-                    konfirm.type = 'hidden';
-                    konfirm.name = 'konfirmasi_ubah_harga';
-                    form.appendChild(konfirm);
-                }
-                konfirm.value = '1';
-                proceedRekapUbahSubmit(form);
-            } else {
-                hargaInput.value = hargaAwalTampil;
-                var konfirmReset = form.querySelector('input[name="konfirmasi_ubah_harga"]');
-                if (konfirmReset) {
-                    konfirmReset.value = '0';
-                }
-            }
-        });
-    }
-
-    function handleKasirFormSubmit(form, e) {
-        var hargaInput = form.querySelector('input[name="harga_satuan"]');
-        if (!hargaInput) {
-            return;
-        }
-
-        var hargaAwal = parseFloat(hargaInput.getAttribute('data-harga-awal') || '0');
-        var hargaBaru = parseHargaInputPenjualan(hargaInput.value);
-        var hargaAwalTampil = hargaInput.getAttribute('data-harga-awal-tampil') || hargaInput.value;
-
-        if (Math.abs(hargaBaru - hargaAwal) < 0.01) {
-            return;
-        }
-
-        e.preventDefault();
-
-        Swal.fire({
-            title: 'Konfirmasi',
-            html: 'Anda akan merubah harga satuan?<br/>Jika Ya, data persediaan akan ada perubahan daftar barang baru yang namanya sama tetapi dengan harga satuan yang berbeda.',
-            icon: 'warning',
-            showCancelButton: true,
-            confirmButtonText: 'Ya',
-            cancelButtonText: 'Tidak',
-            reverseButtons: true
-        }).then(function(result) {
-            if (result.isConfirmed) {
-                var konfirm = form.querySelector('input[name="konfirmasi_ubah_harga"]');
-                if (!konfirm) {
-                    konfirm = document.createElement('input');
-                    konfirm.type = 'hidden';
-                    konfirm.name = 'konfirmasi_ubah_harga';
-                    form.appendChild(konfirm);
-                }
-                konfirm.value = '1';
-                form.submit();
-            } else {
-                hargaInput.value = hargaAwalTampil;
-            }
-        });
+        proceedRekapUbahSubmit(form);
     }
 
     function initFormUbahBarangPenjualan() {
@@ -402,9 +307,7 @@
             form.addEventListener('submit', function(e) {
                 if (isRekapUbahForm(form)) {
                     handleRekapFormSubmit(form, e);
-                    return;
                 }
-                handleKasirFormSubmit(form, e);
             });
         });
     }

@@ -2282,10 +2282,124 @@ function penjualan_update_persediaan_selisih_jumlah_dan_total10($CI, $row_persed
 }
 
 /**
- * Ubah jumlah/harga satuan satu baris penjualan + sinkron persediaan.
+ * Update jumlah dan harga jual; perubahan stok hanya mengikuti perubahan jumlah.
  */
-function penjualan_proses_ubah_barang_per_id($CI, $id, $jumlah_baru, $harga_satuan_baru, $konfirmasi_ubah_harga = false)
+function penjualan_proses_ubah_barang_per_id($CI, $id, $jumlah_baru, $harga_satuan_baru)
 {
+	$CI->load->model('Tbl_penjualan_model');
+	$CI->load->helper(array('persediaan_display', 'penjualan_modal'));
+
+	$id = (int) $id;
+	$jumlah_baru = (int) preg_replace('/[^0-9]/', '', (string) $jumlah_baru);
+	$harga_satuan_baru = penjualan_parse_harga_satuan_input($harga_satuan_baru);
+
+	$row_penjualan = $CI->Tbl_penjualan_model->get_by_id($id);
+	if (empty($row_penjualan)) {
+		return array('ok' => false, 'message' => 'Data penjualan tidak ditemukan.');
+	}
+	if ($jumlah_baru <= 0) {
+		return array('ok' => false, 'message' => 'Jumlah penjualan harus lebih dari 0.');
+	}
+	if ($harga_satuan_baru <= 0) {
+		return array('ok' => false, 'message' => 'Harga satuan jual harus lebih dari 0.');
+	}
+
+	$jumlah_lama = (int) preg_replace('/[^0-9]/', '', (string) $row_penjualan->jumlah);
+	$delta_jumlah = $jumlah_baru - $jumlah_lama;
+	$uuid_unit = isset($row_penjualan->uuid_unit) ? trim((string) $row_penjualan->uuid_unit) : '';
+	$hasil_recalculate = array();
+	$row_sumber = null;
+
+	$hpp_persediaan_kosong = !isset($row_penjualan->hpp_persediaan)
+		|| trim((string) $row_penjualan->hpp_persediaan) === '';
+	$kolom_hpp_persediaan_tersedia = $hpp_persediaan_kosong
+		&& $CI->db->field_exists('hpp_persediaan', 'tbl_penjualan');
+	if ($delta_jumlah !== 0 || ($hpp_persediaan_kosong && $kolom_hpp_persediaan_tersedia)) {
+		$row_sumber = penjualan_resolve_row_persediaan_dari_penjualan($CI, $row_penjualan);
+		if ($delta_jumlah !== 0 && empty($row_sumber)) {
+			return array('ok' => false, 'message' => 'Data persediaan tidak ditemukan (uuid_persediaan).');
+		}
+	}
+
+	if ($delta_jumlah !== 0) {
+		if ($delta_jumlah > 0) {
+			$sisa_setelah_penjualan_lanjutan = penjualan_modal_sisa_stok_setelah_penjualan_lanjutan($CI, $row_sumber);
+			if ($delta_jumlah > $sisa_setelah_penjualan_lanjutan) {
+				return array(
+					'ok' => false,
+					'message' => 'Jumlah melebihi stok yang masih tersedia setelah memperhitungkan penjualan bulan berikutnya (sisa: '
+						. (int) $sisa_setelah_penjualan_lanjutan . ').',
+				);
+			}
+		}
+
+		$riwayat_recalculate = penjualan_recalculate_persediaan_bulan_lanjutan_balik($CI, $id);
+		if (empty($riwayat_recalculate['ok'])) {
+			return $riwayat_recalculate;
+		}
+
+		$hasil_persediaan = penjualan_update_persediaan_selisih_jumlah_dan_total10(
+			$CI,
+			$row_sumber,
+			$uuid_unit,
+			$jumlah_lama,
+			$jumlah_baru
+		);
+		if (empty($hasil_persediaan['ok'])) {
+			return $hasil_persediaan;
+		}
+
+		$bulan_sumber = isset($row_sumber->tgl_persediaan)
+			? penjualan_get_bulan_key_from_tgl($row_sumber->tgl_persediaan)
+			: '';
+		if (!preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $bulan_sumber)) {
+			$bulan_sumber = penjualan_modal_bulan_persediaan_row($row_sumber);
+		}
+		$hasil_recalculate = penjualan_recalculate_persediaan_bulan_lanjutan(
+			$CI,
+			$row_sumber,
+			$jumlah_baru,
+			$bulan_sumber,
+			$id
+		);
+		if (empty($hasil_recalculate['ok'])) {
+			return $hasil_recalculate;
+		}
+	}
+
+	$total_nominal = $jumlah_baru * $harga_satuan_baru;
+	$update_penjualan = array(
+		'jumlah' => $jumlah_baru,
+		'harga_satuan' => $harga_satuan_baru,
+		'total_nominal' => $total_nominal,
+	);
+	if ($hpp_persediaan_kosong
+		&& $kolom_hpp_persediaan_tersedia
+		&& !empty($row_sumber)
+		&& isset($row_sumber->hpp)
+		&& trim((string) $row_sumber->hpp) !== '') {
+		$update_penjualan['hpp_persediaan'] = persediaan_parse_angka($row_sumber->hpp);
+	}
+	$CI->Tbl_penjualan_model->update($id, $update_penjualan);
+	$db_err = $CI->db->error();
+	if (!empty($db_err['code'])) {
+		return array(
+			'ok' => false,
+			'message' => !empty($db_err['message']) ? $db_err['message'] : 'Gagal memperbarui detail penjualan.',
+		);
+	}
+
+	return array(
+		'ok' => true,
+		'uuid_penjualan' => isset($row_penjualan->uuid_penjualan) ? $row_penjualan->uuid_penjualan : '',
+		'recalculate' => $hasil_recalculate,
+	);
+}
+
+function penjualan_proses_ubah_barang_per_id_legacy($CI, $id, $jumlah_baru, $harga_satuan_baru, $konfirmasi_ubah_harga = false)
+{
+	return array('ok' => false, 'message' => 'Proses ubah HPP melalui penjualan sudah tidak didukung.');
+
 	$CI->load->model('Tbl_penjualan_model');
 	$CI->load->model('Persediaan_model');
 	$CI->load->helper(array('persediaan_display', 'penjualan_modal'));

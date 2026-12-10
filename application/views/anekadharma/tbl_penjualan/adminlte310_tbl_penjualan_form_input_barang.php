@@ -371,20 +371,21 @@ $render_modal_pilih_barang = penjualan_render_modal_pilih_barang($this, array(
                                 if (isset($data_penjualan_per_uuid_penjualan)) {
                                 ?>
 
-                                    <table id="example1" class="display nowrap" data-skip-layout-datatable="true" style="width:100%">
+                                    <table id="example1" class="table table-bordered table-striped table-hover w-100" data-skip-layout-datatable="true">
                                         <thead>
                                             <tr>
                                                 <th style="text-align:center">No</th>
                                                 <th style="text-align:center">Update</th>
-                                                <th style="text-align:left">Tgl Persediaan</th>
+                                                <th style="text-align:left">Tanggal Beli</th>
                                                 <th style="text-align:left">Tgl Jual</th>
                                                 <th style="text-align:center">Nama Barang</th>
                                                 <th style="text-align:left">SPOP</th>
                                                 <!-- <th style="text-align:center">Unit</th> -->
 
                                                 <th style="text-align:center">Satuan</th>
+                                                <th style="text-align:right">HPP Beli</th>
                                                 <th style="text-align:right">Jumlah</th>
-                                                <th style="text-align:right">Harga Satuan</th>
+                                                <th style="text-align:right">Harga Satuan Jual</th>
                                                 <th style="text-align:right">Total</th>
 
                                             </tr>
@@ -396,7 +397,9 @@ $render_modal_pilih_barang = penjualan_render_modal_pilih_barang($this, array(
                                             $get_jumlah_barang = 0;
                                             $get_total_harga = 0;
                                             foreach ($data_penjualan_per_uuid_penjualan as $list_data) {
-
+                                                $hpp_beli_nilai = isset($list_data->hpp_beli) && trim((string) $list_data->hpp_beli) !== ''
+                                                    ? persediaan_parse_angka($list_data->hpp_beli)
+                                                    : null;
                                             ?>
                                                 <tr>
                                                     <td><?php echo ++$start; ?></td>
@@ -426,11 +429,11 @@ $render_modal_pilih_barang = penjualan_render_modal_pilih_barang($this, array(
                                                     </td>
 
 
-                                                    <td data-order="<?php echo !empty($list_data->tgl_persediaan) ? htmlspecialchars($list_data->tgl_persediaan, ENT_QUOTES, 'UTF-8') : ''; ?>">
+                                                    <td data-order="<?php echo !empty($list_data->tanggal_beli) ? htmlspecialchars($list_data->tanggal_beli, ENT_QUOTES, 'UTF-8') : ''; ?>">
                                                         <?php
-                                                        if (!empty($list_data->tgl_persediaan)) {
-                                                            $ts_tgl_persediaan = strtotime($list_data->tgl_persediaan);
-                                                            echo $ts_tgl_persediaan !== false ? date('d M Y', $ts_tgl_persediaan) : htmlspecialchars($list_data->tgl_persediaan, ENT_QUOTES, 'UTF-8');
+                                                        if (!empty($list_data->tanggal_beli)) {
+                                                            $ts_tanggal_beli = strtotime($list_data->tanggal_beli);
+                                                            echo $ts_tanggal_beli !== false ? date('d M Y', $ts_tanggal_beli) : htmlspecialchars($list_data->tanggal_beli, ENT_QUOTES, 'UTF-8');
                                                         } else {
                                                             echo '-';
                                                         }
@@ -454,20 +457,29 @@ $render_modal_pilih_barang = penjualan_render_modal_pilih_barang($this, array(
                                                                 ?></td> -->
 
                                                     <td style="text-align:center"><?php echo $list_data->satuan; ?></td>
-                                                    <td style="text-align:right">
+                                                    <td style="text-align:right" data-order="<?php echo $hpp_beli_nilai !== null ? htmlspecialchars((string) $hpp_beli_nilai, ENT_QUOTES, 'UTF-8') : ''; ?>">
+                                                        <?php
+                                                        if ($hpp_beli_nilai !== null) {
+                                                            echo number_format((float) $hpp_beli_nilai, 2, ',', '.');
+                                                        } else {
+                                                            echo '-';
+                                                        }
+                                                        ?>
+                                                    </td>
+                                                    <td style="text-align:right" data-order="<?php echo (int) $list_data->jumlah; ?>">
                                                         <?php
                                                         echo nominal($list_data->jumlah);
                                                         $get_jumlah_barang = $get_jumlah_barang + $list_data->jumlah;
                                                         ?>
                                                     </td>
-                                                    <td style="text-align:right">
+                                                    <td style="text-align:right" data-order="<?php echo (float) $list_data->harga_satuan; ?>">
                                                         <?php
                                                         // echo nominal($list_data->harga_satuan); 
                                                         // echo "<br/>";
                                                         echo number_format($list_data->harga_satuan, 2, ',', '.');
                                                         ?>
                                                     </td>
-                                                    <td style="text-align:right">
+                                                    <td style="text-align:right" data-order="<?php echo (float) $list_data->jumlah * (float) $list_data->harga_satuan; ?>">
                                                         <?php
                                                         // echo nominal($list_data->jumlah * $list_data->harga_satuan);
                                                         echo number_format($list_data->jumlah * $list_data->harga_satuan, 2, ',', '.');
@@ -499,6 +511,7 @@ $render_modal_pilih_barang = penjualan_render_modal_pilih_barang($this, array(
                                             <tr>
                                                 <th style="text-align:center"></th>
                                                 <th style="text-align:left"></th>
+                                                <th style="text-align:center"></th>
                                                 <th style="text-align:center"></th>
                                                 <th style="text-align:center"></th>
                                                 <th style="text-align:center"></th>
@@ -649,7 +662,6 @@ foreach ($data_penjualan_per_uuid_penjualan as $list_data) {
 ?>
     <!-- MODAL EXTRA LARGE UPDATE PER ID -->
     <form action="<?php echo $action_ubah_group_penjualan; ?>" method="post" class="penjualan-form-ubah-barang">
-        <input type="hidden" name="konfirmasi_ubah_harga" value="0">
         <input type="hidden" name="uuid_penjualan" value="<?php echo htmlspecialchars($uuid_penjualan, ENT_QUOTES, 'UTF-8'); ?>">
         <?php foreach ($list_data->group_ids as $group_id) { ?>
             <input type="hidden" name="group_ids[]" value="<?php echo (int) $group_id; ?>">
@@ -710,7 +722,7 @@ foreach ($data_penjualan_per_uuid_penjualan as $list_data) {
 
                             <div class="row">
                                 <div class="col-4">
-                                    <label for="nmrpesan">Harga Satuan </label>
+                                    <label for="harga_satuan_<?php echo (int) $row_data_barang_jual->id; ?>">Harga Satuan Jual</label>
                                     <!-- <input type="text" class="form-control" rows="3" name="harga_satuan_beli" id="harga_satuan_beli" value="<?php // echo number_format($row_data_barang_jual->harga_satuan, 2, ',', '.'); 
                                                                                                                                                     ?>" placeholder="<?php // echo nominal($list_data->harga_satuan_persediaan);  echo number_format($list_data->harga_satuan_persediaan, 2, ',', '.'); 
                                                                                                                                                                         ?>"> -->
@@ -724,10 +736,9 @@ foreach ($data_penjualan_per_uuid_penjualan as $list_data) {
 
                                 <div class="col-4">
                                     <?php
-                                    $harga_awal_angka_kasir = penjualan_parse_harga_satuan_input($row_data_barang_jual->harga_satuan);
                                     $harga_awal_tampil_kasir = number_format($row_data_barang_jual->harga_satuan, 2, ',', '.');
                                     ?>
-                                    <input type="text" class="form-control input-harga-satuan-ubah" name="harga_satuan" value="<?php echo $harga_awal_tampil_kasir; ?>" data-harga-awal="<?php echo htmlspecialchars((string) $harga_awal_angka_kasir, ENT_QUOTES, 'UTF-8'); ?>" data-harga-awal-tampil="<?php echo htmlspecialchars($harga_awal_tampil_kasir, ENT_QUOTES, 'UTF-8'); ?>" placeholder="<?php echo $harga_awal_tampil_kasir; ?>">
+                                    <input type="text" class="form-control input-harga-satuan-ubah" id="harga_satuan_<?php echo (int) $row_data_barang_jual->id; ?>" name="harga_satuan" value="<?php echo $harga_awal_tampil_kasir; ?>" placeholder="<?php echo $harga_awal_tampil_kasir; ?>">
                                 </div>
                                 <div class="col-4">
                                     <!-- <input type="text" class="form-control" rows="3" name="jumlah" id="jumlah" min="1" max="5" placeholder="jumlah"> -->
@@ -1834,12 +1845,16 @@ function penjualanInitInputBarangScript() {
 })(jQuery);
 
     if ($('#example1').length && $.fn.DataTable && !$.fn.DataTable.isDataTable('#example1')) {
-        try {
-            $('#example1').DataTable({
-                scrollY: 500,
-                scrollX: true
-            });
-        } catch (eEx1) {}
+        $('#example1').DataTable({
+            responsive: true,
+            autoWidth: false,
+            order: [[0, 'asc']],
+            columnDefs: [{
+                orderable: false,
+                searchable: false,
+                targets: 1
+            }]
+        });
     }
 }
 

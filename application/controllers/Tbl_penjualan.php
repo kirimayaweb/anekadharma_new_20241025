@@ -2367,6 +2367,7 @@ class Tbl_penjualan extends CI_Controller
 	// public function kasir_penjualan($uuid_penjualan, $tgl_jual, $nmrkirim)
 	public function kasir_penjualan($uuid_penjualan)
 	{
+		$this->load->helper('persediaan_display');
 
 		// Get tgl_jual dan nmrkirim dari uuid_penjualan
 
@@ -2390,7 +2391,7 @@ class Tbl_penjualan extends CI_Controller
 			}
 		}
 		if (!empty($id_persediaan_rows) || !empty($uuid_persediaan_rows)) {
-			$tanggal_persediaan_expr = penjualan_sql_tanggal_persediaan_expr('p');
+			$tanggal_beli_expr = penjualan_sql_tanggal_persediaan_expr('p');
 			$kondisi_persediaan = array();
 			if (!empty($id_persediaan_rows)) {
 				$kondisi_persediaan[] = 'p.id IN (' . implode(',', $id_persediaan_rows) . ')';
@@ -2402,31 +2403,37 @@ class Tbl_penjualan extends CI_Controller
 				}
 				$kondisi_persediaan[] = 'p.uuid_persediaan IN (' . implode(',', $uuid_persediaan_sql) . ')';
 			}
-			$rows_tanggal_persediaan = $this->db->query(
-				"SELECT p.id, p.uuid_persediaan, {$tanggal_persediaan_expr} AS tgl_persediaan
+			$rows_persediaan = $this->db->query(
+				"SELECT p.id, p.uuid_persediaan, {$tanggal_beli_expr} AS tanggal_beli, p.hpp AS hpp_beli
 				FROM persediaan p
 				WHERE " . implode(' OR ', $kondisi_persediaan)
 			)->result();
-			$tanggal_by_persediaan_id = array();
-			$tanggal_by_persediaan_uuid = array();
-			foreach ($rows_tanggal_persediaan as $row_persediaan) {
-				$tanggal = isset($row_persediaan->tgl_persediaan) ? $row_persediaan->tgl_persediaan : null;
-				$tanggal_by_persediaan_id[(int) $row_persediaan->id] = $tanggal;
+			$persediaan_by_id = array();
+			$persediaan_by_uuid = array();
+			foreach ($rows_persediaan as $row_persediaan) {
+				$persediaan_data = array(
+					'tanggal_beli' => isset($row_persediaan->tanggal_beli) ? $row_persediaan->tanggal_beli : null,
+					'hpp_beli' => isset($row_persediaan->hpp_beli) ? $row_persediaan->hpp_beli : null,
+				);
+				$persediaan_by_id[(int) $row_persediaan->id] = $persediaan_data;
 				$uuid_persediaan = trim((string) $row_persediaan->uuid_persediaan);
 				if ($uuid_persediaan !== '') {
-					$tanggal_by_persediaan_uuid[$uuid_persediaan] = $tanggal;
+					$persediaan_by_uuid[$uuid_persediaan] = $persediaan_data;
 				}
 			}
 			foreach ($data_penjualan_per_uuid_penjualan as $row_penjualan) {
 				$id_persediaan = isset($row_penjualan->id_persediaan_barang) ? (int) $row_penjualan->id_persediaan_barang : 0;
 				$uuid_persediaan = trim((string) (isset($row_penjualan->uuid_persediaan) ? $row_penjualan->uuid_persediaan : ''));
-				if (isset($tanggal_by_persediaan_id[$id_persediaan])) {
-					$row_penjualan->tgl_persediaan = $tanggal_by_persediaan_id[$id_persediaan];
-				} elseif (isset($tanggal_by_persediaan_uuid[$uuid_persediaan])) {
-					$row_penjualan->tgl_persediaan = $tanggal_by_persediaan_uuid[$uuid_persediaan];
+				if (isset($persediaan_by_id[$id_persediaan])) {
+					$persediaan_data = $persediaan_by_id[$id_persediaan];
+				} elseif (isset($persediaan_by_uuid[$uuid_persediaan])) {
+					$persediaan_data = $persediaan_by_uuid[$uuid_persediaan];
 				} else {
-					$row_penjualan->tgl_persediaan = null;
+					$persediaan_data = array('tanggal_beli' => null, 'hpp_beli' => null);
 				}
+				$row_penjualan->tanggal_beli = $persediaan_data['tanggal_beli'];
+				$row_penjualan->tgl_persediaan = $persediaan_data['tanggal_beli'];
+				$row_penjualan->hpp_beli = $persediaan_data['hpp_beli'];
 			}
 		}
 
@@ -2640,20 +2647,24 @@ class Tbl_penjualan extends CI_Controller
 				return;
 			}
 
+			$this->_ensure_hpp_persediaan_column();
 			$jumlah_Jual_ubah = preg_replace("/[^0-9]/", "", $this->input->post('jumlah', TRUE));
 			$harga_satuan_x = penjualan_parse_harga_satuan_input($this->input->post('harga_satuan', TRUE));
-			$konfirmasi_ubah_harga = ($this->input->post('konfirmasi_ubah_harga', TRUE) === '1');
 
-			$ledger_ready = penjualan_ensure_persediaan_penjualan_recalculate_table($this);
-			if (empty($ledger_ready['ok'])) {
-				throw new Exception($ledger_ready['message']);
+			$jumlah_lama = (int) preg_replace('/[^0-9]/', '', (string) $row_penjualan->jumlah);
+			$jumlah_baru = (int) $jumlah_Jual_ubah;
+			if ($jumlah_baru !== $jumlah_lama) {
+				$ledger_ready = penjualan_ensure_persediaan_penjualan_recalculate_table($this);
+				if (empty($ledger_ready['ok'])) {
+					throw new Exception($ledger_ready['message']);
+				}
 			}
 			if (!$this->db->trans_begin()) {
 				throw new Exception('Transaksi database tidak dapat dimulai untuk mengubah detail penjualan.');
 			}
 			$trans_update_open = true;
 
-			$hasil = penjualan_proses_ubah_barang_per_id($this, $id, $jumlah_Jual_ubah, $harga_satuan_x, $konfirmasi_ubah_harga);
+			$hasil = penjualan_proses_ubah_barang_per_id($this, $id, $jumlah_Jual_ubah, $harga_satuan_x);
 			if (!is_array($hasil)) {
 				$this->db->trans_rollback();
 				$trans_update_open = false;
@@ -2814,6 +2825,7 @@ class Tbl_penjualan extends CI_Controller
 	public function ubah_group_detail_penjualan()
 	{
 		$this->load->helper(array('pembelian_persediaan', 'penjualan_modal'));
+		$this->_ensure_hpp_persediaan_column();
 		$uuid_penjualan = trim((string) $this->input->post('uuid_penjualan', TRUE));
 		$group = $this->_get_penjualan_detail_group_rows(
 			$uuid_penjualan,
@@ -2904,8 +2916,7 @@ class Tbl_penjualan extends CI_Controller
 				$this,
 				(int) $keeper->id,
 				$jumlah_baru,
-				$price,
-				$this->input->post('konfirmasi_ubah_harga', TRUE) === '1'
+				$price
 			);
 			if (empty($result['ok'])) {
 				throw new Exception(isset($result['message']) ? $result['message'] : 'Gagal memperbarui jumlah barang gabungan.');
