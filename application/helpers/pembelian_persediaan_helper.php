@@ -1534,6 +1534,8 @@ function penjualan_ensure_persediaan_penjualan_recalculate_table($CI)
  */
 function penjualan_recalculate_persediaan_bulan_lanjutan_balik($CI, $id_penjualan)
 {
+	$CI->load->helper('persediaan_display');
+
 	$id_penjualan = (int) $id_penjualan;
 	if ($id_penjualan <= 0 || !$CI->db->table_exists('tbl_penjualan_persediaan_recalculate')) {
 		return array('ok' => false, 'had_history' => false, 'message' => 'Riwayat recalculate detail penjualan tidak tersedia.');

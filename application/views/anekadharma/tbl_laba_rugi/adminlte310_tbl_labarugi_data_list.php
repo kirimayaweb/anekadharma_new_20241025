@@ -279,7 +279,7 @@
                                                         <td><?php echo ++$start ?></td>
 
                                                         <td align="left"><?php echo $list_data->tahun_neraca; ?></td>
-                                                        <td align="left" class="col-bulan"><?php echo $list_data->bulan_neraca . " (" . bulan_teks($list_data->bulan_neraca) . ")"; ?></td>
+                                                        <td align="left" class="col-bulan" data-order="<?php echo (int) $list_data->bulan_neraca; ?>"><?php echo $list_data->bulan_neraca . " (" . bulan_teks($list_data->bulan_neraca) . ")"; ?></td>
                                                         <td align="left" class="col-action">
                                                             <?php
                                                             $this->load->helper('dashboard');

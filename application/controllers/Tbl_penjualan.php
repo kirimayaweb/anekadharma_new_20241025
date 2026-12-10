@@ -2951,7 +2951,7 @@ class Tbl_penjualan extends CI_Controller
 
 	public function hapus_group_detail_penjualan()
 	{
-		$this->load->helper(array('pembelian_persediaan', 'penjualan_modal'));
+		$this->load->helper(array('pembelian_persediaan', 'penjualan_modal', 'persediaan_display'));
 		$uuid_penjualan = trim((string) $this->input->post('uuid_penjualan', TRUE));
 		$redirect_url = penjualan_resolve_redirect_setelah_ubah_hapus($this, $uuid_penjualan);
 		$transaksi_terbuka = false;
@@ -2991,32 +2991,38 @@ class Tbl_penjualan extends CI_Controller
 						? $hasil_balik_recalculate['message']
 						: 'Gagal mengembalikan stok recalculate detail barang.');
 				}
-				if (!empty($row->id_persediaan_barang)) {
-					$row_sumber = penjualan_resolve_row_persediaan_dari_penjualan($this, $row);
-					if (empty($row_sumber)) {
-						throw new Exception('Persediaan sumber detail barang tidak ditemukan.');
-					}
-					$bulan_sumber = !empty($row_sumber->tgl_persediaan)
-						? penjualan_get_bulan_key_from_tgl($row_sumber->tgl_persediaan)
-						: penjualan_modal_bulan_persediaan_row($row_sumber);
-					$result = penjualan_update_persediaan_saat_jual(
-						$this,
-						(int) $row->id_persediaan_barang,
-						isset($row->uuid_unit) ? $row->uuid_unit : '',
-						(int) $row->jumlah,
-						'kurangi',
-						$bulan_sumber
-					);
-					if (empty($result['ok'])) {
-						throw new Exception(isset($result['message']) ? $result['message'] : 'Gagal mengembalikan stok barang.');
-					}
+				$row_sumber = penjualan_resolve_row_persediaan_dari_penjualan($this, $row);
+				if (empty($row_sumber) || empty($row_sumber->id)) {
+					throw new Exception('Persediaan sumber detail barang tidak ditemukan.');
+				}
+				$bulan_sumber = !empty($row_sumber->tgl_persediaan)
+					? penjualan_get_bulan_key_from_tgl($row_sumber->tgl_persediaan)
+					: penjualan_modal_bulan_persediaan_row($row_sumber);
+				$result = penjualan_update_persediaan_saat_jual(
+					$this,
+					(int) $row_sumber->id,
+					isset($row->uuid_unit) ? $row->uuid_unit : '',
+					(int) $row->jumlah,
+					'kurangi',
+					$bulan_sumber
+				);
+				if (empty($result['ok'])) {
+					throw new Exception(isset($result['message']) ? $result['message'] : 'Gagal mengembalikan stok barang.');
 				}
 				$this->Tbl_penjualan_model->delete((int) $row->id);
+				if ((int) $this->db->affected_rows() !== 1) {
+					throw new Exception('Detail penjualan tidak terhapus; pengembalian stok dibatalkan.');
+				}
 				if ($this->db->trans_status() === false) {
 					throw new Exception('Gagal menghapus detail barang.');
 				}
 			}
-			$this->db->trans_commit();
+			if ($this->db->trans_status() === false) {
+				throw new Exception('Gagal menyimpan penghapusan detail dan pengembalian stok.');
+			}
+			if (!$this->db->trans_commit()) {
+				throw new Exception('Gagal menyimpan penghapusan detail dan pengembalian stok.');
+			}
 			$transaksi_terbuka = false;
 			$this->session->set_flashdata('message', 'Kelompok barang berhasil dihapus.');
 		} catch (Exception $e) {
