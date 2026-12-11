@@ -162,10 +162,17 @@ scratch. This page gets rid of all links and provides the needed markup only.
           <ul class="navbar-nav flex-wrap">
             <?php
             $this->load->helper('cms');
+            $this->load->helper('login_security');
             $publikasi_url = function_exists('cms_public_url')
               ? cms_public_url()
               : rtrim(base_url(), '/') . '/publikasi';
+            $id_user_level_active = $this->session->userdata('sess_id_user_level');
+            if ($id_user_level_active === null || $id_user_level_active === '') {
+              $id_user_level_active = $this->session->userdata('id_user_level');
+            }
+            $is_cashier_penjualan = login_is_cashier_penjualan_level($id_user_level_active);
             ?>
+              <?php if (!$is_cashier_penjualan) { ?>
             <li class="nav-item nav-publikasi-wrap">
               <a href="<?php echo htmlspecialchars($publikasi_url, ENT_QUOTES, 'UTF-8'); ?>"
                 class="nav-link nav-publikasi"
@@ -180,58 +187,16 @@ scratch. This page gets rid of all links and provides the needed markup only.
             <li class="nav-item d-none d-sm-inline-block">
               <a href="<?php echo base_url("index.php/Dashboard")  ?>" class="nav-link">Dashboard</a>
             </li>
+            <?php } ?>
 
-            <?php
-            $this->load->helper('hak_akses_keuangan');
-
-            $id_user_active = $this->session->userdata('sess_iduser');
-            if ($id_user_active === null || $id_user_active === '') {
-              $id_user_active = $this->session->userdata('id_users');
-            }
-            $id_user_level_active = $this->session->userdata('sess_id_user_level');
-            if ($id_user_level_active === null || $id_user_level_active === '') {
-              $id_user_level_active = $this->session->userdata('id_user_level');
-            }
-            $id_user_level_int = (int) $id_user_level_active;
-            $is_admin_topnav = in_array($id_user_level_int, array(1, 2, 99), true);
-
+            <?php if (!$is_cashier_penjualan) {
             $sql_menu = "select * from menu where is_active='1' and is_parent=0 order by id asc";
-            $main_menu = $this->db->query($sql_menu)->result();
-
-            foreach ($main_menu as $menu) {
+            foreach ($this->db->query($sql_menu)->result() as $menu) {
               $topnav_submenus = array();
-
-              if ($is_admin_topnav) {
                 $this->db->where('is_parent', (int) $menu->id);
                 $this->db->where('is_active', '1');
                 $this->db->order_by('id', 'ASC');
                 $topnav_submenus = $this->db->get('menu')->result();
-              } elseif (function_exists('hak_akses_topnav_submenu_rows')) {
-                $topnav_submenus = hak_akses_topnav_submenu_rows(
-                  $this,
-                  $menu->id,
-                  $id_user_active,
-                  $id_user_level_active
-                );
-              } else {
-                $this->db->where('main_menu', (int) $menu->id);
-                $this->db->group_start();
-                $this->db->where('id_user', (int) $id_user_active);
-                $this->db->or_group_start();
-                $this->db->where('id_user', 0);
-                $this->db->where('id_user_level', $id_user_level_int);
-                $this->db->group_end();
-                $this->db->group_end();
-                $list_menu_hak_akses = $this->db->get('tbl_hak_akses');
-                foreach ($list_menu_hak_akses->result() as $menu_list) {
-                  $this->db->where('id', (int) $menu_list->id_menu);
-                  $this->db->where('is_active', '1');
-                  $detail = $this->db->get('menu')->row();
-                  if ($detail) {
-                    $topnav_submenus[] = $detail;
-                  }
-                }
-              }
 
               if (!empty($topnav_submenus)) {
                 $MAIN_menu = array(
@@ -278,6 +243,7 @@ scratch. This page gets rid of all links and provides the needed markup only.
             <?php
 
               }
+            }
             }
 
             ?>

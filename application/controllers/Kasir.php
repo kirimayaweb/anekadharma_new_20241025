@@ -7,18 +7,14 @@ class Kasir extends CI_Controller
     {
         parent::__construct();
         $this->load->model('Kasir_model');
+        $this->load->helper('login_security');
     }
 
     private function authorize()
     {
         $user_id = $this->session->userdata('sess_iduser');
-        $user_level = (int) $this->session->userdata('sess_id_user_level');
         if (!$user_id) {
             redirect('Anekadharmamasuk');
-            return false;
-        }
-        if (!in_array($user_level, array(1, 2, 7, 99), true)) {
-            show_error('Anda tidak memiliki akses ke fitur kasir.', 403);
             return false;
         }
         return true;
@@ -49,6 +45,11 @@ class Kasir extends CI_Controller
             return;
         }
 
+        $user_level = $this->session->userdata('sess_id_user_level');
+        if ($user_level === null || $user_level === '') {
+            $user_level = $this->session->userdata('id_user_level');
+        }
+
         $data = array(
             'lookup_url' => site_url('Kasir/lookup'),
             'checkout_url' => site_url('Kasir/checkout'),
@@ -56,6 +57,8 @@ class Kasir extends CI_Controller
             'csrf_hash' => $this->security->get_csrf_hash(),
             'cashier_name' => $this->session->userdata('sess_username'),
             'logout_url' => site_url('Anekadharmamasuk/logout'),
+            'home_url' => site_url('Dashboard'),
+            'show_home_button' => !login_is_cashier_penjualan_level($user_level),
         );
         $this->load->view('kasir/index', $data);
     }

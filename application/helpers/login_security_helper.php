@@ -415,6 +415,21 @@ function login_admin_bypass_level_ids()
     return array_map('strval', $levels);
 }
 
+function login_is_cashier_penjualan_level($user_level)
+{
+    $user_level = (int) $user_level;
+    if ($user_level < 1) {
+        return false;
+    }
+
+    $CI = &get_instance();
+    $level = $CI->db->get_where('tbl_user_level', array(
+        'id_user_level' => $user_level,
+    ), 1)->row();
+
+    return $level && strtolower(trim((string) $level->nama_level)) === 'kasir_penjualan';
+}
+
 function login_is_admin_level($user_level)
 {
     return in_array((string) $user_level, login_admin_bypass_level_ids(), true);

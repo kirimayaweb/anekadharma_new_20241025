@@ -90,41 +90,20 @@ function is_login()
         exit;
     }
 
-    // Admin (Super Admin / Admin / administrator) boleh akses semua modul di tbl_menu.
-  // is_login guard v2026-07-03
-    $admin_level_ids = array(1, 2, 99);
-    if (function_exists('login_admin_bypass_level_ids')) {
-        $admin_level_ids = array_map('intval', login_admin_bypass_level_ids());
+    if (!function_exists('login_is_cashier_penjualan_level')) {
+        $ci->load->helper('login_security');
     }
-    if (in_array((int) $id_user_level, $admin_level_ids, true)) {
+
+    if (login_is_cashier_penjualan_level($id_user_level)) {
+        $modul = strtolower((string) $ci->router->fetch_class());
+        if ($modul !== 'kasir') {
+            redirect('Kasir');
+            exit;
+        }
         return;
     }
 
-    $modul = strtolower((string) $ci->router->fetch_class());
-    if ($modul === '') {
-        $modul = strtolower((string) $ci->uri->segment(1));
-    }
-
-    $menu = $ci->db->query(
-        'SELECT * FROM tbl_menu WHERE LOWER(url) = ? LIMIT 1',
-        array($modul)
-    )->row_array();
-
-    if ($menu) {
-        $hak_akses = $ci->db->get_where('tbl_hak_akses', array(
-            'id_menu' => $menu['id_menu'],
-            'id_user_level' => $id_user_level,
-        ));
-
-        if ($hak_akses->num_rows() < 1) {
-            $ci->session->set_flashdata(
-                'status_login',
-                'Akses ditolak untuk modul "' . $modul . '" (level: ' . (int) $id_user_level . '). Hubungi administrator.'
-            );
-            redirect('blokir');
-            exit;
-        }
-    }
+    return;
 }
 
 function alert($class, $title, $description)

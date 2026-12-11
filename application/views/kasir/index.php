@@ -72,6 +72,9 @@
         <div class="navright">
             <span class="operator"><?php echo html_escape($cashier_name); ?> · Kasir</span>
             <a href="<?php echo html_escape($logout_url); ?>">Keluar&nbsp; ↗</a>
+            <?php if ($show_home_button) { ?>
+                <a href="<?php echo html_escape($home_url); ?>">Ke Halaman Utama</a>
+            <?php } ?>
         </div>
     </header>
     <main>
