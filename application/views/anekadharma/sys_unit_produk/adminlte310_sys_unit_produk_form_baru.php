@@ -160,10 +160,10 @@ $perlu_cancel_sebelum_keluar = (!$produk_sudah_ada && $jumlah_bahan_count >= 1);
                                     </div>
                                     <div class="row mt-2">
                                         <div class="col-md-12">
-                                            <div class="form-check">
-                                                <input type="checkbox" class="form-check-input" name="produksi_status_transaksi" id="produksi_status_transaksi" value="transaksi_umum" <?php echo $produksi_status_transaksi === 'transaksi_umum' ? 'checked' : ''; ?>>
+                                            <div class="form-check produksi-status-transaksi-control">
+                                                <input type="checkbox" class="form-check-input produksi-status-transaksi-checkbox" name="produksi_status_transaksi" id="produksi_status_transaksi" value="transaksi_umum" <?php echo $produksi_status_transaksi === 'transaksi_umum' ? 'checked' : ''; ?>>
                                                 <label class="form-check-label" for="produksi_status_transaksi">
-                                                    <span id="produksi-status-transaksi-text"><?php echo $produksi_status_transaksi === 'transaksi_umum'
+                                                    <span id="produksi-status-transaksi-text" class="<?php echo $produksi_status_transaksi === 'transaksi_umum' ? 'is-umum' : 'is-mandiri'; ?>"><?php echo $produksi_status_transaksi === 'transaksi_umum'
                                                         ? 'Produksi masuk ke transaksi umum (Silahkan UNCHECK jika produksi untuk disendirikan dan tidak masuk ke transaksi umum)'
                                                         : 'Produksi tidak masuk ke transaksi umum (Silahkan di centang jika produksi akan di proses ke transaksi umum)'; ?></span>
                                                 </label>
@@ -861,6 +861,67 @@ foreach ($data_penjualan_per_uuid_penjualan as $list_data) {
         display: block;
         clear: both;
     }
+    .produksi-status-transaksi-control {
+        display: flex;
+        align-items: flex-start;
+        gap: 0.75rem;
+        padding: 0.75rem 1rem;
+        border: 1px solid #b7ebc6;
+        border-radius: 0.6rem;
+        background: #f3fff6;
+    }
+    .produksi-status-transaksi-control .produksi-status-transaksi-checkbox {
+        -webkit-appearance: none;
+        appearance: none;
+        position: relative;
+        flex: 0 0 1.5rem;
+        width: 1.5rem;
+        height: 1.5rem;
+        margin: 0.1rem 0 0 !important;
+        border: 2px solid #00c853;
+        border-radius: 0.4rem;
+        background: #e6fff0;
+        box-shadow: 0 0 0 0.2rem rgba(0, 200, 83, 0.2);
+        cursor: pointer;
+        transition: background-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+    }
+    .produksi-status-transaksi-control .produksi-status-transaksi-checkbox:hover {
+        box-shadow: 0 0 0 0.28rem rgba(0, 200, 83, 0.28);
+        transform: scale(1.04);
+    }
+    .produksi-status-transaksi-control .produksi-status-transaksi-checkbox:checked {
+        background: #00c853;
+        box-shadow: 0 0 0 0.2rem rgba(0, 200, 83, 0.24);
+    }
+    .produksi-status-transaksi-control .produksi-status-transaksi-checkbox:checked::after {
+        position: absolute;
+        top: 0.12rem;
+        left: 0.42rem;
+        width: 0.38rem;
+        height: 0.72rem;
+        border: solid #fff;
+        border-width: 0 2px 2px 0;
+        content: '';
+        transform: rotate(45deg);
+    }
+    .produksi-status-transaksi-control .produksi-status-transaksi-checkbox:focus-visible {
+        outline: 3px solid rgba(0, 200, 83, 0.4);
+        outline-offset: 3px;
+    }
+    .produksi-status-transaksi-control .form-check-label {
+        flex: 1;
+        cursor: pointer;
+        line-height: 1.5;
+    }
+    #produksi-status-transaksi-text.is-umum {
+        color: #16843b;
+        font-weight: 600;
+    }
+    #produksi-status-transaksi-text.is-mandiri {
+        color: #dc3545;
+        font-style: italic;
+        font-weight: 600;
+    }
 </style>
 
 <script>
@@ -875,6 +936,8 @@ window.addEventListener('load', function() {
         statusTransaksiText.textContent = statusTransaksi.checked
             ? 'Produksi masuk ke transaksi umum (Silahkan UNCHECK jika produksi untuk disendirikan dan tidak masuk ke transaksi umum)'
             : 'Produksi tidak masuk ke transaksi umum (Silahkan di centang jika produksi akan di proses ke transaksi umum)';
+        statusTransaksiText.classList.toggle('is-umum', statusTransaksi.checked);
+        statusTransaksiText.classList.toggle('is-mandiri', !statusTransaksi.checked);
     }
 
     statusTransaksi.addEventListener('change', refreshLabelStatusTransaksiProduksi);
