@@ -16,6 +16,9 @@ $jumlah_bahan_count = isset($jumlah_bahan_count) ? (int) $jumlah_bahan_count : 0
 $produk_sudah_ada = isset($produk_sudah_ada) ? (bool) $produk_sudah_ada : false;
 $label_btn_produk = isset($label_btn_produk) ? $label_btn_produk : 'Simpan';
 $action_simpan_produk_form = isset($action_simpan_produk_form) ? $action_simpan_produk_form : '';
+$produksi_status_transaksi = isset($produksi_status_transaksi) && $produksi_status_transaksi === 'transaksi_mandiri'
+    ? 'transaksi_mandiri'
+    : 'transaksi_umum';
 $data_bahan_list = isset($data_bahan_produk_unit) && is_array($data_bahan_produk_unit) ? $data_bahan_produk_unit : array();
 $TOTAL_HARGA = 0;
 foreach ($data_bahan_list as $_bahan_row) {
@@ -153,6 +156,18 @@ $perlu_cancel_sebelum_keluar = (!$produk_sudah_ada && $jumlah_bahan_count >= 1);
                                         <div class="col-md-7">
                                             <label for="keterangan_produk">Keterangan <small class="text-muted">(opsional)</small></label>
                                             <input type="text" class="form-control field-produk-baru" name="keterangan" id="keterangan_produk" value="<?php echo isset($keterangan) ? htmlspecialchars($keterangan, ENT_QUOTES, 'UTF-8') : ''; ?>">
+                                        </div>
+                                    </div>
+                                    <div class="row mt-2">
+                                        <div class="col-md-12">
+                                            <div class="form-check">
+                                                <input type="checkbox" class="form-check-input" name="produksi_status_transaksi" id="produksi_status_transaksi" value="transaksi_umum" <?php echo $produksi_status_transaksi === 'transaksi_umum' ? 'checked' : ''; ?>>
+                                                <label class="form-check-label" for="produksi_status_transaksi">
+                                                    <span id="produksi-status-transaksi-text"><?php echo $produksi_status_transaksi === 'transaksi_umum'
+                                                        ? 'Produksi masuk ke transaksi umum (Silahkan UNCHECK jika produksi untuk disendirikan dan tidak masuk ke transaksi umum)'
+                                                        : 'Produksi tidak masuk ke transaksi umum (Silahkan di centang jika produksi akan di proses ke transaksi umum)'; ?></span>
+                                                </label>
+                                            </div>
                                         </div>
                                     </div>
                                 </form>
@@ -849,6 +864,23 @@ foreach ($data_penjualan_per_uuid_penjualan as $list_data) {
 </style>
 
 <script>
+window.addEventListener('load', function() {
+    var statusTransaksi = document.getElementById('produksi_status_transaksi');
+    var statusTransaksiText = document.getElementById('produksi-status-transaksi-text');
+    if (!statusTransaksi || !statusTransaksiText) {
+        return;
+    }
+
+    function refreshLabelStatusTransaksiProduksi() {
+        statusTransaksiText.textContent = statusTransaksi.checked
+            ? 'Produksi masuk ke transaksi umum (Silahkan UNCHECK jika produksi untuk disendirikan dan tidak masuk ke transaksi umum)'
+            : 'Produksi tidak masuk ke transaksi umum (Silahkan di centang jika produksi akan di proses ke transaksi umum)';
+    }
+
+    statusTransaksi.addEventListener('change', refreshLabelStatusTransaksiProduksi);
+    refreshLabelStatusTransaksiProduksi();
+});
+
 window.addEventListener('load', function() {
     if (!window.jQuery || !jQuery.fn || !jQuery.fn.dataTable) {
         console.error('Produksi bahan: jQuery/DataTables belum dimuat.');

@@ -647,6 +647,10 @@ class Sys_unit_produk extends CI_Controller
 
     public function create_produksi($id_persediaan_barang = null)
     {
+        if (!$this->_ensure_produksi_status_transaksi_column()) {
+            return;
+        }
+
         // print_r("create_produksi");
         // print_r("<br/>");
         if ($id_persediaan_barang) {
@@ -686,6 +690,9 @@ class Sys_unit_produk extends CI_Controller
                 'tgl_transaksi' => $get_data_produk_unit ? $get_data_produk_unit->tgl_transaksi : $data_barang_selected->tanggal,
                 'jumlah_produksi' => $get_data_produk_unit ? $get_data_produk_unit->jumlah_produksi : $data_barang_selected->sa,
                 'keterangan' => $get_data_produk_unit ? $get_data_produk_unit->keterangan : set_value('keterangan'),
+                'produksi_status_transaksi' => $get_data_produk_unit
+                    ? $get_data_produk_unit->produksi_status_transaksi
+                    : 'transaksi_umum',
                 'tanggal_beli_bulan' => $this->_tanggal_beli_bulan_dari_transaksi(
                     !empty($data_barang_selected->tanggal_beli) ? $data_barang_selected->tanggal_beli : $data_barang_selected->tanggal
                 ),
@@ -727,6 +734,7 @@ class Sys_unit_produk extends CI_Controller
                 'tgl_transaksi' => set_value('tgl_transaksi'),
                 'jumlah_produksi' => set_value('jumlah_produksi'),
                 'keterangan' => set_value('keterangan'),
+                'produksi_status_transaksi' => 'transaksi_umum',
             );
 
 
@@ -1013,6 +1021,10 @@ class Sys_unit_produk extends CI_Controller
     }
     public function update_produksi($id_persediaan_barang = null)
     {
+        if (!$this->_ensure_produksi_status_transaksi_column()) {
+            return;
+        }
+
         $bulan_produksi_terkunci = '';
         $tgl_transaksi_awal = '';
         // print_r("create_produksi");
@@ -1060,6 +1072,9 @@ class Sys_unit_produk extends CI_Controller
                 'tgl_transaksi' => $get_data_produk_unit ? $get_data_produk_unit->tgl_transaksi : $data_barang_selected->tanggal,
                 'jumlah_produksi' => $get_data_produk_unit ? $get_data_produk_unit->jumlah_produksi : $data_barang_selected->sa,
                 'keterangan' => $get_data_produk_unit ? $get_data_produk_unit->keterangan : set_value('keterangan'),
+                'produksi_status_transaksi' => $get_data_produk_unit
+                    ? $get_data_produk_unit->produksi_status_transaksi
+                    : 'transaksi_umum',
                 // Pakai tgl produksi record, bukan tanggal_beli persediaan (uuid_persediaan bisa lintas bulan)
                 'tanggal_beli_bulan' => $this->_tanggal_beli_bulan_dari_transaksi(
                     $get_data_produk_unit && !empty($get_data_produk_unit->tgl_transaksi)
@@ -1242,6 +1257,10 @@ class Sys_unit_produk extends CI_Controller
 
     public function action_simpan_nama_produk_baru($Get_id_persediaan_barang = null)
     {
+        if (!$this->_ensure_produksi_status_transaksi_column()) {
+            return;
+        }
+
         $id_persediaan_barang = $this->_resolve_id_persediaan_produk($Get_id_persediaan_barang);
         if ($id_persediaan_barang <= 0) {
             $this->session->set_flashdata('message', 'ID persediaan produk tidak ditemukan.');
@@ -1351,6 +1370,9 @@ class Sys_unit_produk extends CI_Controller
             'satuan' => $Get_satuan,
             'harga_satuan' => (string) $Get_harga_satuan,
             'keterangan' => $this->input->post('keterangan', TRUE),
+            'produksi_status_transaksi' => $this->input->post('produksi_status_transaksi', TRUE) === 'transaksi_umum'
+                ? 'transaksi_umum'
+                : 'transaksi_mandiri',
         );
 
         $existing_produk = $row_persediaan
@@ -1373,6 +1395,10 @@ class Sys_unit_produk extends CI_Controller
 
     public function UPDATE_action_simpan_nama_produk_baru($Get_id_persediaan_barang = null)
     {
+        if (!$this->_ensure_produksi_status_transaksi_column()) {
+            return;
+        }
+
         $id_persediaan_barang = $this->_resolve_id_persediaan_produk($Get_id_persediaan_barang);
         if ($id_persediaan_barang <= 0) {
             $this->session->set_flashdata('message', 'ID persediaan produk tidak ditemukan.');
@@ -1448,6 +1474,9 @@ class Sys_unit_produk extends CI_Controller
             'satuan' => $get_satuan,
             'harga_satuan' => (string) $get_harga_satuan,
             'keterangan' => $this->input->post('keterangan', TRUE),
+            'produksi_status_transaksi' => $this->input->post('produksi_status_transaksi', TRUE) === 'transaksi_umum'
+                ? 'transaksi_umum'
+                : 'transaksi_mandiri',
         );
 
         if ($existing_produk) {
@@ -3015,6 +3044,38 @@ class Sys_unit_produk extends CI_Controller
         $data['Data_stock'] = $this->_get_stock_persediaan_by_bulan($bulan_ym);
 
         return $data;
+    }
+
+    private function _ensure_produksi_status_transaksi_column()
+    {
+        if (!$this->db->table_exists('sys_unit_produk')) {
+            show_error('Tabel sys_unit_produk tidak ditemukan.', 500);
+            return false;
+        }
+
+        if ($this->db->field_exists('produksi_status_transaksi', 'sys_unit_produk')) {
+            return true;
+        }
+
+        $db_debug = isset($this->db->db_debug) ? $this->db->db_debug : false;
+        $this->db->db_debug = false;
+        $ok = @$this->db->query(
+            "ALTER TABLE `sys_unit_produk` ADD COLUMN `produksi_status_transaksi` VARCHAR(32) NOT NULL DEFAULT 'transaksi_umum'"
+        );
+        $error = $this->db->error();
+        $this->db->db_debug = $db_debug;
+        if (isset($this->db->data_cache['field_names']['sys_unit_produk'])) {
+            unset($this->db->data_cache['field_names']['sys_unit_produk']);
+        }
+
+        if (!$ok && !$this->db->field_exists('produksi_status_transaksi', 'sys_unit_produk')) {
+            $message = !empty($error['message']) ? $error['message'] : 'Tidak dapat menambahkan kolom.';
+            log_message('error', 'Gagal menambahkan sys_unit_produk.produksi_status_transaksi: ' . $message);
+            show_error('Gagal menambahkan kolom produksi_status_transaksi pada sys_unit_produk.', 500);
+            return false;
+        }
+
+        return true;
     }
 
     private function _enrich_produksi_form_data($data)

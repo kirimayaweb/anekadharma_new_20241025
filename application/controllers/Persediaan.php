@@ -9945,13 +9945,16 @@ class Persediaan extends CI_Controller
 		$select_nama_unit = $this->db->field_exists('nama_unit', 'sys_unit_produk')
 			? 'TRIM(COALESCE(`nama_unit`, \'\')) AS nama_unit'
 			: '\'\' AS nama_unit';
+		$filter_status_transaksi = $this->db->field_exists('produksi_status_transaksi', 'sys_unit_produk')
+			? " AND COALESCE(NULLIF(TRIM(`produksi_status_transaksi`), ''), 'transaksi_umum') = 'transaksi_umum'"
+			: '';
 
 		$sumber_query = $this->db->query(
 			"SELECT `id`, `tgl_transaksi`, `nama_barang`, `jumlah_produksi`, `satuan`, `harga_satuan`,
 				{$select_uuid_p}, {$select_uuid_prod}, {$select_kode}, {$select_nama_unit}
 			 FROM `sys_unit_produk`
 			 WHERE `tgl_transaksi` IS NOT NULL AND `tgl_transaksi` <> '0000-00-00'
-			   AND DATE(`tgl_transaksi`) >= ? AND DATE(`tgl_transaksi`) <= ?
+			   AND DATE(`tgl_transaksi`) >= ? AND DATE(`tgl_transaksi`) <= ?{$filter_status_transaksi}
 			 ORDER BY `tgl_transaksi` ASC, `id` ASC",
 			array($tgl_awal, $tgl_akhir)
 		);
@@ -10299,13 +10302,25 @@ class Persediaan extends CI_Controller
 		$select_spop_sumber = $this->db->field_exists('spop', 'sys_unit_produk_bahan')
 			? ', `spop`'
 			: ", '' AS `spop`";
+		$filter_status_transaksi = '';
+		if ($this->db->table_exists('sys_unit_produk')
+			&& $this->db->field_exists('uuid_persediaan', 'sys_unit_produk')
+			&& $this->db->field_exists('produksi_status_transaksi', 'sys_unit_produk')) {
+			$filter_status_transaksi = "
+			   AND NOT EXISTS (
+					SELECT 1
+					FROM `sys_unit_produk` AS `produksi_status`
+					WHERE `produksi_status`.`uuid_persediaan` = `sys_unit_produk_bahan`.`uuid_persediaan`
+					  AND COALESCE(NULLIF(TRIM(`produksi_status`.`produksi_status_transaksi`), ''), 'transaksi_umum') <> 'transaksi_umum'
+			   )";
+		}
 
 		$sumber_rows = $this->db->query(
 			"SELECT `id`, `tgl_transaksi`, `uuid_persediaan`, `nama_barang_bahan`, `jumlah_bahan`,
 				`satuan_bahan`, `harga_satuan_bahan`, `nama_unit`, `kode_barang_bahan`{$select_spop_sumber}
 			 FROM `sys_unit_produk_bahan`
 			 WHERE `tgl_transaksi` IS NOT NULL AND `tgl_transaksi` <> '0000-00-00'
-			   AND DATE(`tgl_transaksi`) >= ? AND DATE(`tgl_transaksi`) <= ?
+			   AND DATE(`tgl_transaksi`) >= ? AND DATE(`tgl_transaksi`) <= ?{$filter_status_transaksi}
 			 ORDER BY `tgl_transaksi` ASC, `id` ASC",
 			array($tgl_awal, $tgl_akhir)
 		)->result();
