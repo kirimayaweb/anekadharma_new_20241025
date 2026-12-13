@@ -388,7 +388,7 @@
 
                                                 if ($list_data->uuid_spop) {
                                                     $this->load->helper('pembelian_persediaan');
-                                                    $url_form_pembayaran_spop = pembelian_jasa_url_cetak_pembayaran_form_per_uuid_spop($this, $list_data->uuid_spop);
+                                                    $url_form_pembayaran_spop = pembelian_jasa_url_pengajuan_pembayaran_per_uuid_spop($this, $list_data->uuid_spop);
                                                     if ($url_form_pembayaran_spop !== '') {
                                                         echo anchor(
                                                             $url_form_pembayaran_spop,

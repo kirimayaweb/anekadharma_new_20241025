@@ -3338,15 +3338,15 @@ function pembelian_jasa_prepare_cetak_pembayaran_by_uuid_spop($CI, $uuid_spop)
 }
 
 /**
- * URL form cetak pembayaran per kelompok SPOP pembelian jasa (semua uraian dalam SPOP).
+ * URL form pengajuan pembayaran supplier per kelompok SPOP pembelian jasa.
  */
-function pembelian_jasa_url_cetak_pembayaran_form_per_uuid_spop($CI, $uuid_spop)
+function pembelian_jasa_url_pengajuan_pembayaran_per_uuid_spop($CI, $uuid_spop)
 {
 	$uuid_spop = trim((string) $uuid_spop);
 	if ($uuid_spop === '') {
 		return '';
 	}
-	return site_url('tbl_penjualan_jasa/cetak_pembayaran_per_uuid_spop/' . rawurlencode($uuid_spop));
+	return site_url('tbl_pembelian_jasa/create_pembayaran/' . rawurlencode($uuid_spop) . '/pembelian');
 }
 
 /**
