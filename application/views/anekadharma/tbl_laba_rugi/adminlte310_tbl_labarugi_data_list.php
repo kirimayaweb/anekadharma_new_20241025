@@ -520,7 +520,7 @@
             scrollX: false,
             autoWidth: false,
             paging: true,
-            pageLength: 10,
+            pageLength: 25,
             lengthMenu: [[10, 25, 50, 100, -1], [10, 25, 50, 100, "Semua"]],
             order: [[1, 'desc'], [2, 'desc']],
             columnDefs: [
