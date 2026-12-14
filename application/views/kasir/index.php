@@ -24,6 +24,14 @@
         .scanbox{display:flex;gap:9px;padding:7px;border:1.5px solid #cfe0da;border-radius:15px;background:#fbfdfc;transition:.2s}
         .scanbox:focus-within{border-color:var(--green);box-shadow:0 0 0 4px #087b6814}
         .scanbox input{flex:1;min-width:0;border:0;outline:0;background:transparent;padding:9px 10px;color:var(--ink);font-size:16px}
+        .camera-options{display:flex;align-items:center;gap:8px;margin-top:10px;color:var(--muted);font-size:12px}
+        .camera-options select{border:1px solid var(--line);border-radius:9px;background:white;padding:8px;color:var(--ink)}
+        .inventory-matches{display:none;margin:11px 22px 18px;border:1px solid #d7e7df;border-radius:13px;background:#f8fbf9;padding:10px}
+        .inventory-matches.show{display:block}
+        .inventory-matches h3{margin:0 0 8px;font-size:13px}
+        .match-list{display:grid;gap:6px}
+        .match-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:8px 10px;border-radius:9px;background:white;border:1px solid #edf2ef;font-size:12px}
+        .match-name{font-weight:750}.match-meta{color:var(--muted);margin-top:2px}.match-stock{font-weight:850;color:#197246;white-space:nowrap}
         .btn{border:0;border-radius:11px;padding:11px 15px;cursor:pointer;font-weight:750;transition:filter .15s,transform .15s}
         .btn:active{transform:scale(.98)}.btn:hover{filter:brightness(.96)}
         .btn-primary{background:var(--green);color:white}.btn-soft{background:#e8f4ef;color:#17675a}.btn-light{background:#f2f6f4;color:#44635c}.btn-pay{width:100%;padding:15px 16px;background:var(--deep);color:#fff;font-size:16px}
@@ -61,7 +69,7 @@
         .status{position:fixed;left:50%;bottom:22px;transform:translate(-50%,20px);opacity:0;pointer-events:none;background:#173f39;color:white;padding:12px 17px;border-radius:12px;box-shadow:0 10px 24px #002c2360;z-index:10;max-width:calc(100vw - 28px);transition:.2s}
         .status.show{opacity:1;transform:translate(-50%,0)}.status.error{background:#9e3030}
         .only-mobile{display:none}
-        @media(max-width:760px){.topbar{padding:12px 15px}.operator{display:none}main{display:block;margin:14px auto;padding:0 12px}.panel{border-radius:17px}.side{display:none}.panelhead{padding:17px 17px 12px}.scanarea{padding:0 16px 16px}.scanbox{gap:6px}.scanbox input{padding:8px 5px}.btn{padding:10px 11px}.camera{margin:0 16px 14px}.items-head{padding:14px 16px 9px}.cart{padding:0 16px 13px}.payment{padding:17px 16px 20px}.only-mobile{display:inline}.qty{width:67px}.price{width:117px}.topbar{position:sticky;top:0;z-index:5}}
+        @media(max-width:760px){.topbar{padding:12px 15px}.operator{display:none}main{display:block;margin:14px auto;padding:0 12px}.panel{border-radius:17px}.side{display:none}.panelhead{padding:17px 17px 12px}.scanarea{padding:0 16px 16px}.scanbox{gap:6px}.scanbox input{padding:8px 5px}.btn{padding:10px 11px}.camera{margin:0 16px 14px}.inventory-matches{margin:11px 16px 14px}.items-head{padding:14px 16px 9px}.cart{padding:0 16px 13px}.payment{padding:17px 16px 20px}.only-mobile{display:inline}.qty{width:67px}.price{width:117px}.topbar{position:sticky;top:0;z-index:5}}
         @media(max-width:380px){.brand small{font-size:9px}.brand{font-size:14px}.brandmark{width:35px;height:35px}.navright a{padding:7px 9px}.paygrid{gap:8px}.price{width:100px}}
     </style>
 </head>
@@ -93,11 +101,19 @@
                     <button class="btn btn-primary" id="scan-submit" type="button">Cari</button>
                     <button class="btn btn-soft" id="camera-button" type="button" aria-label="Buka kamera">📷<span class="only-mobile"> Scan</span></button>
                 </div>
+                <div class="camera-options">
+                    <label for="camera-facing">Sumber kamera</label>
+                    <select id="camera-facing" aria-label="Pilih kamera">
+                        <option value="environment">Kamera belakang</option>
+                        <option value="user">Kamera depan</option>
+                    </select>
+                </div>
                 <div class="scan-note"><i>●</i><span id="camera-status">Tekan tombol kamera untuk mulai scan barcode.</span></div>
-                <div class="scan-note">Kamera dipilih otomatis; izinkan akses saat browser meminta izin pertama kali.</div>
+                <div class="scan-note">Gunakan kamera belakang secara default untuk hasil scan yang lebih maksimal.</div>
                 <div class="scan-note">Jika bunyi scan diblokir browser, sentuh layar sekali untuk mengaktifkannya.</div>
                 <div class="scan-note">Barcode scanner USB/Bluetooth juga bisa langsung digunakan.</div>
             </div>
+            <div class="inventory-matches" id="inventory-matches" aria-live="polite"></div>
             <div class="items-head"><h2>Barang belanja</h2><span class="count" id="item-count">0 barang</span></div>
             <div class="cart" id="cart"></div>
             <div class="payment">
@@ -150,9 +166,21 @@
             var scanAudioWarningShown = false;
             var cameraButton = document.getElementById('camera-button');
             var scanInput = document.getElementById('scan-input');
+            var cameraFacingSelect = document.getElementById('camera-facing');
             var statusBox = document.getElementById('status');
             var money = new Intl.NumberFormat('id-ID', {maximumFractionDigits: 0});
             var formatMoney = function (amount) { return 'Rp' + money.format(Math.round(Number(amount) || 0)); };
+
+            cameraFacingSelect.value = localStorage.getItem('kasir-camera-facing') || 'environment';
+            cameraFacingSelect.addEventListener('change', function () {
+                localStorage.setItem('kasir-camera-facing', this.value);
+                if (scanning) {
+                    stopCamera();
+                    setCameraStatus('Pilihan kamera diubah. Tekan tombol kamera untuk membuka kamera ' +
+                        (this.value === 'user' ? 'depan.' : 'belakang.'));
+                    cameraButton.textContent = 'Coba lagi';
+                }
+            });
 
             function notify(message, error) {
                 statusBox.textContent = message;
@@ -194,15 +222,15 @@
                         var oscillator = scanAudioContext.createOscillator();
                         var volume = scanAudioContext.createGain();
                         var now = scanAudioContext.currentTime;
-                        oscillator.type = 'sine';
-                        oscillator.frequency.setValueAtTime(1050, now);
+                        oscillator.type = 'square';
+                        oscillator.frequency.setValueAtTime(1200, now);
                         volume.gain.setValueAtTime(0.001, now);
-                        volume.gain.exponentialRampToValueAtTime(0.28, now + 0.012);
-                        volume.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+                        volume.gain.exponentialRampToValueAtTime(0.38, now + 0.012);
+                        volume.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
                         oscillator.connect(volume);
                         volume.connect(scanAudioContext.destination);
                         oscillator.start(now);
-                        oscillator.stop(now + 0.14);
+                        oscillator.stop(now + 0.19);
                     } catch (error) {
                         if (!scanAudioWarningShown) {
                             scanAudioWarningShown = true;
@@ -299,6 +327,39 @@
                 notify(product.name + ' ditambahkan.');
             }
 
+            function renderInventoryMatches(code, matches) {
+                var box = document.getElementById('inventory-matches');
+                box.textContent = '';
+                box.className = 'inventory-matches';
+                if (!matches || !matches.length) return;
+
+                var title = document.createElement('h3');
+                title.textContent = 'Daftar persediaan kode ' + code + ' (total_10 > 0)';
+                var list = document.createElement('div');
+                list.className = 'match-list';
+                matches.forEach(function (row) {
+                    var item = document.createElement('div');
+                    item.className = 'match-row';
+                    var left = document.createElement('div');
+                    left.innerHTML = '<div class="match-name"></div><div class="match-meta"></div>';
+                    left.querySelector('.match-name').textContent = row.namabarang;
+                    left.querySelector('.match-meta').textContent =
+                        'Kode: ' + (row.kode_barang || row.kode || code) +
+                        (row.satuan ? ' · Satuan: ' + row.satuan : '') +
+                        (row.tanggal ? ' · Tanggal: ' + row.tanggal : '') +
+                        ' · ID: ' + row.id;
+                    var stock = document.createElement('div');
+                    stock.className = 'match-stock';
+                    stock.textContent = 'Stok ' + row.total_10;
+                    item.appendChild(left);
+                    item.appendChild(stock);
+                    list.appendChild(item);
+                });
+                box.appendChild(title);
+                box.appendChild(list);
+                box.className = 'inventory-matches show';
+            }
+
             function lookup(code, keepScannedValue) {
                 code = String(code || '').trim();
                 if (!code) {
@@ -306,10 +367,12 @@
                     return;
                 }
                 scanInput.value = code;
+                renderInventoryMatches(code, []);
                 setCameraStatus('Mencari kode "' + code + '" di data persediaan…');
                 fetch(lookupUrl + '?code=' + encodeURIComponent(code), {credentials: 'same-origin'})
                     .then(function (response) {
                         return response.json().then(function (data) {
+                            if (data.matches) renderInventoryMatches(code, data.matches);
                             if (!response.ok || !data.ok) throw new Error(data.message || 'Barang tidak ditemukan.');
                             return data;
                         });
@@ -461,16 +524,25 @@
                     scanning = true;
                     return ZXingBrowser.BrowserCodeReader.listVideoInputDevices().then(function (cameras) {
                         if (!cameras || !cameras.length) throw new Error('Kamera tidak ditemukan. Periksa kamera dan izin browser.');
-                        var preferredCamera = cameras.find(function (camera) {
-                            return /back|rear|environment|belakang/i.test(camera.label || '');
-                        }) || cameras[0];
+                        var facing = cameraFacingSelect.value === 'user' ? 'user' : 'environment';
+                        var preferredCamera;
+                        if (facing === 'user') {
+                            preferredCamera = cameras.find(function (camera) {
+                                return /front|user|depan|facing/i.test(camera.label || '');
+                            }) || cameras[cameras.length - 1];
+                        } else {
+                            preferredCamera = cameras.find(function (camera) {
+                                return /back|rear|environment|belakang/i.test(camera.label || '');
+                            }) || cameras[0];
+                        }
                         return zxingReader.decodeFromConstraints(
                             {
                                 video: {
                                     deviceId: {exact: preferredCamera.deviceId},
                                     width: {ideal: 1280},
                                     height: {ideal: 720},
-                                    frameRate: {ideal: 30}
+                                    frameRate: {ideal: 30},
+                                    facingMode: {ideal: facing}
                                 },
                                 audio: false
                             },
@@ -606,6 +678,12 @@
             document.addEventListener('pointerdown', unlockScanAudio, {once: true});
             window.addEventListener('pagehide', stopCamera);
             setCameraStatus('Tekan tombol kamera untuk mulai scan barcode.');
+            var isWindowsDevice = /Windows NT|Win64|Win32/i.test(navigator.userAgent || navigator.platform || '');
+            if (isWindowsDevice) {
+                var windowsWarning = 'Anda menggunakan laptop Windows. Kemungkinan scan barcode dengan kamera laptop kurang maksimal dan dapat gagal scan; gunakan HP Android untuk hasil lebih maksimal.';
+                setCameraStatus(windowsWarning);
+                window.setTimeout(function () { notify(windowsWarning, true); }, 500);
+            }
         })();
     </script>
 </body>

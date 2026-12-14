@@ -72,9 +72,21 @@ class Kasir extends CI_Controller
         $code = trim((string) $this->input->get('code', false));
         $product = $this->Kasir_model->find_product($code);
         if (!$product) {
+            $matches = $this->Kasir_model->find_inventory_matches($code);
+            if (count($matches) > 0) {
+                return $this->json_response(array(
+                    'ok' => false,
+                    'message' => 'Barang tidak ditemukan sebagai produk kasir aktif, meskipun ditemukan di persediaan.',
+                    'matches' => $matches,
+                ), 404);
+            }
             return $this->json_response(array('ok' => false, 'message' => 'Barang tidak ditemukan. Periksa kode atau stok.'), 404);
         }
-        return $this->json_response(array('ok' => true, 'product' => $product));
+        return $this->json_response(array(
+            'ok' => true,
+            'product' => $product,
+            'matches' => $this->Kasir_model->find_inventory_matches($code),
+        ));
     }
 
     public function checkout()

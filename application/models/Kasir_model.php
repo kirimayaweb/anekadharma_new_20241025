@@ -144,6 +144,41 @@ class Kasir_model extends CI_Model
         return $this->product_data($this->db->get()->row());
     }
 
+    public function find_inventory_matches($code)
+    {
+        $code = trim((string) $code);
+        if ($code === '' || strlen($code) > 255) {
+            return array();
+        }
+
+        $this->db->from('persediaan');
+        $this->db->group_start()
+            ->where('kode_barang', $code)
+            ->or_where('kode', $code)
+            ->group_end();
+        $this->db->order_by('id', 'ASC');
+        $rows = $this->db->get()->result();
+
+        $matches = array();
+        foreach ($rows as $row) {
+            $total = $this->parse_number(isset($row->total_10) ? $row->total_10 : 0);
+            if ($total <= 0) {
+                continue;
+            }
+            $matches[] = array(
+                'id' => (int) $row->id,
+                'kode_barang' => (string) (isset($row->kode_barang) ? $row->kode_barang : ''),
+                'kode' => (string) (isset($row->kode) ? $row->kode : ''),
+                'namabarang' => (string) $row->namabarang,
+                'satuan' => (string) (isset($row->satuan) ? $row->satuan : ''),
+                'total_10' => $total,
+                'hpp' => $this->parse_number(isset($row->hpp) ? $row->hpp : 0),
+                'tanggal' => (string) (isset($row->tanggal) ? $row->tanggal : ''),
+            );
+        }
+        return $matches;
+    }
+
     private function get_product_by_key($key)
     {
         $key = (string) $key;
