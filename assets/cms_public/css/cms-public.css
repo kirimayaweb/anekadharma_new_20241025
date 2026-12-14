@@ -1203,6 +1203,8 @@ body.cms-public-body {
     background: #e2e8f0;
 }
 .cms-gallery-manager-card .card-body { min-width: 0; }
+.cms-media-embed-manager-dialog { max-width: min(860px, calc(100% - 1rem)); }
+.cms-media-embed-manager-dialog .list-group-item { min-width: 0; }
 .cms-profile-description img { max-width: 100%; height: auto; }
 .cms-profile-editor-dialog {
     width: min(1000px, calc(100% - 1rem));
