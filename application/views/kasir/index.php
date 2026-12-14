@@ -30,10 +30,9 @@
         .scan-note{margin-top:11px;color:var(--muted);font-size:12px;display:flex;gap:7px;align-items:center}
         .scan-note i{color:var(--green);font-style:normal}
         .camera{display:none;margin:0 22px 18px;border-radius:15px;background:#10231f;overflow:hidden;position:relative}
-        .camera video{width:100%;max-height:420px;display:block;object-fit:contain}.camera .camclose{position:absolute;right:9px;top:9px;z-index:3}
-        #camera-fallback{width:100%;min-height:220px}
-        .scan-guide{position:absolute;z-index:2;left:8%;top:50%;width:84%;height:34%;transform:translateY(-50%);border:2px solid #d9f36a;border-radius:12px;box-shadow:0 0 0 999px #0002;pointer-events:none}
-        .scan-guide span{position:absolute;left:50%;bottom:-31px;transform:translateX(-50%);padding:3px 8px;border-radius:7px;background:#10231f;color:#fff;font-size:11px;white-space:nowrap}
+        .camera video{width:100%;height:150px;display:block;object-fit:cover}.camera .camclose{position:absolute;right:9px;top:9px;z-index:3}
+        .scan-guide{position:absolute;z-index:2;left:8%;top:50%;width:84%;height:74%;transform:translateY(-50%);border:2px solid #d9f36a;border-radius:12px;box-shadow:0 0 0 999px #0002;pointer-events:none}
+        .scan-guide span{position:absolute;left:50%;bottom:calc(100% + 2px);transform:translateX(-50%);padding:3px 8px;border-radius:7px;background:#10231f;color:#fff;font-size:11px;white-space:nowrap}
         .items-head{padding:15px 22px 10px;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
         .count{font-size:12px;color:var(--muted)}.cart{padding:0 22px 16px}
         .empty{padding:35px 15px;text-align:center;color:var(--muted);border:1px dashed #d7e3de;border-radius:14px}
@@ -83,22 +82,21 @@
                 <div><h1>Transaksi penjualan</h1><p class="sub">Scan barang untuk memulai transaksi</p></div>
                 <span class="count" id="clock"></span>
             </div>
+            <div class="camera" id="camera-box">
+                <button class="btn btn-light camclose" id="camera-close" type="button">Tutup kamera</button>
+                <video id="camera-video" playsinline muted></video>
+                <div class="scan-guide" aria-hidden="true"><span>Posisikan barcode di dalam kotak</span></div>
+            </div>
             <div class="scanarea">
                 <div class="scanbox">
                     <input id="scan-input" type="text" inputmode="search" autocomplete="off" placeholder="Scan atau ketik kode barang…" autofocus>
                     <button class="btn btn-primary" id="scan-submit" type="button">Cari</button>
                     <button class="btn btn-soft" id="camera-button" type="button" aria-label="Buka kamera">📷<span class="only-mobile"> Scan</span></button>
                 </div>
-                <div class="scan-note"><i>●</i><span id="camera-status">Mengaktifkan kamera…</span></div>
+                <div class="scan-note"><i>●</i><span id="camera-status">Tekan tombol kamera untuk mulai scan barcode.</span></div>
                 <div class="scan-note">Kamera dipilih otomatis; izinkan akses saat browser meminta izin pertama kali.</div>
                 <div class="scan-note">Jika bunyi scan diblokir browser, sentuh layar sekali untuk mengaktifkannya.</div>
                 <div class="scan-note">Barcode scanner USB/Bluetooth juga bisa langsung digunakan.</div>
-            </div>
-            <div class="camera" id="camera-box">
-                <button class="btn btn-light camclose" id="camera-close" type="button">Tutup kamera</button>
-                <video id="camera-video" playsinline muted></video>
-                <div id="camera-fallback"></div>
-                <div class="scan-guide" aria-hidden="true"><span>Posisikan barcode di dalam kotak</span></div>
             </div>
             <div class="items-head"><h2>Barang belanja</h2><span class="count" id="item-count">0 barang</span></div>
             <div class="cart" id="cart"></div>
@@ -122,7 +120,8 @@
                 <h2>Cara pakai</h2>
                 <ul>
                     <li>Arahkan kamera ke barcode/QR atau gunakan scanner USB/Bluetooth.</li>
-                    <li>Kamera berjalan otomatis. Browser tetap meminta izin satu kali demi keamanan; akses dari ponsel memerlukan HTTPS.</li>
+                    <li>Akses kamera memerlukan izin browser dan halaman HTTPS atau localhost. Alamat localhost hanya berlaku pada perangkat yang menjalankan server.</li>
+                    <li>Emulasi iPhone di Chrome hanya mengubah tampilan, bukan menyediakan kamera iPhone virtual. Untuk menguji kamera ponsel, buka halaman ini pada ponsel sebenarnya.</li>
                     <li>Scan kode barang yang tercatat sebagai kode, UUID, atau ID di data persediaan.</li>
                     <li>Harga awal mengambil HPP persediaan; koreksi harga jual pada keranjang jika diperlukan.</li>
                     <li>Hubungkan printer melalui sistem operasi/layanan printer, lalu pilih printer saat dialog cetak.</li>
@@ -138,17 +137,15 @@
             var csrfName = <?php echo json_encode($csrf_name); ?>;
             var csrfHash = <?php echo json_encode($csrf_hash); ?>;
             var cart = [];
-            var stream = null;
-            var detector = null;
-            var qrScanner = null;
-            var qrStarted = false;
+            var zxingReader = null;
+            var zxingControls = null;
             var scannerLibraryPromise = null;
             var scanning = false;
             var cameraStarting = false;
-            var detectorErrorNotified = false;
             var scanLocked = false;
             var lastCameraCodeSeen = 0;
             var lastCameraCode = '';
+            var scanNoReadTimer = null;
             var scanAudioContext = null;
             var scanAudioWarningShown = false;
             var cameraButton = document.getElementById('camera-button');
@@ -309,6 +306,7 @@
                     return;
                 }
                 scanInput.value = code;
+                setCameraStatus('Mencari kode "' + code + '" di data persediaan…');
                 fetch(lookupUrl + '?code=' + encodeURIComponent(code), {credentials: 'same-origin'})
                     .then(function (response) {
                         return response.json().then(function (data) {
@@ -316,8 +314,16 @@
                             return data;
                         });
                     })
-                    .then(function (data) { addProduct(data.product); })
-                    .catch(function (error) { notify(error.message, true); })
+                    .then(function (data) {
+                        addProduct(data.product);
+                        var result = 'Barang ditemukan: ' + data.product.name + ' (kode ' + data.product.code + ').';
+                        if (Number(data.product.stock) <= 0) result += ' Stok habis.';
+                        setCameraStatus(result);
+                    })
+                    .catch(function (error) {
+                        setCameraStatus('Pencarian kode "' + code + '" gagal: ' + error.message);
+                        notify(error.message, true);
+                    })
                     .finally(function () {
                         if (!keepScannedValue) scanInput.value = '';
                         scanInput.focus();
@@ -338,13 +344,16 @@
                 scanning = false;
                 scanLocked = false;
                 lastCameraCode = '';
-                if (stream) {
-                    stream.getTracks().forEach(function (track) { track.stop(); });
-                    stream = null;
+                window.clearTimeout(scanNoReadTimer);
+                scanNoReadTimer = null;
+                stopZxingScanner();
+                var video = document.getElementById('camera-video');
+                if (video.srcObject && typeof video.srcObject.getTracks === 'function') {
+                    video.srcObject.getTracks().forEach(function (track) { track.stop(); });
                 }
-                document.getElementById('camera-video').srcObject = null;
+                video.pause();
+                video.srcObject = null;
                 document.getElementById('camera-box').style.display = 'none';
-                stopFallbackScanner();
             }
 
             function enableContinuousFocus(video) {
@@ -359,110 +368,130 @@
                 });
             }
 
-            function stopFallbackScanner() {
-                if (!qrScanner || !qrStarted) return;
-                var scanner = qrScanner;
-                qrScanner = null;
-                qrStarted = false;
-                scanner.stop().then(function () {
-                    scanner.clear();
-                }).catch(function (error) {
-                    console.error('Gagal menghentikan kamera scanner:', error);
-                });
+            function stopZxingScanner() {
+                var controls = zxingControls;
+                zxingControls = null;
+                zxingReader = null;
+                if (!controls) return;
+                try {
+                    controls.stop();
+                } catch (error) {
+                    console.error('Gagal menghentikan kamera ZXing:', error);
+                }
+            }
+
+            function cameraErrorCause(error) {
+                var name = error && error.name;
+                if (name === 'NotAllowedError' || name === 'PermissionDeniedError' || name === 'SecurityError') {
+                    return 'izin kamera ditolak oleh browser';
+                }
+                if (name === 'NotFoundError' || name === 'DevicesNotFoundError') {
+                    return 'kamera tidak ditemukan';
+                }
+                if (name === 'NotReadableError' || name === 'TrackStartError') {
+                    return 'kamera sedang digunakan aplikasi lain atau tidak dapat dibuka';
+                }
+                if (name === 'OverconstrainedError' || name === 'ConstraintNotSatisfiedError') {
+                    return 'kamera tidak mendukung pengaturan pemindaian';
+                }
+                return error && error.message ? error.message : 'penyebab tidak diketahui';
+            }
+
+            function cameraErrorMessage(error) {
+                var cause = cameraErrorCause(error);
+                var guidance = 'Pastikan izin kamera diaktifkan untuk situs ini, kamera tidak sedang dipakai aplikasi lain, dan halaman dibuka melalui HTTPS atau localhost. Coba perbarui browser atau gunakan Chrome, Edge, Firefox, atau Safari versi terbaru.';
+                if (cause === 'izin kamera ditolak oleh browser') {
+                    return 'Akses kamera ditolak. Izinkan kamera melalui ikon pengaturan situs di address bar browser, lalu tekan Coba lagi.';
+                }
+                if (cause === 'kamera tidak ditemukan') {
+                    return 'Browser tidak menemukan kamera. Pastikan kamera terhubung dan aktif, atau gunakan pemindai barcode USB.';
+                }
+                if (cause === 'kamera sedang digunakan aplikasi lain atau tidak dapat dibuka') {
+                    return 'Kamera sedang digunakan aplikasi lain atau tidak dapat dibuka. Tutup aplikasi yang memakai kamera, lalu tekan Coba lagi.';
+                }
+                if (cause.indexOf('Library ZXing') !== -1) {
+                    return 'Library ZXing gagal dimuat. Periksa koneksi internet atau pemblokiran jaringan, lalu tekan Coba lagi. ' + guidance;
+                }
+                return 'Pemindai kamera tidak dapat dijalankan: ' + cause + '. ' + guidance;
             }
 
             function loadScannerLibrary() {
-                if (window.Html5Qrcode) return Promise.resolve();
+                if (window.ZXingBrowser && window.ZXingBrowser.BrowserMultiFormatReader) return Promise.resolve();
                 if (scannerLibraryPromise) return scannerLibraryPromise;
-                scannerLibraryPromise = new Promise(function (resolve, reject) {
-                    var script = document.createElement('script');
-                    script.src = 'https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js';
-                    script.onload = resolve;
-                    script.onerror = function () { reject(new Error('Library scanner tidak dapat dimuat. Periksa koneksi internet.')); };
-                    document.head.appendChild(script);
+                var sources = [
+                    'https://unpkg.com/@zxing/browser@0.1.5/umd/zxing-browser.min.js',
+                    'https://cdn.jsdelivr.net/npm/@zxing/browser@0.1.5/umd/zxing-browser.min.js'
+                ];
+                function loadSource(index) {
+                    if (index >= sources.length) {
+                        return Promise.reject(new Error('Library ZXing gagal dimuat dari CDN. Periksa koneksi internet atau pemblokiran jaringan.'));
+                    }
+                    return new Promise(function (resolve, reject) {
+                        var script = document.createElement('script');
+                        script.src = sources[index];
+                        script.async = true;
+                        script.onload = function () {
+                            if (window.ZXingBrowser && window.ZXingBrowser.BrowserMultiFormatReader) {
+                                resolve();
+                            } else {
+                                reject(new Error('Library ZXing gagal dimuat dengan benar.'));
+                            }
+                        };
+                        script.onerror = function () {
+                            reject(new Error('Library ZXing gagal dimuat.'));
+                        };
+                        document.head.appendChild(script);
+                    }).catch(function () {
+                        return loadSource(index + 1);
+                    });
+                }
+                scannerLibraryPromise = loadSource(0).catch(function (error) {
+                    scannerLibraryPromise = null;
+                    throw error;
                 });
                 return scannerLibraryPromise;
             }
 
-            function startFallbackCamera() {
+            function startZxingCamera() {
                 return loadScannerLibrary().then(function () {
-                    document.getElementById('camera-video').style.display = 'none';
                     document.getElementById('camera-box').style.display = 'block';
-                    var formats = Html5QrcodeSupportedFormats;
-                    var formatNames = [
-                        'QR_CODE', 'AZTEC', 'CODABAR', 'CODE_39', 'CODE_93', 'CODE_128',
-                        'DATA_MATRIX', 'MAXICODE', 'ITF', 'EAN_13', 'EAN_8', 'PDF_417',
-                        'RSS_14', 'RSS_EXPANDED', 'UPC_A', 'UPC_E', 'UPC_EAN_EXTENSION'
-                    ];
-                    var supportedFormats = formatNames
-                        .map(function (name) { return formats[name]; })
-                        .filter(function (format) { return typeof format === 'number'; });
-                    qrScanner = new Html5Qrcode('camera-fallback', {
-                        formatsToSupport: supportedFormats
-                    });
+                    var video = document.getElementById('camera-video');
+                    video.style.display = 'block';
+                    zxingReader = new ZXingBrowser.BrowserMultiFormatReader();
                     scanning = true;
-                    return Html5Qrcode.getCameras().then(function (cameras) {
+                    return ZXingBrowser.BrowserCodeReader.listVideoInputDevices().then(function (cameras) {
                         if (!cameras || !cameras.length) throw new Error('Kamera tidak ditemukan. Periksa kamera dan izin browser.');
                         var preferredCamera = cameras.find(function (camera) {
                             return /back|rear|environment|belakang/i.test(camera.label || '');
                         }) || cameras[0];
-                        return qrScanner.start(
-                            preferredCamera.id,
+                        return zxingReader.decodeFromConstraints(
                             {
-                            fps: 15,
-                            videoConstraints: {
-                                deviceId: {exact: preferredCamera.id},
-                                width: {ideal: 1920},
-                                height: {ideal: 1080},
-                                frameRate: {ideal: 30}
+                                video: {
+                                    deviceId: {exact: preferredCamera.deviceId},
+                                    width: {ideal: 1280},
+                                    height: {ideal: 720},
+                                    frameRate: {ideal: 30}
+                                },
+                                audio: false
+                            },
+                            video,
+                            function (result, error) {
+                                if (result) {
+                                    acceptCameraCode(result.getText());
+                                } else {
+                                    releaseScanLockIfCodeGone();
+                                }
                             }
-                            },
-                            function (value) {
-                                acceptCameraCode(value);
-                            },
-                            function () { releaseScanLockIfCodeGone(); }
                         );
+                    }).then(function (controls) {
+                        zxingControls = controls;
+                        enableContinuousFocus(video);
+                        if (!scanning) stopZxingScanner();
                     });
-                }).then(function () {
-                    qrStarted = true;
-                    enableContinuousFocus(document.querySelector('#camera-fallback video'));
-                    if (!scanning) stopFallbackScanner();
                 }).catch(function (error) {
-                    if (qrScanner && !qrStarted) {
-                        try {
-                            qrScanner.clear();
-                        } catch (cleanupError) {
-                            console.error('Gagal membersihkan scanner:', cleanupError);
-                        }
-                        qrScanner = null;
-                    }
+                    stopZxingScanner();
                     throw error;
                 });
-            }
-
-            function scanFrame() {
-                if (!scanning || !detector) return;
-                var video = document.getElementById('camera-video');
-                if (video.readyState >= 2) {
-                    detector.detect(video).then(function (codes) {
-                        if (codes.length && scanning) {
-                            acceptCameraCode(codes[0].rawValue);
-                        } else {
-                            releaseScanLockIfCodeGone();
-                        }
-                        window.setTimeout(scanFrame, 180);
-                    }).catch(function (error) {
-                        if (!scanning) return;
-                        if (!detectorErrorNotified) {
-                            detectorErrorNotified = true;
-                            setCameraStatus('Pemindaian kamera mengalami kendala. Coba muat ulang halaman.');
-                            console.error('BarcodeDetector gagal membaca frame:', error);
-                        }
-                        window.setTimeout(scanFrame, 500);
-                    });
-                } else {
-                    window.setTimeout(scanFrame, 200);
-                }
             }
 
             function acceptCameraCode(value) {
@@ -473,9 +502,12 @@
                 if (scanLocked && value === lastCameraCode) return;
                 lastCameraCode = value;
                 scanLocked = true;
+                window.clearTimeout(scanNoReadTimer);
+                scanNoReadTimer = null;
                 scanInput.value = value;
                 playScanBeep();
                 notify('Kode terbaca: ' + value);
+                setCameraStatus('Barcode terbaca: "' + value + '". Sedang mencari barang di persediaan…');
                 lookup(value, true);
             }
 
@@ -490,63 +522,35 @@
                 document.getElementById('camera-status').textContent = message;
             }
 
-            function startNativeCamera() {
-                if (!('BarcodeDetector' in window) || typeof BarcodeDetector.getSupportedFormats !== 'function') {
-                    return Promise.reject(new Error('Pemindai kamera tidak tersedia di browser ini.'));
-                }
-                detectorErrorNotified = false;
-                document.getElementById('camera-video').style.display = 'block';
-                document.getElementById('camera-fallback').textContent = '';
-                return BarcodeDetector.getSupportedFormats().then(function (formats) {
-                    var requested = ['qr_code', 'ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39', 'codabar', 'itf', 'data_matrix', 'pdf417'];
-                    var supported = requested.filter(function (format) { return formats.indexOf(format) !== -1; });
-                    if (!supported.length) throw new Error('Format barcode tidak didukung browser ini.');
-                    detector = new BarcodeDetector({formats: supported});
-                    return navigator.mediaDevices.getUserMedia({
-                        video: {
-                            facingMode: {ideal: 'environment'},
-                            width: {ideal: 1280},
-                            height: {ideal: 720},
-                            frameRate: {ideal: 30}
-                        },
-                        audio: false
-                    });
-                }).then(function (cameraStream) {
-                    stream = cameraStream;
-                    var video = document.getElementById('camera-video');
-                    document.getElementById('camera-box').style.display = 'block';
-                    video.srcObject = stream;
-                    enableContinuousFocus(video);
-                    scanning = true;
-                    return video.play();
-                }).then(function () {
-                    scanFrame();
-                });
+            function showCameraReadyStatus() {
+                window.clearTimeout(scanNoReadTimer);
+                setCameraStatus('Kamera aktif — arahkan barcode atau QR ke kotak scan.');
+                scanNoReadTimer = window.setTimeout(function () {
+                    if (scanning) {
+                        setCameraStatus('Belum ada kode terbaca. Pastikan seluruh barcode dan tepi putihnya terlihat, jaga kamera tetap fokus, lalu coba atur jarak atau pencahayaan.');
+                    }
+                }, 10000);
             }
 
             function startCamera() {
                 if (scanning || cameraStarting) return;
                 if (!window.isSecureContext || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-                    setCameraStatus('Kamera memerlukan HTTPS dan izin kamera browser.');
-                    notify('Buka aplikasi melalui HTTPS, lalu izinkan akses kamera di browser.', true);
+                    var message = 'Akses kamera tidak tersedia. Buka halaman melalui HTTPS atau localhost, lalu izinkan kamera di pengaturan browser. Perbarui browser jika opsi kamera tidak tersedia.';
+                    setCameraStatus(message);
+                    notify(message, true);
                     return;
                 }
                 cameraStarting = true;
                 cameraButton.disabled = true;
                 cameraButton.textContent = 'Memulai…';
                 setCameraStatus('Meminta akses kamera…');
-                startFallbackCamera().then(function () {
-                    setCameraStatus('Kamera aktif — arahkan barcode atau QR ke kotak scan.');
-                }).catch(function (fallbackError) {
-                    console.warn('Pemindai utama tidak dapat dimulai, mencoba pemindai browser:', fallbackError);
-                    stopCamera();
-                    return startNativeCamera().then(function () {
-                        setCameraStatus('Kamera aktif — mode pemindai browser.');
-                    });
+                startZxingCamera().then(function () {
+                    showCameraReadyStatus();
                 }).catch(function (error) {
                     stopCamera();
-                    setCameraStatus(error.message || 'Kamera tidak dapat dibuka.');
-                    notify(error.message || 'Kamera tidak dapat dibuka. Periksa izin kamera.', true);
+                    var message = cameraErrorMessage(error);
+                    setCameraStatus(message);
+                    notify(message, true);
                 }).finally(function () {
                     cameraStarting = false;
                     cameraButton.disabled = false;
@@ -601,7 +605,7 @@
             scanInput.focus();
             document.addEventListener('pointerdown', unlockScanAudio, {once: true});
             window.addEventListener('pagehide', stopCamera);
-            startCamera();
+            setCameraStatus('Tekan tombol kamera untuk mulai scan barcode.');
         })();
     </script>
 </body>
