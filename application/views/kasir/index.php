@@ -24,8 +24,6 @@
         .scanbox{display:flex;gap:9px;padding:7px;border:1.5px solid #cfe0da;border-radius:15px;background:#fbfdfc;transition:.2s}
         .scanbox:focus-within{border-color:var(--green);box-shadow:0 0 0 4px #087b6814}
         .scanbox input{flex:1;min-width:0;border:0;outline:0;background:transparent;padding:9px 10px;color:var(--ink);font-size:16px}
-        .camera-options{display:flex;align-items:center;gap:8px;margin-top:10px;color:var(--muted);font-size:12px}
-        .camera-options select{border:1px solid var(--line);border-radius:9px;background:white;padding:8px;color:var(--ink)}
         .inventory-matches{display:none;margin:11px 22px 18px;border:1px solid #d7e7df;border-radius:13px;background:#f8fbf9;padding:10px}
         .inventory-matches.show{display:block}
         .inventory-matches h3{margin:0 0 8px;font-size:13px}
@@ -41,6 +39,8 @@
         .camera video{width:100%;height:150px;display:block;object-fit:cover}.camera .camclose{position:absolute;right:9px;top:9px;z-index:3}
         .scan-guide{position:absolute;z-index:2;left:8%;top:50%;width:84%;height:74%;transform:translateY(-50%);border:2px solid #d9f36a;border-radius:12px;box-shadow:0 0 0 999px #0002;pointer-events:none}
         .scan-guide span{position:absolute;left:50%;bottom:calc(100% + 2px);transform:translateX(-50%);padding:3px 8px;border-radius:7px;background:#10231f;color:#fff;font-size:11px;white-space:nowrap}
+        .camera-options{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin:0 22px 10px;color:var(--muted);font-size:12px}
+        .camera-options select{border:1px solid var(--line);border-radius:9px;background:white;padding:8px;color:var(--ink)}
         .items-head{padding:15px 22px 10px;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
         .count{font-size:12px;color:var(--muted)}.cart{padding:0 22px 16px}
         .empty{padding:35px 15px;text-align:center;color:var(--muted);border:1px dashed #d7e3de;border-radius:14px}
@@ -69,7 +69,7 @@
         .status{position:fixed;left:50%;bottom:22px;transform:translate(-50%,20px);opacity:0;pointer-events:none;background:#173f39;color:white;padding:12px 17px;border-radius:12px;box-shadow:0 10px 24px #002c2360;z-index:10;max-width:calc(100vw - 28px);transition:.2s}
         .status.show{opacity:1;transform:translate(-50%,0)}.status.error{background:#9e3030}
         .only-mobile{display:none}
-        @media(max-width:760px){.topbar{padding:12px 15px}.operator{display:none}main{display:block;margin:14px auto;padding:0 12px}.panel{border-radius:17px}.side{display:none}.panelhead{padding:17px 17px 12px}.scanarea{padding:0 16px 16px}.scanbox{gap:6px}.scanbox input{padding:8px 5px}.btn{padding:10px 11px}.camera{margin:0 16px 14px}.inventory-matches{margin:11px 16px 14px}.items-head{padding:14px 16px 9px}.cart{padding:0 16px 13px}.payment{padding:17px 16px 20px}.only-mobile{display:inline}.qty{width:67px}.price{width:117px}.topbar{position:sticky;top:0;z-index:5}}
+        @media(max-width:760px){.topbar{padding:12px 15px}.operator{display:none}main{display:block;margin:14px auto;padding:0 12px}.panel{border-radius:17px}.side{display:none}.panelhead{padding:17px 17px 12px}.scanarea{padding:0 16px 16px}.scanbox{gap:6px}.scanbox input{padding:8px 5px}.btn{padding:10px 11px}.camera{margin:0 16px 14px}.camera-options{margin:0 16px 10px}.inventory-matches{margin:11px 16px 14px}.items-head{padding:14px 16px 9px}.cart{padding:0 16px 13px}.payment{padding:17px 16px 20px}.only-mobile{display:inline}.qty{width:67px}.price{width:117px}.topbar{position:sticky;top:0;z-index:5}}
         @media(max-width:380px){.brand small{font-size:9px}.brand{font-size:14px}.brandmark{width:35px;height:35px}.navright a{padding:7px 9px}.paygrid{gap:8px}.price{width:100px}}
     </style>
 </head>
@@ -95,18 +95,18 @@
                 <video id="camera-video" playsinline muted></video>
                 <div class="scan-guide" aria-hidden="true"><span>Posisikan barcode di dalam kotak</span></div>
             </div>
+            <div class="camera-options">
+                <label for="camera-facing">Sumber kamera</label>
+                <select id="camera-facing" aria-label="Pilih kamera depan atau belakang">
+                    <option value="environment">Kamera belakang</option>
+                    <option value="user">Kamera depan</option>
+                </select>
+            </div>
             <div class="scanarea">
                 <div class="scanbox">
                     <input id="scan-input" type="text" inputmode="search" autocomplete="off" placeholder="Scan atau ketik kode barang…" autofocus>
                     <button class="btn btn-primary" id="scan-submit" type="button">Cari</button>
                     <button class="btn btn-soft" id="camera-button" type="button" aria-label="Buka kamera">📷<span class="only-mobile"> Scan</span></button>
-                </div>
-                <div class="camera-options">
-                    <label for="camera-facing">Sumber kamera</label>
-                    <select id="camera-facing" aria-label="Pilih kamera">
-                        <option value="environment">Kamera belakang</option>
-                        <option value="user">Kamera depan</option>
-                    </select>
                 </div>
                 <div class="scan-note"><i>●</i><span id="camera-status">Tekan tombol kamera untuk mulai scan barcode.</span></div>
                 <div class="scan-note">Gunakan kamera belakang secara default untuk hasil scan yang lebih maksimal.</div>
@@ -156,12 +156,16 @@
             var zxingReader = null;
             var zxingControls = null;
             var scannerLibraryPromise = null;
+            var nativeBarcodeDetector = null;
+            var nativeDetectionTimer = null;
+            var nativeDetectionRunning = false;
             var scanning = false;
             var cameraStarting = false;
             var scanLocked = false;
             var lastCameraCodeSeen = 0;
             var lastCameraCode = '';
             var scanNoReadTimer = null;
+            var inputLookupTimer = null;
             var scanAudioContext = null;
             var scanAudioWarningShown = false;
             var cameraButton = document.getElementById('camera-button');
@@ -393,9 +397,28 @@
                     });
             }
 
-            document.getElementById('scan-submit').addEventListener('click', function () { lookup(scanInput.value); });
+            document.getElementById('scan-submit').addEventListener('click', function () { lookup(scanInput.value, true); });
             scanInput.addEventListener('keydown', function (event) {
-                if (event.key === 'Enter') { event.preventDefault(); lookup(scanInput.value); }
+                if (event.key === 'Enter') {
+                    event.preventDefault();
+                    window.clearTimeout(inputLookupTimer);
+                    lookup(scanInput.value, true);
+                }
+            });
+            scanInput.addEventListener('input', function () {
+                window.clearTimeout(inputLookupTimer);
+                var code = this.value.trim();
+                if (!code) {
+                    renderInventoryMatches('', []);
+                    return;
+                }
+                inputLookupTimer = window.setTimeout(function () {
+                    lookup(code, true);
+                }, 450);
+            });
+            scanInput.addEventListener('change', function () {
+                window.clearTimeout(inputLookupTimer);
+                if (this.value.trim()) lookup(this.value, true);
             });
             document.getElementById('paid').addEventListener('input', updateCart);
             document.getElementById('paper-size').value = localStorage.getItem('kasir-paper-size') || '58';
@@ -425,16 +448,31 @@
                 if (!tracks.length || typeof tracks[0].getCapabilities !== 'function'
                     || typeof tracks[0].applyConstraints !== 'function') return;
                 var capabilities = tracks[0].getCapabilities();
-                if (!capabilities.focusMode || capabilities.focusMode.indexOf('continuous') === -1) return;
-                tracks[0].applyConstraints({advanced: [{focusMode: 'continuous'}]}).catch(function (error) {
-                    console.warn('Kamera tidak mendukung fokus otomatis kontinu:', error);
-                });
+                var advanced = [];
+                if (capabilities.focusMode && capabilities.focusMode.indexOf('continuous') !== -1) {
+                    advanced.push({focusMode: 'continuous'});
+                }
+                if (cameraFacingSelect.value === 'environment'
+                    && capabilities.torch === true) {
+                    advanced.push({torch: true});
+                }
+                if (advanced.length) {
+                    tracks[0].applyConstraints({advanced: advanced}).catch(function (error) {
+                        console.warn('Pengaturan kamera lanjutan tidak didukung:', error);
+                    });
+                }
             }
 
             function stopZxingScanner() {
                 var controls = zxingControls;
                 zxingControls = null;
                 zxingReader = null;
+                if (nativeDetectionTimer) {
+                    window.clearInterval(nativeDetectionTimer);
+                    nativeDetectionTimer = null;
+                }
+                nativeBarcodeDetector = null;
+                nativeDetectionRunning = false;
                 if (!controls) return;
                 try {
                     controls.stop();
@@ -515,12 +553,70 @@
                 return scannerLibraryPromise;
             }
 
+            function createZxingReader() {
+                var hints = null;
+                try {
+                    var hintApi = window.ZXingBrowser && window.ZXingBrowser.DecodeHintType
+                        ? window.ZXingBrowser.DecodeHintType
+                        : (window.ZXingCore && window.ZXingCore.DecodeHintType
+                            ? window.ZXingCore.DecodeHintType
+                            : null);
+                    if (hintApi) {
+                        hints = new Map();
+                        if (hintApi.TRY_HARDER !== undefined) hints.set(hintApi.TRY_HARDER, true);
+                        if (hintApi.ALSO_INVERTED !== undefined) hints.set(hintApi.ALSO_INVERTED, true);
+                        if (hintApi.PURE_BARCODE !== undefined) hints.set(hintApi.PURE_BARCODE, false);
+                    }
+                } catch (error) {
+                    console.warn('Pengaturan optimasi ZXing tidak tersedia:', error);
+                }
+                return hints
+                    ? new ZXingBrowser.BrowserMultiFormatReader(hints, 180)
+                    : new ZXingBrowser.BrowserMultiFormatReader();
+            }
+
+            function startNativeBarcodeDetector(video) {
+                if (!window.BarcodeDetector) return;
+                if (nativeDetectionTimer) window.clearInterval(nativeDetectionTimer);
+                nativeBarcodeDetector = null;
+                nativeDetectionRunning = false;
+                try {
+                    nativeBarcodeDetector = new window.BarcodeDetector({
+                        formats: ['qr_code', 'aztec', 'data_matrix', 'pdf417', 'code_128', 'code_39', 'ean_13', 'ean_8', 'itf', 'codabar', 'upc_a', 'upc_e']
+                    });
+                } catch (error) {
+                    try {
+                        nativeBarcodeDetector = new window.BarcodeDetector({formats: ['qr_code']});
+                    } catch (qrError) {
+                        return;
+                    }
+                }
+
+                nativeDetectionTimer = window.setInterval(function () {
+                    if (!scanning || nativeDetectionRunning || scanLocked || !nativeBarcodeDetector) return;
+                    if (!video || video.readyState < 2) return;
+                    nativeDetectionRunning = true;
+                    nativeBarcodeDetector.detect(video).then(function (barcodes) {
+                        if (barcodes && barcodes.length) {
+                            var barcode = barcodes.find(function (item) {
+                                return item.rawValue && String(item.rawValue).trim();
+                            }) || barcodes[0];
+                            if (barcode && barcode.rawValue) acceptCameraCode(barcode.rawValue);
+                        }
+                    }).catch(function (error) {
+                        console.warn('Deteksi BarcodeDetector gagal pada frame ini:', error);
+                    }).finally(function () {
+                        nativeDetectionRunning = false;
+                    });
+                }, 220);
+            }
+
             function startZxingCamera() {
                 return loadScannerLibrary().then(function () {
                     document.getElementById('camera-box').style.display = 'block';
                     var video = document.getElementById('camera-video');
                     video.style.display = 'block';
-                    zxingReader = new ZXingBrowser.BrowserMultiFormatReader();
+                    zxingReader = createZxingReader();
                     scanning = true;
                     return ZXingBrowser.BrowserCodeReader.listVideoInputDevices().then(function (cameras) {
                         if (!cameras || !cameras.length) throw new Error('Kamera tidak ditemukan. Periksa kamera dan izin browser.');
@@ -539,8 +635,8 @@
                             {
                                 video: {
                                     deviceId: {exact: preferredCamera.deviceId},
-                                    width: {ideal: 1280},
-                                    height: {ideal: 720},
+                                    width: {ideal: 1920},
+                                    height: {ideal: 1080},
                                     frameRate: {ideal: 30},
                                     facingMode: {ideal: facing}
                                 },
@@ -558,6 +654,7 @@
                     }).then(function (controls) {
                         zxingControls = controls;
                         enableContinuousFocus(video);
+                        startNativeBarcodeDetector(video);
                         if (!scanning) stopZxingScanner();
                     });
                 }).catch(function (error) {
@@ -596,7 +693,7 @@
 
             function showCameraReadyStatus() {
                 window.clearTimeout(scanNoReadTimer);
-                setCameraStatus('Kamera aktif — arahkan barcode atau QR ke kotak scan.');
+                setCameraStatus('Kamera aktif — mendukung QR biasa, QR berlogo, dan berbagai model barcode/QR. Arahkan kode ke kotak scan.');
                 scanNoReadTimer = window.setTimeout(function () {
                     if (scanning) {
                         setCameraStatus('Belum ada kode terbaca. Pastikan seluruh barcode dan tepi putihnya terlihat, jaga kamera tetap fokus, lalu coba atur jarak atau pencahayaan.');
