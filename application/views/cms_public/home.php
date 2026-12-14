@@ -254,7 +254,7 @@ $hero_float_cards = array_slice($hero_ticker_items, 0, 4);
 </section>
 <?php endif; ?>
 
-<?php if (!empty($media_embeds)): ?>
+<?php if (!empty($media_embeds) || cms_can_edit_publication()): ?>
 <section class="cms-section pt-0" id="video-sosial">
     <div class="container">
         <div class="d-flex flex-wrap justify-content-between align-items-end mb-4" data-aos="fade-up">
@@ -262,15 +262,24 @@ $hero_float_cards = array_slice($hero_ticker_items, 0, 4);
                 <h2 class="cms-section-title mb-1">Video & Media Sosial</h2>
                 <p class="cms-section-sub mb-0">Konten menarik — mudah dibagikan ke WhatsApp, Instagram, TikTok & Facebook</p>
             </div>
-            <a href="<?php echo cms_public_url('media-sosial'); ?>" class="cms-link-more">Semua video <i class="bi bi-arrow-right"></i></a>
+            <div class="d-flex align-items-center gap-3">
+                <?php echo cms_media_embed_manager_button(); ?>
+                <?php if (!empty($media_embeds)): ?>
+                    <a href="<?php echo cms_public_url('media-sosial'); ?>" class="cms-link-more">Semua video <i class="bi bi-arrow-right"></i></a>
+                <?php endif; ?>
+            </div>
         </div>
-        <div class="row g-4">
-            <?php foreach (array_slice($media_embeds, 0, 6) as $i => $media): ?>
-                <div class="col-md-6" data-aos="zoom-in" data-aos-delay="<?php echo min($i * 100, 300); ?>">
-                    <?php echo cms_render_media_card($media); ?>
-                </div>
-            <?php endforeach; ?>
-        </div>
+        <?php if (!empty($media_embeds)): ?>
+            <div class="row g-4">
+                <?php foreach (array_slice($media_embeds, 0, 6) as $i => $media): ?>
+                    <div class="col-md-6" data-aos="zoom-in" data-aos-delay="<?php echo min($i * 100, 300); ?>">
+                        <?php echo cms_render_media_card($media); ?>
+                    </div>
+                <?php endforeach; ?>
+            </div>
+        <?php elseif (cms_can_edit_publication()): ?>
+            <div class="alert alert-light border text-center">Belum ada konten video atau media sosial.</div>
+        <?php endif; ?>
     </div>
 </section>
 <?php endif; ?>

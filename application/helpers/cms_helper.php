@@ -215,6 +215,16 @@ function cms_gallery_manager_button()
         . '<i class="bi bi-pencil-square me-1" aria-hidden="true"></i>Ubah</button>';
 }
 
+function cms_media_embed_manager_button()
+{
+    if (!cms_can_edit_publication()) {
+        return '';
+    }
+
+    return '<button type="button" class="btn btn-warning btn-sm cms-media-embed-manager-open" title="Kelola Video &amp; Media Sosial" aria-label="Ubah Video &amp; Media Sosial">'
+        . '<i class="bi bi-pencil-square me-1" aria-hidden="true"></i>Ubah</button>';
+}
+
 function cms_profile_editor_button()
 {
     if (!cms_can_edit_publication()) {
@@ -683,7 +693,6 @@ function cms_render_media_card($item, $show_share = true)
     <div class="cms-media-card" data-aos="fade-up">
         <div class="cms-media-card-head">
             <span class="cms-media-platform"><i class="<?php echo htmlspecialchars($picon, ENT_QUOTES, 'UTF-8'); ?>"></i> <?php echo htmlspecialchars($plabel, ENT_QUOTES, 'UTF-8'); ?></span>
-            <?php echo cms_inline_edit_button('media_embed', $item->id); ?>
         </div>
         <?php if ($platform === 'youtube' && $youtube_id !== ''): ?>
             <a class="cms-media-thumb" href="<?php echo htmlspecialchars($item->source_url, ENT_QUOTES, 'UTF-8'); ?>"

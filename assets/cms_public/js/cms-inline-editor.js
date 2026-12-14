@@ -25,6 +25,14 @@
     var successOkButton = document.getElementById('cmsInlineEditorSuccessOk');
     var sliderPickerElement = document.getElementById('cmsInlineEditorSliderPicker');
     var sliderSelectElement = document.getElementById('cmsInlineEditorSliderSelect');
+    var addSliderButton = document.getElementById('cmsInlineEditorAddSlider');
+    var addSliderModalElement = document.getElementById('cmsInlineEditorAddSliderModal');
+    var addSliderForm = document.getElementById('cmsInlineEditorAddSliderForm');
+    var addSliderModal = addSliderModalElement
+        ? window.bootstrap.Modal.getOrCreateInstance(addSliderModalElement)
+        : null;
+    var addSliderAlert = document.getElementById('cmsInlineEditorAddSliderAlert');
+    var addSliderSaveButton = document.getElementById('cmsInlineEditorAddSliderSave');
     var currentType = '';
     var currentId = '';
     var activeEditor = null;
@@ -33,6 +41,10 @@
     var successProgressInterval = null;
     var isSaving = false;
     var saveCompletionStarted = false;
+    var isCreatingSlider = false;
+    var openAddSliderAfterParent = false;
+    var returnToParentAfterAddSlider = false;
+    var createdSliderId = null;
 
     function clearSuccessTimers() {
         if (saveTimeout !== null) {
@@ -410,6 +422,7 @@
         items.forEach(function (item) {
             var option = document.createElement('option');
             option.value = String(item.id);
+            option.dataset.sortOrder = String(item.sort_order);
             option.textContent = '#' + item.id + ' · ' + (item.title || 'Slider tanpa judul')
                 + ' · urutan ' + item.sort_order
                 + ' · ' + (Number(item.is_active) === 1 ? 'Aktif' : 'Nonaktif');
@@ -490,6 +503,112 @@
             loadEditorItem('slider', this.value);
         }
     });
+
+    if (addSliderButton && addSliderModal && addSliderForm) {
+        function showAddSliderAlert(message) {
+            addSliderAlert.textContent = message;
+            addSliderAlert.className = 'alert alert-danger';
+        }
+
+        modalElement.addEventListener('hidden.bs.modal', function () {
+            if (openAddSliderAfterParent) {
+                openAddSliderAfterParent = false;
+                addSliderForm.reset();
+                addSliderAlert.textContent = '';
+                addSliderAlert.className = 'alert d-none';
+                var maxOrder = 0;
+                Array.prototype.forEach.call(sliderSelectElement.options, function (option) {
+                    maxOrder = Math.max(maxOrder, Number(option.dataset.sortOrder) || 0);
+                });
+                addSliderForm.elements.sort_order.value = String(maxOrder + 1);
+                addSliderSaveButton.disabled = false;
+                addSliderSaveButton.innerHTML = '<i class="bi bi-check2 me-1"></i>Simpan slider';
+                addSliderModal.show();
+            }
+        });
+
+        addSliderModalElement.addEventListener('hidden.bs.modal', function () {
+            if (!returnToParentAfterAddSlider) {
+                return;
+            }
+            returnToParentAfterAddSlider = false;
+            modal.show();
+            if (createdSliderId !== null) {
+                var newSliderId = createdSliderId;
+                createdSliderId = null;
+                modalElement.addEventListener('shown.bs.modal', function onParentShown() {
+                    modalElement.removeEventListener('shown.bs.modal', onParentShown);
+                    loadEditorItem('slider', newSliderId);
+                });
+            }
+        });
+
+        addSliderModalElement.addEventListener('hide.bs.modal', function (event) {
+            if (isCreatingSlider) {
+                event.preventDefault();
+            }
+        });
+
+        addSliderButton.addEventListener('click', function () {
+            if (currentType !== 'slider') {
+                return;
+            }
+            returnToParentAfterAddSlider = true;
+            openAddSliderAfterParent = true;
+            modal.hide();
+        });
+
+        addSliderForm.addEventListener('submit', function (event) {
+            event.preventDefault();
+            if (isCreatingSlider) {
+                return;
+            }
+
+            addSliderAlert.textContent = '';
+            addSliderAlert.className = 'alert d-none';
+            isCreatingSlider = true;
+            addSliderSaveButton.disabled = true;
+            addSliderSaveButton.textContent = 'Menyimpan...';
+
+            var formData = new FormData(addSliderForm);
+            var imageInput = addSliderForm.elements.image_upload;
+            if (imageInput.files && imageInput.files.length) {
+                var image = imageInput.files[0];
+                var extension = image.name.split('.').pop().toLowerCase();
+                if (['jpg', 'jpeg', 'png'].indexOf(extension) === -1) {
+                    isCreatingSlider = false;
+                    addSliderSaveButton.disabled = false;
+                    addSliderSaveButton.innerHTML = '<i class="bi bi-check2 me-1"></i>Simpan slider';
+                    showAddSliderAlert('Pilih file JPG, JPEG, atau PNG untuk foto slider.');
+                    return;
+                }
+                formData.set('upload_expected_image', '1');
+            }
+
+            requestJson(modalElement.getAttribute('data-save-url'), {
+                method: 'POST',
+                body: formData,
+                credentials: 'same-origin'
+            }).then(function (payload) {
+                if (imageInput.files && imageInput.files.length
+                    && (!Array.isArray(payload.uploaded_fields) || payload.uploaded_fields.indexOf('image') === -1)) {
+                    throw new Error('Server belum mengonfirmasi file foto yang dipilih. Silakan coba unggah ulang.');
+                }
+                var newId = Number(payload.new_id);
+                if (!newId) {
+                    throw new Error('Slider tersimpan, tetapi ID slider baru tidak diterima. Muat ulang halaman untuk memeriksa hasilnya.');
+                }
+                isCreatingSlider = false;
+                createdSliderId = String(newId);
+                addSliderModal.hide();
+            }).catch(function (error) {
+                isCreatingSlider = false;
+                addSliderSaveButton.disabled = false;
+                addSliderSaveButton.innerHTML = '<i class="bi bi-check2 me-1"></i>Simpan slider';
+                showAddSliderAlert(error.message);
+            });
+        });
+    }
 
     form.addEventListener('submit', function (event) {
         event.preventDefault();

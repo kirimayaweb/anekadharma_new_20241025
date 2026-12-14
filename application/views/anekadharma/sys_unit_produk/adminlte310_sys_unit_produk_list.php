@@ -19,6 +19,10 @@ $produksi_active_tab = isset($produksi_active_tab) && $produksi_active_tab !== '
     : 'tab-produksi-data';
 $tab_verifikasi_active = ($produksi_active_tab === 'tab-produksi-verifikasi');
 $tab_data_active = ($produksi_active_tab === 'tab-produksi-data');
+$tab_mandiri_active = ($produksi_active_tab === 'tab-produksi-mandiri');
+$produksi_mandiri_data = isset($produksi_mandiri_data) && is_array($produksi_mandiri_data)
+    ? $produksi_mandiri_data
+    : array();
 ?>
 <div class="content-wrapper">
 
@@ -118,6 +122,18 @@ $tab_data_active = ($produksi_active_tab === 'tab-produksi-data');
                                                     aria-selected="<?php echo $tab_verifikasi_active ? 'true' : 'false'; ?>">
                                                     Verifikasi Persediaan
                                                     <span class="badge badge-warning ml-1" id="badge-count-verifikasi-bahan"><?php echo (int) $count_verifikasi_bahan; ?></span>
+                                                </a>
+                                            </li>
+                                            <li class="nav-item">
+                                                <a class="nav-link<?php echo $tab_mandiri_active ? ' active' : ''; ?>"
+                                                    id="tab-produksi-mandiri-link"
+                                                    data-toggle="tab"
+                                                    href="#tab-produksi-mandiri"
+                                                    role="tab"
+                                                    aria-controls="tab-produksi-mandiri"
+                                                    aria-selected="<?php echo $tab_mandiri_active ? 'true' : 'false'; ?>">
+                                                    Data Produksi Mandiri
+                                                    <span class="badge badge-danger ml-1" id="badge-count-produksi-mandiri"><?php echo count($produksi_mandiri_data); ?></span>
                                                 </a>
                                             </li>
                                         </ul>
@@ -244,6 +260,47 @@ $tab_data_active = ($produksi_active_tab === 'tab-produksi-data');
                                                         'anekadharma/sys_unit_produk/_adminlte310_sys_unit_produk_verifikasi_persediaan_fragment',
                                                         $produksi_verifikasi_persediaan
                                                     ); ?>
+                                                </div>
+                                            </div>
+                                            <div class="tab-pane fade<?php echo $tab_mandiri_active ? ' show active' : ''; ?>"
+                                                id="tab-produksi-mandiri"
+                                                role="tabpanel"
+                                                aria-labelledby="tab-produksi-mandiri-link">
+                                                <div class="small text-muted mb-2" id="info-jumlah-produksi-mandiri">
+                                                    Menampilkan <?php echo count($produksi_mandiri_data); ?> data produksi mandiri — bulan <?php echo htmlspecialchars(date('m/Y', strtotime($bulan_tampil . '-01')), ENT_QUOTES, 'UTF-8'); ?>
+                                                </div>
+                                                <div class="table-responsive">
+                                                    <table id="table-produksi-mandiri" class="table table-bordered table-striped table-sm display nowrap" style="width:100%">
+                                                        <thead>
+                                                            <tr>
+                                                                <th>No</th>
+                                                                <th>Tgl Transaksi / SPOP</th>
+                                                                <th>Nama Unit</th>
+                                                                <th>Nama Produk</th>
+                                                                <th>Jumlah Produksi</th>
+                                                                <th>Satuan</th>
+                                                                <th>Harga Satuan</th>
+                                                                <th>Status</th>
+                                                            </tr>
+                                                        </thead>
+                                                        <tbody>
+                                                            <?php foreach ($produksi_mandiri_data as $no_mandiri => $row_mandiri) {
+                                                                $this->db->where('uuid_persediaan', $row_mandiri->uuid_persediaan);
+                                                                $persediaan_mandiri = $this->db->get('persediaan')->row();
+                                                            ?>
+                                                            <tr>
+                                                                <td style="text-align:center"><?php echo (int) $no_mandiri + 1; ?></td>
+                                                                <td><?php echo !empty($row_mandiri->tgl_transaksi) ? date('d-M-Y', strtotime($row_mandiri->tgl_transaksi)) : '-'; ?><br><strong><?php echo htmlspecialchars($persediaan_mandiri ? $persediaan_mandiri->spop : '', ENT_QUOTES, 'UTF-8'); ?></strong></td>
+                                                                <td><?php echo htmlspecialchars($row_mandiri->nama_unit, ENT_QUOTES, 'UTF-8'); ?></td>
+                                                                <td><?php echo htmlspecialchars($row_mandiri->nama_barang, ENT_QUOTES, 'UTF-8'); ?></td>
+                                                                <td class="text-right"><?php echo htmlspecialchars($row_mandiri->jumlah_produksi, ENT_QUOTES, 'UTF-8'); ?></td>
+                                                                <td><?php echo htmlspecialchars($row_mandiri->satuan, ENT_QUOTES, 'UTF-8'); ?></td>
+                                                                <td class="text-right"><?php echo number_format((float) $row_mandiri->harga_satuan, 2, ',', '.'); ?></td>
+                                                                <td><span class="badge badge-danger">Produksi Mandiri</span></td>
+                                                            </tr>
+                                                            <?php } ?>
+                                                        </tbody>
+                                                    </table>
                                                 </div>
                                             </div>
                                         </div>
@@ -789,6 +846,7 @@ window.addEventListener('load', function() {
     var urlListProduksi = <?php echo json_encode(site_url('Sys_unit_produk')); ?>;
     var dtProduksi = null;
     var dtVerifikasiBahan = null;
+    var dtProduksiMandiri = null;
     var dtSoldOutPenjualan = null;
     var produksiDataTableInitialized = false;
     var verifikasiDataTableInitialized = false;
@@ -841,6 +899,19 @@ window.addEventListener('load', function() {
             + '<td style="text-align:right">' + escapeHtml(row.jumlah_produksi) + '</td>'
             + '<td style="text-align:left">' + escapeHtml(row.satuan) + '</td>'
             + '<td style="text-align:right">' + escapeHtml(row.harga_satuan) + '</td>'
+            + '</tr>';
+    }
+
+    function buildProduksiMandiriRowHtml(row) {
+        return '<tr>'
+            + '<td style="text-align:center">' + escapeHtml(row.no) + '</td>'
+            + '<td style="text-align:left">' + escapeHtml(row.tgl_transaksi) + '<br/><strong>' + escapeHtml(row.spop) + '</strong></td>'
+            + '<td style="text-align:left">' + escapeHtml(row.nama_unit) + '</td>'
+            + '<td style="text-align:left">' + escapeHtml(row.nama_barang) + '</td>'
+            + '<td style="text-align:right">' + escapeHtml(row.jumlah_produksi) + '</td>'
+            + '<td style="text-align:left">' + escapeHtml(row.satuan) + '</td>'
+            + '<td style="text-align:right">' + escapeHtml(row.harga_satuan) + '</td>'
+            + '<td><span class="badge badge-danger">Produksi Mandiri</span></td>'
             + '</tr>';
     }
 
@@ -1412,6 +1483,50 @@ window.addEventListener('load', function() {
         });
     }
 
+    function destroyDataTableProduksiMandiri() {
+        if ($.fn.DataTable.isDataTable('#table-produksi-mandiri')) {
+            $('#table-produksi-mandiri').DataTable().destroy();
+            dtProduksiMandiri = null;
+        }
+    }
+
+    function initDataTableProduksiMandiri() {
+        destroyDataTableProduksiMandiri();
+        dtProduksiMandiri = $('#table-produksi-mandiri').DataTable({
+            scrollY: 550,
+            scrollX: true,
+            scrollCollapse: true,
+            pageLength: 10,
+            language: {
+                emptyTable: 'Belum ada data produksi mandiri pada bulan ini',
+                info: 'Menampilkan _START_ sampai _END_ dari _TOTAL_ data',
+                infoEmpty: 'Menampilkan 0 sampai 0 dari 0 data',
+                infoFiltered: '(disaring dari _MAX_ total data)',
+                lengthMenu: 'Tampilkan _MENU_ data',
+                search: 'Cari:',
+                zeroRecords: 'Tidak ada data yang cocok',
+                paginate: { first: 'Awal', last: 'Akhir', next: 'Berikutnya', previous: 'Sebelumnya' }
+            }
+        });
+    }
+
+    function renderProduksiMandiriRows(rows, bulanLabel) {
+        var html = '';
+        rows = Array.isArray(rows) ? rows : [];
+        for (var i = 0; i < rows.length; i++) {
+            html += buildProduksiMandiriRowHtml(rows[i]);
+        }
+        destroyDataTableProduksiMandiri();
+        $('#table-produksi-mandiri tbody').html(html);
+        $('#badge-count-produksi-mandiri').text(rows.length);
+        $('#info-jumlah-produksi-mandiri').text(
+            'Menampilkan ' + rows.length + ' data produksi mandiri — bulan ' + bulanLabel
+        );
+        if ($('#tab-produksi-mandiri').hasClass('active')) {
+            initDataTableProduksiMandiri();
+        }
+    }
+
     function updateInfoJumlah(rows, bulanLabel) {
         var jumlah = Array.isArray(rows) ? rows.length : 0;
         var teks = 'Menampilkan ' + jumlah + ' data — bulan ' + bulanLabel;
@@ -1450,13 +1565,16 @@ window.addEventListener('load', function() {
                 $('#example tbody').html('<tr><td colspan="8" class="text-center text-danger">' + escapeHtml(msg) + '</td></tr>');
                 updateInfoJumlah([], bulanYm.replace(/^(\d{4})-(\d{2})$/, '$2/$1'));
                 initDataTableProduksi();
+                renderProduksiMandiriRows([], bulanYm.replace(/^(\d{4})-(\d{2})$/, '$2/$1'));
                 return;
             }
             renderProduksiRows(res.rows, res.bulan_label);
+            renderProduksiMandiriRows(res.mandiri_rows, res.bulan_label);
         }).fail(function() {
             $('#example tbody').html('<tr><td colspan="8" class="text-center text-danger">Gagal memuat data produksi.</td></tr>');
             updateInfoJumlah([], bulanYm.replace(/^(\d{4})-(\d{2})$/, '$2/$1'));
             initDataTableProduksi();
+            renderProduksiMandiriRows([], bulanYm.replace(/^(\d{4})-(\d{2})$/, '$2/$1'));
         });
     }
 
@@ -1483,6 +1601,14 @@ window.addEventListener('load', function() {
     $('a[data-toggle="tab"][href="#tab-produksi-data"]').on('shown.bs.tab', function() {
         if (dtProduksi) {
             dtProduksi.columns.adjust().draw(false);
+        }
+    });
+
+    $('a[data-toggle="tab"][href="#tab-produksi-mandiri"]').on('shown.bs.tab', function() {
+        if (!dtProduksiMandiri) {
+            initDataTableProduksiMandiri();
+        } else {
+            dtProduksiMandiri.columns.adjust().draw(false);
         }
     });
 
@@ -1595,6 +1721,9 @@ window.addEventListener('load', function() {
     updateLinkInputProduksi(bulanProduksiAktif);
     initDataTableProduksi();
     produksiDataTableInitialized = true;
+    if ($('#tab-produksi-mandiri').hasClass('active')) {
+        initDataTableProduksiMandiri();
+    }
     window.loadVerifikasiByBulan = loadVerifikasiByBulan;
 });
 </script>

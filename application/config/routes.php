@@ -70,6 +70,7 @@ $route['publikasi/editor/item'] = 'cms/editor_item';
 $route['publikasi/editor/save'] = 'cms/editor_save';
 $route['publikasi/editor/delete'] = 'cms/editor_delete';
 $route['publikasi/editor/gallery-items'] = 'cms/editor_gallery_items';
+$route['publikasi/editor/media-embed-items'] = 'cms/editor_media_embed_items';
 $route['publikasi/editor/gallery-upload'] = 'cms/editor_gallery_upload';
 $route['publikasi/editor/profile'] = 'cms/editor_profile_content';
 $route['publikasi/editor/profile-save'] = 'cms/editor_profile_save';

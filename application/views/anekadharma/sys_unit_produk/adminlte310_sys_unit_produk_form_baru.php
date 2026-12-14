@@ -103,6 +103,7 @@ $perlu_cancel_sebelum_keluar = (!$produk_sudah_ada && $jumlah_bahan_count >= 1);
                                     <input type="hidden" name="id_persediaan_barang" value="<?php echo isset($id_persediaan_barang) ? (int) $id_persediaan_barang : ''; ?>">
                                     <input type="hidden" name="uuid_barang" value="<?php echo isset($uuid_barang) ? htmlspecialchars($uuid_barang, ENT_QUOTES, 'UTF-8') : ''; ?>">
                                     <input type="hidden" name="bulan_produksi" value="<?php echo htmlspecialchars($bulan_produksi_selected, ENT_QUOTES, 'UTF-8'); ?>">
+                                    <input type="hidden" name="draft_produksi_status_transaksi" id="draft-status-transaksi-final" value="<?php echo htmlspecialchars($produksi_status_transaksi, ENT_QUOTES, 'UTF-8'); ?>">
                                     <?php if ($mode_update_produksi && $bulan_produksi_terkunci !== '') { ?>
                                     <input type="hidden" name="bulan_produksi_terkunci" id="bulan_produksi_terkunci" value="<?php echo htmlspecialchars($bulan_produksi_terkunci, ENT_QUOTES, 'UTF-8'); ?>">
                                     <?php } ?>
@@ -303,7 +304,10 @@ $perlu_cancel_sebelum_keluar = (!$produk_sudah_ada && $jumlah_bahan_count >= 1);
 
                                                         // echo anchor(site_url('tbl_pembelian/delete_by_uuid_pembelian_from_per_spop_update/' . $list_data->uuid_pembelian . '/' . $list_data->uuid_spop), '<i class="fa fa-pencil-square-o" aria-hidden="true">HAPUS</i>', 'class="btn btn-danger btn-xs"');
 
-                                                        echo anchor(site_url('Sys_unit_produk_bahan/delete/' . $list_data->id . '/Sys_unit_produk/create_produksi/' . $id_persediaan_barang), '<i class="fa fa-trash-o" aria-hidden="true">Hapus Bahan</i>', 'class="btn btn-danger btn-sm btn-hapus-bahan-produksi" Delete', 'onclick="javasciprt: return confirm(\'Are You Sure ?\')"');
+                                                        $url_hapus_bahan = isset($list_data->source_table) && $list_data->source_table === 'sys_unit_produk_bahan_mandiri'
+                                                            ? site_url('Sys_unit_produk/delete_bahan_mandiri/' . $list_data->id . '/' . $id_persediaan_barang)
+                                                            : site_url('Sys_unit_produk_bahan/delete/' . $list_data->id . '/Sys_unit_produk/create_produksi/' . $id_persediaan_barang);
+                                                        echo anchor($url_hapus_bahan, '<i class="fa fa-trash-o" aria-hidden="true">Hapus Bahan</i>', 'class="btn btn-danger btn-sm btn-hapus-bahan-produksi" Delete', 'onclick="javasciprt: return confirm(\'Are You Sure ?\')"');
 
                                                         ?>
 
@@ -619,6 +623,7 @@ $perlu_cancel_sebelum_keluar = (!$produk_sudah_ada && $jumlah_bahan_count >= 1);
                     <input type="hidden" name="draft_uuid_unit" id="draft-uuid-unit" value="">
                     <input type="hidden" name="draft_jumlah_produksi" id="draft-jumlah-produksi" value="">
                     <input type="hidden" name="draft_keterangan" id="draft-keterangan" value="">
+                    <input type="hidden" name="draft_produksi_status_transaksi" id="draft-produksi-status-transaksi" value="transaksi_umum">
                     <button type="button" class="btn btn-default" data-dismiss="modal">Batal</button>
                     <button type="submit" class="btn btn-primary">PROSES SIMPAN BAHAN</button>
                 </div>
@@ -1049,11 +1054,15 @@ window.addEventListener('load', function() {
             nama_barang: getNilaiFieldProduk($('#nama_barang_produk')),
             satuan: getNilaiFieldProduk($('#satuan_produk')),
             harga_satuan: getNilaiFieldProduk($('#harga_satuan_produk')),
-            keterangan: getNilaiFieldProduk($('#keterangan_produk'))
+            keterangan: getNilaiFieldProduk($('#keterangan_produk')),
+            produksi_status_transaksi: $('#produksi_status_transaksi').is(':checked')
+                ? 'transaksi_umum'
+                : 'transaksi_mandiri'
         };
     }
 
     function simpanDraftProdukKeStorage() {
+        $('#draft-status-transaksi-final').val(kumpulkanDataFormProduk().produksi_status_transaksi);
         try {
             localStorage.setItem(storageKeyProdukDraft, JSON.stringify(kumpulkanDataFormProduk()));
         } catch (e) {}
@@ -1091,6 +1100,12 @@ window.addEventListener('load', function() {
         }
         if (data.keterangan) {
             $('#keterangan_produk').val(data.keterangan);
+        }
+        if (data.produksi_status_transaksi === 'transaksi_umum'
+            || data.produksi_status_transaksi === 'transaksi_mandiri') {
+            $('#produksi_status_transaksi')
+                .prop('checked', data.produksi_status_transaksi === 'transaksi_umum')
+                .trigger('change');
         }
     }
 
@@ -1130,6 +1145,7 @@ window.addEventListener('load', function() {
         $('#draft-uuid-unit').val(data.uuid_unit || '');
         $('#draft-jumlah-produksi').val(data.jumlah_produksi || '');
         $('#draft-keterangan').val(data.keterangan || '');
+        $('#draft-produksi-status-transaksi').val(data.produksi_status_transaksi);
     }
 
     function parseMomentTglProduk(val) {
@@ -1358,6 +1374,10 @@ window.addEventListener('load', function() {
     $(document).on('input change', '#form-produk-baru .field-produk-baru', function() {
         simpanDraftProdukKeStorage();
         refreshTombolProdukBaru();
+    });
+
+    $('#produksi_status_transaksi').on('change', function() {
+        simpanDraftProdukKeStorage();
     });
 
     $('#form-produk-baru').on('submit', function(e) {

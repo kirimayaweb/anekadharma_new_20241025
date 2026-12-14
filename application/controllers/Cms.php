@@ -247,7 +247,8 @@ class Cms extends CI_Controller
         $id = (int) $this->input->get('id');
         $definition = $this->_editor_definition($type);
         $is_new_post = $type === 'post' && $id === 0;
-        if (!$definition || ($type !== 'settings' && $id < 1 && !$is_new_post)) {
+        $is_new_slider = $type === 'slider' && $id === 0;
+        if (!$definition || ($type !== 'settings' && $id < 1 && !$is_new_post && !$is_new_slider)) {
             $this->_editor_reply(array('success' => false, 'message' => 'Objek tidak valid.'), 400);
             return;
         }
@@ -278,6 +279,22 @@ class Cms extends CI_Controller
                 'sort_order' => ($max_order ? (int) $max_order->max_sort_order : 0) + 1,
                 'is_published' => 1,
                 'is_featured' => 0,
+            );
+            $item_id = 0;
+        } elseif ($is_new_slider) {
+            if (!$this->db->table_exists($definition['table'])) {
+                $this->_editor_reply(array('success' => false, 'message' => 'Objek tidak tersedia.'), 404);
+                return;
+            }
+            $max_order = $this->db->select_max('sort_order', 'max_sort_order')->get($definition['table'])->row();
+            $row = array(
+                'title' => '',
+                'subtitle' => '',
+                'image' => '',
+                'link_url' => '',
+                'button_text' => '',
+                'sort_order' => ($max_order ? (int) $max_order->max_sort_order : 0) + 1,
+                'is_active' => 1,
             );
             $item_id = 0;
         } else {
@@ -353,6 +370,38 @@ class Cms extends CI_Controller
                 'title' => isset($row->title) ? (string) $row->title : '',
                 'media_type' => isset($row->media_type) ? (string) $row->media_type : 'image',
                 'image_url' => cms_gallery_image_url($row),
+            );
+        }
+
+        $this->_editor_reply(array('success' => true, 'items' => $items));
+    }
+
+    public function editor_media_embed_items()
+    {
+        if (!$this->_editor_require_access()) {
+            return;
+        }
+        if (!cms_is_installed() || !$this->db->table_exists('cms_media_embeds')) {
+            $this->_editor_reply(array('success' => false, 'message' => 'Konten video & media sosial belum tersedia.'), 503);
+            return;
+        }
+
+        $rows = $this->db
+            ->select('id, title, platform, category, is_active, is_published, sort_order')
+            ->order_by('sort_order', 'ASC')
+            ->order_by('id', 'DESC')
+            ->get('cms_media_embeds')
+            ->result();
+        $items = array();
+        foreach ($rows as $row) {
+            $items[] = array(
+                'id' => (int) $row->id,
+                'title' => (string) $row->title,
+                'platform' => (string) $row->platform,
+                'category' => (string) $row->category,
+                'is_active' => (int) $row->is_active,
+                'is_published' => (int) $row->is_published,
+                'sort_order' => (int) $row->sort_order,
             );
         }
 
@@ -636,7 +685,8 @@ class Cms extends CI_Controller
         $id = (int) $this->input->post('id');
         $definition = $this->_editor_definition($type);
         $is_new_post = $type === 'post' && $id === 0;
-        if (!$definition || ($type !== 'settings' && $id < 1 && !$is_new_post)) {
+        $is_new_slider = $type === 'slider' && $id === 0;
+        if (!$definition || ($type !== 'settings' && $id < 1 && !$is_new_post && !$is_new_slider)) {
             $this->_editor_reply(array('success' => false, 'message' => 'Objek tidak valid.'), 400);
             return;
         }
@@ -645,7 +695,7 @@ class Cms extends CI_Controller
         $old = array();
         if ($type === 'settings') {
             $old = $this->Cms_settings_model->get_all_map();
-        } elseif ($is_new_post) {
+        } elseif ($is_new_post || $is_new_slider) {
             if (!$this->db->table_exists($definition['table'])) {
                 $this->_editor_reply(array('success' => false, 'message' => 'Objek tidak tersedia.'), 404);
                 return;
@@ -812,18 +862,23 @@ class Cms extends CI_Controller
                 $this->_editor_reply(array('success' => false, 'message' => 'Pengaturan gagal disimpan.'), 500);
                 return;
             }
-        } elseif ($is_new_post) {
+        } elseif ($is_new_post || $is_new_slider) {
             $user_id = $this->session->userdata('sess_iduser');
             $payload['created_at'] = date('Y-m-d H:i:s');
-            $payload['created_by'] = $user_id ? (int) $user_id : null;
-            $payload['updated_by'] = $user_id ? (int) $user_id : null;
-            $payload['view_count'] = 0;
+            if ($is_new_post) {
+                $payload['created_by'] = $user_id ? (int) $user_id : null;
+                $payload['updated_by'] = $user_id ? (int) $user_id : null;
+                $payload['view_count'] = 0;
+            }
             $this->db->trans_start();
             $inserted = $this->db->insert($definition['table'], $payload);
             $new_id = (int) $this->db->insert_id();
             $this->db->trans_complete();
             if (!$inserted || !$this->db->trans_status() || $new_id < 1) {
-                $this->_editor_reply(array('success' => false, 'message' => 'Berita gagal disimpan.'), 500);
+                if ($is_new_slider && in_array('image', $uploaded_fields, true) && !empty($payload['image'])) {
+                    cms_delete_upload($payload['image']);
+                }
+                $this->_editor_reply(array('success' => false, 'message' => $is_new_slider ? 'Slider gagal disimpan.' : 'Berita gagal disimpan.'), 500);
                 return;
             }
         } else {
@@ -837,11 +892,15 @@ class Cms extends CI_Controller
             $this->_editor_delete_upload($file);
         }
 
-        $this->_editor_reply(array(
+        $response = array(
             'success' => true,
             'message' => 'Perubahan berhasil disimpan.',
             'uploaded_fields' => $uploaded_fields,
-        ));
+        );
+        if ($is_new_slider) {
+            $response['new_id'] = $new_id;
+        }
+        $this->_editor_reply($response);
     }
 
     public function editor_delete()

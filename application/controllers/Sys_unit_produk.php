@@ -25,16 +25,24 @@ class Sys_unit_produk extends CI_Controller
 
     public function index()
     {
+        if (!$this->_ensure_produksi_status_transaksi_column()) {
+            return;
+        }
+        if (!$this->_ensure_sys_unit_produk_bahan_mandiri()) {
+            return;
+        }
         $bulan_selected = $this->_resolve_bulan_produksi_selected($this->input->get('bulan', TRUE));
         $Sys_unit_produk_data = $this->Sys_unit_produk_model->get_by_bulan_ym($bulan_selected);
         foreach ($Sys_unit_produk_data as $row_produk) {
             $row_produk->sudah_terjual = $this->is_produk_sudah_terjual($row_produk);
         }
+        $produksi_mandiri_data = $this->_produksi_filter_status_transaksi($Sys_unit_produk_data, 'transaksi_mandiri');
         $verifikasi_persediaan = $this->_produksi_verifikasi_persediaan_view_data($bulan_selected);
 
         $data = array(
             'action' => site_url('Sys_unit_produk/simpan_produk_baru'),
             'Sys_unit_produk_data' => $Sys_unit_produk_data,
+            'produksi_mandiri_data' => $produksi_mandiri_data,
             'bulan_produksi_selected' => $bulan_selected,
             'url_ajax_list_by_bulan' => site_url('Sys_unit_produk/ajax_list_by_bulan'),
             'url_ajax_verifikasi_persediaan_by_bulan' => site_url('Sys_unit_produk/ajax_verifikasi_persediaan_by_bulan'),
@@ -57,6 +65,9 @@ class Sys_unit_produk extends CI_Controller
             show_404();
             return;
         }
+        if (!$this->_ensure_produksi_status_transaksi_column()) {
+            return;
+        }
         header('Content-Type: application/json; charset=utf-8');
         $bulan_ym = trim((string) $this->input->get('bulan', TRUE));
         if (!$bulan_ym || !preg_match('/^\d{4}-\d{2}$/', $bulan_ym)) {
@@ -68,10 +79,12 @@ class Sys_unit_produk extends CI_Controller
         }
         $this->session->set_userdata('bulan_produksi_selected', $bulan_ym);
         $Sys_unit_produk_data = $this->Sys_unit_produk_model->get_by_bulan_ym($bulan_ym);
+        $produksi_mandiri_data = $this->_produksi_filter_status_transaksi($Sys_unit_produk_data, 'transaksi_mandiri');
         echo json_encode(array(
             'ok' => true,
             'bulan_label' => date('m/Y', strtotime($bulan_ym . '-01')),
             'rows' => $this->_produksi_list_rows($Sys_unit_produk_data),
+            'mandiri_rows' => $this->_produksi_list_rows($produksi_mandiri_data),
         ));
     }
 
@@ -241,6 +254,17 @@ class Sys_unit_produk extends CI_Controller
             );
         }
         return $rows;
+    }
+
+    private function _produksi_filter_status_transaksi($rows, $status)
+    {
+        $filtered = array();
+        foreach ($rows as $row) {
+            if (isset($row->produksi_status_transaksi) && $row->produksi_status_transaksi === $status) {
+                $filtered[] = $row;
+            }
+        }
+        return $filtered;
     }
 
     private function _produksi_verifikasi_persediaan_view_data($bulan_ym)
@@ -555,9 +579,32 @@ class Sys_unit_produk extends CI_Controller
         $id_persediaan_bahan = (int) $this->input->post('id_persediaan', TRUE);
         $jumlah_bahan_input = $this->input->post('jumlah', TRUE);
         $tgl_transaksi_input = $this->input->post('tgl_transaksi', TRUE);
+        $status_post = $this->_ambil_post_draft_produk_field('draft_produksi_status_transaksi');
+        if ($status_post === '') {
+            $status_post = $this->input->post('produksi_status_transaksi', TRUE);
+        }
+        $status_transaksi = $status_post === 'transaksi_mandiri'
+            ? 'transaksi_mandiri'
+            : 'transaksi_umum';
 
         if ($id_persediaan_barang) {
             $this->_simpan_draft_produk_produksi_dari_post($id_persediaan_barang);
+            $status_transaksi = $this->_resolve_status_transaksi_produksi(
+                null,
+                $id_persediaan_barang
+            );
+        }
+
+        if ($this->_parse_jumlah_angka($jumlah_bahan_input) <= 0) {
+            $this->session->set_flashdata('message', 'Jumlah bahan harus lebih besar dari 0.');
+            $this->_redirect_create_produksi_dengan_bulan(
+                $id_persediaan_barang,
+                $this->_resolve_bulan_dari_input_produksi(
+                    $this->input->post('draft_tgl_transaksi', TRUE),
+                    $this->input->post('bulan_produksi', TRUE)
+                )
+            );
+            return;
         }
 
         $bulan_proses = $this->_resolve_bulan_dari_input_produksi(
@@ -590,6 +637,10 @@ class Sys_unit_produk extends CI_Controller
                 'Barang tidak boleh diproses. Tanggal beli persediaan harus sesuai bulan pemrosesan (' . $this->_bulan_nama_indonesia($bulan_proses) . ').'
             );
             $this->_redirect_create_produksi_dengan_bulan($id_persediaan_barang, $bulan_proses);
+            return;
+        }
+
+        if ($status_transaksi === 'transaksi_mandiri' && !$this->_ensure_sys_unit_produk_bahan_mandiri()) {
             return;
         }
 
@@ -630,19 +681,69 @@ class Sys_unit_produk extends CI_Controller
             $tgl_transaksi_input = $date_tgl_produksi;
         }
 
-        $data_bahan = $this->_build_data_sys_unit_produk_bahan_dari_persediaan(
-            $row_persediaan_bahan,
-            $uuid_persediaan_produk,
-            $tgl_transaksi_input,
-            $jumlah_bahan_input
-        );
-        $this->Sys_unit_produk_bahan_model->insert($data_bahan);
+        if ($status_transaksi === 'transaksi_mandiri') {
+            $data_bahan = $this->_build_data_sys_unit_produk_bahan_mandiri(
+                $row_persediaan_bahan,
+                $uuid_persediaan_produk,
+                $tgl_transaksi_input,
+                $jumlah_bahan_input,
+                $id_persediaan_barang
+            );
+            if (!$this->db->insert('sys_unit_produk_bahan_mandiri', $data_bahan)) {
+                log_message('error', 'Gagal menyimpan bahan produksi mandiri: ' . $this->db->error()['message']);
+                $this->session->set_flashdata('message', 'Gagal menyimpan bahan produksi mandiri.');
+                $this->_redirect_create_produksi_dengan_bulan($id_persediaan_barang, $bulan_proses);
+                return;
+            }
+        } else {
+            $data_bahan = $this->_build_data_sys_unit_produk_bahan_dari_persediaan(
+                $row_persediaan_bahan,
+                $uuid_persediaan_produk,
+                $tgl_transaksi_input,
+                $jumlah_bahan_input
+            );
+            $this->Sys_unit_produk_bahan_model->insert($data_bahan);
 
-        // Update stock persediaan bahan berdasarkan id record yang dipilih (bukan uuid_persediaan).
-        $this->_update_persediaan_bahan_produksi($id_persediaan_bahan, $jumlah_bahan_input);
+            // Bahan umum mengurangi stok persediaan berdasarkan record yang dipilih.
+            $this->_update_persediaan_bahan_produksi($id_persediaan_bahan, $jumlah_bahan_input);
+        }
 
         $this->_simpan_draft_produk_produksi_dari_post($id_persediaan_barang);
         $this->_redirect_create_produksi_dengan_bulan($id_persediaan_barang, $bulan_proses);
+    }
+
+    public function delete_bahan_mandiri($id, $id_persediaan_barang = null)
+    {
+        $id = (int) $id;
+        $id_persediaan_barang = (int) $id_persediaan_barang;
+        if ($id <= 0 || !$this->_ensure_sys_unit_produk_bahan_mandiri()) {
+            show_404();
+            return;
+        }
+
+        $this->db->where('id', $id);
+        $row_bahan = $this->db->get('sys_unit_produk_bahan_mandiri')->row();
+        $row_produk = $id_persediaan_barang > 0
+            ? $this->Persediaan_model->get_by_id($id_persediaan_barang)
+            : null;
+        if (!$row_bahan || !$row_produk
+            || (string) $row_bahan->uuid_persediaan !== (string) $row_produk->uuid_persediaan) {
+            show_404();
+            return;
+        }
+
+        $this->db->where('id', $id);
+        if (!$this->db->delete('sys_unit_produk_bahan_mandiri')) {
+            log_message('error', 'Gagal menghapus bahan produksi mandiri: ' . $this->db->error()['message']);
+            show_error('Gagal menghapus bahan produksi mandiri.', 500);
+            return;
+        }
+        $this->session->set_flashdata('message', 'Bahan produksi mandiri berhasil dihapus.');
+        $bulan = $this->_resolve_bulan_dari_input_produksi(
+            isset($row_bahan->tgl_transaksi) ? $row_bahan->tgl_transaksi : '',
+            $this->input->get('bulan', TRUE)
+        );
+        $this->_redirect_create_produksi_dengan_bulan($id_persediaan_barang, $bulan);
     }
 
     public function create_produksi($id_persediaan_barang = null)
@@ -662,7 +763,14 @@ class Sys_unit_produk extends CI_Controller
 
 
             $get_data_produk_unit = $this->Sys_unit_produk_model->get_by_uuid_persediaan($data_barang_selected->uuid_persediaan);
-            $get_result_data_bahan_produk_unit = $this->Sys_unit_produk_bahan_model->get_by_uuid_persediaan($data_barang_selected->uuid_persediaan);
+            $produksi_status_transaksi = $this->_resolve_status_transaksi_produksi(
+                $get_data_produk_unit,
+                $id_persediaan_barang
+            );
+            $get_result_data_bahan_produk_unit = $this->_get_bahan_produksi_by_status(
+                $data_barang_selected->uuid_persediaan,
+                $produksi_status_transaksi
+            );
 
 
             // print_r($data_barang_selected);
@@ -690,9 +798,7 @@ class Sys_unit_produk extends CI_Controller
                 'tgl_transaksi' => $get_data_produk_unit ? $get_data_produk_unit->tgl_transaksi : $data_barang_selected->tanggal,
                 'jumlah_produksi' => $get_data_produk_unit ? $get_data_produk_unit->jumlah_produksi : $data_barang_selected->sa,
                 'keterangan' => $get_data_produk_unit ? $get_data_produk_unit->keterangan : set_value('keterangan'),
-                'produksi_status_transaksi' => $get_data_produk_unit
-                    ? $get_data_produk_unit->produksi_status_transaksi
-                    : 'transaksi_umum',
+                'produksi_status_transaksi' => $produksi_status_transaksi,
                 'tanggal_beli_bulan' => $this->_tanggal_beli_bulan_dari_transaksi(
                     !empty($data_barang_selected->tanggal_beli) ? $data_barang_selected->tanggal_beli : $data_barang_selected->tanggal
                 ),
@@ -817,14 +923,15 @@ class Sys_unit_produk extends CI_Controller
             $bulan_produksi_ym = $bulan;
         }
 
+        $status_transaksi = $this->_resolve_status_transaksi_produksi(null, $id_persediaan_barang);
         $list_bahan = ($uuid_persediaan_produk !== '')
-            ? $this->Sys_unit_produk_bahan_model->get_by_uuid_persediaan($uuid_persediaan_produk)
+            ? $this->_get_bahan_produksi_by_status($uuid_persediaan_produk, $status_transaksi)
             : array();
 
         $this->db->trans_start();
 
         // 1) Semua bahan yang sudah diinput: kembalikan stock (bahan_produksi -, total_10 +)
-        foreach ($list_bahan as $bahan) {
+        foreach ($status_transaksi === 'transaksi_umum' ? $list_bahan : array() as $bahan) {
             $jumlah_bahan = $this->_parse_jumlah_angka(isset($bahan->jumlah_bahan) ? $bahan->jumlah_bahan : 0);
             if ($jumlah_bahan <= 0) {
                 continue;
@@ -852,8 +959,11 @@ class Sys_unit_produk extends CI_Controller
 
         // 2) Hapus semua record bahan untuk uuid_persediaan produk ini
         if ($uuid_persediaan_produk !== '') {
+            $table_bahan = $status_transaksi === 'transaksi_mandiri'
+                ? 'sys_unit_produk_bahan_mandiri'
+                : 'sys_unit_produk_bahan';
             $this->db->where('uuid_persediaan', $uuid_persediaan_produk);
-            $this->db->delete('sys_unit_produk_bahan');
+            $this->db->delete($table_bahan);
         }
 
         // 3) Hapus draft record produk di persediaan (belum pernah di-simpan ke sys_unit_produk)
@@ -868,10 +978,10 @@ class Sys_unit_produk extends CI_Controller
             return;
         }
 
-        $this->session->set_flashdata(
-            'message',
-            'Produksi dibatalkan. Stock bahan dikembalikan dan data bahan draft dihapus.'
-        );
+        $pesan_batal = $status_transaksi === 'transaksi_mandiri'
+            ? 'Produksi mandiri dibatalkan. Data referensi bahan draft dihapus tanpa mengubah persediaan.'
+            : 'Produksi dibatalkan. Stok bahan dikembalikan dan data bahan draft dihapus.';
+        $this->session->set_flashdata('message', $pesan_batal);
         redirect($url_list);
     }
 
@@ -928,7 +1038,14 @@ class Sys_unit_produk extends CI_Controller
 
 
             $get_data_produk_unit = $this->Sys_unit_produk_model->get_by_uuid_persediaan($data_barang_selected->uuid_persediaan);
-            $get_result_data_bahan_produk_unit = $this->Sys_unit_produk_bahan_model->get_by_uuid_persediaan($data_barang_selected->uuid_persediaan);
+            $produksi_status_transaksi = $this->_resolve_status_transaksi_produksi(
+                $get_data_produk_unit,
+                $id_persediaan_barang
+            );
+            $get_result_data_bahan_produk_unit = $this->_get_bahan_produksi_by_status(
+                $data_barang_selected->uuid_persediaan,
+                $produksi_status_transaksi
+            );
 
 
             // print_r($data_barang_selected);
@@ -1072,9 +1189,7 @@ class Sys_unit_produk extends CI_Controller
                 'tgl_transaksi' => $get_data_produk_unit ? $get_data_produk_unit->tgl_transaksi : $data_barang_selected->tanggal,
                 'jumlah_produksi' => $get_data_produk_unit ? $get_data_produk_unit->jumlah_produksi : $data_barang_selected->sa,
                 'keterangan' => $get_data_produk_unit ? $get_data_produk_unit->keterangan : set_value('keterangan'),
-                'produksi_status_transaksi' => $get_data_produk_unit
-                    ? $get_data_produk_unit->produksi_status_transaksi
-                    : 'transaksi_umum',
+                'produksi_status_transaksi' => $produksi_status_transaksi,
                 // Pakai tgl produksi record, bukan tanggal_beli persediaan (uuid_persediaan bisa lintas bulan)
                 'tanggal_beli_bulan' => $this->_tanggal_beli_bulan_dari_transaksi(
                     $get_data_produk_unit && !empty($get_data_produk_unit->tgl_transaksi)
@@ -1289,8 +1404,9 @@ class Sys_unit_produk extends CI_Controller
         }
 
         $row_persediaan_cek = $this->Persediaan_model->get_by_id($id_persediaan_barang);
+        $status_transaksi = $this->_status_transaksi_dari_post();
         $bahan_list = $row_persediaan_cek
-            ? $this->Sys_unit_produk_bahan_model->get_by_uuid_persediaan($row_persediaan_cek->uuid_persediaan)
+            ? $this->_get_bahan_produksi_by_status($row_persediaan_cek->uuid_persediaan, $status_transaksi)
             : array();
         if (count($bahan_list) < 1) {
             $this->session->set_flashdata('message', 'Tambahkan minimal 1 bahan melalui tombol Input Bahan sebelum menyimpan produk.');
@@ -1370,9 +1486,7 @@ class Sys_unit_produk extends CI_Controller
             'satuan' => $Get_satuan,
             'harga_satuan' => (string) $Get_harga_satuan,
             'keterangan' => $this->input->post('keterangan', TRUE),
-            'produksi_status_transaksi' => $this->input->post('produksi_status_transaksi', TRUE) === 'transaksi_umum'
-                ? 'transaksi_umum'
-                : 'transaksi_mandiri',
+            'produksi_status_transaksi' => $status_transaksi,
         );
 
         $existing_produk = $row_persediaan
@@ -1457,6 +1571,36 @@ class Sys_unit_produk extends CI_Controller
             $data_persediaan['tuj'] = (string) $get_jumlah_produksi;
         }
 
+        $status_transaksi_baru = $this->_status_transaksi_dari_post();
+        $status_transaksi_lama = ($existing_produk
+            && isset($existing_produk->produksi_status_transaksi)
+            && $existing_produk->produksi_status_transaksi === 'transaksi_mandiri')
+            ? 'transaksi_mandiri'
+            : 'transaksi_umum';
+        if ($existing_produk
+            && $status_transaksi_baru !== $status_transaksi_lama
+            && !$this->_ensure_sys_unit_produk_bahan_mandiri()) {
+            $this->session->set_flashdata('message', 'Gagal menyiapkan tabel bahan produksi mandiri.');
+            redirect(site_url('Sys_unit_produk/update_produksi/' . $id_persediaan_barang));
+            return;
+        }
+
+        $this->db->trans_begin();
+        if ($existing_produk
+            && !$this->_ubah_status_bahan_produksi_manual(
+                $existing_produk,
+                $status_transaksi_lama,
+                $status_transaksi_baru
+            )) {
+            $this->db->trans_rollback();
+            $this->session->set_flashdata(
+                'message',
+                'Status transaksi tidak diubah karena bahan atau stok tidak dapat dipindahkan dengan aman.'
+            );
+            redirect(site_url('Sys_unit_produk/update_produksi/' . $id_persediaan_barang));
+            return;
+        }
+
         $this->Persediaan_model->update($id_persediaan_barang, $data_persediaan);
 
         $data_unit = $this->Sys_unit_model->get_by_uuid_unit($this->input->post('uuid_unit', TRUE));
@@ -1474,9 +1618,7 @@ class Sys_unit_produk extends CI_Controller
             'satuan' => $get_satuan,
             'harga_satuan' => (string) $get_harga_satuan,
             'keterangan' => $this->input->post('keterangan', TRUE),
-            'produksi_status_transaksi' => $this->input->post('produksi_status_transaksi', TRUE) === 'transaksi_umum'
-                ? 'transaksi_umum'
-                : 'transaksi_mandiri',
+            'produksi_status_transaksi' => $status_transaksi_baru,
         );
 
         if ($existing_produk) {
@@ -1484,6 +1626,14 @@ class Sys_unit_produk extends CI_Controller
         } else {
             $this->Sys_unit_produk_model->insert($data);
         }
+
+        if ($this->db->trans_status() === false) {
+            $this->db->trans_rollback();
+            $this->session->set_flashdata('message', 'Gagal menyimpan perubahan produksi. Tidak ada perubahan bahan atau stok yang diterapkan.');
+            redirect(site_url('Sys_unit_produk/update_produksi/' . $id_persediaan_barang));
+            return;
+        }
+        $this->db->trans_commit();
 
         $this->session->set_flashdata('message', 'Produk produksi berhasil diperbarui.');
         $this->_hapus_draft_produk_produksi($id_persediaan_barang);
@@ -2189,7 +2339,11 @@ class Sys_unit_produk extends CI_Controller
             );
         }
 
-        $list_bahan = $this->Sys_unit_produk_bahan_model->get_by_uuid_persediaan($uuid_persediaan);
+        $status_transaksi = isset($row_produk->produksi_status_transaksi)
+            && $row_produk->produksi_status_transaksi === 'transaksi_mandiri'
+            ? 'transaksi_mandiri'
+            : 'transaksi_umum';
+        $list_bahan = $this->_get_bahan_produksi_by_status($uuid_persediaan, $status_transaksi);
         $bahan_list = array();
         $no_bahan = 0;
         foreach ($list_bahan as $bahan) {
@@ -2441,8 +2595,12 @@ class Sys_unit_produk extends CI_Controller
 
         $uuid_persediaan_produk = trim((string) $row_produk->uuid_persediaan);
         $nama_produk = trim((string) $row_produk->nama_barang);
+        $status_transaksi = isset($row_produk->produksi_status_transaksi)
+            && $row_produk->produksi_status_transaksi === 'transaksi_mandiri'
+            ? 'transaksi_mandiri'
+            : 'transaksi_umum';
         $list_bahan = ($uuid_persediaan_produk !== '')
-            ? $this->Sys_unit_produk_bahan_model->get_by_uuid_persediaan($uuid_persediaan_produk)
+            ? $this->_get_bahan_produksi_by_status($uuid_persediaan_produk, $status_transaksi)
             : array();
 
         // Validasi dulu: record produk di persediaan (bulan produksi) harus ada & nama/spop cocok
@@ -2492,7 +2650,7 @@ class Sys_unit_produk extends CI_Controller
         //    (bulan produksi + bulan setelahnya):
         //      bahan_produksi = bahan_produksi - jumlah_bahan
         //      total_10       = total_10 + jumlah_bahan
-        foreach ($list_bahan as $bahan) {
+        foreach ($status_transaksi === 'transaksi_umum' ? $list_bahan : array() as $bahan) {
             $jumlah_bahan = $this->_parse_jumlah_angka(isset($bahan->jumlah_bahan) ? $bahan->jumlah_bahan : 0);
             $uuid_bahan = trim((string) (isset($bahan->uuid_persediaan_bahan) ? $bahan->uuid_persediaan_bahan : ''));
 
@@ -2538,8 +2696,11 @@ class Sys_unit_produk extends CI_Controller
 
         // 2) Hapus semua record bahan produk
         if ($uuid_persediaan_produk !== '') {
+            $table_bahan = $status_transaksi === 'transaksi_mandiri'
+                ? 'sys_unit_produk_bahan_mandiri'
+                : 'sys_unit_produk_bahan';
             $this->db->where('uuid_persediaan', $uuid_persediaan_produk);
-            $this->db->delete('sys_unit_produk_bahan');
+            $this->db->delete($table_bahan);
         }
 
         // 3) Hapus record produk di persediaan bulan produksi
@@ -2943,6 +3104,9 @@ class Sys_unit_produk extends CI_Controller
             'uuid_unit' => $this->_ambil_post_draft_produk_field('draft_uuid_unit', 'uuid_unit'),
             'jumlah_produksi' => $this->_ambil_post_draft_produk_field('draft_jumlah_produksi', 'jumlah_produksi'),
             'keterangan' => $this->_ambil_post_draft_produk_field('draft_keterangan', 'keterangan'),
+            'produksi_status_transaksi' => $this->_ambil_post_draft_produk_field('draft_produksi_status_transaksi') === 'transaksi_mandiri'
+                ? 'transaksi_mandiri'
+                : 'transaksi_umum',
         );
 
         $has_data = false;
@@ -3018,6 +3182,10 @@ class Sys_unit_produk extends CI_Controller
                 $data[$field] = $draft[$field];
             }
         }
+        if (isset($draft['produksi_status_transaksi'])
+            && in_array($draft['produksi_status_transaksi'], array('transaksi_umum', 'transaksi_mandiri'), true)) {
+            $data['produksi_status_transaksi'] = $draft['produksi_status_transaksi'];
+        }
 
         return $data;
     }
@@ -3076,6 +3244,248 @@ class Sys_unit_produk extends CI_Controller
         }
 
         return true;
+    }
+
+    private function _ensure_sys_unit_produk_bahan_mandiri()
+    {
+        $table = 'sys_unit_produk_bahan_mandiri';
+        $table_lama = 'tbl_produksi_bahan';
+        $table_baru_ada = $this->db->table_exists($table);
+        $table_lama_ada = $this->db->table_exists($table_lama);
+
+        if ($table_baru_ada && $table_lama_ada) {
+            log_message('error', 'Tabel sys_unit_produk_bahan_mandiri dan tbl_produksi_bahan ditemukan bersamaan; perlu rekonsiliasi manual.');
+            show_error('Ditemukan dua tabel bahan produksi mandiri. Hubungi administrator untuk rekonsiliasi data.', 500);
+            return false;
+        }
+
+        if ($table_lama_ada) {
+            $db_debug = isset($this->db->db_debug) ? $this->db->db_debug : false;
+            $this->db->db_debug = false;
+            $ok = @$this->db->query(
+                'RENAME TABLE `tbl_produksi_bahan` TO `sys_unit_produk_bahan_mandiri`'
+            );
+            $error = $this->db->error();
+            $this->db->db_debug = $db_debug;
+            if (isset($this->db->data_cache['table_names'])) {
+                unset($this->db->data_cache['table_names']);
+            }
+            if (!$ok && !$this->db->table_exists($table)) {
+                $message = !empty($error['message']) ? $error['message'] : 'Tidak dapat mengganti nama tabel.';
+                log_message('error', 'Gagal mengganti nama tbl_produksi_bahan: ' . $message);
+                show_error('Gagal mengganti nama tabel bahan produksi mandiri.', 500);
+                return false;
+            }
+            return true;
+        }
+
+        if ($table_baru_ada) {
+            return true;
+        }
+
+        $db_debug = isset($this->db->db_debug) ? $this->db->db_debug : false;
+        $this->db->db_debug = false;
+        $ok = @$this->db->query(
+            "CREATE TABLE IF NOT EXISTS `sys_unit_produk_bahan_mandiri` (
+                `id` INT NOT NULL AUTO_INCREMENT,
+                `uuid_persediaan` VARCHAR(100) NOT NULL,
+                `nama_produk` VARCHAR(255) NOT NULL DEFAULT '',
+                `uuid_produk` VARCHAR(100) NOT NULL DEFAULT '',
+                `uuid_unit` VARCHAR(100) NOT NULL DEFAULT '',
+                `kode_unit` VARCHAR(100) NOT NULL DEFAULT '',
+                `nama_unit` VARCHAR(255) NOT NULL DEFAULT '',
+                `id_persediaan` INT NULL DEFAULT NULL,
+                `uuid_persediaan_bahan` VARCHAR(100) NOT NULL DEFAULT '',
+                `kode_barang_bahan` VARCHAR(100) NOT NULL DEFAULT '',
+                `nama_barang_bahan` VARCHAR(255) NOT NULL DEFAULT '',
+                `jumlah_bahan` DECIMAL(20,4) NOT NULL DEFAULT 0,
+                `satuan_bahan` VARCHAR(50) NOT NULL DEFAULT '',
+                `harga_satuan_bahan` DECIMAL(20,4) NOT NULL DEFAULT 0,
+                `tgl_transaksi` DATETIME NULL DEFAULT NULL,
+                PRIMARY KEY (`id`),
+                KEY `idx_sys_unit_produk_bahan_mandiri_uuid` (`uuid_persediaan`)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8"
+        );
+        $error = $this->db->error();
+        $this->db->db_debug = $db_debug;
+        if (isset($this->db->data_cache['field_names'][$table])) {
+            unset($this->db->data_cache['field_names'][$table]);
+        }
+        if (isset($this->db->data_cache['table_names'])) {
+            unset($this->db->data_cache['table_names']);
+        }
+
+        if (!$ok && !$this->db->table_exists($table)) {
+            $message = !empty($error['message']) ? $error['message'] : 'Tidak dapat membuat tabel.';
+            log_message('error', 'Gagal membuat tabel sys_unit_produk_bahan_mandiri: ' . $message);
+            show_error('Gagal membuat tabel sys_unit_produk_bahan_mandiri.', 500);
+            return false;
+        }
+
+        return true;
+    }
+
+    private function _ubah_status_bahan_produksi_manual($row_produk, $status_lama, $status_baru)
+    {
+        if ($status_lama === $status_baru) {
+            return true;
+        }
+
+        $uuid_persediaan = trim((string) $row_produk->uuid_persediaan);
+        if ($uuid_persediaan === '') {
+            log_message('error', 'Tidak dapat memindahkan bahan: uuid_persediaan produksi kosong.');
+            return false;
+        }
+
+        if ($status_baru === 'transaksi_mandiri'
+            && !$this->_ensure_sys_unit_produk_bahan_mandiri()) {
+            return false;
+        }
+
+        $source_table = $status_lama === 'transaksi_mandiri'
+            ? 'sys_unit_produk_bahan_mandiri'
+            : 'sys_unit_produk_bahan';
+        $this->db->where('uuid_persediaan', $uuid_persediaan);
+        $this->db->order_by('id', 'ASC');
+        $rows = $this->db->get($source_table)->result();
+
+        foreach ($rows as $row) {
+            $jumlah = $this->_parse_jumlah_angka(isset($row->jumlah_bahan) ? $row->jumlah_bahan : 0);
+            $id_persediaan_bahan = isset($row->id_persediaan) ? (int) $row->id_persediaan : 0;
+            $uuid_bahan = trim((string) (isset($row->uuid_persediaan_bahan) ? $row->uuid_persediaan_bahan : ''));
+            if ($id_persediaan_bahan <= 0 && $uuid_bahan !== '') {
+                $bulan_bahan = $this->_resolve_bulan_dari_input_produksi(
+                    isset($row->tgl_transaksi) ? $row->tgl_transaksi : '',
+                    isset($row_produk->tgl_transaksi) ? $row_produk->tgl_transaksi : ''
+                );
+                $id_persediaan_bahan = $this->_resolve_id_persediaan_bahan_bulan_produksi(
+                    0,
+                    $uuid_bahan,
+                    $bulan_bahan . '-01'
+                );
+            }
+
+            if ($jumlah > 0) {
+                $stok_diubah = $status_baru === 'transaksi_mandiri'
+                    ? $this->_kembalikan_persediaan_bahan_saat_cancel($id_persediaan_bahan, $jumlah)
+                    : $this->_update_persediaan_bahan_produksi($id_persediaan_bahan, $jumlah);
+                if (!$stok_diubah) {
+                    log_message(
+                        'error',
+                        'Gagal menyesuaikan stok bahan saat perubahan status manual produksi, record bahan id ' . (int) $row->id . '.'
+                    );
+                    return false;
+                }
+            }
+
+            if ($status_baru === 'transaksi_mandiri') {
+                $data_bahan = array(
+                    'uuid_persediaan' => $uuid_persediaan,
+                    'nama_produk' => (string) $row_produk->nama_barang,
+                    'uuid_produk' => (string) $row_produk->uuid_produk,
+                    'uuid_unit' => (string) $row_produk->uuid_unit,
+                    'kode_unit' => (string) $row_produk->kode_unit,
+                    'nama_unit' => (string) $row_produk->nama_unit,
+                    'id_persediaan' => $id_persediaan_bahan > 0 ? $id_persediaan_bahan : null,
+                    'uuid_persediaan_bahan' => $uuid_bahan,
+                    'kode_barang_bahan' => (string) $row->kode_barang_bahan,
+                    'nama_barang_bahan' => (string) $row->nama_barang_bahan,
+                    'jumlah_bahan' => $jumlah,
+                    'satuan_bahan' => (string) $row->satuan_bahan,
+                    'harga_satuan_bahan' => $this->_parse_jumlah_angka($row->harga_satuan_bahan),
+                    'tgl_transaksi' => $row->tgl_transaksi,
+                );
+                $target_table = 'sys_unit_produk_bahan_mandiri';
+            } else {
+                $row_persediaan_bahan = $id_persediaan_bahan > 0
+                    ? $this->Persediaan_model->get_by_id($id_persediaan_bahan)
+                    : null;
+                if (!$row_persediaan_bahan && $jumlah > 0) {
+                    log_message('error', 'Persediaan bahan tidak ditemukan saat mengaktifkan transaksi umum.');
+                    return false;
+                }
+                $data_bahan = array(
+                    'uuid_persediaan' => $uuid_persediaan,
+                    'uuid_unit' => (string) $row->uuid_unit,
+                    'kode_unit' => (string) $row->kode_unit,
+                    'nama_unit' => (string) $row->nama_unit,
+                    'tgl_transaksi' => $row->tgl_transaksi,
+                    'uuid_persediaan_bahan' => $uuid_bahan,
+                    'uuid_produk' => $row_persediaan_bahan
+                        ? $this->_uuid_barang_dari_persediaan($row_persediaan_bahan)
+                        : (string) $row->uuid_produk,
+                    'kode_barang_bahan' => (string) $row->kode_barang_bahan,
+                    'nama_barang_bahan' => (string) $row->nama_barang_bahan,
+                    'jumlah_bahan' => $jumlah,
+                    'satuan_bahan' => (string) $row->satuan_bahan,
+                    'harga_satuan_bahan' => $this->_parse_jumlah_angka($row->harga_satuan_bahan),
+                );
+                $target_table = 'sys_unit_produk_bahan';
+            }
+
+            if (!$this->db->insert($target_table, $data_bahan)) {
+                log_message('error', 'Gagal memindahkan bahan antar skema saat update produksi manual.');
+                return false;
+            }
+            $this->db->where('id', (int) $row->id);
+            if (!$this->db->delete($source_table)) {
+                log_message('error', 'Gagal menghapus salinan bahan lama saat update produksi manual.');
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private function _resolve_status_transaksi_produksi($produk_row, $id_persediaan_barang)
+    {
+        $draft = $this->_get_produksi_draft_session($id_persediaan_barang);
+        if (isset($draft['produksi_status_transaksi'])
+            && in_array($draft['produksi_status_transaksi'], array('transaksi_umum', 'transaksi_mandiri'), true)) {
+            return $draft['produksi_status_transaksi'];
+        }
+        if ($produk_row && isset($produk_row->produksi_status_transaksi)
+            && $produk_row->produksi_status_transaksi === 'transaksi_mandiri') {
+            return 'transaksi_mandiri';
+        }
+        return 'transaksi_umum';
+    }
+
+    private function _status_transaksi_dari_post()
+    {
+        $status = $this->_ambil_post_draft_produk_field('draft_produksi_status_transaksi');
+        if ($status === '') {
+            $status = trim((string) $this->input->post('produksi_status_transaksi', TRUE));
+        }
+
+        return $status === 'transaksi_mandiri' ? 'transaksi_mandiri' : 'transaksi_umum';
+    }
+
+    private function _get_bahan_produksi_by_status($uuid_persediaan, $status)
+    {
+        $uuid_persediaan = trim((string) $uuid_persediaan);
+        if ($uuid_persediaan === '') {
+            return array();
+        }
+
+        if ($status === 'transaksi_mandiri') {
+            if (!$this->_ensure_sys_unit_produk_bahan_mandiri()) {
+                return array();
+            }
+            $this->db->where('uuid_persediaan', $uuid_persediaan);
+            $this->db->order_by('id', 'ASC');
+            $rows = $this->db->get('sys_unit_produk_bahan_mandiri')->result();
+            foreach ($rows as $row) {
+                $row->source_table = 'sys_unit_produk_bahan_mandiri';
+            }
+            return $rows;
+        }
+
+        $rows = $this->Sys_unit_produk_bahan_model->get_by_uuid_persediaan($uuid_persediaan);
+        foreach ($rows as $row) {
+            $row->source_table = 'sys_unit_produk_bahan';
+        }
+        return $rows;
     }
 
     private function _enrich_produksi_form_data($data)
@@ -3158,6 +3568,33 @@ class Sys_unit_produk extends CI_Controller
         }
 
         return $data;
+    }
+
+    private function _build_data_sys_unit_produk_bahan_mandiri($row_persediaan_bahan, $uuid_persediaan_produk, $tgl_transaksi_input, $jumlah_bahan_input, $id_persediaan_produk)
+    {
+        $row_produk = $this->Persediaan_model->get_by_id((int) $id_persediaan_produk);
+        $uuid_unit = $this->_ambil_post_draft_produk_field('draft_uuid_unit', 'uuid_unit');
+        $row_unit = $uuid_unit !== '' ? $this->Sys_unit_model->get_by_uuid_unit($uuid_unit) : null;
+
+        return array(
+            'uuid_persediaan' => (string) $uuid_persediaan_produk,
+            'nama_produk' => $this->_ambil_post_draft_produk_field(
+                'draft_nama_barang',
+                'nama_barang'
+            ) ?: ($row_produk ? (string) $row_produk->namabarang : ''),
+            'uuid_produk' => $row_produk ? $this->_uuid_barang_dari_persediaan($row_produk) : '',
+            'uuid_unit' => $row_unit ? (string) $row_unit->uuid_unit : $uuid_unit,
+            'kode_unit' => $row_unit ? (string) $row_unit->kode_unit : '',
+            'nama_unit' => $row_unit ? (string) $row_unit->nama_unit : '',
+            'id_persediaan' => (int) $row_persediaan_bahan->id,
+            'uuid_persediaan_bahan' => isset($row_persediaan_bahan->uuid_persediaan) ? (string) $row_persediaan_bahan->uuid_persediaan : '',
+            'kode_barang_bahan' => $this->_kode_barang_dari_persediaan($row_persediaan_bahan),
+            'nama_barang_bahan' => (string) $row_persediaan_bahan->namabarang,
+            'jumlah_bahan' => $this->_parse_jumlah_angka($jumlah_bahan_input),
+            'satuan_bahan' => (string) $row_persediaan_bahan->satuan,
+            'harga_satuan_bahan' => $this->_parse_jumlah_angka($row_persediaan_bahan->hpp),
+            'tgl_transaksi' => $this->_tanggal_produksi_dari_input($tgl_transaksi_input),
+        );
     }
 
     private function _resolve_id_persediaan_bahan_bulan_produksi($id_persediaan_picker, $uuid_persediaan_bahan, $tanggal_beli_bulan)

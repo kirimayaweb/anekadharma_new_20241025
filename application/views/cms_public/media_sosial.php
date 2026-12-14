@@ -2,7 +2,10 @@
     <div class="container">
         <div class="text-center mb-5" data-aos="fade-up">
             <span class="cms-badge">Share ke Sosial Media</span>
-            <h1 class="cms-section-title">Video & Media Sosial</h1>
+            <div class="d-flex flex-wrap align-items-center justify-content-center gap-3">
+                <h1 class="cms-section-title mb-0">Video & Media Sosial</h1>
+                <?php echo cms_media_embed_manager_button(); ?>
+            </div>
             <p class="cms-section-sub mb-0">YouTube, TikTok, Instagram, Facebook — konten ATK, fotokopi, percetakan & jasa</p>
         </div>
 
