@@ -49,7 +49,12 @@
         .empty{padding:35px 15px;text-align:center;color:var(--muted);border:1px dashed #d7e3de;border-radius:14px}
         .empty-icon{font-size:28px;margin-bottom:8px}
         .item{display:grid;grid-template-columns:minmax(120px,1.6fr) minmax(50px,.65fr) minmax(68px,.75fr) minmax(100px,1.1fr) minmax(94px,1fr) minmax(98px,.9fr);align-items:end;gap:8px;padding:14px 0;border-bottom:1px solid #edf2ef}
-        .item:last-child{border-bottom:0}.item-product{min-width:0}.itemname{font-weight:750;line-height:1.25;overflow-wrap:anywhere}.itemmeta{font-size:11px;color:var(--muted);margin-top:4px}
+        .item:last-child{border-bottom:0}.item-product{min-width:0}.itemname{font-weight:750;line-height:1.25;overflow-wrap:anywhere}
+        .item-name-button{display:block;width:100%;padding:0;border:0;background:transparent;color:inherit;text-align:left;cursor:pointer}
+        .item-name-button .itemname{color:#17675a;text-decoration:underline;text-decoration-color:#cfe0da;text-underline-offset:3px}
+        .item-name-button:hover .itemname{color:#198754;text-decoration:underline;text-underline-offset:3px}
+        .item-name-button:focus-visible{outline:2px solid #198754;outline-offset:3px}.item-name-button:disabled{opacity:.5;cursor:not-allowed}
+        .itemmeta{font-size:11px;color:var(--muted);margin-top:4px}
         .item-label{display:block;margin-bottom:4px;color:var(--muted);font-size:10px;font-weight:700}
         .item-unit{min-width:0;font-size:13px;overflow-wrap:anywhere}.item-total{text-align:right;min-width:0}.item-total strong{display:block;font-size:13px;white-space:nowrap}
         .remove{width:100%;background:#dc3545;border:1px solid #c82333;border-radius:7px;color:#fff;padding:5px 9px;cursor:pointer;font-size:11px;font-weight:700}
@@ -424,7 +429,7 @@
                     var line = Math.round(item.quantity * item.price * 100) / 100;
                     var row = document.createElement('div');
                     row.className = 'item';
-                    row.innerHTML = '<div class="item-product"><div class="itemname"></div><div class="itemmeta"></div></div>' +
+                    row.innerHTML = '<div class="item-product"><button class="item-name-button" type="button" aria-label="Pilih ulang persediaan untuk barang ini"><span class="itemname"></span></button><div class="itemmeta"></div></div>' +
                         '<div class="item-unit"><span class="item-label">Satuan</span><strong class="unit-value"></strong></div>' +
                         '<label class="item-field"><span class="item-label">Jumlah</span><input class="qty" type="number" min="1" step="1"></label>' +
                         '<label class="item-field"><span class="item-label">Harga jual</span><input class="price" type="number" min="1" step="1"></label>' +
@@ -435,6 +440,11 @@
                     row.querySelector('.itemname').textContent = item.name;
                     row.querySelector('.itemmeta').textContent = (item.code || 'Kode tidak tersedia') + ' · Stok ' + item.stock;
                     row.querySelector('.unit-value').textContent = item.unit || '-';
+                    row.querySelector('.item-name-button').disabled = !item.code;
+                    row.querySelector('.item-name-button').setAttribute('aria-label', 'Tampilkan persediaan dengan kode ' + (item.code || 'yang sama'));
+                    row.querySelector('.item-name-button').addEventListener('click', function () {
+                        openReferenceModal(item);
+                    });
                     row.querySelector('.line-total').textContent = formatMoney(line);
                     row.querySelector('.qty').value = item.quantity;
                     row.querySelector('.qty').max = item.stock;
