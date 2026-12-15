@@ -19,6 +19,8 @@ $items = $items;
         .product{margin:8px 0}.product-name{font-weight:bold;overflow-wrap:anywhere}.product-sub{display:flex;justify-content:space-between;gap:8px;font-size:10px}
         .total-line{display:flex;justify-content:space-between;margin:4px 0}.grand{font-size:13px;font-weight:bold;margin-top:7px}
         .footer{margin-top:12px}.footer p{margin:3px 0}
+        .qr-section{margin-top:12px;padding-top:10px;border-top:1px dashed #555;text-align:center;page-break-inside:avoid}
+        .qr-section p{margin:3px 0}.qr-image{display:block;width:28mm;height:28mm;margin:6px auto 3px;padding:2mm;background:#fff}
         @media print{@page{size:<?php echo $paper; ?>mm auto;margin:2mm}body{padding:0;background:#fff}.actions{display:none}.receipt{width:<?php echo $paper; ?>mm;max-width:none;margin:0;box-shadow:none;padding:2mm}}
     </style>
 </head>
@@ -57,6 +59,11 @@ $items = $items;
         <div class="total-line"><span>Kembali</span><span>Rp<?php echo number_format((float) $sale->change_amount, 0, ',', '.'); ?></span></div>
         <hr class="rule">
         <footer class="center footer"><p>Terima kasih atas kunjungan Anda.</p><p class="muted">Barang yang sudah dibeli tidak dapat ditukar.</p></footer>
+        <section class="qr-section">
+            <p><strong><?php echo html_escape($qr_label); ?></strong></p>
+            <img class="qr-image" src="data:image/svg+xml;base64,<?php echo html_escape($qr_svg); ?>" alt="QR <?php echo html_escape($qr_label); ?>">
+            <p class="muted"><?php echo html_escape($qr_value); ?></p>
+        </section>
     </article>
     <script>window.addEventListener('load', function(){window.setTimeout(function(){window.print();}, 250);});</script>
 </body>

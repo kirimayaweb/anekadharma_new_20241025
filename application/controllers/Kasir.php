@@ -174,8 +174,22 @@ class Kasir extends CI_Controller
             show_404();
             return;
         }
+
+        $qr_value = trim((string) $receipt['sale']->spop);
+        $qr_label = 'Nomor SPOP';
+        if ($qr_value === '') {
+            $qr_value = !empty($receipt['sale']->tgl_kirim)
+                ? (string) $receipt['sale']->tgl_kirim
+                : substr((string) $receipt['sale']->created_at, 0, 10);
+            $qr_label = 'Tanggal input';
+        }
+        $qr_barcode = new TCPDF2DBarcode($qr_value, 'QRCODE,M');
+
         $this->load->view('kasir/struk', array_merge($receipt, array(
             'back_url' => site_url('Kasir'),
+            'qr_value' => $qr_value,
+            'qr_label' => $qr_label,
+            'qr_svg' => base64_encode($qr_barcode->getBarcodeSVGcode(3, 3, 'black')),
         )));
     }
 }
