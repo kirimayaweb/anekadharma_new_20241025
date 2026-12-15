@@ -425,7 +425,7 @@ class Tbl_pembelian extends CI_Controller
 		$tanggalTransaksi = $tsPo ? date('Y-m-d', $tsPo) : date('Y-m-d');
 		$tanggalBeli = $tsPo ? date('Y-m-01', $tsPo) : date('Y-m-01');
 
-		return array(
+		$data = array(
 			'tanggal' => $tanggalTransaksi,
 			'tanggal_beli' => $tanggalBeli,
 			'uuid_barang' => isset($row->uuid_barang) ? $row->uuid_barang : '',
@@ -439,6 +439,13 @@ class Tbl_pembelian extends CI_Controller
 			'total_10' => $jumlah,
 			'nilai_persediaan' => $nilai,
 		);
+
+		$kode_barang = trim((string) (isset($row->kode_barang) ? $row->kode_barang : ''));
+		if ($kode_barang !== '' && $this->db->field_exists('kode', 'persediaan')) {
+			$data['kode'] = $kode_barang;
+		}
+
+		return $data;
 	}
 
 	private function _sum_total_beli_by_link($id_persediaan, $uuid_persediaan)
@@ -3025,6 +3032,59 @@ class Tbl_pembelian extends CI_Controller
 		}
 	}
 
+	private function _pembelian_user_can_scan()
+	{
+		$email = strtolower(trim((string) $this->session->userdata('sess_email_user')));
+		return $email === 'iwanesia.id@gmail.com';
+	}
+
+	private function _update_kode_barang_by_uuid_persediaan($uuid_persediaan, $kode_barang)
+	{
+		$uuid_persediaan = trim((string) $uuid_persediaan);
+		$kode_barang = trim((string) $kode_barang);
+		if ($uuid_persediaan === '' || $kode_barang === '' || !$this->_pembelian_user_can_scan()) {
+			return false;
+		}
+
+		$required_fields = array(
+			'persediaan' => array('uuid_persediaan', 'kode'),
+			'tbl_pembelian' => array('uuid_persediaan', 'kode_barang'),
+			'tbl_penjualan' => array('uuid_persediaan', 'kode_barang'),
+		);
+		foreach ($required_fields as $table => $fields) {
+			foreach ($fields as $field) {
+				if (!$this->db->table_exists($table) || !$this->db->field_exists($field, $table)) {
+					log_message('error', 'Tidak dapat menyinkronkan kode barang: field ' . $table . '.' . $field . ' tidak tersedia.');
+					return false;
+				}
+			}
+		}
+		$persediaan = $this->db
+			->select('id')
+			->where('uuid_persediaan', $uuid_persediaan)
+			->limit(1)
+			->get('persediaan')
+			->row();
+		if (!$persediaan) {
+			log_message('error', 'Tidak dapat menyinkronkan kode barang: uuid_persediaan ' . $uuid_persediaan . ' tidak ditemukan.');
+			return false;
+		}
+
+		$this->db->trans_begin();
+		$this->db->where('uuid_persediaan', $uuid_persediaan)->update('persediaan', array('kode' => $kode_barang));
+		$this->db->where('uuid_persediaan', $uuid_persediaan)->update('tbl_pembelian', array('kode_barang' => $kode_barang));
+		$this->db->where('uuid_persediaan', $uuid_persediaan)->update('tbl_penjualan', array('kode_barang' => $kode_barang));
+
+		if (!$this->db->trans_status()) {
+			$this->db->trans_rollback();
+			log_message('error', 'Gagal menyinkronkan kode barang untuk uuid_persediaan ' . $uuid_persediaan . '.');
+			return false;
+		}
+
+		$this->db->trans_commit();
+		return true;
+	}
+
 	public function create()
 	{
 		$this->load->helper('pembelian_persediaan');
@@ -3053,9 +3113,324 @@ class Tbl_pembelian extends CI_Controller
 			'tgl_bayar' => set_value('tgl_bayar'),
 			'uuid_gudang' => set_value('uuid_gudang'),
 			'id_usr' => set_value('id_usr'),
+			'can_scan_barcode' => $this->_pembelian_user_can_scan(),
 		);
 		// $this->load->view('anekadharma/tbl_pembelian/tbl_pembelian_form', $data);
 		$this->template->load('anekadharma/adminlte310_anekadharma_topnav_aside', 'anekadharma/tbl_pembelian/adminlte310_tbl_pembelian_form', $data);
+	}
+
+	public function cari_barang_by_kode_ajax()
+	{
+		if (!$this->input->is_ajax_request()) {
+			show_404();
+			return;
+		}
+
+		header('Content-Type: application/json; charset=utf-8');
+		if (!$this->_pembelian_user_can_scan()) {
+			$this->output->set_status_header(403);
+			echo json_encode(array(
+				'success' => false,
+				'message' => 'Fitur scan barcode hanya tersedia untuk pengguna yang berwenang.'
+			));
+			return;
+		}
+
+		$kode_barang = trim((string) $this->input->post('kode_barang', TRUE));
+		if ($kode_barang === '' || strlen($kode_barang) > 128 || preg_match('/[\x00-\x1F\x7F]/', $kode_barang)) {
+			echo json_encode(array(
+				'success' => false,
+				'message' => 'Kode barang kosong atau tidak valid.'
+			));
+			return;
+		}
+
+		$candidate_map = array();
+		$add_candidate = function ($row) use (&$candidate_map, $kode_barang) {
+			$uuid_barang = trim((string) (isset($row->uuid_barang) ? $row->uuid_barang : ''));
+			$uuid_persediaan = trim((string) (isset($row->uuid_persediaan) ? $row->uuid_persediaan : ''));
+			$uuid_select = $uuid_persediaan !== '' ? $uuid_persediaan : $uuid_barang;
+			$nama_barang = '';
+			if (isset($row->nama_barang)) {
+				$nama_barang = $row->nama_barang;
+			} elseif (isset($row->namabarang)) {
+				$nama_barang = $row->namabarang;
+			} elseif (isset($row->uraian)) {
+				$nama_barang = $row->uraian;
+			}
+			$satuan = trim((string) (isset($row->satuan) ? $row->satuan : ''));
+			$harga_satuan = isset($row->harga_satuan)
+				? $row->harga_satuan
+				: (isset($row->hpp) ? $row->hpp : 0);
+			$key = strtolower($uuid_select);
+			if ($key === '') {
+				$key = strtolower(trim((string) $nama_barang) . '|' . $satuan . '|' . (string) $harga_satuan);
+			}
+			if (isset($candidate_map[$key])) {
+				return;
+			}
+			if ($uuid_select === '') {
+				$uuid_select = str_replace('-', '', (string) $this->db->query("SELECT UUID() AS uuid")->row()->uuid);
+			}
+			$candidate_map[$key] = array(
+				'uuid_select' => $uuid_select,
+				'uuid_barang' => $uuid_barang !== '' ? $uuid_barang : $uuid_select,
+				'uuid_persediaan' => $uuid_persediaan,
+				'kode_barang' => $kode_barang,
+				'nama_barang' => trim((string) $nama_barang),
+				'satuan' => $satuan,
+				'harga_satuan' => $harga_satuan,
+			);
+		};
+
+		$kode_conditions = array();
+		$bindings = array();
+		if ($this->db->field_exists('kode', 'persediaan')) {
+			$kode_conditions[] = "TRIM(COALESCE(`kode`, '')) = ?";
+			$bindings[] = $kode_barang;
+		}
+		if ($this->db->field_exists('kode_barang', 'persediaan')) {
+			$kode_conditions[] = "TRIM(COALESCE(`kode_barang`, '')) = ?";
+			$bindings[] = $kode_barang;
+		}
+		if (!empty($kode_conditions)) {
+			$persediaan_rows = $this->db->query(
+				"SELECT * FROM `persediaan` WHERE (" . implode(' OR ', $kode_conditions) . ") ORDER BY `id` DESC",
+				$bindings
+			)->result();
+			foreach ($persediaan_rows as $persediaan_row) {
+				$add_candidate($persediaan_row);
+			}
+		}
+
+		if ($this->db->field_exists('kode_barang', 'tbl_pembelian')) {
+			$reference_fields = array();
+			foreach (array('uuid_persediaan', 'uuid_barang') as $field) {
+				if ($this->db->field_exists($field, 'tbl_pembelian')) {
+					$reference_fields[] = "NULLIF(TRIM(`" . $field . "`), '')";
+				}
+			}
+			$reference_expression = empty($reference_fields)
+				? "CONCAT('row-', `id`)"
+				: 'COALESCE(' . implode(', ', $reference_fields) . ", CONCAT('row-', `id`))";
+			$pembelian_rows = $this->db->query(
+				"SELECT p.* FROM `tbl_pembelian` p
+					INNER JOIN (
+						SELECT MAX(`id`) AS `id`
+						FROM `tbl_pembelian`
+						WHERE `kode_barang` = ?
+						GROUP BY " . $reference_expression . "
+					) latest ON latest.`id` = p.`id`
+					ORDER BY p.`id` DESC",
+				array($kode_barang)
+			)->result();
+			foreach ($pembelian_rows as $pembelian) {
+				$row = null;
+				if (!empty($pembelian->id_persediaan_barang)) {
+					$row = $this->Persediaan_model->get_by_id((int) $pembelian->id_persediaan_barang);
+				}
+				if (!$row) {
+					$uuid_referensi = !empty($pembelian->uuid_persediaan)
+						? $pembelian->uuid_persediaan
+						: (isset($pembelian->uuid_barang) ? $pembelian->uuid_barang : '');
+					if (trim((string) $uuid_referensi) !== '') {
+						$row = $this->_get_barang_dari_persediaan($uuid_referensi);
+					}
+				}
+				if (!$row) {
+					$row = $pembelian;
+				}
+				$add_candidate($row);
+			}
+		}
+
+		$candidates = array_values($candidate_map);
+		if (empty($candidates)) {
+			echo json_encode(array(
+				'success' => true,
+				'found' => false,
+				'message' => 'Kode belum ditemukan. Pilih barang atau masukkan data barang baru.'
+			));
+			return;
+		}
+
+		$response = array(
+			'success' => true,
+			'found' => true,
+			'candidates' => $candidates,
+		);
+		if (count($candidates) === 1) {
+			$response['data'] = $candidates[0];
+		}
+		echo json_encode($response);
+	}
+
+	public function barcode_barang_preview_ajax()
+	{
+		if (!$this->input->is_ajax_request()) {
+			show_404();
+			return;
+		}
+
+		header('Content-Type: application/json; charset=utf-8');
+		if (!$this->_pembelian_user_can_scan()) {
+			$this->output->set_status_header(403);
+			echo json_encode(array(
+				'success' => false,
+				'message' => 'Preview barcode hanya tersedia untuk pengguna yang berwenang.'
+			));
+			return;
+		}
+
+		$kode_barang = trim((string) $this->input->post('kode_barang', TRUE));
+		$nama_barang = trim((string) $this->input->post('nama_barang', TRUE));
+		if ($kode_barang === '' || strlen($kode_barang) > 128 || preg_match('/[\x00-\x1F\x7F]/', $kode_barang)) {
+			echo json_encode(array(
+				'success' => false,
+				'message' => 'Kode barang kosong atau tidak valid.'
+			));
+			return;
+		}
+		if ($nama_barang === '' || strlen($nama_barang) > 512 || preg_match('/[\x00-\x1F\x7F]/', $nama_barang)) {
+			echo json_encode(array(
+				'success' => false,
+				'message' => 'Nama barang kosong atau tidak valid.'
+			));
+			return;
+		}
+
+		require_once APPPATH . '../vendor/tecnickcom/tcpdf/tcpdf_barcodes_1d.php';
+		require_once APPPATH . '../vendor/tecnickcom/tcpdf/tcpdf_barcodes_2d.php';
+
+		try {
+			$barcode = new TCPDFBarcode($kode_barang, 'C128');
+			$qrcode = new TCPDF2DBarcode($kode_barang, 'QRCODE,H');
+			$barcode_svg = $barcode->getBarcodeSVGcode(3, 80, '#111111');
+			$qrcode_svg = $qrcode->getBarcodeSVGcode(8, 8, '#111111');
+			if ($barcode_svg === '' || $qrcode_svg === '') {
+				throw new Exception('Barcode SVG kosong.');
+			}
+
+			if (!preg_match('/<svg\b[^>]*\bwidth="([0-9.]+)"[^>]*\bheight="([0-9.]+)"/i', $barcode_svg, $barcode_dimensions)
+				|| !preg_match('/<svg\b[^>]*\bwidth="([0-9.]+)"[^>]*\bheight="([0-9.]+)"/i', $qrcode_svg, $qrcode_dimensions)
+			) {
+				throw new Exception('Dimensi SVG barcode tidak valid.');
+			}
+
+			$barcode_width = (int) $barcode_dimensions[1];
+			$barcode_height = (int) $barcode_dimensions[2];
+			$barcode_quiet_x = 30;
+			$barcode_quiet_y = 8;
+			$barcode_svg_width = $barcode_width + ($barcode_quiet_x * 2);
+			$barcode_svg_height = $barcode_height + ($barcode_quiet_y * 2) + 56;
+			$barcode_svg = preg_replace_callback(
+				'/<svg\b([^>]*)>/i',
+				function ($matches) use ($barcode_svg_width, $barcode_svg_height, $barcode_quiet_x, $barcode_quiet_y) {
+					$attributes = preg_replace('/\swidth="[^"]+"/i', '', $matches[1], 1);
+					$attributes = preg_replace('/\sheight="[^"]+"/i', '', $attributes, 1);
+					return '<svg' . $attributes . ' width="' . $barcode_svg_width . '" height="' . $barcode_svg_height
+						. '" viewBox="-' . $barcode_quiet_x . ' -' . $barcode_quiet_y . ' '
+						. $barcode_svg_width . ' ' . $barcode_svg_height . '">';
+				},
+				$barcode_svg,
+				1
+			);
+			$barcode_code_text = htmlspecialchars($kode_barang, ENT_QUOTES | ENT_XML1, 'UTF-8');
+			$barcode_name_text = htmlspecialchars($nama_barang, ENT_QUOTES | ENT_XML1, 'UTF-8');
+			$barcode_description = htmlspecialchars($kode_barang . ' - ' . $nama_barang, ENT_QUOTES | ENT_XML1, 'UTF-8');
+			$barcode_svg = preg_replace_callback(
+				'/<desc>.*?<\/desc>/s',
+				function () use ($barcode_description) {
+					return '<desc>' . $barcode_description . '</desc>';
+				},
+				$barcode_svg,
+				1
+			);
+			$barcode_svg = str_replace(
+				'</svg>',
+				'<text x="' . ($barcode_width / 2) . '" y="' . ($barcode_height + 16)
+					. '" font-family="Arial, sans-serif" font-size="18" text-anchor="middle" fill="#111111">'
+					. $barcode_code_text . '</text>'
+					. '<text x="' . ($barcode_width / 2) . '" y="' . ($barcode_height + 40)
+					. '" font-family="Arial, sans-serif" font-size="16" text-anchor="middle" fill="#111111">'
+					. $barcode_name_text . '</text></svg>',
+				$barcode_svg
+			);
+
+			$qrcode_width = (int) $qrcode_dimensions[1];
+			$qrcode_height = (int) $qrcode_dimensions[2];
+			$qr_quiet_zone = 32;
+			$qrcode_svg_width = $qrcode_width + ($qr_quiet_zone * 2);
+			$qrcode_svg_height = $qrcode_height + ($qr_quiet_zone * 2) + 72;
+			$logo_path = FCPATH . 'assets/anekadharma_macosstyle/anekadharma_logo_qr_center.png';
+			$logo_contents = file_get_contents($logo_path);
+			if ($logo_contents === false || $logo_contents === '') {
+				throw new Exception('Logo QR code tidak dapat dibaca.');
+			}
+			$logo_box_size = (int) round(min($qrcode_width, $qrcode_height) * 0.20);
+			$logo_size = (int) round($logo_box_size * 0.80);
+			$logo_box_x = (int) round(($qrcode_width - $logo_box_size) / 2);
+			$logo_box_y = (int) round(($qrcode_height - $logo_box_size) / 2);
+			$logo_x = $logo_box_x + (int) round(($logo_box_size - $logo_size) / 2);
+			$logo_y = $logo_box_y + (int) round(($logo_box_size - $logo_size) / 2);
+			$logo_data = 'data:image/png;base64,' . base64_encode($logo_contents);
+			$qrcode_svg = preg_replace_callback(
+				'/<svg\b([^>]*)>/i',
+				function ($matches) use ($qrcode_svg_width, $qrcode_svg_height, $qr_quiet_zone) {
+					$attributes = preg_replace('/\swidth="[^"]+"/i', '', $matches[1], 1);
+					$attributes = preg_replace('/\sheight="[^"]+"/i', '', $attributes, 1);
+					$attributes .= ' xmlns:xlink="http://www.w3.org/1999/xlink"';
+					return '<svg' . $attributes . ' width="' . $qrcode_svg_width . '" height="' . $qrcode_svg_height
+						. '" viewBox="-' . $qr_quiet_zone . ' -' . $qr_quiet_zone . ' '
+						. $qrcode_svg_width . ' ' . $qrcode_svg_height . '">'
+						. '<rect x="-' . $qr_quiet_zone . '" y="-' . $qr_quiet_zone . '" width="' . $qrcode_svg_width
+						. '" height="' . $qrcode_svg_height . '" fill="#ffffff"/>';
+				},
+				$qrcode_svg,
+				1
+			);
+			$qr_code_text = htmlspecialchars($kode_barang, ENT_QUOTES | ENT_XML1, 'UTF-8');
+			$qr_name_text = htmlspecialchars($nama_barang, ENT_QUOTES | ENT_XML1, 'UTF-8');
+			$qr_description = htmlspecialchars($kode_barang . ' - ' . $nama_barang, ENT_QUOTES | ENT_XML1, 'UTF-8');
+			$qrcode_svg = preg_replace_callback(
+				'/<desc>.*?<\/desc>/s',
+				function () use ($qr_description) {
+					return '<desc>' . $qr_description . '</desc>';
+				},
+				$qrcode_svg,
+				1
+			);
+			$qrcode_svg = str_replace(
+				'</svg>',
+				'<g id="qr-logo"><rect x="' . $logo_box_x . '" y="' . $logo_box_y . '" width="' . $logo_box_size
+					. '" height="' . $logo_box_size . '" rx="6" fill="#ffffff"/>'
+					. '<image x="' . $logo_x . '" y="' . $logo_y . '" width="' . $logo_size . '" height="' . $logo_size
+					. '" href="' . $logo_data . '" xlink:href="' . $logo_data . '" preserveAspectRatio="xMidYMid meet"/></g>'
+					. '<g id="qr-labels" font-family="Arial, sans-serif" text-anchor="middle" fill="#111111">'
+					. '<text x="' . ($qrcode_width / 2) . '" y="' . ($qrcode_height + 34) . '" font-size="16">'
+					. $qr_code_text . '</text>'
+					. '<text x="' . ($qrcode_width / 2) . '" y="' . ($qrcode_height + 58) . '" font-size="12">'
+					. $qr_name_text . '</text></g></svg>',
+				$qrcode_svg
+			);
+
+			$barcode_svg = preg_replace('/<\?xml[^?]*\?>\s*/', '', $barcode_svg, 1);
+			$barcode_svg = preg_replace('/<!DOCTYPE[\s\S]*?>\s*/', '', $barcode_svg, 1);
+			$qrcode_svg = preg_replace('/<\?xml[^?]*\?>\s*/', '', $qrcode_svg, 1);
+			$qrcode_svg = preg_replace('/<!DOCTYPE[\s\S]*?>\s*/', '', $qrcode_svg, 1);
+
+			echo json_encode(array(
+				'success' => true,
+				'barcode_svg' => base64_encode($barcode_svg),
+				'qrcode_svg' => base64_encode($qrcode_svg),
+			));
+		} catch (Exception $e) {
+			log_message('error', 'Gagal membuat preview barcode pembelian: ' . $e->getMessage());
+			echo json_encode(array(
+				'success' => false,
+				'message' => 'Barcode atau QR code tidak dapat dibuat untuk kode ini.'
+			));
+		}
 	}
 
 	public function save_tgl_po_create_ajax()
@@ -4228,6 +4603,17 @@ class Tbl_pembelian extends CI_Controller
 	public function create_action_uuid_spop($uuid_spop = null)
 	{
 		$this->load->helper('pembelian_persediaan');
+		$kode_barang_opsional = trim((string) $this->input->post('kode_barang_opsional', TRUE));
+		if ($kode_barang_opsional !== '' && (
+			!$this->_pembelian_user_can_scan()
+			|| strlen($kode_barang_opsional) > 128
+			|| preg_match('/[\x00-\x1F\x7F]/', $kode_barang_opsional)
+		)) {
+			$this->session->set_flashdata('message', 'Kode barang tidak valid atau Anda tidak memiliki akses untuk mengubah kode barang.');
+			redirect(site_url('tbl_pembelian'));
+			return;
+		}
+
 		$post_tgl_po = trim((string) $this->input->post('tgl_po', TRUE));
 		if ($post_tgl_po !== '' && pembelian_parse_tanggal_po($post_tgl_po) !== false) {
 			pembelian_sync_filter_bulan_from_tanggal_po($this, $post_tgl_po);
@@ -4269,8 +4655,18 @@ class Tbl_pembelian extends CI_Controller
 			// GET BARANG DATA
 			$GET_uuid_barang = $this->input->post('uuid_barang', TRUE);
 			$row_barang_persediaan = $this->_get_barang_dari_persediaan($GET_uuid_barang);
-			$get_kode_barang = $row_barang_persediaan ? $row_barang_persediaan->kode_barang : '';
-			$get_nama_barang = $row_barang_persediaan ? $row_barang_persediaan->nama_barang : '';
+			$kode_barang_post = $this->_pembelian_user_can_scan()
+				? trim((string) $this->input->post('kode_barang_scan', TRUE))
+				: '';
+			$nama_barang_post = trim((string) $this->input->post('nama_barang_scan', TRUE));
+			$get_kode_barang = $kode_barang_opsional !== ''
+				? $kode_barang_opsional
+				: ($kode_barang_post !== ''
+					? $kode_barang_post
+					: ($row_barang_persediaan ? $row_barang_persediaan->kode_barang : ''));
+			$get_nama_barang = $row_barang_persediaan
+				? $row_barang_persediaan->nama_barang
+				: $nama_barang_post;
 			$get_id_persediaan_ref = $row_barang_persediaan ? (int) $row_barang_persediaan->id : 0;
 			$get_uuid_persediaan_ref = $row_barang_persediaan ? trim((string) $row_barang_persediaan->uuid_persediaan) : '';
 			$get_uuid_barang_simpan = $row_barang_persediaan ? trim((string) $row_barang_persediaan->uuid_barang) : trim((string) $GET_uuid_barang);
@@ -4360,6 +4756,15 @@ class Tbl_pembelian extends CI_Controller
 
 			$GET_ID_PEMBELIAN_AFTER_INSERT = $this->Tbl_pembelian_model->insert($data); // insert untuk data lanjutan uuid_spop sudah ada
 			$this->_sync_persediaan_for_pembelian_id((int) $GET_ID_PEMBELIAN_AFTER_INSERT);
+			if ($kode_barang_opsional !== '') {
+				$inserted_row = $this->Tbl_pembelian_model->get_by_id((int) $GET_ID_PEMBELIAN_AFTER_INSERT);
+				if (!$this->_update_kode_barang_by_uuid_persediaan(
+					$inserted_row && !empty($inserted_row->uuid_persediaan) ? $inserted_row->uuid_persediaan : '',
+					$kode_barang_opsional
+				)) {
+					$this->session->set_flashdata('message', 'Barang tersimpan, tetapi kode barang belum berhasil disinkronkan ke persediaan, pembelian, dan penjualan.');
+				}
+			}
 			$get_uuid_spop_generating = $uuid_spop;
 
 			// print_r("Ada SPOP");
@@ -4412,8 +4817,18 @@ class Tbl_pembelian extends CI_Controller
 			// GET BARANG DATA
 			$GET_uuid_barang = $this->input->post('uuid_barang', TRUE);
 			$row_barang_persediaan = $this->_get_barang_dari_persediaan($GET_uuid_barang);
-			$get_kode_barang = $row_barang_persediaan ? $row_barang_persediaan->kode_barang : '';
-			$get_nama_barang = $row_barang_persediaan ? $row_barang_persediaan->nama_barang : '';
+			$kode_barang_post = $this->_pembelian_user_can_scan()
+				? trim((string) $this->input->post('kode_barang_scan', TRUE))
+				: '';
+			$nama_barang_post = trim((string) $this->input->post('nama_barang_scan', TRUE));
+			$get_kode_barang = $kode_barang_opsional !== ''
+				? $kode_barang_opsional
+				: ($kode_barang_post !== ''
+					? $kode_barang_post
+					: ($row_barang_persediaan ? $row_barang_persediaan->kode_barang : ''));
+			$get_nama_barang = $row_barang_persediaan
+				? $row_barang_persediaan->nama_barang
+				: $nama_barang_post;
 			$get_id_persediaan_ref = $row_barang_persediaan ? (int) $row_barang_persediaan->id : 0;
 			$get_uuid_persediaan_ref = $row_barang_persediaan ? trim((string) $row_barang_persediaan->uuid_persediaan) : '';
 			$get_uuid_barang_simpan = $row_barang_persediaan ? trim((string) $row_barang_persediaan->uuid_barang) : trim((string) $GET_uuid_barang);
@@ -4495,6 +4910,15 @@ class Tbl_pembelian extends CI_Controller
 
 			$GET_ID_PEMBELIAN_AFTER_INSERT = $this->Tbl_pembelian_model->insert_spop($data);
 			$this->_sync_persediaan_for_pembelian_id((int) $GET_ID_PEMBELIAN_AFTER_INSERT);
+			if ($kode_barang_opsional !== '') {
+				$inserted_row = $this->Tbl_pembelian_model->get_by_id((int) $GET_ID_PEMBELIAN_AFTER_INSERT);
+				if (!$this->_update_kode_barang_by_uuid_persediaan(
+					$inserted_row && !empty($inserted_row->uuid_persediaan) ? $inserted_row->uuid_persediaan : '',
+					$kode_barang_opsional
+				)) {
+					$this->session->set_flashdata('message', 'Barang tersimpan, tetapi kode barang belum berhasil disinkronkan ke persediaan, pembelian, dan penjualan.');
+				}
+			}
 			// $GET_ID_PEMBELIAN_AFTER_INSERT = $this->Tbl_pembelian_model->insert($data);
 
 			// print_r("TIDAK Ada SPOP");
