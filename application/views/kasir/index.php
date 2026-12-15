@@ -70,6 +70,7 @@
         .item-field{display:block;min-width:0}
         .qty,.price{max-width:100%;min-width:0;padding:5px 3px;border:1px solid var(--line);border-radius:9px;font-size:12px}
         .qty{width:60px;text-align:center}.price{width:90px;text-align:right}
+        .price.price-at-or-below-hpp{color:#dc3545;font-weight:700}
         .delivery-form{padding:16px 22px;border-top:1px solid var(--line);background:#fcfdfc}
         .delivery-form h2{margin-bottom:11px}
         .delivery-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
@@ -396,6 +397,15 @@
                 return total;
             }
 
+            function updatePriceHppStyle(input, hpp) {
+                var price = input.value === '' ? NaN : Number(input.value);
+                if (Number.isFinite(price) && price <= Number(hpp)) {
+                    input.classList.add('price-at-or-below-hpp');
+                } else {
+                    input.classList.remove('price-at-or-below-hpp');
+                }
+            }
+
             function updateCart() {
                 var cartBox = document.getElementById('cart');
                 cartBox.textContent = '';
@@ -429,8 +439,10 @@
                     row.querySelector('.line-total').textContent = formatMoney(line);
                     row.querySelector('.qty').value = item.quantity;
                     row.querySelector('.qty').max = Math.min(99999, Number(item.stock));
-                    row.querySelector('.price').max = 999999999;
-                    row.querySelector('.price').value = item.price;
+                    var priceInput = row.querySelector('.price');
+                    priceInput.max = 999999999;
+                    priceInput.value = item.price;
+                    updatePriceHppStyle(priceInput, item.hpp);
                     row.querySelector('.item-hpp').textContent = 'HPP: ' + formatMoney(item.hpp);
                     row.querySelector('.qty').addEventListener('input', function () {
                         var value = Number(this.value);
@@ -439,8 +451,9 @@
                         row.querySelector('.line-total').textContent = formatMoney(value * item.price);
                         refreshCartSummary();
                     });
-                    row.querySelector('.price').addEventListener('input', function () {
+                    priceInput.addEventListener('input', function () {
                         var value = Number(this.value);
+                        updatePriceHppStyle(this, item.hpp);
                         if (!this.value || !Number.isFinite(value) || value < 1 || value > 999999999) return;
                         item.price = Math.round(value * 100) / 100;
                         row.querySelector('.line-total').textContent = formatMoney(item.quantity * item.price);
@@ -462,11 +475,12 @@
                         item.quantity = value;
                         updateCart();
                     });
-                    row.querySelector('.price').addEventListener('change', function () {
+                    priceInput.addEventListener('change', function () {
                         var value = Number(this.value);
                         if (!value || value < 1 || value > 999999999) {
                             notify('Harga jual harus antara Rp1 dan Rp999.999.999.', true);
                             this.value = item.price;
+                            updatePriceHppStyle(this, item.hpp);
                             return;
                         }
                         item.price = Math.round(value * 100) / 100;
@@ -813,7 +827,7 @@
                 pendingInventorySelection = null;
                 scanInput.value = code;
                 renderInventoryMatches(code, []);
-                setCameraStatus('Mencari kode "' + code + '" di data persediaan…');
+                setCameraStatus('Mencari barang "' + code + '" di data persediaan…');
                 fetch(lookupUrl + '?code=' + encodeURIComponent(code), {credentials: 'same-origin'})
                     .then(function (response) {
                         return response.json().then(function (data) {
@@ -855,7 +869,7 @@
                         setCameraStatus(result);
                     })
                     .catch(function (error) {
-                        setCameraStatus('Pencarian kode "' + code + '" gagal: ' + error.message);
+                        setCameraStatus('Pencarian barang "' + code + '" gagal: ' + error.message);
                         notify(error.message, true);
                     })
                     .finally(function () {
@@ -878,13 +892,19 @@
                     renderInventoryMatches('', []);
                     return;
                 }
+                if (/\s/.test(code)) {
+                    pendingInventorySelection = null;
+                    renderInventoryMatches('', []);
+                    return;
+                }
                 inputLookupTimer = window.setTimeout(function () {
                     lookup(code);
                 }, 450);
             });
             scanInput.addEventListener('change', function () {
                 window.clearTimeout(inputLookupTimer);
-                if (this.value.trim()) lookup(this.value);
+                var code = this.value.trim();
+                if (code && !/\s/.test(code)) lookup(code);
             });
             document.getElementById('paid').addEventListener('input', updateCart);
             document.getElementById('paper-size').value = localStorage.getItem('kasir-paper-size') || '58';

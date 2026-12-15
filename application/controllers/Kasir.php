@@ -83,8 +83,11 @@ class Kasir extends CI_Controller
 
         $code = trim((string) $this->input->get('code', false));
         $product = $this->Kasir_model->find_product($code);
+        $matches = $this->Kasir_model->find_inventory_matches($code, false, true);
+        if (!$product && count($matches) === 0) {
+            $matches = $this->Kasir_model->find_inventory_matches($code, true, true);
+        }
         if (!$product) {
-            $matches = $this->Kasir_model->find_inventory_matches($code);
             if (count($matches) > 0) {
                 return $this->json_response(array(
                     'ok' => false,
@@ -97,7 +100,7 @@ class Kasir extends CI_Controller
         return $this->json_response(array(
             'ok' => true,
             'product' => $product,
-            'matches' => $this->Kasir_model->find_inventory_matches($code),
+            'matches' => $matches,
         ));
     }
 

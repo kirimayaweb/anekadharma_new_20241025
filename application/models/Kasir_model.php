@@ -188,6 +188,9 @@ class Kasir_model extends CI_Model
         $this->db->group_start()
             ->where('kode_barang', $code)
             ->or_where('kode', $code)
+            ->or_like('kode_barang', $code)
+            ->or_like('kode', $code)
+            ->or_like('namabarang', $code)
             ->group_end();
         $this->db->limit(1);
         $row = $this->db->get()->row();
@@ -197,7 +200,7 @@ class Kasir_model extends CI_Model
         return $this->product_data($row);
     }
 
-    public function find_inventory_matches($code)
+    public function find_inventory_matches($code, $partial = false, $only_positive_total = false)
     {
         $code = trim((string) $code);
         if ($code === '' || strlen($code) > 255) {
@@ -205,16 +208,25 @@ class Kasir_model extends CI_Model
         }
 
         $this->db->from('persediaan');
-        $this->db->group_start()
-            ->where('kode_barang', $code)
-            ->or_where('kode', $code)
-            ->group_end();
+        $this->db->group_start();
+        if ($partial) {
+            $this->db->like('kode_barang', $code)
+                ->or_like('kode', $code)
+                ->or_like('namabarang', $code);
+        } else {
+            $this->db->where('kode_barang', $code)
+                ->or_where('kode', $code);
+        }
+        $this->db->group_end();
         $this->db->order_by('id', 'ASC');
         $rows = $this->db->get()->result();
 
         $matches = array();
         foreach ($rows as $row) {
             $total = $this->parse_number(isset($row->total_10) ? $row->total_10 : 0);
+            if ($only_positive_total && $total <= 0) {
+                continue;
+            }
             $available = $this->lot_available($row);
             $matches[] = array(
                 'id' => (int) $row->id,
