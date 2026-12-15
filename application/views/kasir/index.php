@@ -249,6 +249,8 @@
             var windowsToastColorTimer = null;
             var lastProductScan = {};
             var referenceModalItem = null;
+            var pendingInventorySelection = null;
+            var lookupRequestId = 0;
             var cameraButton = document.getElementById('camera-button');
             var scanInput = document.getElementById('scan-input');
             var referenceModal = document.getElementById('reference-modal');
@@ -428,7 +430,7 @@
                         '<label class="item-field"><span class="item-label">Harga jual</span><input class="price" type="number" min="1" step="1"></label>' +
                         '<div class="item-total"><span class="item-label">Total harga jual</span><strong class="line-total"></strong></div>' +
                         '<div class="item-actions">' +
-                        '<button class="reference-list-button" type="button">Pilih referensi</button>' +
+                        '<button class="reference-list-button" type="button">Pilih ulang barang</button>' +
                         '<button class="remove" type="button" aria-label="Hapus barang">Hapus</button></div>';
                     row.querySelector('.itemname').textContent = item.name;
                     row.querySelector('.itemmeta').textContent = (item.code || 'Kode tidak tersedia') + ' · Stok ' + item.stock;
@@ -548,6 +550,13 @@
                     }
                     existing.quantity += 1;
                     existing.stock = Number(product.stock);
+                    if (source === 'reference') {
+                        existing.inventory_id = product.inventory_id;
+                        existing.name = product.name;
+                        existing.code = product.code;
+                        existing.unit = product.unit;
+                        existing.price = Number(product.price);
+                    }
                     if (source === 'scan') {
                         lastProductScan[product.key] = now;
                     }
@@ -580,6 +589,13 @@
                 scanInput.focus();
             }
 
+            function finishInventorySelection(code) {
+                if (pendingInventorySelection && pendingInventorySelection.code !== code) return;
+                pendingInventorySelection = null;
+                renderInventoryMatches('', []);
+                clearScanInput(code);
+            }
+
             function renderInventoryMatches(code, matches) {
                 var box = document.getElementById('inventory-matches');
                 box.textContent = '';
@@ -587,7 +603,7 @@
                 if (!matches || !matches.length) return;
 
                 var title = document.createElement('h3');
-                title.textContent = 'Daftar persediaan kode ' + code + ' (total_10 > 0)';
+                title.textContent = 'Pilih data persediaan kode ' + code + ' yang akan dijual';
                 var list = document.createElement('div');
                 list.className = 'match-list';
                 matches.forEach(function (row) {
@@ -603,7 +619,7 @@
                         ' · ID: ' + row.id;
                     var stock = document.createElement('div');
                     stock.className = 'match-stock';
-                    stock.textContent = 'Stok ' + row.total_10;
+                    stock.textContent = 'Stok tersedia ' + (row.available_stock || row.total_10);
                     var choose = document.createElement('button');
                     choose.type = 'button';
                     choose.className = 'btn btn-soft match-select';
@@ -666,6 +682,14 @@
             }
 
             function selectInventoryProduct(inventoryId, code, currentItem, button) {
+                var pendingSelection = !currentItem && pendingInventorySelection &&
+                    pendingInventorySelection.code === code ? pendingInventorySelection : null;
+                if (pendingSelection && !pendingSelection.matches.some(function (match) {
+                    return Number(match.id) === Number(inventoryId);
+                })) {
+                    notify('Barang tersebut tidak termasuk pilihan persediaan yang sedang ditampilkan.', true);
+                    return;
+                }
                 if (button) button.disabled = true;
                 loadInventoryProduct(inventoryId, code)
                     .then(function (product) {
@@ -674,7 +698,8 @@
                             if (replaceCartProduct(currentItem, product)) closeReferenceModal();
                             return;
                         }
-                        if (addProduct(product, 'reference')) clearScanInput(code);
+                        if (pendingSelection && pendingInventorySelection !== pendingSelection) return;
+                        if (addProduct(product, 'reference')) finishInventorySelection(code);
                     })
                     .catch(function (error) {
                         notify(error.message || 'Gagal memuat barang persediaan.', true);
@@ -706,7 +731,7 @@
                     meta.textContent = 'Kode: ' + (match.kode_barang || match.kode || item.code) +
                         (match.satuan ? ' · Satuan: ' + match.satuan : '') +
                         (match.tanggal ? ' · Tanggal: ' + match.tanggal : '') +
-                        ' · Stok: ' + match.total_10 + ' · ID: ' + match.id;
+                        ' · Stok tersedia: ' + (match.available_stock || match.total_10) + ' · ID: ' + match.id;
                     details.appendChild(name);
                     details.appendChild(meta);
                     var choose = document.createElement('button');
@@ -781,19 +806,42 @@
                     scanInput.focus();
                     return;
                 }
+                if (pendingInventorySelection && pendingInventorySelection.code === code) return;
+                var requestId = ++lookupRequestId;
+                pendingInventorySelection = null;
                 scanInput.value = code;
                 renderInventoryMatches(code, []);
                 setCameraStatus('Mencari kode "' + code + '" di data persediaan…');
                 fetch(lookupUrl + '?code=' + encodeURIComponent(code), {credentials: 'same-origin'})
                     .then(function (response) {
                         return response.json().then(function (data) {
-                            if (data.matches) renderInventoryMatches(code, data.matches);
-                            if (!response.ok || !data.ok) throw new Error(data.message || 'Barang tidak ditemukan.');
+                            if (requestId !== lookupRequestId) return null;
+                            if ((!response.ok || !data.ok) && !(data.matches && data.matches.length)) {
+                                throw new Error(data.message || 'Barang tidak ditemukan.');
+                            }
                             return data;
                         });
                     })
                     .then(function (data) {
-                        if (addProduct(data.product, 'scan')) clearScanInput(code);
+                        if (!data || requestId !== lookupRequestId) return;
+                        var matches = data.matches || [];
+                        if (matches.length > 1) {
+                            pendingInventorySelection = {code: code, matches: matches};
+                            renderInventoryMatches(code, matches);
+                            setCameraStatus('Ditemukan beberapa data persediaan. Pilih barang yang akan dijual.');
+                            return;
+                        }
+                        if (matches.length === 1) {
+                            return loadInventoryProduct(matches[0].id, code).then(function (product) {
+                                if (requestId !== lookupRequestId) return;
+                                if (addProduct(product, 'scan')) finishInventorySelection(code);
+                                setCameraStatus('Barang ditemukan: ' + product.name + ' (kode ' + product.code + ').');
+                            });
+                        }
+                        if (!data.ok || !data.product) {
+                            throw new Error(data.message || 'Barang tidak ditemukan.');
+                        }
+                        if (addProduct(data.product, 'scan')) finishInventorySelection(code);
                         var result = 'Barang ditemukan: ' + data.product.name + ' (kode ' + data.product.code + ').';
                         if (Number(data.product.stock) <= 0) result += ' Stok habis.';
                         setCameraStatus(result);
@@ -1164,7 +1212,7 @@
 
                 var body = new URLSearchParams();
                 body.append('items', JSON.stringify(cart.map(function (item) {
-                    return {key: item.key, quantity: item.quantity, price: item.price};
+                    return {key: item.key, inventory_id: item.inventory_id, quantity: item.quantity, price: item.price};
                 })));
                 body.append('paid', String(paid));
                 body.append('spop', document.getElementById('spop').value.trim());

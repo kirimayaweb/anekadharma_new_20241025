@@ -210,7 +210,8 @@ class Kasir_model extends CI_Model
         $matches = array();
         foreach ($rows as $row) {
             $total = $this->parse_number(isset($row->total_10) ? $row->total_10 : 0);
-            if ($total <= 0) {
+            $available = $this->lot_available($row);
+            if ($total <= 0 || $available <= 0) {
                 continue;
             }
             $matches[] = array(
@@ -220,6 +221,7 @@ class Kasir_model extends CI_Model
                 'namabarang' => (string) $row->namabarang,
                 'satuan' => (string) (isset($row->satuan) ? $row->satuan : ''),
                 'total_10' => $total,
+                'available_stock' => $available,
                 'hpp' => $this->parse_number(isset($row->hpp) ? $row->hpp : 0),
                 'tanggal' => (string) (isset($row->tanggal) ? $row->tanggal : ''),
             );
@@ -227,7 +229,7 @@ class Kasir_model extends CI_Model
         return $matches;
     }
 
-    private function get_product_by_key($key)
+    private function get_product_by_key($key, $inventory_id = 0)
     {
         $key = (string) $key;
         $separator = strpos($key, ':');
@@ -239,6 +241,15 @@ class Kasir_model extends CI_Model
         $value = substr($key, $separator + 1);
         if ($value === '' || strlen($value) > 255 || !in_array($kind, array('uuid', 'code', 'id'), true)) {
             return null;
+        }
+
+        if ((int) $inventory_id > 0) {
+            $product = $this->db->get_where('persediaan', array('id' => (int) $inventory_id))->row();
+            if (!$product) {
+                return null;
+            }
+            $product_data = $this->product_data($product);
+            return $product_data && $product_data['key'] === $key ? $product : null;
         }
 
         return $this->lookup_inventory($value, $kind);
@@ -263,6 +274,13 @@ class Kasir_model extends CI_Model
             if (!is_scalar($item['key']) || !is_scalar($item['quantity']) || !is_scalar($item['price'])) {
                 return array('ok' => false, 'message' => 'Data barang tidak valid.');
             }
+            $inventory_id = 0;
+            if (isset($item['inventory_id'])) {
+                if (!is_scalar($item['inventory_id']) || !ctype_digit((string) $item['inventory_id']) || (int) $item['inventory_id'] < 1) {
+                    return array('ok' => false, 'message' => 'Referensi barang tidak valid.');
+                }
+                $inventory_id = (int) $item['inventory_id'];
+            }
             $key = trim((string) $item['key']);
             if (isset($seen_products[$key])) {
                 return array('ok' => false, 'message' => 'Barang yang sama tidak boleh dikirim berulang dalam satu keranjang.');
@@ -277,7 +295,7 @@ class Kasir_model extends CI_Model
                 return array('ok' => false, 'message' => 'Jumlah atau harga barang tidak valid.');
             }
 
-            $product = $this->get_product_by_key($key);
+            $product = $this->get_product_by_key($key, $inventory_id);
             if (!$product) {
                 return array('ok' => false, 'message' => 'Barang tidak ditemukan lagi. Silakan scan ulang.');
             }
@@ -285,6 +303,7 @@ class Kasir_model extends CI_Model
             $total += $line_total;
             $lines[] = array(
                 'key' => $key,
+                'inventory_id' => $inventory_id,
                 'product' => $product,
                 'quantity' => $quantity,
                 'price' => $price,
@@ -299,7 +318,7 @@ class Kasir_model extends CI_Model
 
         $this->db->trans_begin();
         foreach ($lines as $index => $line) {
-            $product = $this->get_product_by_key($line['key']);
+            $product = $this->get_product_by_key($line['key'], $line['inventory_id']);
             if (!$product) {
                 $this->db->trans_rollback();
                 return array('ok' => false, 'message' => 'Barang tidak ditemukan lagi. Silakan scan ulang.');
