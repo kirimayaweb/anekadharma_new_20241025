@@ -61,6 +61,7 @@ class Kasir extends CI_Controller
 
         $data = array(
             'lookup_url' => site_url('Kasir/lookup'),
+            'inventory_item_url' => site_url('Kasir/lookup_inventory_item'),
             'checkout_url' => site_url('Kasir/checkout'),
             'csrf_name' => $this->security->get_csrf_token_name(),
             'csrf_hash' => $this->security->get_csrf_hash(),
@@ -98,6 +99,25 @@ class Kasir extends CI_Controller
             'product' => $product,
             'matches' => $this->Kasir_model->find_inventory_matches($code),
         ));
+    }
+
+    public function lookup_inventory_item()
+    {
+        if (!$this->authorize()) {
+            return;
+        }
+
+        $id = trim((string) $this->input->get('id', true));
+        $code = trim((string) $this->input->get('code', false));
+        if (!ctype_digit($id) || (int) $id < 1 || $code === '' || strlen($code) > 255) {
+            return $this->json_response(array('ok' => false, 'message' => 'Referensi barang tidak valid.'), 400);
+        }
+
+        $product = $this->Kasir_model->find_product_by_inventory_id((int) $id, $code);
+        if (!$product) {
+            return $this->json_response(array('ok' => false, 'message' => 'Barang persediaan tidak ditemukan untuk kode tersebut.'), 404);
+        }
+        return $this->json_response(array('ok' => true, 'product' => $product));
     }
 
     public function checkout()

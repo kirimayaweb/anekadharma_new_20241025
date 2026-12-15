@@ -144,6 +144,7 @@ class Kasir_model extends CI_Model
 
         return array(
             'key' => $key,
+            'inventory_id' => (int) $row->id,
             'name' => (string) $row->namabarang,
             'code' => !empty($row->kode_barang) ? (string) $row->kode_barang : (string) $row->kode,
             'unit' => isset($row->satuan) ? (string) $row->satuan : '',
@@ -169,6 +170,24 @@ class Kasir_model extends CI_Model
         }
         $this->db->group_end();
         $this->db->order_by('id', 'DESC');
+        $this->db->limit(1);
+        return $this->product_data($this->db->get()->row());
+    }
+
+    public function find_product_by_inventory_id($id, $code)
+    {
+        $id = (int) $id;
+        $code = trim((string) $code);
+        if ($id < 1 || $code === '' || strlen($code) > 255) {
+            return null;
+        }
+
+        $this->db->from('persediaan');
+        $this->db->where('id', $id);
+        $this->db->group_start()
+            ->where('kode_barang', $code)
+            ->or_where('kode', $code)
+            ->group_end();
         $this->db->limit(1);
         return $this->product_data($this->db->get()->row());
     }
