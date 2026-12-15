@@ -52,11 +52,11 @@
         .item:last-child{border-bottom:0}.item-product{min-width:0}.itemname{font-weight:750;line-height:1.25;overflow-wrap:anywhere}.itemmeta{font-size:11px;color:var(--muted);margin-top:4px}
         .item-label{display:block;margin-bottom:4px;color:var(--muted);font-size:10px;font-weight:700}
         .item-unit{min-width:0;font-size:13px;overflow-wrap:anywhere}.item-total{text-align:right;min-width:0}.item-total strong{display:block;font-size:13px;white-space:nowrap}
-        .remove{width:100%;background:#fff5f5;border:1px solid #efcaca;border-radius:7px;color:#b42318;padding:5px 9px;cursor:pointer;font-size:11px;font-weight:700}
-        .remove:hover{background:#ffe5e5}.remove:focus-visible{outline:2px solid #b42318;outline-offset:2px}
+        .remove{width:100%;background:#dc3545;border:1px solid #c82333;border-radius:7px;color:#fff;padding:5px 9px;cursor:pointer;font-size:11px;font-weight:700}
+        .remove:hover{background:#c82333}.remove:focus-visible{outline:2px solid #a71d2a;outline-offset:2px}
         .item-actions{display:grid;gap:5px}
-        .reference-list-button{width:100%;border:1px solid #cfe0da;border-radius:7px;background:#f2f8f5;color:#17675a;padding:5px 8px;cursor:pointer;font-size:11px;font-weight:700}
-        .reference-list-button:hover{background:#e5f2eb}.reference-list-button:disabled{opacity:.5;cursor:not-allowed}
+        .reference-list-button{width:100%;border:1px solid #198754;border-radius:7px;background:#198754;color:#fff;padding:5px 8px;cursor:pointer;font-size:11px;font-weight:700}
+        .reference-list-button:hover{background:#157347}.reference-list-button:disabled{opacity:.5;cursor:not-allowed}
         .item-field{display:block;min-width:0}
         .qty,.price{width:100%;min-width:0;padding:7px;border:1px solid var(--line);border-radius:9px}
         .qty{text-align:center}.price{text-align:right}
@@ -100,7 +100,7 @@
         .status.windows-warning.windows-red{color:#ef3b3b}
         .status.windows-warning.windows-gray{color:#777777}
         .only-mobile{display:none}
-        @media(max-width:760px){.topbar{padding:12px 15px}.operator{display:none}main{display:block;margin:14px auto;padding:0 12px}.panel{border-radius:17px}.side{display:none}.panelhead{padding:17px 17px 12px}.scanarea{padding:0 16px 16px}.scanbox{gap:6px}.scanbox input{padding:8px 5px}.btn{padding:10px 11px}.camera{margin:0 16px 14px}.camera-options{margin:0 16px 10px}.inventory-matches{margin:11px 16px 14px}.items-head{padding:14px 16px 9px}.cart{padding:0 16px 13px}.delivery-form{padding:14px 16px}.delivery-grid{grid-template-columns:1fr}.payment{padding:17px 16px 20px}.only-mobile{display:inline}.topbar{position:sticky;top:0;z-index:5}}
+        @media(max-width:760px){.topbar{padding:12px 15px}.operator{display:none}main{display:block;margin:14px auto;padding:0 12px}.panel{border-radius:17px}.side{display:grid;margin-top:16px}.panelhead{padding:17px 17px 12px}.scanarea{padding:0 16px 16px}.scanbox{gap:6px}.scanbox input{padding:8px 5px}.btn{padding:10px 11px}.camera{margin:0 16px 14px}.camera-options{margin:0 16px 10px}.inventory-matches{margin:11px 16px 14px}.items-head{padding:14px 16px 9px}.cart{padding:0 16px 13px}.delivery-form{padding:14px 16px}.delivery-grid{grid-template-columns:1fr}.payment{padding:17px 16px 20px}.only-mobile{display:inline}.topbar{position:sticky;top:0;z-index:5}}
         @media(max-width:760px){.item{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}.item-product,.item-actions{grid-column:1/-1}.item-unit{grid-column:1}.item-total{grid-column:2}.item-actions{display:flex;justify-content:flex-end}.item-actions button{width:auto}.qty,.price{width:100%}}
         @media(max-width:380px){.brand small{font-size:9px}.brand{font-size:14px}.brandmark{width:35px;height:35px}.navright a{padding:7px 9px}.paygrid{gap:8px}}
     </style>
@@ -430,7 +430,7 @@
                         '<label class="item-field"><span class="item-label">Harga jual</span><input class="price" type="number" min="1" step="1"></label>' +
                         '<div class="item-total"><span class="item-label">Total harga jual</span><strong class="line-total"></strong></div>' +
                         '<div class="item-actions">' +
-                        '<button class="reference-list-button" type="button">Pilih ulang barang</button>' +
+                        '<button class="reference-list-button" type="button">Ubah</button>' +
                         '<button class="remove" type="button" aria-label="Hapus barang">Hapus</button></div>';
                     row.querySelector('.itemname').textContent = item.name;
                     row.querySelector('.itemmeta').textContent = (item.code || 'Kode tidak tersedia') + ' · Stok ' + item.stock;
@@ -619,11 +619,14 @@
                         ' · ID: ' + row.id;
                     var stock = document.createElement('div');
                     stock.className = 'match-stock';
-                    stock.textContent = 'Stok tersedia ' + (row.available_stock || row.total_10);
+                    var availableStock = Number(row.available_stock);
+                    if (!Number.isFinite(availableStock)) availableStock = 0;
+                    stock.textContent = 'Stok tersedia ' + availableStock;
                     var choose = document.createElement('button');
                     choose.type = 'button';
                     choose.className = 'btn btn-soft match-select';
-                    choose.textContent = 'Pilih';
+                    choose.textContent = availableStock > 0 ? 'Pilih' : 'Stok habis';
+                    choose.disabled = availableStock <= 0;
                     choose.addEventListener('click', function () {
                         selectInventoryProduct(row.id, code, null, choose);
                     });
@@ -728,16 +731,19 @@
                     name.textContent = match.namabarang || 'Barang tanpa nama';
                     var meta = document.createElement('div');
                     meta.className = 'reference-choice-meta';
+                    var availableStock = Number(match.available_stock);
+                    if (!Number.isFinite(availableStock)) availableStock = 0;
                     meta.textContent = 'Kode: ' + (match.kode_barang || match.kode || item.code) +
                         (match.satuan ? ' · Satuan: ' + match.satuan : '') +
                         (match.tanggal ? ' · Tanggal: ' + match.tanggal : '') +
-                        ' · Stok tersedia: ' + (match.available_stock || match.total_10) + ' · ID: ' + match.id;
+                        ' · Stok tersedia: ' + availableStock + ' · ID: ' + match.id;
                     details.appendChild(name);
                     details.appendChild(meta);
                     var choose = document.createElement('button');
                     choose.type = 'button';
                     choose.className = 'btn btn-soft match-select';
-                    choose.textContent = 'Pilih';
+                    choose.textContent = availableStock > 0 ? 'Pilih' : 'Stok habis';
+                    choose.disabled = availableStock <= 0;
                     choose.addEventListener('click', function () {
                         selectInventoryProduct(match.id, item.code, item, choose);
                     });
@@ -829,6 +835,12 @@
                             pendingInventorySelection = {code: code, matches: matches};
                             renderInventoryMatches(code, matches);
                             setCameraStatus('Ditemukan beberapa data persediaan. Pilih barang yang akan dijual.');
+                            return;
+                        }
+                        if (matches.length === 1 && Number(matches[0].available_stock) <= 0) {
+                            pendingInventorySelection = {code: code, matches: matches};
+                            renderInventoryMatches(code, matches);
+                            setCameraStatus('Data persediaan ditemukan, tetapi stoknya habis.');
                             return;
                         }
                         if (matches.length === 1) {

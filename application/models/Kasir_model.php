@@ -189,7 +189,11 @@ class Kasir_model extends CI_Model
             ->or_where('kode', $code)
             ->group_end();
         $this->db->limit(1);
-        return $this->product_data($this->db->get()->row());
+        $row = $this->db->get()->row();
+        if (!$row || $this->lot_available($row) <= 0) {
+            return null;
+        }
+        return $this->product_data($row);
     }
 
     public function find_inventory_matches($code)
@@ -211,9 +215,6 @@ class Kasir_model extends CI_Model
         foreach ($rows as $row) {
             $total = $this->parse_number(isset($row->total_10) ? $row->total_10 : 0);
             $available = $this->lot_available($row);
-            if ($total <= 0 || $available <= 0) {
-                continue;
-            }
             $matches[] = array(
                 'id' => (int) $row->id,
                 'kode_barang' => (string) (isset($row->kode_barang) ? $row->kode_barang : ''),
