@@ -57,7 +57,9 @@
         .item-name-button:focus-visible{outline:2px solid #198754;outline-offset:3px}.item-name-button:disabled{opacity:.5;cursor:not-allowed}
         .itemmeta{font-size:11px;color:var(--muted);margin-top:4px}
         .item-label{display:block;margin-bottom:4px;color:var(--muted);font-size:10px;font-weight:700}
-        .item-unit{min-width:0;font-size:13px;overflow-wrap:anywhere}.item-total{text-align:right;min-width:0}.item-total strong{display:block;font-size:13px;white-space:nowrap}
+        .item-unit{min-width:0;font-size:13px;overflow-wrap:anywhere}
+        .item-total{text-align:right;min-width:0;padding:7px 8px;border:1px solid var(--line);border-radius:9px;background:#f8fbf9}
+        .item-total strong{display:block;font-size:13px;white-space:nowrap;color:var(--deep)}
         .remove{width:100%;background:#dc3545;border:1px solid #c82333;border-radius:7px;color:#fff;padding:5px 9px;cursor:pointer;font-size:11px;font-weight:700}
         .remove:hover{background:#c82333}.remove:focus-visible{outline:2px solid #a71d2a;outline-offset:2px}
         .item-actions{display:grid;gap:5px}
@@ -106,8 +108,8 @@
         .status.windows-warning.windows-red{color:#ef3b3b}
         .status.windows-warning.windows-gray{color:#777777}
         .only-mobile{display:none}
-        @media(max-width:760px){.topbar{padding:12px 15px}.operator{display:none}main{display:block;margin:14px auto;padding:0 12px}.panel{border-radius:17px}.side{display:grid;margin-top:16px}.panelhead{padding:17px 17px 12px}.scanarea{padding:0 16px 16px}.scanbox{gap:6px}.scanbox input{padding:8px 5px}.btn{padding:10px 11px}.camera{margin:0 16px 14px}.camera-options{margin:0 16px 10px}.inventory-matches{margin:11px 16px 14px}.items-head{padding:14px 16px 9px}.cart{padding:0 16px 13px}.delivery-form{padding:14px 16px}.delivery-grid{grid-template-columns:1fr}.payment{padding:17px 16px 20px}.only-mobile{display:inline}.topbar{position:sticky;top:0;z-index:5}}
-        @media(max-width:760px){.item{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}.item-product,.item-actions{grid-column:1/-1}.item-unit{grid-column:1}.item-total{grid-column:2}.item-actions{display:flex;justify-content:flex-end}.item-actions button{width:auto}.qty,.price{width:100%}}
+        @media(max-width:1024px){.topbar{padding:12px 15px}.operator{display:none}main{display:block;margin:14px auto;padding:0 12px}.panel{border-radius:17px}.side{display:grid;margin-top:16px}.panelhead{padding:17px 17px 12px}.scanarea{padding:0 16px 16px}.scanbox{gap:6px}.scanbox input{padding:8px 5px}.btn{padding:10px 11px}.camera{margin:0 16px 14px}.camera-options{margin:0 16px 10px}.inventory-matches{margin:11px 16px 14px}.items-head{padding:14px 16px 9px}.cart{padding:0 16px 13px}.delivery-form{padding:14px 16px}.delivery-grid{grid-template-columns:1fr}.payment{padding:17px 16px 20px}.only-mobile{display:inline}.topbar{position:sticky;top:0;z-index:5}}
+        @media(max-width:1024px){.item{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}.item-product,.item-actions{grid-column:1/-1}.item-unit,.item-price{grid-column:1}.item-quantity,.item-total{grid-column:2}.item-actions{display:flex;justify-content:flex-end}.item-actions button{width:auto}.qty,.price{width:100%}}
         @media(max-width:380px){.brand small{font-size:9px}.brand{font-size:14px}.brandmark{width:35px;height:35px}.navright a{padding:7px 9px}.paygrid{gap:8px}}
     </style>
 </head>
@@ -434,8 +436,8 @@
                         '<button class="remove" type="button" aria-label="Hapus barang">Hapus</button>' +
                         '<button class="item-name-button" type="button" aria-label="Pilih ulang persediaan untuk barang ini"><span class="itemname"></span></button></div><div class="itemmeta"></div></div>' +
                         '<div class="item-unit"><span class="item-label">Satuan</span><strong class="unit-value"></strong></div>' +
-                        '<label class="item-field"><span class="item-label">Jumlah</span><input class="qty" type="number" min="1" step="1"></label>' +
-                        '<label class="item-field"><span class="item-label">Harga jual</span><input class="price" type="number" min="1" step="1"></label>' +
+                        '<label class="item-field item-quantity"><span class="item-label">Jumlah</span><input class="qty" type="number" min="1" step="1"></label>' +
+                        '<label class="item-field item-price"><span class="item-label">Harga jual</span><input class="price" type="number" min="1" step="1"></label>' +
                         '<div class="item-total"><span class="item-label">Total harga jual</span><strong class="line-total"></strong></div>' +
                         '<div class="item-actions">' +
                         '<button class="reference-list-button" type="button">Ubah</button></div>';
