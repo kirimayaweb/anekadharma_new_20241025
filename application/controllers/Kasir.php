@@ -50,6 +50,15 @@ class Kasir extends CI_Controller
             $user_level = $this->session->userdata('id_user_level');
         }
 
+        $this->load->model('Sys_unit_model');
+        $this->load->model('Sys_konsumen_model');
+        $units = $this->Sys_unit_model->get_active_ordered_by_name();
+        $consumers = $this->Sys_konsumen_model->get_all();
+        if ($this->db->table_exists('sys_konsumen')) {
+            $this->db->order_by('nama_konsumen', 'ASC');
+            $consumers = $this->db->get('sys_konsumen')->result();
+        }
+
         $data = array(
             'lookup_url' => site_url('Kasir/lookup'),
             'checkout_url' => site_url('Kasir/checkout'),
@@ -59,6 +68,8 @@ class Kasir extends CI_Controller
             'logout_url' => site_url('Anekadharmamasuk/logout'),
             'home_url' => site_url('Dashboard'),
             'show_home_button' => !login_is_cashier_penjualan_level($user_level),
+            'units' => $units,
+            'consumers' => $consumers,
         );
         $this->load->view('kasir/index', $data);
     }
@@ -107,11 +118,39 @@ class Kasir extends CI_Controller
             return $this->json_response(array('ok' => false, 'message' => 'Format keranjang tidak valid.'), 400);
         }
 
+        $uuid_unit = trim((string) $this->input->post('uuid_unit', true));
+        $uuid_konsumen = trim((string) $this->input->post('uuid_konsumen', true));
+        $unit_name = '';
+        $consumer_name = '';
+        if ($uuid_unit !== '') {
+            $unit = $this->db->get_where('sys_unit', array('uuid_unit' => $uuid_unit))->row();
+            if ($unit) $unit_name = (string) $unit->nama_unit;
+        }
+        if ($uuid_konsumen !== '') {
+            $consumer = $this->db->get_where('sys_konsumen', array('uuid_konsumen' => $uuid_konsumen))->row();
+            if ($consumer) $consumer_name = (string) $consumer->nama_konsumen;
+            if (!$consumer) {
+                $unit = $this->db->get_where('sys_unit', array('uuid_unit' => $uuid_konsumen))->row();
+                if ($unit) $consumer_name = (string) $unit->nama_unit;
+            }
+        }
+
+        $delivery = array(
+            'spop' => trim((string) $this->input->post('spop', true)),
+            'nmrpesan' => trim((string) $this->input->post('nmrpesan', true)),
+            'uuid_unit' => $uuid_unit,
+            'unit_nama' => $unit_name,
+            'uuid_konsumen' => $uuid_konsumen,
+            'konsumen_nama' => $consumer_name,
+            'tgl_kirim' => trim((string) $this->input->post('tgl_kirim', true)),
+        );
+
         $result = $this->Kasir_model->checkout(
             $items,
             $this->input->post('paid', true),
             $this->session->userdata('sess_iduser'),
-            $this->session->userdata('sess_username')
+            $this->session->userdata('sess_username'),
+            $delivery
         );
         if (!$result['ok']) {
             return $this->json_response($result, 422);

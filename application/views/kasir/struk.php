@@ -36,6 +36,11 @@ $items = $items;
         <div class="meta"><span>No. struk</span><strong><?php echo html_escape($sale->invoice); ?></strong></div>
         <div class="meta"><span>Waktu</span><span><?php echo html_escape($sale->created_at); ?></span></div>
         <div class="meta"><span>Kasir</span><span><?php echo html_escape($sale->cashier_name); ?></span></div>
+        <?php if (!empty($sale->spop)): ?><div class="meta"><span>SPOP</span><span><?php echo html_escape($sale->spop); ?></span></div><?php endif; ?>
+        <?php if (!empty($sale->nmrpesan)): ?><div class="meta"><span>Nomor Pesan</span><span><?php echo html_escape($sale->nmrpesan); ?></span></div><?php endif; ?>
+        <?php if (!empty($sale->unit_nama)): ?><div class="meta"><span>Unit</span><span><?php echo html_escape($sale->unit_nama); ?></span></div><?php endif; ?>
+        <?php if (!empty($sale->konsumen_nama)): ?><div class="meta"><span>Konsumen</span><span><?php echo html_escape($sale->konsumen_nama); ?></span></div><?php endif; ?>
+        <?php if (!empty($sale->tgl_kirim)): ?><div class="meta"><span>Tanggal Kirim</span><span><?php echo html_escape(date('d-m-Y', strtotime($sale->tgl_kirim))); ?></span></div><?php endif; ?>
         <hr class="rule">
         <?php foreach ($items as $item): ?>
             <div class="product">

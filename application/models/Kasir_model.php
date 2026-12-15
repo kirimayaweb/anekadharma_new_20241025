@@ -6,6 +6,35 @@ class Kasir_model extends CI_Model
     private $sales_table = 'kasir_penjualan';
     private $details_table = 'kasir_penjualan_detail';
 
+    public function __construct()
+    {
+        parent::__construct();
+        $this->ensure_delivery_columns();
+    }
+
+    private function ensure_delivery_columns()
+    {
+        if (!$this->db->table_exists($this->sales_table)) {
+            return;
+        }
+
+        $columns = array(
+            'spop' => "ADD `spop` VARCHAR(100) NOT NULL DEFAULT ''",
+            'nmrpesan' => "ADD `nmrpesan` VARCHAR(100) NOT NULL DEFAULT ''",
+            'uuid_unit' => "ADD `uuid_unit` VARCHAR(100) NOT NULL DEFAULT ''",
+            'unit_nama' => "ADD `unit_nama` VARCHAR(255) NOT NULL DEFAULT ''",
+            'uuid_konsumen' => "ADD `uuid_konsumen` VARCHAR(100) NOT NULL DEFAULT ''",
+            'konsumen_nama' => "ADD `konsumen_nama` VARCHAR(255) NOT NULL DEFAULT ''",
+            'tgl_kirim' => "ADD `tgl_kirim` DATE NULL",
+        );
+
+        foreach ($columns as $name => $definition) {
+            if (!$this->db->field_exists($name, $this->sales_table)) {
+                $this->db->query('ALTER TABLE `' . $this->sales_table . '` ' . $definition);
+            }
+        }
+    }
+
     private function parse_number($value)
     {
         $value = preg_replace('/[^0-9,.\-]/', '', trim((string) $value));
@@ -196,7 +225,7 @@ class Kasir_model extends CI_Model
         return $this->lookup_inventory($value, $kind);
     }
 
-    public function checkout($items, $paid, $cashier_id, $cashier_name)
+    public function checkout($items, $paid, $cashier_id, $cashier_name, $delivery = array())
     {
         if (!is_array($items) || count($items) < 1 || count($items) > 100) {
             return array('ok' => false, 'message' => 'Keranjang kosong atau jumlah barang tidak valid.');
@@ -280,6 +309,14 @@ class Kasir_model extends CI_Model
             'total' => $total,
             'paid' => $paid,
             'change_amount' => round($paid - $total, 2),
+            'spop' => substr((string) (isset($delivery['spop']) ? $delivery['spop'] : ''), 0, 100),
+            'nmrpesan' => substr((string) (isset($delivery['nmrpesan']) ? $delivery['nmrpesan'] : ''), 0, 100),
+            'uuid_unit' => substr((string) (isset($delivery['uuid_unit']) ? $delivery['uuid_unit'] : ''), 0, 100),
+            'unit_nama' => substr((string) (isset($delivery['unit_nama']) ? $delivery['unit_nama'] : ''), 0, 255),
+            'uuid_konsumen' => substr((string) (isset($delivery['uuid_konsumen']) ? $delivery['uuid_konsumen'] : ''), 0, 100),
+            'konsumen_nama' => substr((string) (isset($delivery['konsumen_nama']) ? $delivery['konsumen_nama'] : ''), 0, 255),
+            'tgl_kirim' => isset($delivery['tgl_kirim']) && preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $delivery['tgl_kirim'])
+                ? (string) $delivery['tgl_kirim'] : null,
             'created_at' => date('Y-m-d H:i:s'),
         );
         $this->db->insert($this->sales_table, $sale);

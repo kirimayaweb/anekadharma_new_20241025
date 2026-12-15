@@ -5,6 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="theme-color" content="#073b35">
     <title>Kasir | Aneka Dharma</title>
+    <link rel="stylesheet" href="<?php echo base_url('assets/offline-vendor/sweetalert2/11.26.25/sweetalert2.min.css'); ?>">
+    <script src="<?php echo base_url('assets/offline-vendor/sweetalert2/11.26.25/sweetalert2.all.min.js'); ?>"></script>
     <style>
         :root{--ink:#183b38;--muted:#758985;--green:#087b68;--deep:#073b35;--lime:#d9f36a;--line:#e4ece8;--paper:#f4f8f6;--danger:#c94c4c}
         *{box-sizing:border-box}
@@ -51,6 +53,10 @@
         .qty{width:74px;padding:8px;border:1px solid var(--line);border-radius:9px;text-align:center}
         .price{width:130px;padding:8px;border:1px solid var(--line);border-radius:9px;text-align:right}
         .control-label{font-size:11px;color:var(--muted)}
+        .delivery-form{padding:16px 22px;border-top:1px solid var(--line);background:#fcfdfc}
+        .delivery-form h2{margin-bottom:11px}
+        .delivery-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+        .delivery-grid .field select{width:100%;border:1px solid var(--line);border-radius:10px;padding:11px 12px;outline:0;background:white;color:var(--ink)}
         .payment{padding:19px 22px 22px;background:#f8fbf9;border-top:1px solid var(--line)}
         .totalrow{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
         .totalrow span{color:var(--muted);font-size:13px}.total{font-size:24px;font-weight:850;letter-spacing:-.04em;color:var(--deep)}
@@ -68,8 +74,14 @@
         .tips{padding:19px 22px}.tips ul{padding-left:18px;margin:13px 0 0;color:#627871;font-size:13px}.tips li{margin:7px 0}
         .status{position:fixed;left:50%;bottom:22px;transform:translate(-50%,20px);opacity:0;pointer-events:none;background:#173f39;color:white;padding:12px 17px;border-radius:12px;box-shadow:0 10px 24px #002c2360;z-index:10;max-width:calc(100vw - 28px);transition:.2s}
         .status.show{opacity:1;transform:translate(-50%,0)}.status.error{background:#9e3030}
+        .camera-warning-red{color:#ef3b3b!important}
+        .camera-warning-gray{color:#777777!important}
+        .camera-warning strong,.status.windows-warning strong{font-weight:850}
+        .status.windows-warning{background:#fff2f2;border:1px solid #ef3b3b}
+        .status.windows-warning.windows-red{color:#ef3b3b}
+        .status.windows-warning.windows-gray{color:#777777}
         .only-mobile{display:none}
-        @media(max-width:760px){.topbar{padding:12px 15px}.operator{display:none}main{display:block;margin:14px auto;padding:0 12px}.panel{border-radius:17px}.side{display:none}.panelhead{padding:17px 17px 12px}.scanarea{padding:0 16px 16px}.scanbox{gap:6px}.scanbox input{padding:8px 5px}.btn{padding:10px 11px}.camera{margin:0 16px 14px}.camera-options{margin:0 16px 10px}.inventory-matches{margin:11px 16px 14px}.items-head{padding:14px 16px 9px}.cart{padding:0 16px 13px}.payment{padding:17px 16px 20px}.only-mobile{display:inline}.qty{width:67px}.price{width:117px}.topbar{position:sticky;top:0;z-index:5}}
+        @media(max-width:760px){.topbar{padding:12px 15px}.operator{display:none}main{display:block;margin:14px auto;padding:0 12px}.panel{border-radius:17px}.side{display:none}.panelhead{padding:17px 17px 12px}.scanarea{padding:0 16px 16px}.scanbox{gap:6px}.scanbox input{padding:8px 5px}.btn{padding:10px 11px}.camera{margin:0 16px 14px}.camera-options{margin:0 16px 10px}.inventory-matches{margin:11px 16px 14px}.items-head{padding:14px 16px 9px}.cart{padding:0 16px 13px}.delivery-form{padding:14px 16px}.delivery-grid{grid-template-columns:1fr}.payment{padding:17px 16px 20px}.only-mobile{display:inline}.qty{width:67px}.price{width:117px}.topbar{position:sticky;top:0;z-index:5}}
         @media(max-width:380px){.brand small{font-size:9px}.brand{font-size:14px}.brandmark{width:35px;height:35px}.navright a{padding:7px 9px}.paygrid{gap:8px}.price{width:100px}}
     </style>
 </head>
@@ -109,13 +121,43 @@
                     <button class="btn btn-soft" id="camera-button" type="button" aria-label="Buka kamera">📷<span class="only-mobile"> Scan</span></button>
                 </div>
                 <div class="scan-note"><i>●</i><span id="camera-status">Tekan tombol kamera untuk mulai scan barcode.</span></div>
-                <div class="scan-note">Gunakan kamera belakang secara default untuk hasil scan yang lebih maksimal.</div>
-                <div class="scan-note">Jika bunyi scan diblokir browser, sentuh layar sekali untuk mengaktifkannya.</div>
-                <div class="scan-note">Barcode scanner USB/Bluetooth juga bisa langsung digunakan.</div>
             </div>
             <div class="inventory-matches" id="inventory-matches" aria-live="polite"></div>
             <div class="items-head"><h2>Barang belanja</h2><span class="count" id="item-count">0 barang</span></div>
             <div class="cart" id="cart"></div>
+            <div class="delivery-form">
+                <h2>Informasi pengiriman</h2>
+                <div class="delivery-grid">
+                    <div class="field"><label for="spop">Nomor SPOP</label><input id="spop" type="text" autocomplete="off" placeholder="Masukkan nomor SPOP"></div>
+                    <div class="field"><label for="nmrpesan">Nomor Pesan</label><input id="nmrpesan" type="text" autocomplete="off" placeholder="Masukkan nomor pesan"></div>
+                    <div class="field">
+                        <label for="uuid-unit">Unit</label>
+                        <select id="uuid-unit">
+                            <option value="">Pilih unit</option>
+                            <?php foreach ((isset($units) ? $units : array()) as $unit): ?>
+                                <option value="<?php echo html_escape($unit->uuid_unit); ?>"><?php echo html_escape(strtoupper((string) $unit->nama_unit)); ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label for="uuid-konsumen">Konsumen</label>
+                        <select id="uuid-konsumen">
+                            <option value="">Pilih konsumen</option>
+                            <optgroup label="Unit">
+                                <?php foreach ((isset($units) ? $units : array()) as $unit): ?>
+                                    <option value="<?php echo html_escape($unit->uuid_unit); ?>"><?php echo html_escape(strtoupper((string) $unit->nama_unit)); ?> — Unit</option>
+                                <?php endforeach; ?>
+                            </optgroup>
+                            <optgroup label="Konsumen">
+                                <?php foreach ((isset($consumers) ? $consumers : array()) as $consumer): ?>
+                                    <option value="<?php echo html_escape($consumer->uuid_konsumen); ?>"><?php echo html_escape(strtoupper((string) $consumer->nama_konsumen)); ?></option>
+                                <?php endforeach; ?>
+                            </optgroup>
+                        </select>
+                    </div>
+                    <div class="field"><label for="tgl-kirim">Tanggal kirim</label><input id="tgl-kirim" type="date" value="<?php echo date('Y-m-d'); ?>"></div>
+                </div>
+            </div>
             <div class="payment">
                 <div class="totalrow"><span>Total pembayaran</span><strong class="total" id="grand-total">Rp0</strong></div>
                 <div class="paygrid">
@@ -136,6 +178,10 @@
                 <h2>Cara pakai</h2>
                 <ul>
                     <li>Arahkan kamera ke barcode/QR atau gunakan scanner USB/Bluetooth.</li>
+                    <li>Gunakan kamera belakang secara default untuk hasil scan yang lebih maksimal.</li>
+                    <li>Jika kamera dijeda, tekan <strong>Coba lagi</strong> untuk memulai kembali.</li>
+                    <li>Jika bunyi scan diblokir browser, sentuh layar sekali untuk mengaktifkannya.</li>
+                    <li>Barcode scanner USB/Bluetooth juga bisa langsung digunakan.</li>
                     <li>Akses kamera memerlukan izin browser dan halaman HTTPS atau localhost. Alamat localhost hanya berlaku pada perangkat yang menjalankan server.</li>
                     <li>Emulasi iPhone di Chrome hanya mengubah tampilan, bukan menyediakan kamera iPhone virtual. Untuk menguji kamera ponsel, buka halaman ini pada ponsel sebenarnya.</li>
                     <li>Scan kode barang yang tercatat sebagai kode, UUID, atau ID di data persediaan.</li>
@@ -168,6 +214,9 @@
             var inputLookupTimer = null;
             var scanAudioContext = null;
             var scanAudioWarningShown = false;
+            var windowsCameraColorTimer = null;
+            var windowsToastColorTimer = null;
+            var lastProductScan = {};
             var cameraButton = document.getElementById('camera-button');
             var scanInput = document.getElementById('scan-input');
             var cameraFacingSelect = document.getElementById('camera-facing');
@@ -186,11 +235,80 @@
                 }
             });
 
+            function renderWindowsWarning(element, message) {
+                element.textContent = '';
+                var parts = String(message).split(/(kamera laptop)/i);
+                parts.forEach(function (part) {
+                    if (/^kamera laptop$/i.test(part)) {
+                        var bold = document.createElement('strong');
+                        bold.textContent = part;
+                        element.appendChild(bold);
+                    } else {
+                        element.appendChild(document.createTextNode(part));
+                    }
+                });
+            }
+
+            function startWindowsCameraColorChange() {
+                var cameraStatus = document.getElementById('camera-status');
+                window.clearInterval(windowsCameraColorTimer);
+                cameraStatus.classList.add('camera-warning-red');
+                cameraStatus.classList.remove('camera-warning-gray');
+                windowsCameraColorTimer = window.setInterval(function () {
+                    if (cameraStatus.classList.contains('camera-warning-red')) {
+                        cameraStatus.classList.remove('camera-warning-red');
+                        cameraStatus.classList.add('camera-warning-gray');
+                    } else {
+                        cameraStatus.classList.remove('camera-warning-gray');
+                        cameraStatus.classList.add('camera-warning-red');
+                    }
+                }, 800);
+            }
+
+            function stopWindowsCameraColorChange() {
+                window.clearInterval(windowsCameraColorTimer);
+                windowsCameraColorTimer = null;
+                var cameraStatus = document.getElementById('camera-status');
+                cameraStatus.classList.remove('camera-warning-red', 'camera-warning-gray');
+            }
+
+            function startWindowsToastColorChange() {
+                window.clearInterval(windowsToastColorTimer);
+                statusBox.classList.add('windows-red');
+                statusBox.classList.remove('windows-gray');
+                windowsToastColorTimer = window.setInterval(function () {
+                    if (statusBox.classList.contains('windows-red')) {
+                        statusBox.classList.remove('windows-red');
+                        statusBox.classList.add('windows-gray');
+                    } else {
+                        statusBox.classList.remove('windows-gray');
+                        statusBox.classList.add('windows-red');
+                    }
+                }, 800);
+            }
+
+            function stopWindowsToastColorChange() {
+                window.clearInterval(windowsToastColorTimer);
+                windowsToastColorTimer = null;
+                statusBox.classList.remove('windows-red', 'windows-gray');
+            }
+
             function notify(message, error) {
-                statusBox.textContent = message;
+                statusBox.textContent = '';
                 statusBox.className = 'status show' + (error ? ' error' : '');
+                if (/Anda menggunakan laptop Windows/i.test(message)) {
+                    statusBox.className += ' windows-warning';
+                    renderWindowsWarning(statusBox, message);
+                    startWindowsToastColorChange();
+                } else {
+                    stopWindowsToastColorChange();
+                    statusBox.textContent = message;
+                }
                 window.clearTimeout(notify.timeout);
-                notify.timeout = window.setTimeout(function () { statusBox.className = 'status'; }, 3000);
+                notify.timeout = window.setTimeout(function () {
+                    statusBox.className = 'status';
+                    stopWindowsToastColorChange();
+                }, 3000);
             }
 
             function unlockScanAudio() {
@@ -303,19 +421,68 @@
                 return total;
             }
 
-            function addProduct(product) {
+            function escapeAlertText(value) {
+                return String(value == null ? '' : value)
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;')
+                    .replace(/'/g, '&#039;');
+            }
+
+            function showProductScanSuccess(product, quantity, repeated) {
+                if (typeof window.Swal === 'undefined') return;
+                var title = repeated ? 'Tambah Barang' : 'Scan Berhasil';
+                var html = '<div style="text-align:left;line-height:1.75">' +
+                    '<div><strong>Nama barang:</strong> ' + escapeAlertText(product.name) + '</div>' +
+                    '<div><strong>Kode barang:</strong> ' + escapeAlertText(product.code || '-') + '</div>' +
+                    '<div><strong>Satuan:</strong> ' + escapeAlertText(product.unit || '-') + '</div>' +
+                    '<div><strong>Harga jual:</strong> ' + formatMoney(product.price) + '</div>' +
+                    '<div><strong>Stock:</strong> ' + escapeAlertText(product.stock) + '</div>' +
+                    '<div><strong>Jumlah di keranjang:</strong> ' + escapeAlertText(quantity) + '</div>' +
+                    (repeated ? '<div style="margin-top:8px;color:#c62828;font-weight:700">Barang sama sudah di scan dan otomatis ditambahkan jumlahnya.</div>' : '') +
+                    '</div>';
+                window.Swal.fire({
+                    icon: 'success',
+                    iconColor: '#dc3545',
+                    title: title,
+                    html: html,
+                    confirmButtonText: 'OK',
+                    confirmButtonColor: '#087b68',
+                    timer: 2000,
+                    timerProgressBar: true,
+                    allowOutsideClick: true,
+                    allowEscapeKey: true
+                });
+            }
+
+            function addProduct(product, source) {
                 if (Number(product.stock) <= 0) {
                     notify('Stok barang habis.', true);
                     return;
                 }
                 var existing = cart.find(function (item) { return item.key === product.key; });
+                var now = Date.now();
+                var repeated = false;
                 if (existing) {
+                    if (source === 'scan') {
+                        var elapsed = now - (lastProductScan[product.key] || 0);
+                        if (elapsed < 5000) {
+                            showProductScanSuccess(existing, existing.quantity, false);
+                            return;
+                        }
+                        repeated = true;
+                    }
                     if (existing.quantity + 1 > Number(product.stock)) {
                         notify('Jumlah sudah mencapai stok tersedia.', true);
                         return;
                     }
                     existing.quantity += 1;
                     existing.stock = Number(product.stock);
+                    if (source === 'scan') {
+                        lastProductScan[product.key] = now;
+                        showProductScanSuccess(existing, existing.quantity, repeated);
+                    }
                 } else {
                     cart.push({
                         key: product.key,
@@ -326,6 +493,10 @@
                         quantity: 1,
                         price: Number(product.price)
                     });
+                    if (source === 'scan') {
+                        lastProductScan[product.key] = now;
+                        showProductScanSuccess(cart[cart.length - 1], 1, false);
+                    }
                 }
                 updateCart();
                 notify(product.name + ' ditambahkan.');
@@ -382,7 +553,7 @@
                         });
                     })
                     .then(function (data) {
-                        addProduct(data.product);
+                        addProduct(data.product, 'scan');
                         var result = 'Barang ditemukan: ' + data.product.name + ' (kode ' + data.product.code + ').';
                         if (Number(data.product.stock) <= 0) result += ' Stok habis.';
                         setCameraStatus(result);
@@ -688,7 +859,15 @@
             }
 
             function setCameraStatus(message) {
-                document.getElementById('camera-status').textContent = message;
+                var cameraStatus = document.getElementById('camera-status');
+                cameraStatus.textContent = '';
+                if (/Anda menggunakan laptop Windows/i.test(message)) {
+                    renderWindowsWarning(cameraStatus, message);
+                    startWindowsCameraColorChange();
+                } else {
+                    stopWindowsCameraColorChange();
+                    cameraStatus.textContent = message;
+                }
             }
 
             function showCameraReadyStatus() {
@@ -749,6 +928,11 @@
                     return {key: item.key, quantity: item.quantity, price: item.price};
                 })));
                 body.append('paid', String(paid));
+                body.append('spop', document.getElementById('spop').value.trim());
+                body.append('nmrpesan', document.getElementById('nmrpesan').value.trim());
+                body.append('uuid_unit', document.getElementById('uuid-unit').value);
+                body.append('uuid_konsumen', document.getElementById('uuid-konsumen').value);
+                body.append('tgl_kirim', document.getElementById('tgl-kirim').value);
                 if (csrfName) body.append(csrfName, csrfHash);
                 var button = this;
                 button.disabled = true;
