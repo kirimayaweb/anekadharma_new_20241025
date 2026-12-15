@@ -39,7 +39,11 @@
         .scan-note{margin-top:11px;color:var(--muted);font-size:12px;display:flex;gap:7px;align-items:center}
         .scan-note i{color:var(--green);font-style:normal}
         .camera{display:none;margin:0 22px 18px;border-radius:15px;background:#10231f;overflow:hidden;position:relative}
-        .camera video{width:100%;height:150px;display:block;object-fit:cover}.camera .camclose{position:absolute;right:9px;top:9px;z-index:3}
+        .camera video{width:100%;height:320px;display:block;object-fit:contain;background:#10231f}
+        .camera .camclose,.camera .camfullscreen{position:absolute;top:9px;z-index:3}
+        .camera .camclose{right:9px}.camera .camfullscreen{left:9px}
+        .camera.is-fullscreen{position:fixed;inset:0;z-index:1000;width:100vw;height:100vh;height:100dvh;margin:0;border-radius:0;overflow:hidden;background:#000;display:block!important}
+        .camera.is-fullscreen video{width:100%;height:100%;min-height:0;object-fit:contain;background:#000}
         .scan-guide{position:absolute;z-index:2;left:8%;top:50%;width:84%;height:74%;transform:translateY(-50%);border:2px solid #d9f36a;border-radius:12px;box-shadow:0 0 0 999px #0002;pointer-events:none}
         .scan-guide span{position:absolute;left:50%;bottom:calc(100% + 2px);transform:translateX(-50%);padding:3px 8px;border-radius:7px;background:#10231f;color:#fff;font-size:11px;white-space:nowrap}
         .camera-options{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin:0 22px 10px;color:var(--muted);font-size:12px}
@@ -130,6 +134,7 @@
             </div>
             <div class="camera" id="camera-box">
                 <button class="btn btn-light camclose" id="camera-close" type="button">Tutup kamera</button>
+                <button class="btn btn-light camfullscreen" id="camera-fullscreen" type="button">Layar penuh</button>
                 <video id="camera-video" playsinline muted></video>
                 <div class="scan-guide" aria-hidden="true"><span>Posisikan barcode di dalam kotak</span></div>
             </div>
@@ -237,7 +242,10 @@
             var referenceModalItem = null;
             var pendingInventorySelection = null;
             var lookupRequestId = 0;
+            var cameraFullscreenNative = false;
             var cameraButton = document.getElementById('camera-button');
+            var cameraBox = document.getElementById('camera-box');
+            var cameraFullscreenButton = document.getElementById('camera-fullscreen');
             var scanInput = document.getElementById('scan-input');
             var referenceModal = document.getElementById('reference-modal');
             var referenceModalList = document.getElementById('reference-modal-list');
@@ -912,7 +920,65 @@
                 localStorage.setItem('kasir-paper-size', this.value);
             });
 
+            function updateCameraFullscreenState(enabled) {
+                if (enabled) {
+                    cameraBox.classList.add('is-fullscreen');
+                    cameraFullscreenButton.textContent = 'Kembali';
+                    cameraFullscreenButton.setAttribute('aria-label', 'Kembali ke ukuran kamera standar');
+                } else {
+                    cameraBox.classList.remove('is-fullscreen');
+                    cameraFullscreenButton.textContent = 'Layar penuh';
+                    cameraFullscreenButton.setAttribute('aria-label', 'Perbesar kamera ke layar penuh');
+                }
+            }
+
+            function enterCameraFullscreen() {
+                updateCameraFullscreenState(true);
+                if (typeof cameraBox.requestFullscreen !== 'function') return;
+
+                try {
+                    var request = cameraBox.requestFullscreen();
+                    cameraFullscreenNative = true;
+                    if (request && typeof request.catch === 'function') {
+                        request.catch(function (error) {
+                            cameraFullscreenNative = false;
+                            console.warn('Fullscreen browser tidak tersedia; menggunakan mode layar penuh dalam halaman:', error);
+                            setCameraStatus('Mode fullscreen browser tidak tersedia. Area kamera tetap diperbesar.');
+                        });
+                    }
+                } catch (error) {
+                    cameraFullscreenNative = false;
+                    console.warn('Fullscreen browser tidak tersedia; menggunakan mode layar penuh dalam halaman:', error);
+                    setCameraStatus('Mode fullscreen browser tidak tersedia. Area kamera tetap diperbesar.');
+                }
+            }
+
+            function exitCameraFullscreen() {
+                updateCameraFullscreenState(false);
+                if (!cameraFullscreenNative || document.fullscreenElement !== cameraBox) {
+                    cameraFullscreenNative = false;
+                    return;
+                }
+
+                cameraFullscreenNative = false;
+                var exit = document.exitFullscreen();
+                if (exit && typeof exit.catch === 'function') {
+                    exit.catch(function (error) {
+                        console.error('Gagal keluar dari fullscreen kamera:', error);
+                        setCameraStatus('Tidak dapat keluar dari fullscreen kamera: ' + error.message);
+                    });
+                }
+            }
+
+            document.addEventListener('fullscreenchange', function () {
+                if (cameraFullscreenNative && document.fullscreenElement !== cameraBox) {
+                    cameraFullscreenNative = false;
+                    updateCameraFullscreenState(false);
+                }
+            });
+
             function stopCamera() {
+                exitCameraFullscreen();
                 scanning = false;
                 scanLocked = false;
                 lastCameraCode = '';
@@ -1159,6 +1225,7 @@
                 scanLocked = true;
                 window.clearTimeout(scanNoReadTimer);
                 scanNoReadTimer = null;
+                exitCameraFullscreen();
                 scanInput.value = value;
                 playScanBeep();
                 notify('Kode terbaca: ' + value);
@@ -1224,6 +1291,13 @@
             cameraButton.addEventListener('click', function () {
                 unlockScanAudio();
                 startCamera();
+            });
+            cameraFullscreenButton.addEventListener('click', function () {
+                if (cameraBox.classList.contains('is-fullscreen')) {
+                    exitCameraFullscreen();
+                } else {
+                    enterCameraFullscreen();
+                }
             });
             document.getElementById('camera-close').addEventListener('click', function () {
                 stopCamera();
