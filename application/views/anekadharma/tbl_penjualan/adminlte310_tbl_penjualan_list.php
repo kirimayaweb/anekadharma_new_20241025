@@ -1993,7 +1993,29 @@
     var urlMulai = <?php echo json_encode(site_url('Tbl_penjualan/ajax_hpp_persediaan_refresh_start')); ?>;
     var urlBatch = <?php echo json_encode(site_url('Tbl_penjualan/ajax_hpp_persediaan_refresh_batch')); ?>;
     var urlDaftar = <?php echo json_encode(site_url('Tbl_penjualan/index')); ?>;
+    var storageKeyPrefix = 'tbl_penjualan_hpp_refresh_history_v1_';
     var sedangProses = false;
+
+    function punyaRiwayatRefresh(bulan) {
+        try {
+            return window.localStorage.getItem(storageKeyPrefix + bulan) !== null;
+        } catch (error) {
+            if (window.console && typeof window.console.error === 'function') {
+                window.console.error('Riwayat refresh HPP tidak dapat dibaca dari localStorage.', error);
+            }
+            return false;
+        }
+    }
+
+    function simpanRiwayatRefresh(bulan) {
+        try {
+            window.localStorage.setItem(storageKeyPrefix + bulan, new Date().toISOString());
+        } catch (error) {
+            if (window.console && typeof window.console.error === 'function') {
+                window.console.error('Riwayat refresh HPP tidak dapat disimpan ke localStorage.', error);
+            }
+        }
+    }
 
     function aktifkanTombol() {
         sedangProses = false;
@@ -2078,6 +2100,7 @@
                 return;
             }
 
+            simpanRiwayatRefresh(state.bulan);
             Swal.fire({
                 icon: 'success',
                 title: 'Pemulihan HPP selesai',
@@ -2139,6 +2162,7 @@
             }
 
             if (parseInt(response.total, 10) === 0 && otomatis) {
+                simpanRiwayatRefresh(bulan);
                 aktifkanTombol();
                 return;
             }
@@ -2154,6 +2178,7 @@
                 otomatis: otomatis
             };
             if (state.total === 0) {
+                simpanRiwayatRefresh(bulan);
                 Swal.fire({
                     icon: 'info',
                     title: 'HPP Persediaan sudah lengkap',
@@ -2199,7 +2224,11 @@
         });
     }
     jQuery(function() {
-        mulaiRefresh(true);
+        var inputBulan = document.getElementById('bulan_selected');
+        var bulan = inputBulan ? inputBulan.value : '';
+        if (bulan && !punyaRiwayatRefresh(bulan)) {
+            mulaiRefresh(true);
+        }
     });
 })();
 </script>

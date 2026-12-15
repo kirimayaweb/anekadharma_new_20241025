@@ -48,6 +48,10 @@ if (!function_exists('penjualan_modal_datatable_persediaan')) {
 		$kategori_sql = $CI->db->field_exists('kategori', 'persediaan') ? 'p.kategori' : "''";
 		$filter_non_jasa = "LOWER(TRIM(COALESCE({$kategori_sql}, ''))) <> 'jasa'";
 		$sales_picker = isset($request['sales_picker']) && (string) $request['sales_picker'] === '1';
+		$bulan_tgl_jual = sprintf('%04d-%02d', $tahun_jual, $bulan_jual);
+		if ($sales_picker && $bulan_persediaan !== $bulan_tgl_jual) {
+			throw new Exception('Bulan persediaan harus sama dengan bulan dan tahun Tgl Jual.');
+		}
 		if ($all_records && !$sales_picker) {
 			$CI->load->helper('persediaan_display');
 			$stok_mentah_expr = "CAST(NULLIF(REPLACE(TRIM(COALESCE(p.total_10, '')), ',', '.'), '') AS DECIMAL(20,4))";

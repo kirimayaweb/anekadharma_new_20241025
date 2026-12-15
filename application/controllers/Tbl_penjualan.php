@@ -1819,6 +1819,7 @@ class Tbl_penjualan extends CI_Controller
 			'uuid_penjualan' => '',
 			'filter_bulan_penjualan' => $filter_bulan_penjualan,
 			'Data_stock' => array(),
+			'show_camera_scanner' => $this->_penjualan_user_can_view_belum_persediaan(),
 			'action_ubah_detail_nomor_kirim' => site_url('tbl_penjualan/action_ubah_detail_nomor_kirim'),
 		);
 		// 		print_r($data);
@@ -1856,14 +1857,27 @@ class Tbl_penjualan extends CI_Controller
 			$result = penjualan_modal_datatable_persediaan($this, $request);
 			$data_rows = array();
 			$stock_data = array();
+			$can_use_camera_scanner = $this->_penjualan_user_can_view_belum_persediaan();
 			foreach ($result['rows'] as $index => $row) {
 				$stock = isset($row->stok_tersedia) ? (float) $row->stok_tersedia : 0;
-				$data_rows[] = penjualan_modal_format_datatable_row(
+				$data_row = penjualan_modal_format_datatable_row(
 					$row,
 					$index + 1,
 					$stock > 0,
 					true
 				);
+				if ($can_use_camera_scanner) {
+					$scan_identifiers = array();
+					foreach (array('kode_barang', 'kode', 'uuid_barang', 'uuid_persediaan', 'namabarang') as $field) {
+						if (isset($row->$field) && trim((string) $row->$field) !== '') {
+							$scan_identifiers[] = trim((string) $row->$field);
+						}
+					}
+					$data_row[] = implode(' ', $scan_identifiers);
+				} else {
+					$data_row[] = '';
+				}
+				$data_rows[] = $data_row;
 				$stock_data[(int) $row->id] = array(
 					'id' => (int) $row->id,
 					'uuid_persediaan' => isset($row->uuid_persediaan) ? $row->uuid_persediaan : '',
@@ -2162,6 +2176,15 @@ class Tbl_penjualan extends CI_Controller
 
 		$bulan_stock_simpan = trim((string) $this->input->post('bulan_persediaan', TRUE));
 		if (preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $bulan_stock_simpan)) {
+			$bulan_tgl_jual_simpan = penjualan_get_bulan_key_from_tgl($tgl_jual_simpan);
+			if ($bulan_stock_simpan !== $bulan_tgl_jual_simpan) {
+				$this->_respon_simpan_barang(
+					false,
+					'Bulan persediaan harus sama dengan bulan dan tahun Tgl Jual.',
+					$uuid_penjualan
+				);
+				return;
+			}
 			$this->load->helper('persediaan_display');
 			$bulan_record_persediaan = isset($data_barang->tgl_persediaan)
 				? substr(trim((string) $data_barang->tgl_persediaan), 0, 7)
@@ -2487,6 +2510,7 @@ class Tbl_penjualan extends CI_Controller
 			'uuid_penjualan' => $uuid_penjualan,
 			'action_ubah_per_id' => site_url('tbl_penjualan/create_action_nmrkirim_update_per_id_penjualan/'),
 			'action_ubah_detail_nomor_kirim' => site_url('tbl_penjualan/action_ubah_detail_nomor_kirim'),
+			'show_camera_scanner' => $this->_penjualan_user_can_view_belum_persediaan(),
 			'filter_bulan_penjualan' => $filter_bulan_penjualan,
 			'Data_stock' => $Data_stock,
 			'jumlah_barang_penjualan' => is_array($data_penjualan_detail_raw) ? count($data_penjualan_detail_raw) : 0,
