@@ -28,7 +28,9 @@
         .scanbox input{flex:1;min-width:0;border:0;outline:0;background:transparent;padding:9px 10px;color:var(--ink);font-size:16px}
         .inventory-matches{display:none;margin:11px 22px 18px;border:1px solid #d7e7df;border-radius:13px;background:#f8fbf9;padding:10px}
         .inventory-matches.show{display:block}
-        .inventory-matches h3{margin:0 0 8px;font-size:13px}
+        .inventory-matches h3{margin:0 0 8px;font-size:13px;animation:inventory-attention 900ms steps(2,end) infinite}
+        @keyframes inventory-attention{0%,100%{color:#dc3545}50%{color:#777}}
+        @media(prefers-reduced-motion:reduce){.inventory-matches h3{animation:none;color:#dc3545}}
         .match-list{display:grid;gap:6px}
         .match-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:8px 10px;border-radius:9px;background:white;border:1px solid #edf2ef;font-size:12px}
         .match-name{font-weight:750}.match-meta{color:var(--muted);margin-top:2px}.match-stock{font-weight:850;color:#197246;white-space:nowrap}
@@ -606,10 +608,28 @@
                 scanInput.focus();
             }
 
+            function pauseCameraForInventorySelection() {
+                if (scanning) scanLocked = true;
+            }
+
+            function resumeCameraAfterInventorySelection() {
+                if (!scanning || Date.now() - lastCameraCodeSeen <= 900) return;
+                scanLocked = false;
+                lastCameraCode = '';
+            }
+
+            function cancelPendingInventorySelection() {
+                if (!pendingInventorySelection) return;
+                pendingInventorySelection = null;
+                renderInventoryMatches('', []);
+                resumeCameraAfterInventorySelection();
+            }
+
             function finishInventorySelection(code) {
                 if (pendingInventorySelection && pendingInventorySelection.code !== code) return;
                 pendingInventorySelection = null;
                 renderInventoryMatches('', []);
+                resumeCameraAfterInventorySelection();
                 clearScanInput(code);
             }
 
@@ -830,7 +850,10 @@
                     scanInput.focus();
                     return;
                 }
-                if (pendingInventorySelection && pendingInventorySelection.code === code) return;
+                if (pendingInventorySelection) {
+                    if (pendingInventorySelection.code === code) return;
+                    cancelPendingInventorySelection();
+                }
                 var requestId = ++lookupRequestId;
                 pendingInventorySelection = null;
                 scanInput.value = code;
@@ -851,14 +874,16 @@
                         var matches = data.matches || [];
                         if (matches.length > 1) {
                             pendingInventorySelection = {code: code, matches: matches};
+                            pauseCameraForInventorySelection();
                             renderInventoryMatches(code, matches);
-                            setCameraStatus('Ditemukan beberapa data persediaan. Pilih barang yang akan dijual.');
+                            setCameraStatus('Kamera dijeda. Pilih salah satu data persediaan yang akan dijual.');
                             return;
                         }
                         if (matches.length === 1 && Number(matches[0].available_stock) <= 0) {
                             pendingInventorySelection = {code: code, matches: matches};
+                            pauseCameraForInventorySelection();
                             renderInventoryMatches(code, matches);
-                            setCameraStatus('Data persediaan ditemukan, tetapi stoknya habis.');
+                            setCameraStatus('Kamera dijeda. Data persediaan ditemukan, tetapi stoknya habis.');
                             return;
                         }
                         if (matches.length === 1) {
@@ -896,12 +921,14 @@
             scanInput.addEventListener('input', function () {
                 window.clearTimeout(inputLookupTimer);
                 var code = this.value.trim();
+                if (pendingInventorySelection && pendingInventorySelection.code !== code) {
+                    cancelPendingInventorySelection();
+                }
                 if (!code) {
                     renderInventoryMatches('', []);
                     return;
                 }
                 if (/\s/.test(code)) {
-                    pendingInventorySelection = null;
                     renderInventoryMatches('', []);
                     return;
                 }
@@ -1145,7 +1172,7 @@
                 }
 
                 nativeDetectionTimer = window.setInterval(function () {
-                    if (!scanning || nativeDetectionRunning || scanLocked || !nativeBarcodeDetector) return;
+                    if (!scanning || pendingInventorySelection || nativeDetectionRunning || scanLocked || !nativeBarcodeDetector) return;
                     if (!video || video.readyState < 2) return;
                     nativeDetectionRunning = true;
                     nativeBarcodeDetector.detect(video).then(function (barcodes) {
@@ -1216,7 +1243,7 @@
             }
 
             function acceptCameraCode(value) {
-                if (!scanning) return;
+                if (!scanning || pendingInventorySelection) return;
                 value = String(value || '').trim();
                 if (!value) return;
                 lastCameraCodeSeen = Date.now();
@@ -1254,6 +1281,11 @@
 
             function showCameraReadyStatus() {
                 window.clearTimeout(scanNoReadTimer);
+                if (pendingInventorySelection) {
+                    scanLocked = true;
+                    setCameraStatus('Pemindaian dijeda. Pilih data persediaan terlebih dahulu.');
+                    return;
+                }
                 setCameraStatus('Kamera aktif — mendukung QR biasa, QR berlogo, dan berbagai model barcode/QR. Arahkan kode ke kotak scan.');
                 scanNoReadTimer = window.setTimeout(function () {
                     if (scanning) {
