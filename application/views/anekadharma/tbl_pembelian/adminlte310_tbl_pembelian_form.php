@@ -977,10 +977,10 @@ $get_list_data = $x_list_data;
     }
 
     #modal-xl-input-barang .pembelian-kode-opsional-input {
-        flex: 0 1 128px;
-        width: 128px;
-        min-width: 96px;
-        max-width: 128px;
+        flex: 0 1 10.25em;
+        width: 10.25em;
+        min-width: 0;
+        max-width: 10.25em;
         height: calc(2.25rem + 2px) !important;
         min-height: calc(2.25rem + 2px);
         max-height: calc(2.25rem + 2px);
@@ -1066,12 +1066,6 @@ $get_list_data = $x_list_data;
 
         #modal-xl-input-barang .pembelian-kode-opsional-row {
             gap: 0.5rem;
-        }
-
-        #modal-xl-input-barang .pembelian-kode-opsional-input {
-            flex-basis: 96px;
-            width: 96px;
-            max-width: 96px;
         }
 
         #modal-xl-input-barang .pembelian-qr-wrap {
