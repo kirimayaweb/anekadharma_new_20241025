@@ -150,6 +150,7 @@ class Kasir_model extends CI_Model
             'unit' => isset($row->satuan) ? (string) $row->satuan : '',
             'stock' => round($stock, 3),
             'price' => round($price, 2),
+            'hpp' => $this->parse_number(isset($row->hpp) ? $row->hpp : 0),
         );
     }
 
@@ -292,7 +293,7 @@ class Kasir_model extends CI_Model
             }
             $quantity = (int) $item['quantity'];
             $price = round((float) $item['price'], 2);
-            if ($quantity <= 0 || $quantity > 100000 || $price <= 0 || $price > 999999999999) {
+            if ($quantity <= 0 || $quantity > 99999 || $price <= 0 || $price > 999999999) {
                 return array('ok' => false, 'message' => 'Jumlah atau harga barang tidak valid.');
             }
 

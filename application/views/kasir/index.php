@@ -17,7 +17,7 @@
         .brand small{display:block;color:#b9d7cd;font-size:11px;font-weight:500;letter-spacing:.12em;text-transform:uppercase}
         .navright{display:flex;align-items:center;gap:15px}.operator{font-size:13px;color:#d4e7e1}
         .navright a{color:white;text-decoration:none;border:1px solid #ffffff50;border-radius:11px;padding:8px 12px;font-size:13px;font-weight:700}
-        main{max-width:1180px;margin:26px auto;padding:0 18px;display:grid;grid-template-columns:minmax(0,1.35fr) minmax(320px,.8fr);gap:20px;align-items:start}
+        main{max-width:1180px;margin:26px auto;padding:0 18px;display:grid;grid-template-columns:minmax(0,1fr);gap:20px;align-items:start}
         .panel{background:white;border:1px solid var(--line);border-radius:20px;box-shadow:0 12px 32px #164c3d0c;overflow:hidden}
         .panelhead{padding:20px 22px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px}
         h1,h2,p{margin:0}h1{font-size:21px;letter-spacing:-.03em}h2{font-size:16px;letter-spacing:-.02em}
@@ -57,17 +57,19 @@
         .item-name-button:focus-visible{outline:2px solid #198754;outline-offset:3px}.item-name-button:disabled{opacity:.5;cursor:not-allowed}
         .itemmeta{font-size:11px;color:var(--muted);margin-top:4px}
         .item-label{display:block;margin-bottom:4px;color:var(--muted);font-size:10px;font-weight:700}
+        .item-hpp{display:block;margin-top:3px;color:var(--muted);font-size:10px;line-height:1.3;overflow-wrap:anywhere}
         .item-unit{min-width:0;font-size:13px;overflow-wrap:anywhere}
         .item-total{text-align:right;min-width:0;padding:7px 8px;border:1px solid var(--line);border-radius:9px;background:#f8fbf9}
-        .item-total strong{display:block;font-size:13px;white-space:nowrap;color:var(--deep)}
+        .item-total .item-label{font-size:9px;white-space:nowrap}
+        .item-total strong{display:block;font-size:10px;font-weight:800;white-space:nowrap;color:var(--deep)}
         .remove{width:100%;background:#dc3545;border:1px solid #c82333;border-radius:7px;color:#fff;padding:5px 9px;cursor:pointer;font-size:11px;font-weight:700}
         .remove:hover{background:#c82333}.remove:focus-visible{outline:2px solid #a71d2a;outline-offset:2px}
         .item-actions{display:grid;gap:5px}
         .reference-list-button{width:100%;border:1px solid #198754;border-radius:7px;background:#198754;color:#fff;padding:5px 8px;cursor:pointer;font-size:11px;font-weight:700}
         .reference-list-button:hover{background:#157347}.reference-list-button:disabled{opacity:.5;cursor:not-allowed}
         .item-field{display:block;min-width:0}
-        .qty,.price{width:100%;min-width:0;padding:7px;border:1px solid var(--line);border-radius:9px}
-        .qty{text-align:center}.price{text-align:right}
+        .qty,.price{max-width:100%;min-width:0;padding:5px 3px;border:1px solid var(--line);border-radius:9px;font-size:12px}
+        .qty{width:60px;text-align:center}.price{width:90px;text-align:right}
         .delivery-form{padding:16px 22px;border-top:1px solid var(--line);background:#fcfdfc}
         .delivery-form h2{margin-bottom:11px}
         .delivery-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
@@ -82,11 +84,6 @@
         .field .money{font-weight:750;font-size:16px}.field .change{background:#eaf6ed;color:#197246}
         .receipt-size{display:flex;align-items:center;gap:8px;margin-top:12px;color:var(--muted);font-size:12px}
         .receipt-size select{border:1px solid var(--line);border-radius:8px;background:white;padding:6px;color:var(--ink)}
-        .side{display:grid;gap:16px}
-        .summary{padding:20px 22px}
-        .summary-top{display:flex;align-items:center;gap:12px}.summary-icon{width:42px;height:42px;border-radius:13px;background:#e6f4ee;color:var(--green);display:grid;place-items:center;font-size:19px}
-        .summary strong{font-size:18px}.summary p{font-size:12px;color:var(--muted);margin-top:3px}
-        .tips{padding:19px 22px}.tips ul{padding-left:18px;margin:13px 0 0;color:#627871;font-size:13px}.tips li{margin:7px 0}
         .status{position:fixed;left:50%;bottom:22px;transform:translate(-50%,20px);opacity:0;pointer-events:none;background:#173f39;color:white;padding:12px 17px;border-radius:12px;box-shadow:0 10px 24px #002c2360;z-index:10;max-width:calc(100vw - 28px);transition:.2s}
         .status.show{opacity:1;transform:translate(-50%,0)}.status.error{background:#9e3030}
         .kasir-scan-alert{max-width:calc(100vw - 24px)!important}
@@ -108,8 +105,8 @@
         .status.windows-warning.windows-red{color:#ef3b3b}
         .status.windows-warning.windows-gray{color:#777777}
         .only-mobile{display:none}
-        @media(max-width:1024px){.topbar{padding:12px 15px}.operator{display:none}main{display:block;margin:14px auto;padding:0 12px}.panel{border-radius:17px}.side{display:grid;margin-top:16px}.panelhead{padding:17px 17px 12px}.scanarea{padding:0 16px 16px}.scanbox{gap:6px}.scanbox input{padding:8px 5px}.btn{padding:10px 11px}.camera{margin:0 16px 14px}.camera-options{margin:0 16px 10px}.inventory-matches{margin:11px 16px 14px}.items-head{padding:14px 16px 9px}.cart{padding:0 16px 13px}.delivery-form{padding:14px 16px}.delivery-grid{grid-template-columns:1fr}.payment{padding:17px 16px 20px}.only-mobile{display:inline}.topbar{position:sticky;top:0;z-index:5}}
-        @media(max-width:1024px){.item{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}.item-product,.item-actions{grid-column:1/-1}.item-unit,.item-price{grid-column:1}.item-quantity,.item-total{grid-column:2}.item-actions{display:flex;justify-content:flex-end}.item-actions button{width:auto}.qty,.price{width:100%}}
+        @media(max-width:1024px){.topbar{padding:12px 15px}.operator{display:none}main{display:block;margin:14px auto;padding:0 12px}.panel{border-radius:17px}.panelhead{padding:17px 17px 12px}.scanarea{padding:0 16px 16px}.scanbox{gap:6px}.scanbox input{padding:8px 5px}.btn{padding:10px 11px}.camera{margin:0 16px 14px}.camera-options{margin:0 16px 10px}.inventory-matches{margin:11px 16px 14px}.items-head{padding:14px 16px 9px}.cart{padding:0 16px 13px}.delivery-form{padding:14px 16px}.delivery-grid{grid-template-columns:1fr}.payment{padding:17px 16px 20px}.only-mobile{display:inline}.topbar{position:sticky;top:0;z-index:5}}
+        @media(max-width:1024px){.cart{overflow-x:auto}.item{min-width:476px;grid-template-columns:minmax(100px,1.3fr) 36px 60px 90px 110px 55px;align-items:end;gap:5px}.itemmeta{display:none}.item-name-button .itemname{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.item-actions{display:block}.reference-list-button{padding:5px 4px;font-size:10px}}
         @media(max-width:380px){.brand small{font-size:9px}.brand{font-size:14px}.brandmark{width:35px;height:35px}.navright a{padding:7px 9px}.paygrid{gap:8px}}
     </style>
 </head>
@@ -198,26 +195,6 @@
                 </div>
             </div>
         </section>
-        <aside class="side">
-            <section class="panel summary">
-                <div class="summary-top"><div class="summary-icon">⌗</div><div><strong>Kasir siap</strong><p>Scan barcode atau QR produk</p></div></div>
-            </section>
-            <section class="panel tips">
-                <h2>Cara pakai</h2>
-                <ul>
-                    <li>Arahkan kamera ke barcode/QR atau gunakan scanner USB/Bluetooth.</li>
-                    <li>Gunakan kamera belakang secara default untuk hasil scan yang lebih maksimal.</li>
-                    <li>Jika kamera dijeda, tekan <strong>Coba lagi</strong> untuk memulai kembali.</li>
-                    <li>Jika bunyi scan diblokir browser, sentuh layar sekali untuk mengaktifkannya.</li>
-                    <li>Barcode scanner USB/Bluetooth juga bisa langsung digunakan.</li>
-                    <li>Akses kamera memerlukan izin browser dan halaman HTTPS atau localhost. Alamat localhost hanya berlaku pada perangkat yang menjalankan server.</li>
-                    <li>Emulasi iPhone di Chrome hanya mengubah tampilan, bukan menyediakan kamera iPhone virtual. Untuk menguji kamera ponsel, buka halaman ini pada ponsel sebenarnya.</li>
-                    <li>Scan kode barang yang tercatat sebagai kode, UUID, atau ID di data persediaan.</li>
-                    <li>Harga awal mengambil HPP persediaan; koreksi harga jual pada keranjang jika diperlukan.</li>
-                    <li>Hubungkan printer melalui sistem operasi/layanan printer, lalu pilih printer saat dialog cetak.</li>
-                </ul>
-            </section>
-        </aside>
     </main>
     <div class="status" id="status" role="status" aria-live="polite"></div>
     <div class="reference-modal" id="reference-modal" hidden>
@@ -436,8 +413,8 @@
                         '<button class="remove" type="button" aria-label="Hapus barang">Hapus</button>' +
                         '<button class="item-name-button" type="button" aria-label="Pilih ulang persediaan untuk barang ini"><span class="itemname"></span></button></div><div class="itemmeta"></div></div>' +
                         '<div class="item-unit"><span class="item-label">Satuan</span><strong class="unit-value"></strong></div>' +
-                        '<label class="item-field item-quantity"><span class="item-label">Jumlah</span><input class="qty" type="number" min="1" step="1"></label>' +
-                        '<label class="item-field item-price"><span class="item-label">Harga jual</span><input class="price" type="number" min="1" step="1"></label>' +
+                        '<label class="item-field item-quantity"><span class="item-label">Jumlah</span><input class="qty" type="number" min="1" max="99999" step="1"></label>' +
+                        '<label class="item-field item-price"><span class="item-label">Harga jual</span><input class="price" type="number" min="1" max="999999999" step="1"><small class="item-hpp"></small></label>' +
                         '<div class="item-total"><span class="item-label">Total harga jual</span><strong class="line-total"></strong></div>' +
                         '<div class="item-actions">' +
                         '<button class="reference-list-button" type="button">Ubah</button></div>';
@@ -451,18 +428,20 @@
                     });
                     row.querySelector('.line-total').textContent = formatMoney(line);
                     row.querySelector('.qty').value = item.quantity;
-                    row.querySelector('.qty').max = item.stock;
+                    row.querySelector('.qty').max = Math.min(99999, Number(item.stock));
+                    row.querySelector('.price').max = 999999999;
                     row.querySelector('.price').value = item.price;
+                    row.querySelector('.item-hpp').textContent = 'HPP: ' + formatMoney(item.hpp);
                     row.querySelector('.qty').addEventListener('input', function () {
                         var value = Number(this.value);
-                        if (!this.value || value < 1 || value % 1 !== 0 || value > item.stock) return;
+                        if (!this.value || value < 1 || value % 1 !== 0 || value > 99999 || value > item.stock) return;
                         item.quantity = value;
                         row.querySelector('.line-total').textContent = formatMoney(value * item.price);
                         refreshCartSummary();
                     });
                     row.querySelector('.price').addEventListener('input', function () {
                         var value = Number(this.value);
-                        if (!this.value || !Number.isFinite(value) || value < 1) return;
+                        if (!this.value || !Number.isFinite(value) || value < 1 || value > 999999999) return;
                         item.price = Math.round(value * 100) / 100;
                         row.querySelector('.line-total').textContent = formatMoney(item.quantity * item.price);
                         refreshCartSummary();
@@ -475,8 +454,8 @@
                     });
                     row.querySelector('.qty').addEventListener('change', function () {
                         var value = Number(this.value);
-                        if (!value || value < 1 || value % 1 !== 0 || value > item.stock) {
-                            notify('Jumlah melebihi stok tersedia.', true);
+                        if (!value || value < 1 || value % 1 !== 0 || value > 99999 || value > item.stock) {
+                            notify('Jumlah maksimal 99.999 dan tidak boleh melebihi stok tersedia.', true);
                             this.value = item.quantity;
                             return;
                         }
@@ -485,8 +464,8 @@
                     });
                     row.querySelector('.price').addEventListener('change', function () {
                         var value = Number(this.value);
-                        if (!value || value < 1) {
-                            notify('Harga jual harus lebih dari nol.', true);
+                        if (!value || value < 1 || value > 999999999) {
+                            notify('Harga jual harus antara Rp1 dan Rp999.999.999.', true);
                             this.value = item.price;
                             return;
                         }
@@ -558,8 +537,8 @@
                         }
                         repeated = true;
                     }
-                    if (existing.quantity + 1 > Number(product.stock)) {
-                        notify('Jumlah sudah mencapai stok tersedia.', true);
+                    if (existing.quantity + 1 > Math.min(Number(product.stock), 99999)) {
+                        notify('Jumlah sudah mencapai batas jumlah atau stok tersedia.', true);
                         return false;
                     }
                     existing.quantity += 1;
@@ -570,6 +549,7 @@
                         existing.code = product.code;
                         existing.unit = product.unit;
                         existing.price = Number(product.price);
+                        existing.hpp = Number(product.hpp);
                     }
                     if (source === 'scan') {
                         lastProductScan[product.key] = now;
@@ -584,7 +564,8 @@
                         unit: product.unit,
                         stock: Number(product.stock),
                         quantity: 1,
-                        price: Number(product.price)
+                        price: Number(product.price),
+                        hpp: Number(product.hpp)
                     });
                     if (source === 'scan') {
                         lastProductScan[product.key] = now;
@@ -692,6 +673,7 @@
                 currentItem.unit = product.unit;
                 currentItem.stock = Number(product.stock);
                 currentItem.price = Number(product.price);
+                currentItem.hpp = Number(product.hpp);
                 updateCart();
                 showProductScanSuccess(currentItem, currentItem.quantity, false, 'reference');
                 notify(product.name + ' dipilih dari referensi persediaan.');
