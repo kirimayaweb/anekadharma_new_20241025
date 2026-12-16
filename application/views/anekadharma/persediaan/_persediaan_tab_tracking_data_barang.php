@@ -105,7 +105,7 @@
         min-width: 0;
     }
 
-    @media (max-width: 767.98px) {
+    @media (max-width: <?php echo mobile_view_max_width(); ?>) {
         #panel-persediaan-tracking .tracking-detail-layout {
             grid-template-columns: 44px minmax(0, 1fr);
         }

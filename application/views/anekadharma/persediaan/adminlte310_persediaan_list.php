@@ -3398,7 +3398,7 @@
             justify-content: flex-start;
         }
     }
-    @media (min-width: 992px) and (max-width: 1399.98px) {
+    @media (min-width: <?php echo desktop_view_min_width(992); ?>) and (max-width: 1399.98px) {
         .gen-recalc-actions {
             width: 100%;
         }
@@ -4255,7 +4255,7 @@
         gap: 0.75rem 1.25rem;
         margin-top: 0.5rem;
     }
-    @media (min-width: 768px) {
+    @media (min-width: <?php echo desktop_view_min_width(); ?>) {
         .gen-prod-riil-head-metrics {
             margin-top: 0;
         }
@@ -4558,7 +4558,7 @@
         font-size: 12px;
     }
 
-    @media (max-width: 767.98px) {
+    @media (max-width: <?php echo mobile_view_max_width(); ?>) {
         body.persediaan-page {
             background: #f1f5fb;
         }

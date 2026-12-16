@@ -465,7 +465,7 @@
         margin: 0 auto;
     }
 
-    @media (max-width: 767.98px) {
+    @media (max-width: <?php echo mobile_view_max_width(); ?>) {
         body.purchase-jasa-payment-supplier-page {
             background: #f1f5fb;
         }

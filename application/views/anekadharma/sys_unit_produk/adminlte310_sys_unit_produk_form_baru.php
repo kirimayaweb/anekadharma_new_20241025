@@ -928,7 +928,7 @@ foreach ($data_penjualan_per_uuid_penjualan as $list_data) {
         font-weight: 600;
     }
 
-    @media (max-width: 767.98px) {
+    @media (max-width: <?php echo mobile_view_max_width(); ?>) {
         body.sys-unit-produk-create-page .content-header {
             padding: 8px 12px;
         }
