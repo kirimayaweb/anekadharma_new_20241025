@@ -318,6 +318,98 @@ scratch. This page gets rid of all links and provides the needed markup only.
         animation: none;
       }
     }
+
+    @media (max-width: 767.98px) {
+      body.accounting-mobile-page .content-wrapper {
+        overflow-x: hidden;
+      }
+
+      body.accounting-mobile-page .content-header {
+        padding: 8px 0;
+      }
+
+      body.accounting-mobile-page .content {
+        padding: 0 8px;
+      }
+
+      body.accounting-mobile-page .content-wrapper .container-fluid {
+        padding-left: 8px;
+        padding-right: 8px;
+      }
+
+      body.accounting-mobile-page .content-wrapper .card-header,
+      body.accounting-mobile-page .content-wrapper .card-body {
+        padding: 12px;
+      }
+
+      body.accounting-mobile-page .content-wrapper .row > [class*="col-"] {
+        flex: 0 0 100%;
+        max-width: 100%;
+      }
+
+      body.accounting-mobile-page .content-wrapper input,
+      body.accounting-mobile-page .content-wrapper select,
+      body.accounting-mobile-page .content-wrapper textarea,
+      body.accounting-mobile-page .content-wrapper .btn {
+        max-width: 100%;
+      }
+
+      body.accounting-mobile-page .content-wrapper input,
+      body.accounting-mobile-page .content-wrapper select,
+      body.accounting-mobile-page .content-wrapper textarea {
+        font-size: 16px;
+      }
+
+      body.accounting-mobile-page .content-wrapper .kas-kecil-mobile-amount {
+        font-size: 16px !important;
+      }
+
+      body.accounting-mobile-page .content-wrapper .btn {
+        white-space: normal;
+      }
+
+      body.accounting-mobile-page .content-wrapper .input-group {
+        width: 100%;
+      }
+
+      body.accounting-mobile-page .dataTables_wrapper {
+        width: 100% !important;
+        max-width: 100%;
+      }
+
+      body.accounting-mobile-page .dataTables_scroll {
+        max-width: 100%;
+      }
+
+      body.accounting-mobile-page .dataTables_scrollBody,
+      body.accounting-mobile-page .table-responsive,
+      body.accounting-mobile-page .accounting-mobile-table-scroll {
+        max-width: 100%;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+      }
+
+      body.accounting-mobile-page .accounting-mobile-table-scroll {
+        width: 100%;
+      }
+
+      body.accounting-mobile-page .dataTables_filter label {
+        display: block;
+      }
+
+      body.accounting-mobile-page .dataTables_filter input {
+        display: block;
+        width: 100% !important;
+        max-width: 100%;
+        margin-left: 0;
+      }
+
+      body.accounting-mobile-page .modal-dialog {
+        width: calc(100% - 16px);
+        max-width: calc(100% - 16px);
+        margin: 8px auto;
+      }
+    }
   </style>
   <script src="<?php echo base_url();?>assets/offline-vendor/jquery/3.5.1/jquery.js"></script>
 </head>
@@ -369,9 +461,36 @@ scratch. This page gets rid of all links and provides the needed markup only.
     && in_array($current_method, array('', 'index'), true);
   $is_pembelian_jasa_pembayaran_supplier_page = $current_controller === 'tbl_pembelian_jasa'
     && $current_method === 'pembayaran_ke_supplier';
-  $use_mobile_menu = $is_dashboard_page || $is_sys_unit_produk_page || $is_sys_unit_produk_create_produksi_page || $is_persediaan_page || $is_penjualan_list_page || $is_penjualan_jasa_list_page || $is_penjualan_jasa_create_page || $is_penjualan_jasa_input_jasa_page || $is_penjualan_create_page || $is_penjualan_input_barang_page || $is_pembelian_pecah_satuan_page || $is_pembelian_pecah_satuan_proses_page || $is_pembelian_pembayaran_supplier_page || $is_pembelian_uraian_page || $is_pembelian_create_page || $is_pembelian_list_page || $is_pembelian_jasa_list_page || $is_pembelian_jasa_create_page || $is_pembayaran_dari_konsumen_page || $is_bea_operasional_list_page || $is_pembelian_jasa_pembayaran_supplier_page;
+  $is_pembelian_setting_kode_akun_page = $current_controller === 'tbl_pembelian'
+    && $current_method === 'setting_kode_akun_pembelian2';
+  $is_penjualan_setting_kode_akun_page = $current_controller === 'tbl_penjualan'
+    && $current_method === 'setting_kode_akun_penjualan2';
+  $accounting_mobile_routes = array(
+    'tbl_pembelian' => array('jurnal_pembelian2'),
+    'tbl_penjualan' => array('setting_kode_akun_penjualan2', 'rekappenjualanperbarang', 'jurnal_penjualan2'),
+    'jurnal_kas' => array('', 'index', 'jurnal_penerimaan_kas', 'jurnal_pengeluaran_kas'),
+    'lap_jurnal_kas' => array('', 'index', 'cari_between_date'),
+    'jurnal_umum' => array('', 'index'),
+    'jurnal_penyesuaian' => array('', 'index'),
+    'buku_besar' => array('', 'index'),
+    'tbl_neraca_data' => array('', 'index'),
+    'tbl_laba_rugi' => array('', 'index', 'laporan'),
+    'neraca_saldo' => array('', 'index'),
+    'tbl_uang_muka_didepan' => array('', 'index', 'pemasukan_uang_muka_didepan'),
+    'tbl_pendapatan_lain_lain' => array('', 'index', 'create'),
+    'tbl_kas_kecil' => array('', 'index', 'pemasukan_kas_kecil', 'pengeluaran_kas_kecil'),
+    'bukubank' => array('', 'index', 'create'),
+    'sys_bank' => array('', 'index', 'create'),
+    'sys_kode_akun' => array('', 'index', 'create'),
+    'persediaan' => array('', 'index', 'search'),
+    'tbl_penyusutan' => array('', 'index', 'input_list_data_baru'),
+    'tbl_penjualan_accounting' => array('', 'index', 'create', 'kasir_penjualan')
+  );
+  $is_accounting_mobile_page = isset($accounting_mobile_routes[$current_controller])
+    && in_array($current_method, $accounting_mobile_routes[$current_controller], true);
+  $use_mobile_menu = $is_dashboard_page || $is_sys_unit_produk_page || $is_sys_unit_produk_create_produksi_page || $is_persediaan_page || $is_penjualan_list_page || $is_penjualan_jasa_list_page || $is_penjualan_jasa_create_page || $is_penjualan_jasa_input_jasa_page || $is_penjualan_create_page || $is_penjualan_input_barang_page || $is_pembelian_pecah_satuan_page || $is_pembelian_pecah_satuan_proses_page || $is_pembelian_pembayaran_supplier_page || $is_pembelian_uraian_page || $is_pembelian_create_page || $is_pembelian_list_page || $is_pembelian_jasa_list_page || $is_pembelian_jasa_create_page || $is_pembayaran_dari_konsumen_page || $is_bea_operasional_list_page || $is_pembelian_jasa_pembayaran_supplier_page || $is_pembelian_setting_kode_akun_page || $is_penjualan_setting_kode_akun_page || $is_accounting_mobile_page;
 ?>
-<body class="hold-transition layout-top-nav<?php echo $is_dashboard_page ? ' dashboard-page' : ''; ?><?php echo $is_sys_unit_produk_page ? ' sys-unit-produk-page' : ''; ?><?php echo $is_sys_unit_produk_create_produksi_page ? ' sys-unit-produk-create-page' : ''; ?><?php echo $is_persediaan_page ? ' persediaan-page' : ''; ?><?php echo $is_penjualan_list_page ? ' penjualan-list-page' : ''; ?><?php echo $is_penjualan_jasa_list_page ? ' penjualan-jasa-list-page' : ''; ?><?php echo $is_penjualan_jasa_create_page ? ' penjualan-jasa-create-page' : ''; ?><?php echo $is_penjualan_jasa_input_jasa_page ? ' penjualan-jasa-input-jasa-page' : ''; ?><?php echo $is_penjualan_create_page ? ' penjualan-create-page' : ''; ?><?php echo $is_penjualan_input_barang_page ? ' penjualan-input-barang-page' : ''; ?><?php echo $is_pembelian_pecah_satuan_page ? ' purchase-pecah-satuan-page' : ''; ?><?php echo $is_pembelian_pecah_satuan_proses_page ? ' purchase-pecah-satuan-proses-page' : ''; ?><?php echo $is_pembelian_pembayaran_supplier_page ? ' purchase-payment-supplier-page' : ''; ?><?php echo $is_pembelian_uraian_page ? ' purchase-uraian-page' : ''; ?><?php echo $is_pembelian_create_page ? ' purchase-create-page' : ''; ?><?php echo $is_pembelian_list_page ? ' purchase-list-page' : ''; ?><?php echo $is_pembelian_jasa_list_page ? ' purchase-jasa-list-page' : ''; ?><?php echo $is_pembelian_jasa_create_page ? ' purchase-jasa-create-page' : ''; ?><?php echo $is_pembayaran_dari_konsumen_page ? ' customer-payment-list-page' : ''; ?><?php echo $is_bea_operasional_list_page ? ' bea-operasional-list-page' : ''; ?><?php echo $is_pembelian_jasa_pembayaran_supplier_page ? ' purchase-jasa-payment-supplier-page' : ''; ?><?php echo $use_mobile_menu ? ' mobile-menu-page' : ''; ?>">
+<body class="hold-transition layout-top-nav<?php echo $is_dashboard_page ? ' dashboard-page' : ''; ?><?php echo $is_sys_unit_produk_page ? ' sys-unit-produk-page' : ''; ?><?php echo $is_sys_unit_produk_create_produksi_page ? ' sys-unit-produk-create-page' : ''; ?><?php echo $is_persediaan_page ? ' persediaan-page' : ''; ?><?php echo $is_penjualan_list_page ? ' penjualan-list-page' : ''; ?><?php echo $is_penjualan_jasa_list_page ? ' penjualan-jasa-list-page' : ''; ?><?php echo $is_penjualan_jasa_create_page ? ' penjualan-jasa-create-page' : ''; ?><?php echo $is_penjualan_jasa_input_jasa_page ? ' penjualan-jasa-input-jasa-page' : ''; ?><?php echo $is_penjualan_create_page ? ' penjualan-create-page' : ''; ?><?php echo $is_penjualan_input_barang_page ? ' penjualan-input-barang-page' : ''; ?><?php echo $is_pembelian_pecah_satuan_page ? ' purchase-pecah-satuan-page' : ''; ?><?php echo $is_pembelian_pecah_satuan_proses_page ? ' purchase-pecah-satuan-proses-page' : ''; ?><?php echo $is_pembelian_pembayaran_supplier_page ? ' purchase-payment-supplier-page' : ''; ?><?php echo $is_pembelian_uraian_page ? ' purchase-uraian-page' : ''; ?><?php echo $is_pembelian_create_page ? ' purchase-create-page' : ''; ?><?php echo $is_pembelian_list_page ? ' purchase-list-page' : ''; ?><?php echo $is_pembelian_jasa_list_page ? ' purchase-jasa-list-page' : ''; ?><?php echo $is_pembelian_jasa_create_page ? ' purchase-jasa-create-page' : ''; ?><?php echo $is_pembayaran_dari_konsumen_page ? ' customer-payment-list-page' : ''; ?><?php echo $is_bea_operasional_list_page ? ' bea-operasional-list-page' : ''; ?><?php echo $is_pembelian_jasa_pembayaran_supplier_page ? ' purchase-jasa-payment-supplier-page' : ''; ?><?php echo $is_pembelian_setting_kode_akun_page ? ' purchase-setting-kode-akun-page' : ''; ?><?php echo $is_penjualan_setting_kode_akun_page ? ' sales-setting-kode-akun-page' : ''; ?><?php echo $is_accounting_mobile_page ? ' accounting-mobile-page' : ''; ?><?php echo $use_mobile_menu ? ' mobile-menu-page' : ''; ?>">
   <div class="wrapper">
 
     <!-- Navbar -->
@@ -788,15 +907,22 @@ scratch. This page gets rid of all links and provides the needed markup only.
 
     $(document).ready(function() {
       var $table = $('#tglSPOPFreeze');
-      if ($table.length && $.fn.DataTable && !$table.is('[data-skip-layout-datatable="true"]')) {
+      if ($table.length && $.fn.DataTable && !$table.is('[data-skip-layout-datatable="true"]')
+        && !$.fn.DataTable.isDataTable($table[0])) {
+        var isMobileViewport = window.matchMedia && window.matchMedia('(max-width: 767.98px)').matches;
         var isMobileSupplierJasaPayments = $('body').hasClass('purchase-jasa-payment-supplier-page')
-          && window.matchMedia('(max-width: 767.98px)').matches;
+          && isMobileViewport;
+        var isMobileSettingKodeAkun = $('body').hasClass('purchase-setting-kode-akun-page')
+          && isMobileViewport;
+        var isMobileAccountingPage = $('body').hasClass('accounting-mobile-page')
+          && isMobileViewport;
+        var isMobileResponsiveTable = isMobileSupplierJasaPayments || isMobileSettingKodeAkun || isMobileAccountingPage;
         var table = $table.DataTable({
-          responsive: isMobileSupplierJasaPayments,
-          autoWidth: !isMobileSupplierJasaPayments,
-          scrollX: !isMobileSupplierJasaPayments,
-          scrollY: isMobileSupplierJasaPayments ? false : "700px",
-          scrollCollapse: !isMobileSupplierJasaPayments,
+          responsive: isMobileResponsiveTable,
+          autoWidth: !isMobileResponsiveTable,
+          scrollX: !isMobileResponsiveTable,
+          scrollY: isMobileResponsiveTable ? false : "700px",
+          scrollCollapse: !isMobileResponsiveTable,
           paging: true,
           columnDefs: isMobileSupplierJasaPayments ? [
             { responsivePriority: 1, targets: 1 },
@@ -806,15 +932,39 @@ scratch. This page gets rid of all links and provides the needed markup only.
             { responsivePriority: 5, targets: 8 },
             { responsivePriority: 6, targets: 0 },
             { responsivePriority: 7, targets: [4, 5, 6] }
-          ] : []
+          ] : (isMobileSettingKodeAkun ? [
+            { responsivePriority: 1, targets: 1 },
+            { responsivePriority: 2, targets: 2 },
+            { responsivePriority: 3, targets: 4 },
+            { responsivePriority: 4, targets: 6 },
+            { responsivePriority: 5, targets: 11 },
+            { responsivePriority: 6, targets: 12 },
+            { responsivePriority: 7, targets: 0 }
+          ] : [])
         });
 
-        if (!isMobileSupplierJasaPayments && $.fn.dataTable && $.fn.dataTable.FixedColumns) {
+        if (!isMobileResponsiveTable && $.fn.dataTable && $.fn.dataTable.FixedColumns) {
           initializeFixedColumnsIfTableExists(table, {
             leftColumns: 3,
           });
         }
       }
+    });
+
+    $(window).on('load.accountingMobileTables', function() {
+      if (!$('body').hasClass('accounting-mobile-page')
+        || !window.matchMedia
+        || !window.matchMedia('(max-width: 767.98px)').matches) {
+        return;
+      }
+
+      $('section.content table').each(function() {
+        var $table = $(this);
+        if ($table.closest('.dataTables_scroll, .table-responsive, .accounting-mobile-table-scroll, .jurnal-penjualan-tab-table-wrap, .jurnal-penjualan-unit-table-wrap').length) {
+          return;
+        }
+        $table.wrap('<div class="accounting-mobile-table-scroll"></div>');
+      });
     });
 
     $(document).ready(function() {

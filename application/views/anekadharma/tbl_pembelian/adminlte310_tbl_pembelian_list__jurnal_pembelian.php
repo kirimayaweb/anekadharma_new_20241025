@@ -1268,10 +1268,14 @@
             $('#tglSPOPFreeze').DataTable().destroy();
         }
 
+        var isMobile = $('body').hasClass('accounting-mobile-page')
+            && window.matchMedia
+            && window.matchMedia('(max-width: 767.98px)').matches;
         tableJurnalPembelian = $('#tglSPOPFreeze').DataTable({
                 "dom": "rt",
-                "scrollY": 900,
-                "scrollCollapse": true,
+                "scrollX": isMobile,
+                "scrollY": isMobile ? false : 900,
+                "scrollCollapse": !isMobile,
                 "paging": false,
                 "info": false,
                 "searching": true,

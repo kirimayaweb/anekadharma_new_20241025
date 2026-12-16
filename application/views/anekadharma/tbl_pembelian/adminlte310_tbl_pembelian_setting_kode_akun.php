@@ -101,12 +101,12 @@
                 <div class="card card-primary">
                     <div class="card-header">
 
-                        <div class="row">
-                            <div class="col-md-2" text-align="left"><strong>SETTING KODE AKUN PEMBELIAN</strong></div>
-                            <div class="col-md-8">
+                        <div class="row setting-kode-akun-header-row">
+                            <div class="col-md-2 setting-kode-akun-title" text-align="left"><strong>SETTING KODE AKUN PEMBELIAN</strong></div>
+                            <div class="col-md-8 setting-kode-akun-filter">
                                 <?php $action_cari_setting_kode_akun = site_url('tbl_pembelian/cari_between_date_setting_kode_akun'); ?>
                                 <form id="form-cari-setting-kode-akun" action="<?php echo $action_cari_setting_kode_akun; ?>" method="post">
-                                    <div class="row">
+                                    <div class="row setting-kode-akun-filter-row">
                                         <div class="col-md-4">
                                             <div class="input-group date" id="tgl_awal" data-target-input="nearest">
                                                 <input type="text" class="form-control datetimepicker-input" data-target="#tgl_awal" name="tgl_awal" value="<?php echo $Get_date_awal; ?>" required autocomplete="off" />
@@ -130,7 +130,7 @@
                                     </div>
                                 </form>
                             </div>
-                            <div class="col-md-2" text-align="right" align="right">
+                            <div class="col-md-2 setting-kode-akun-export" text-align="right" align="right">
                                 <input type="hidden" id="excel-export-ids" value="<?php echo htmlspecialchars($excel_export_ids_str, ENT_QUOTES, 'UTF-8'); ?>" />
                                 <button type="button" class="btn btn-success btn-block" onclick="cetakExcelSettingKodeAkun(); return false;">
                                     <i class="fa fa-file-excel-o" aria-hidden="true"></i> Cetak ke Excel
@@ -622,6 +622,17 @@
 
                         </table>
 
+                        <div class="setting-kode-akun-mobile-totals" aria-live="polite">
+                            <div class="setting-kode-akun-total-card">
+                                <span>Total Lunas</span>
+                                <strong id="setting-kode-mobile-total-lunas"><?php echo number_format($TOTAL_LUNAS, 2, ',', '.'); ?></strong>
+                            </div>
+                            <div class="setting-kode-akun-total-card setting-kode-akun-total-hutang">
+                                <span>Total Hutang</span>
+                                <strong id="setting-kode-mobile-total-hutang"><?php echo number_format($TOTAL_HUTANG, 2, ',', '.'); ?></strong>
+                            </div>
+                        </div>
+
                             </div><!-- /.tab-pane setting kode -->
 
                             <div class="tab-pane fade<?php echo $tab_compare_active ? ' show active' : ''; ?>" id="panel-compare-manual-online" role="tabpanel" aria-labelledby="tab-compare-manual-online">
@@ -932,9 +943,178 @@
         font-size: 0.95rem !important;
         text-align: left !important;
     }
+    .setting-kode-akun-mobile-totals {
+        display: none;
+    }
+    @media (max-width: 767.98px) {
+        body.purchase-setting-kode-akun-page .content-wrapper {
+            overflow-x: hidden;
+        }
+        body.purchase-setting-kode-akun-page .card-header {
+            padding: 0.75rem;
+        }
+        body.purchase-setting-kode-akun-page .setting-kode-akun-header-row {
+            margin-left: 0;
+            margin-right: 0;
+        }
+        body.purchase-setting-kode-akun-page .setting-kode-akun-header-row > [class*="col-"] {
+            flex: 0 0 100%;
+            max-width: 100%;
+            padding-left: 0;
+            padding-right: 0;
+            margin-bottom: 0.65rem;
+        }
+        body.purchase-setting-kode-akun-page .setting-kode-akun-title {
+            text-align: center;
+        }
+        body.purchase-setting-kode-akun-page .setting-kode-akun-filter-row {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) 30px minmax(0, 1fr);
+            gap: 0.5rem;
+            margin: 0;
+        }
+        body.purchase-setting-kode-akun-page .setting-kode-akun-filter-row > [class*="col-"] {
+            width: auto;
+            max-width: none;
+            padding-left: 0;
+            padding-right: 0;
+        }
+        body.purchase-setting-kode-akun-page .setting-kode-akun-filter-row > .col-md-1 {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        body.purchase-setting-kode-akun-page .setting-kode-akun-filter-row > .col-md-3 {
+            grid-column: 1 / -1;
+        }
+        body.purchase-setting-kode-akun-page .card-body {
+            padding: 0.75rem;
+        }
+        body.purchase-setting-kode-akun-page .nav-tabs.setting-kode-akun-pembelian-tabs {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        body.purchase-setting-kode-akun-page .nav-tabs.setting-kode-akun-pembelian-tabs .nav-item {
+            min-width: 0;
+        }
+        body.purchase-setting-kode-akun-page .nav-tabs.setting-kode-akun-pembelian-tabs .nav-link {
+            height: 100%;
+            margin-right: 0;
+            padding: 0.55rem 0.35rem;
+            text-align: center;
+            white-space: normal;
+        }
+        body.purchase-setting-kode-akun-page #tglSPOPFreeze {
+            width: 100% !important;
+        }
+        body.purchase-setting-kode-akun-page #tglSPOPFreeze thead th,
+        body.purchase-setting-kode-akun-page #tglSPOPFreeze tbody td {
+            white-space: normal;
+        }
+        body.purchase-setting-kode-akun-page #tglSPOPFreeze tfoot,
+        body.purchase-setting-kode-akun-page #tglSPOPFreeze_wrapper .dataTables_scrollFoot {
+            display: none;
+        }
+        body.purchase-setting-kode-akun-page #tglSPOPFreeze_wrapper .dataTables_filter label {
+            display: block;
+            text-align: left;
+        }
+        body.purchase-setting-kode-akun-page #tglSPOPFreeze_wrapper .dataTables_filter input {
+            display: block;
+            width: 100% !important;
+            max-width: 100%;
+            margin-left: 0;
+        }
+        body.purchase-setting-kode-akun-page .setting-kode-akun-mobile-totals {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 0.5rem;
+            margin-top: 0.75rem;
+        }
+        body.purchase-setting-kode-akun-page .setting-kode-akun-total-card {
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+            padding: 0.65rem;
+            border: 1px solid #dee2e6;
+            border-radius: 0.25rem;
+            background: #f8f9fa;
+        }
+        body.purchase-setting-kode-akun-page .setting-kode-akun-total-card strong {
+            overflow-wrap: anywhere;
+            font-size: 0.95rem;
+        }
+        body.purchase-setting-kode-akun-page .setting-kode-akun-total-hutang strong {
+            color: #dc3545;
+        }
+        body.purchase-setting-kode-akun-page .compare-toolbar-row {
+            margin-left: 0;
+            margin-right: 0;
+        }
+        body.purchase-setting-kode-akun-page .compare-toolbar-row > .col-auto {
+            flex: 0 0 100%;
+            max-width: 100%;
+            padding-left: 0;
+            padding-right: 0;
+        }
+        body.purchase-setting-kode-akun-page .compare-toolbar-row .compare-toolbar-control,
+        body.purchase-setting-kode-akun-page #compare_tabel_pembelian.compare-toolbar-tabel {
+            width: 100%;
+            min-width: 0;
+            max-width: 100%;
+        }
+        body.purchase-setting-kode-akun-page .compare-toolbar-row .d-flex .btn {
+            width: 100%;
+            margin-left: 0 !important;
+            margin-bottom: 0.35rem;
+        }
+        body.purchase-setting-kode-akun-page .compare-csv-file-wrap {
+            width: 100%;
+            min-width: 0;
+            max-width: 100%;
+            flex: 1 1 100%;
+        }
+        body.purchase-setting-kode-akun-page #compare-pembelian-info-ringkas,
+        body.purchase-setting-kode-akun-page #compare-pembelian-status {
+            overflow-wrap: anywhere;
+            line-height: 1.6;
+        }
+        body.purchase-setting-kode-akun-page .compare-dt-wrap {
+            max-height: none;
+            overflow: visible;
+        }
+        body.purchase-setting-kode-akun-page .compare-dt-wrap .dataTables_filter label {
+            display: block;
+            text-align: left;
+        }
+        body.purchase-setting-kode-akun-page .compare-dt-wrap .dataTables_filter input {
+            display: block;
+            width: 100% !important;
+            max-width: 100%;
+            margin-left: 0;
+        }
+        body.purchase-setting-kode-akun-page .compare-dt-wrap table.dataTable tbody tr.child td,
+        body.purchase-setting-kode-akun-page .compare-dt-wrap table.dataTable tbody tr.child td ul.dtr-details {
+            white-space: normal;
+        }
+        body.purchase-setting-kode-akun-page .compare-pembelian-csv-preview-dt-wrap {
+            max-height: none;
+            overflow: visible;
+        }
+        body.purchase-setting-kode-akun-page #modal-compare-pembelian-csv-preview .modal-dialog {
+            max-width: calc(100% - 1rem) !important;
+            margin: 0.5rem auto;
+        }
+    }
 </style>
 <script>
     var initialSearchFilterSettingKodeAkun = <?php echo json_encode($search_filter); ?>;
+
+    function isMobileSettingKodeAkunViewport() {
+        return jQuery('body').hasClass('purchase-setting-kode-akun-page')
+            && window.matchMedia
+            && window.matchMedia('(max-width: 767.98px)').matches;
+    }
 
     function formatRupiahIDR(value) {
         return new Intl.NumberFormat('id-ID', {
@@ -960,6 +1140,8 @@
     function tulisFooterTotalPembelian(totalLunas, totalHutang) {
         var totalLunasText = formatRupiahIDR(totalLunas);
         var totalHutangHtml = "<font color='red'>" + formatRupiahIDR(totalHutang) + "</font>";
+        jQuery('#setting-kode-mobile-total-lunas').text(totalLunasText);
+        jQuery('#setting-kode-mobile-total-hutang').text(formatRupiahIDR(totalHutang));
         var $allRows = jQuery('.dataTables_scrollFoot tfoot tr, #tglSPOPFreeze tfoot tr');
         $allRows.each(function() {
             var $cells = jQuery(this).find('th,td');
@@ -1577,13 +1759,15 @@
             }
             $table.find('tbody').empty();
             var rows = buildComparePembelianRows(items);
+            var isMobile = isMobileSettingKodeAkunViewport();
             var dt = $table.DataTable({
                 data: rows,
                 paging: true,
                 searching: true,
                 ordering: true,
                 info: true,
-                scrollX: true,
+                responsive: isMobile,
+                scrollX: !isMobile,
                 autoWidth: false,
                 pageLength: 10,
                 columnDefs: [
@@ -1710,11 +1894,13 @@
                 });
             });
 
+            var isMobile = isMobileSettingKodeAkunViewport();
             comparePembelianCsvPreviewDt = $table.DataTable({
                 data: dtRows,
-                scrollX: true,
-                scrollY: 400,
-                scrollCollapse: true,
+                responsive: isMobile,
+                scrollX: !isMobile,
+                scrollY: isMobile ? false : 400,
+                scrollCollapse: !isMobile,
                 paging: true,
                 pageLength: 10,
                 order: [],

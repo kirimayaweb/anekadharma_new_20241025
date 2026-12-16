@@ -427,6 +427,109 @@
     .jurnal-penjualan-tab-table-wrap .dataTables_scrollHead::-webkit-scrollbar-track {
         background: #eef8f0;
     }
+
+    @media (max-width: 767.98px) {
+        body.accounting-mobile-page #formFilterBulanJurnalPenjualan .row {
+            margin-left: 0;
+            margin-right: 0;
+        }
+
+        body.accounting-mobile-page #formFilterBulanJurnalPenjualan .row > [class*="col-"] {
+            padding-left: 0;
+            padding-right: 0;
+        }
+
+        body.accounting-mobile-page #bulan_ns {
+            width: 100%;
+        }
+
+        body.accounting-mobile-page .nav-tabs.jurnal-penjualan-tabs {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr);
+        }
+
+        body.accounting-mobile-page .nav-tabs.jurnal-penjualan-tabs .nav-link {
+            margin-right: 0;
+            text-align: center;
+        }
+
+        body.accounting-mobile-page .jurnal-penjualan-tab-table-wrap {
+            padding: 6px;
+            overflow: visible;
+        }
+
+        body.accounting-mobile-page .jurnal-penjualan-tab-table-wrap .dataTables_scroll {
+            overflow: visible;
+        }
+
+        body.accounting-mobile-page .jurnal-penjualan-tab-table-wrap .dataTables_scrollBody {
+            height: auto !important;
+            max-height: none !important;
+            overflow-x: auto !important;
+            overflow-y: hidden !important;
+        }
+
+        body.accounting-mobile-page .jurnal-penjualan-tab-table-wrap table.display {
+            width: 900px !important;
+            min-width: 900px !important;
+        }
+
+        body.accounting-mobile-page .jurnal-penjualan-tab-table-wrap .row.mb-2 a.btn {
+            width: 100%;
+        }
+
+        body.accounting-mobile-page .jurnal-penjualan-unit-toolbar {
+            grid-template-columns: minmax(0, 1fr);
+            gap: 8px;
+        }
+
+        body.accounting-mobile-page .jurnal-penjualan-unit-toolbar-spacer {
+            display: none;
+        }
+
+        body.accounting-mobile-page .jurnal-penjualan-unit-title,
+        body.accounting-mobile-page .jurnal-penjualan-unit-toolbar-excel {
+            grid-column: 1;
+            white-space: normal;
+        }
+
+        body.accounting-mobile-page .jurnal-penjualan-unit-toolbar-excel {
+            justify-self: stretch;
+        }
+
+        body.accounting-mobile-page .jurnal-penjualan-unit-title {
+            font-size: 18px;
+        }
+
+        body.accounting-mobile-page .jurnal-penjualan-unit-toolbar-excel .btn {
+            display: block;
+            width: 100%;
+        }
+
+        body.accounting-mobile-page .jurnal-penjualan-unit-table-wrap {
+            padding: 6px;
+        }
+
+        body.accounting-mobile-page .jurnal-penjualan-unit-table-wrap.jp-unit-dt-scroll,
+        body.accounting-mobile-page .jurnal-penjualan-unit-table-wrap.jp-unit-native-scroll {
+            max-height: none;
+            overflow-x: auto;
+            overflow-y: visible;
+        }
+
+        body.accounting-mobile-page .jurnal-penjualan-unit-table-wrap .dataTables_scrollBody {
+            height: auto !important;
+            max-height: none !important;
+            overflow-x: auto !important;
+            overflow-y: hidden !important;
+        }
+
+        body.accounting-mobile-page .jurnal-penjualan-unit-table-wrap table.tbl-jurnal-penjualan-per-unit {
+            width: 1100px !important;
+            min-width: 1100px !important;
+            table-layout: fixed;
+        }
+    }
 </style>
 
 <div class="content-wrapper">
@@ -1466,6 +1569,9 @@
         function getPerUnitDataTableOptions(formatType) {
             var amountCols = (formatType === 'pu_fc_gose') ? jpPerUnitAmountColsFcGose : jpPerUnitAmountColsStandard;
             var columnWidths = (formatType === 'pu_fc_gose') ? jpPerUnitColumnWidthsFcGose : jpPerUnitColumnWidths;
+            var isMobile = $('body').hasClass('accounting-mobile-page')
+                && window.matchMedia
+                && window.matchMedia('(max-width: 767.98px)').matches;
 
             return {
                 paging: false,
@@ -1475,8 +1581,8 @@
                 orderCellsTop: false,
                 autoWidth: false,
                 scrollX: true,
-                scrollY: '400px',
-                scrollCollapse: true,
+                scrollY: isMobile ? false : '400px',
+                scrollCollapse: !isMobile,
                 columnDefs: [
                     { targets: amountCols, type: 'locale-num', className: 'jp-col-amount' },
                     { targets: [0], className: 'jp-col-no', type: 'num' },
@@ -1540,12 +1646,16 @@
         }
 
         var tableJurnalPenjualanBaris;
+        var isMobileJurnalPenjualan = $('body').hasClass('accounting-mobile-page')
+            && window.matchMedia
+            && window.matchMedia('(max-width: 767.98px)').matches;
         if ($.fn.DataTable.isDataTable('#tblJurnalPenjualanBaris')) {
             tableJurnalPenjualanBaris = $('#tblJurnalPenjualanBaris').DataTable();
         } else {
             tableJurnalPenjualanBaris = $('#tblJurnalPenjualanBaris').DataTable({
-                "scrollY": 900,
+                "scrollY": isMobileJurnalPenjualan ? false : 900,
                 "scrollX": true,
+                "scrollCollapse": !isMobileJurnalPenjualan,
                 "paging": false,
                 "info": false,
                 "footerCallback": function() {
@@ -1558,19 +1668,25 @@
         updateFooterTotalsBaris(tableJurnalPenjualanBaris);
 
         var tableJurnalPenjualan;
+        var optionsJurnalPenjualan = {
+            "scrollY": isMobileJurnalPenjualan ? false : 900,
+            "scrollX": true,
+            "scrollCollapse": !isMobileJurnalPenjualan,
+            "paging": false,
+            "info": false,
+            "footerCallback": function() {
+                var api = this.api();
+                updateFooterTotals(api);
+            }
+        };
         if ($.fn.DataTable.isDataTable('#tglSPOPFreeze')) {
             tableJurnalPenjualan = $('#tglSPOPFreeze').DataTable();
+            if (isMobileJurnalPenjualan) {
+                tableJurnalPenjualan.destroy();
+                tableJurnalPenjualan = $('#tglSPOPFreeze').DataTable(optionsJurnalPenjualan);
+            }
         } else {
-            tableJurnalPenjualan = $('#tglSPOPFreeze').DataTable({
-                "scrollY": 900,
-                "scrollX": true,
-                "paging": false,
-                "info": false,
-                "footerCallback": function() {
-                    var api = this.api();
-                    updateFooterTotals(api);
-                }
-            });
+            tableJurnalPenjualan = $('#tglSPOPFreeze').DataTable(optionsJurnalPenjualan);
         }
 
         updateFooterTotals(tableJurnalPenjualan);

@@ -100,14 +100,14 @@
             <div class="col-md-12">
                 <div class="card card-primary">
                     <div class="card-header">
-                        <div class="row align-items-center">
-                            <div class="col-md-3">
+                        <div class="row align-items-center setting-kode-akun-penjualan-header-row">
+                            <div class="col-md-3 setting-kode-akun-penjualan-title">
                                 <strong style="line-height:1.35; display:inline-block;">SETTING KODE AKUN<br>PENJUALAN</strong>
                             </div>
-                            <div class="col-md-7">
+                            <div class="col-md-7 setting-kode-akun-penjualan-filter">
                                 <?php $action_cari_setting_kode_akun = site_url('Tbl_penjualan/cari_between_date_setting_kode_akun_penjualan'); ?>
                                 <form id="form-cari-setting-kode-akun-penjualan" action="<?php echo $action_cari_setting_kode_akun; ?>" method="post">
-                                    <div class="row align-items-center">
+                                    <div class="row align-items-center setting-kode-akun-penjualan-filter-row">
                                         <div class="col-md-3">
                                             <div class="input-group date" id="tgl_awal" data-target-input="nearest">
                                                 <input type="text" class="form-control datetimepicker-input" data-target="#tgl_awal" name="tgl_awal" value="<?php echo $Get_date_awal; ?>" required autocomplete="off" />
@@ -131,7 +131,7 @@
                                     </div>
                                 </form>
                             </div>
-                            <div class="col-md-2 text-right">
+                            <div class="col-md-2 text-right setting-kode-akun-penjualan-export">
                                 <input type="hidden" id="excel-export-ids" value="<?php echo htmlspecialchars($excel_export_ids_str, ENT_QUOTES, 'UTF-8'); ?>" />
                                 <button type="button" class="btn btn-success btn-block" onclick="cetakExcelSettingKodeAkunPenjualan(); return false;">
                                     <i class="fa fa-file-excel-o" aria-hidden="true"></i> Cetak ke Excel
@@ -175,8 +175,8 @@
                                     <th rowspan="2">Harga Satuan</th>
                                     <th rowspan="2">Jumlah</th>
                                     <th rowspan="2">Total <br> harga</th>
-                                    <th colspan="2" style="text-align:center" width="50px">Debit</th>
-                                    <th colspan="2" style="text-align:center" width="50px">Kredit</th>
+                                    <th colspan="2" class="penjualan-debit-group-header" style="text-align:center" width="50px">Debit</th>
+                                    <th colspan="2" class="penjualan-kredit-group-header" style="text-align:center" width="50px">Kredit</th>
                                 </tr>
                                 <tr>
                                     <th width="25px">UM PPH PSL 22</th>
@@ -737,6 +737,29 @@
 
                         </table>
 
+                        <div class="setting-kode-akun-penjualan-mobile-totals" aria-live="polite">
+                            <div class="setting-kode-akun-penjualan-total-card">
+                                <span>Total Harga</span>
+                                <strong id="setting-kode-penjualan-mobile-total-jumlah"><?php echo number_format($TOTAL_ALL_JUMLAH, 2, ',', '.'); ?></strong>
+                            </div>
+                            <div class="setting-kode-akun-penjualan-total-card">
+                                <span>UM PPh Pasal 22</span>
+                                <strong id="setting-kode-penjualan-mobile-total-um"><?php echo number_format($TOTAL_ALL_UMPPHPSL22, 2, ',', '.'); ?></strong>
+                            </div>
+                            <div class="setting-kode-akun-penjualan-total-card">
+                                <span>Piutang</span>
+                                <strong id="setting-kode-penjualan-mobile-total-piutang"><?php echo number_format($TOTAL_ALL_piutang, 2, ',', '.'); ?></strong>
+                            </div>
+                            <div class="setting-kode-akun-penjualan-total-card">
+                                <span>Penjualan DPP</span>
+                                <strong id="setting-kode-penjualan-mobile-total-dpp"><?php echo number_format($TOTAL_ALL_penjualandpp, 2, ',', '.'); ?></strong>
+                            </div>
+                            <div class="setting-kode-akun-penjualan-total-card">
+                                <span>Utang PPN</span>
+                                <strong id="setting-kode-penjualan-mobile-total-ppn"><?php echo number_format($TOTAL_ALL_utangppn, 2, ',', '.'); ?></strong>
+                            </div>
+                        </div>
+
                             </div><!-- /.tab-pane data -->
 
                             <div class="tab-pane fade<?php echo $tab_compare_active ? ' show active' : ''; ?>" id="panel-compare-manual-online" role="tabpanel" aria-labelledby="tab-compare-manual-online">
@@ -1282,10 +1305,250 @@
         font-size: 12px;
         padding: 6px 10px;
     }
+    .setting-kode-akun-penjualan-mobile-totals {
+        display: none;
+    }
+    @media (max-width: 767.98px) {
+        body.sales-setting-kode-akun-page .content-wrapper {
+            overflow-x: hidden;
+        }
+        body.sales-setting-kode-akun-page .card-header {
+            padding: 0.75rem;
+        }
+        body.sales-setting-kode-akun-page .setting-kode-akun-penjualan-header-row {
+            margin-left: 0;
+            margin-right: 0;
+        }
+        body.sales-setting-kode-akun-page .setting-kode-akun-penjualan-header-row > [class*="col-"] {
+            flex: 0 0 100%;
+            max-width: 100%;
+            padding-left: 0;
+            padding-right: 0;
+            margin-bottom: 0.65rem;
+        }
+        body.sales-setting-kode-akun-page .setting-kode-akun-penjualan-title {
+            text-align: center;
+        }
+        body.sales-setting-kode-akun-page .setting-kode-akun-penjualan-filter-row {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) 30px minmax(0, 1fr);
+            gap: 0.5rem;
+            margin: 0;
+        }
+        body.sales-setting-kode-akun-page .setting-kode-akun-penjualan-filter-row > [class*="col-"] {
+            width: auto;
+            max-width: none;
+            padding-left: 0;
+            padding-right: 0;
+        }
+        body.sales-setting-kode-akun-page .setting-kode-akun-penjualan-filter-row > .col-md-1 {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        body.sales-setting-kode-akun-page .setting-kode-akun-penjualan-filter-row > .col-md-2 {
+            grid-column: 1 / -1;
+        }
+        body.sales-setting-kode-akun-page .setting-kode-akun-penjualan-filter-row .input-group.date .datetimepicker-input {
+            min-width: 0;
+            padding: 4px 6px;
+            font-size: 16px;
+        }
+        body.sales-setting-kode-akun-page .setting-kode-akun-penjualan-filter-row .input-group-append .input-group-text {
+            padding: 4px 8px;
+            font-size: 16px;
+        }
+        body.sales-setting-kode-akun-page .card-body {
+            padding: 0.75rem;
+        }
+        body.sales-setting-kode-akun-page .nav-tabs.setting-kode-akun-penjualan-tabs {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        body.sales-setting-kode-akun-page .nav-tabs.setting-kode-akun-penjualan-tabs .nav-item {
+            min-width: 0;
+        }
+        body.sales-setting-kode-akun-page .nav-tabs.setting-kode-akun-penjualan-tabs .nav-link {
+            height: 100%;
+            margin-right: 0;
+            padding: 0.55rem 0.35rem;
+            text-align: center;
+            white-space: normal;
+        }
+        body.sales-setting-kode-akun-page #tblSettingKodeAkunPenjualan {
+            width: 1100px !important;
+            min-width: 1100px !important;
+            table-layout: auto !important;
+        }
+        body.sales-setting-kode-akun-page #tblSettingKodeAkunPenjualan .penjualan-debit-group-header,
+        body.sales-setting-kode-akun-page #tblSettingKodeAkunPenjualan .penjualan-kredit-group-header {
+            display: none;
+        }
+        body.sales-setting-kode-akun-page #tblSettingKodeAkunPenjualan thead th,
+        body.sales-setting-kode-akun-page #tblSettingKodeAkunPenjualan tbody td {
+            white-space: nowrap;
+            vertical-align: top;
+        }
+        body.sales-setting-kode-akun-page #tblSettingKodeAkunPenjualan tfoot,
+        body.sales-setting-kode-akun-page #tblSettingKodeAkunPenjualan_wrapper .dataTables_scrollFoot {
+            display: none;
+        }
+        body.sales-setting-kode-akun-page #tblSettingKodeAkunPenjualan_wrapper .row {
+            margin-left: 0;
+            margin-right: 0;
+        }
+        body.sales-setting-kode-akun-page #tblSettingKodeAkunPenjualan_wrapper .row > [class*="col-"] {
+            flex: 0 0 100%;
+            max-width: 100%;
+            padding-left: 0;
+            padding-right: 0;
+        }
+        body.sales-setting-kode-akun-page #tblSettingKodeAkunPenjualan_wrapper .dataTables_length label {
+            display: flex;
+            align-items: center;
+            gap: 0.35rem;
+        }
+        body.sales-setting-kode-akun-page #tblSettingKodeAkunPenjualan_wrapper .dataTables_filter label {
+            display: block;
+            text-align: left;
+        }
+        body.sales-setting-kode-akun-page #tblSettingKodeAkunPenjualan_wrapper .dataTables_filter input {
+            display: block;
+            width: 100% !important;
+            max-width: 100%;
+            margin-left: 0;
+        }
+        body.sales-setting-kode-akun-page .link-kode-akun-penjualan,
+        body.sales-setting-kode-akun-page #tblSettingKodeAkunPenjualan tbody .btn {
+            display: inline-block;
+            max-width: 100%;
+            margin-bottom: 0.25rem;
+            white-space: normal;
+        }
+        body.sales-setting-kode-akun-page .setting-kode-akun-penjualan-mobile-totals {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 0.5rem;
+            margin-top: 0.75rem;
+        }
+        body.sales-setting-kode-akun-page .setting-kode-akun-penjualan-total-card {
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+            padding: 0.65rem;
+            border: 1px solid #dee2e6;
+            border-radius: 0.25rem;
+            background: #f8f9fa;
+        }
+        body.sales-setting-kode-akun-page .setting-kode-akun-penjualan-total-card strong {
+            overflow-wrap: anywhere;
+            font-size: 0.9rem;
+        }
+        body.sales-setting-kode-akun-page .compare-toolbar-row {
+            margin-left: 0;
+            margin-right: 0;
+        }
+        body.sales-setting-kode-akun-page .compare-toolbar-row > .col-auto {
+            flex: 0 0 100%;
+            max-width: 100%;
+            padding-left: 0;
+            padding-right: 0;
+        }
+        body.sales-setting-kode-akun-page .compare-toolbar-row .compare-toolbar-control,
+        body.sales-setting-kode-akun-page #compare_tabel_penjualan.compare-toolbar-tabel {
+            width: 100%;
+            min-width: 0;
+            max-width: 100%;
+        }
+        body.sales-setting-kode-akun-page .compare-toolbar-row .d-flex .btn {
+            width: 100%;
+            margin-left: 0 !important;
+            margin-bottom: 0.35rem;
+        }
+        body.sales-setting-kode-akun-page .compare-csv-file-wrap {
+            width: 100%;
+            min-width: 0;
+            max-width: 100%;
+            flex: 1 1 100%;
+        }
+        body.sales-setting-kode-akun-page #compare-penjualan-info-ringkas,
+        body.sales-setting-kode-akun-page #compare-penjualan-status,
+        body.sales-setting-kode-akun-page .compare-penjualan-pair-hint {
+            overflow-wrap: anywhere;
+            line-height: 1.6;
+        }
+        body.sales-setting-kode-akun-page .compare-penjualan-stats-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 0.5rem;
+        }
+        body.sales-setting-kode-akun-page .compare-stat-card {
+            min-width: 0;
+            padding: 0.65rem 0.4rem;
+        }
+        body.sales-setting-kode-akun-page .compare-stat-card .compare-stat-value {
+            font-size: 1.2rem;
+        }
+        body.sales-setting-kode-akun-page .compare-penjualan-section-card {
+            min-height: 0;
+        }
+        body.sales-setting-kode-akun-page .compare-penjualan-section-header {
+            padding: 0.65rem;
+        }
+        body.sales-setting-kode-akun-page .compare-penjualan-section-actions {
+            margin-left: auto;
+        }
+        body.sales-setting-kode-akun-page .compare-dt-wrap {
+            overflow: visible;
+        }
+        body.sales-setting-kode-akun-page .compare-penjualan-dt-wrap {
+            min-height: 0;
+        }
+        body.sales-setting-kode-akun-page .compare-penjualan-dt-wrap .dataTables_filter label {
+            display: block;
+            text-align: left;
+        }
+        body.sales-setting-kode-akun-page .compare-penjualan-dt-wrap .dataTables_filter input {
+            display: block;
+            width: 100% !important;
+            max-width: 100%;
+            margin-left: 0;
+        }
+        body.sales-setting-kode-akun-page .compare-penjualan-dt tbody td,
+        body.sales-setting-kode-akun-page .compare-penjualan-dt tbody tr.child td,
+        body.sales-setting-kode-akun-page .compare-penjualan-dt tbody tr.child ul.dtr-details {
+            white-space: normal;
+            overflow-wrap: anywhere;
+        }
+        body.sales-setting-kode-akun-page .compare-penjualan-dt td.text-amount {
+            white-space: normal;
+        }
+        body.sales-setting-kode-akun-page .compare-penjualan-csv-preview-dt-wrap {
+            max-height: none;
+            overflow: visible;
+        }
+        body.sales-setting-kode-akun-page #modal-compare-penjualan-csv-preview .modal-dialog {
+            max-width: calc(100% - 1rem) !important;
+            margin: 0.5rem auto;
+        }
+    }
+    @media (max-width: 360.98px) {
+        body.sales-setting-kode-akun-page .setting-kode-akun-penjualan-filter-row {
+            grid-template-columns: minmax(0, 1fr);
+        }
+        body.sales-setting-kode-akun-page .setting-kode-akun-penjualan-filter-row > .col-md-1 {
+            justify-content: flex-start;
+        }
+    }
 </style>
 <script>
     var TABLE_SETTING_KODE_AKUN_PENJUALAN = '#tblSettingKodeAkunPenjualan';
     var initialSearchFilterSettingKodeAkunPenjualan = <?php echo json_encode($search_filter); ?>;
+
+    function isMobileSettingKodeAkunPenjualanViewport() {
+        return jQuery('body').hasClass('sales-setting-kode-akun-page')
+            && window.matchMedia
+            && window.matchMedia('(max-width: 767.98px)').matches;
+    }
 
     function isDataTableSettingKodeAkunPenjualanAktif() {
         return !!(window.jQuery && jQuery.fn.DataTable && jQuery.fn.DataTable.isDataTable(TABLE_SETTING_KODE_AKUN_PENJUALAN));
@@ -1316,6 +1579,11 @@
     }
 
     function tulisFooterTotalPenjualanSetting(totalJumlah, totalUmp, totalPiutang, totalDpp, totalPpn) {
+        jQuery('#setting-kode-penjualan-mobile-total-jumlah').text(formatRupiahIDR(totalJumlah));
+        jQuery('#setting-kode-penjualan-mobile-total-um').text(formatRupiahIDR(totalUmp));
+        jQuery('#setting-kode-penjualan-mobile-total-piutang').text(formatRupiahIDR(totalPiutang));
+        jQuery('#setting-kode-penjualan-mobile-total-dpp').text(formatRupiahIDR(totalDpp));
+        jQuery('#setting-kode-penjualan-mobile-total-ppn').text(formatRupiahIDR(totalPpn));
         var $allRows = jQuery(TABLE_SETTING_KODE_AKUN_PENJUALAN + ' tfoot tr, .dataTables_scrollFoot tfoot tr');
         $allRows.each(function() {
             var $cells = jQuery(this).find('th,td');
@@ -1538,10 +1806,12 @@
 
         registerSortTypeRupiahSettingKodeAkunPenjualan();
 
+        var isMobile = isMobileSettingKodeAkunPenjualanViewport();
         var table = $table.DataTable({
+            responsive: false,
             scrollX: true,
-            scrollY: '700px',
-            scrollCollapse: true,
+            scrollY: isMobile ? false : '700px',
+            scrollCollapse: !isMobile,
             paging: true,
             ordering: true,
             order: [],
@@ -1559,7 +1829,16 @@
                 { targets: 0, type: 'num' },
                 { targets: 1, type: 'num' },
                 { targets: [10, 11, 12, 13, 14, 15, 16], type: 'id-rupiah' }
-            ],
+            ].concat(isMobile ? [
+                { responsivePriority: 1, targets: 1 },
+                { responsivePriority: 2, targets: 2 },
+                { responsivePriority: 3, targets: 3 },
+                { responsivePriority: 4, targets: 5 },
+                { responsivePriority: 5, targets: 12 },
+                { responsivePriority: 6, targets: 7 },
+                { responsivePriority: 7, targets: 4 },
+                { responsivePriority: 8, targets: 0 }
+            ] : []),
             language: {
                 search: 'Cari:',
                 lengthMenu: 'Tampilkan _MENU_ data',
@@ -1576,7 +1855,7 @@
             }
         });
 
-        if (jQuery.fn.dataTable && jQuery.fn.dataTable.FixedColumns) {
+        if (!isMobile && jQuery.fn.dataTable && jQuery.fn.dataTable.FixedColumns) {
             new jQuery.fn.dataTable.FixedColumns(table, {
                 leftColumns: 3
             });
@@ -1970,15 +2249,17 @@
             $table.find('tbody').empty();
             registerComparePenjualanDtSortTypes();
             var rows = buildComparePenjualanRows(items);
+            var isMobile = isMobileSettingKodeAkunPenjualanViewport();
             var dt = $table.DataTable({
                 data: rows,
                 paging: true,
                 searching: true,
                 ordering: true,
                 info: true,
-                scrollX: true,
-                scrollY: '320px',
-                scrollCollapse: true,
+                responsive: isMobile,
+                scrollX: !isMobile,
+                scrollY: isMobile ? false : '320px',
+                scrollCollapse: !isMobile,
                 autoWidth: false,
                 pageLength: 10,
                 lengthMenu: [[10, 25, 50, 100, -1], [10, 25, 50, 100, 'Semua']],
@@ -1990,7 +2271,15 @@
                     { targets: 3, className: 'text-ket', orderable: true },
                     { targets: [4, 5], className: 'text-right', type: 'compare-amount', width: '105px' },
                     { targets: 6, className: 'text-catatan', orderable: false }
-                ],
+                ].concat(isMobile ? [
+                    { responsivePriority: 1, targets: 2 },
+                    { responsivePriority: 2, targets: 1 },
+                    { responsivePriority: 3, targets: 4 },
+                    { responsivePriority: 4, targets: 5 },
+                    { responsivePriority: 5, targets: 3 },
+                    { responsivePriority: 6, targets: 0 },
+                    { responsivePriority: 7, targets: 6 }
+                ] : []),
                 language: {
                     url: '<?php echo base_url();?>assets/offline-vendor/datatables/1.11.4/i18n/id.json',
                     emptyTable: 'Tidak ada data untuk ditampilkan',
@@ -2239,7 +2528,8 @@
                     $table.find('tbody').empty();
                     cols.forEach(function(c) { $table.find('thead tr').append(jQuery('<th>').text(c)); });
                     var dtRows = rows.map(function(r) { return cols.map(function(c) { return (r && r[c] != null) ? String(r[c]) : ''; }); });
-                    $table.DataTable({ data: dtRows, scrollX: true, pageLength: 10 });
+                    var isMobile = isMobileSettingKodeAkunPenjualanViewport();
+                    $table.DataTable({ data: dtRows, responsive: isMobile, scrollX: !isMobile, pageLength: 10 });
                     jQuery('#compare-penjualan-csv-preview-meta').text('Tabel: ' + table + ' | Total: ' + ((res && res.total) ? res.total : rows.length));
                 });
         });
