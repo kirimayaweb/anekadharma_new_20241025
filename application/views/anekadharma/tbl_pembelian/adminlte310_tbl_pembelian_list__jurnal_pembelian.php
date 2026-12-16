@@ -364,7 +364,7 @@
         white-space: nowrap;
     }
 
-    @media (max-width: 991px) {
+    @media (max-width: <?php echo mobile_view_max_width(); ?>) {
         .jurnal-stats-toolbar .text-right {
             text-align: left !important;
             margin-top: 8px;
@@ -425,7 +425,7 @@
         align-items: center;
     }
 
-    @media (max-width: 767px) {
+    @media (max-width: <?php echo mobile_view_max_width(); ?>) {
         .jurnal-spop-search-wrap .jurnal-spop-search-row {
             flex-wrap: wrap;
         }
@@ -1270,7 +1270,7 @@
 
         var isMobile = $('body').hasClass('accounting-mobile-page')
             && window.matchMedia
-            && window.matchMedia('(max-width: 767.98px)').matches;
+            && window.matchMedia('(max-width: <?php echo mobile_view_max_width(); ?>)').matches;
         tableJurnalPembelian = $('#tglSPOPFreeze').DataTable({
                 "dom": "rt",
                 "scrollX": isMobile,

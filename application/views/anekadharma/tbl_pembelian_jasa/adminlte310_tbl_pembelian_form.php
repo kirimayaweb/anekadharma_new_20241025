@@ -631,7 +631,7 @@ $get_list_data = $x_list_data;
         display: none;
     }
 
-    @media (max-width: 767.98px) {
+    @media (max-width: <?php echo mobile_view_max_width(); ?>) {
         body.purchase-jasa-create-page .content-header {
             display: none;
         }

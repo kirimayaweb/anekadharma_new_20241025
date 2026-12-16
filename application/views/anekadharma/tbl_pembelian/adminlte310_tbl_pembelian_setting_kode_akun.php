@@ -946,7 +946,7 @@
     .setting-kode-akun-mobile-totals {
         display: none;
     }
-    @media (max-width: 767.98px) {
+    @media (max-width: <?php echo mobile_view_max_width(); ?>) {
         body.purchase-setting-kode-akun-page .content-wrapper {
             overflow-x: hidden;
         }
@@ -1113,7 +1113,7 @@
     function isMobileSettingKodeAkunViewport() {
         return jQuery('body').hasClass('purchase-setting-kode-akun-page')
             && window.matchMedia
-            && window.matchMedia('(max-width: 767.98px)').matches;
+            && window.matchMedia('(max-width: <?php echo mobile_view_max_width(); ?>)').matches;
     }
 
     function formatRupiahIDR(value) {
