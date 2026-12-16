@@ -451,6 +451,9 @@ $get_list_data = $x_list_data;
                                         <div class="alert alert-info mb-2" id="modal_barang_duplikat_info">
                                             Nama jasa belum ada di bulan terpilih (sesuai <strong>Tgl PO</strong>), tetapi sudah ada di sistem pada bulan lain. Klik <strong>Pilih dan gunakan</strong> untuk menyalin ke form Input Jasa Baru.
                                         </div>
+                                        <div class="pembelian-jasa-reference-table-hint">
+                                            <i class="fa fa-arrows-h mr-1" aria-hidden="true"></i> Geser tabel ke samping untuk melihat semua kolom.
+                                        </div>
                                         <div class="table-responsive">
                                             <table class="table table-bordered table-sm table-striped mb-0" id="tabel_barang_duplikat_persediaan">
                                                 <thead class="thead-light">
@@ -622,6 +625,272 @@ $get_list_data = $x_list_data;
     .pembelian-jasa-form-card .select2-container .select2-selection--single,
     #modal-input-barang-baru .select2-container .select2-selection--single {
         border-color: #ced4da;
+    }
+
+    .pembelian-jasa-reference-table-hint {
+        display: none;
+    }
+
+    @media (max-width: 767.98px) {
+        body.purchase-jasa-create-page .content-header {
+            display: none;
+        }
+
+        body.purchase-jasa-create-page .content {
+            padding: 0.75rem 0.5rem;
+        }
+
+        body.purchase-jasa-create-page .content > .box {
+            margin-bottom: 0;
+            border: 0;
+            background: transparent;
+            box-shadow: none;
+        }
+
+        body.purchase-jasa-create-page .content > .box > .col-md-12 {
+            padding: 0;
+        }
+
+        body.purchase-jasa-create-page .pembelian-jasa-form-card {
+            margin: 0;
+            overflow: hidden;
+            border: 0 !important;
+            border-radius: 18px;
+            box-shadow: 0 8px 24px rgba(34, 66, 112, 0.12);
+        }
+
+        body.purchase-jasa-create-page .pembelian-jasa-form-card > .card-header {
+            padding: 1rem;
+            border-bottom: 1px solid #dce7f5 !important;
+            background: linear-gradient(135deg, #f8fbff 0%, #e8f1ff 100%);
+        }
+
+        body.purchase-jasa-create-page .pembelian-jasa-form-card > .card-header > .row:first-child,
+        body.purchase-jasa-create-page .pembelian-jasa-form-card > .card-header > .row:nth-child(2) > .col-6 {
+            display: none;
+        }
+
+        body.purchase-jasa-create-page .pembelian-jasa-form-card > .card-header > .row:nth-child(2) > .col-4 {
+            flex: 0 0 100%;
+            width: 100%;
+            max-width: 100%;
+        }
+
+        body.purchase-jasa-create-page .pembelian-jasa-form-card > .card-header strong {
+            color: #233a5b;
+            font-size: 1.1rem;
+        }
+
+        body.purchase-jasa-create-page .pembelian-jasa-form-card > .card-body {
+            padding: 0.85rem;
+            background: #f7f9fc;
+        }
+
+        body.purchase-jasa-create-page .pembelian-jasa-form-card > .card-body > form > .form-group {
+            margin-bottom: 0.85rem;
+            padding: 0.85rem;
+            border: 1px solid #e2eaf5;
+            border-radius: 14px;
+            background: #fff;
+            box-shadow: 0 3px 10px rgba(34, 66, 112, 0.05);
+        }
+
+        body.purchase-jasa-create-page .pembelian-jasa-form-card > .card-body > form > .form-group > .col-3,
+        body.purchase-jasa-create-page .pembelian-jasa-form-card > .card-body > form > .form-group > .row > [class*="col-"] {
+            flex: 0 0 100%;
+            width: 100%;
+            max-width: 100%;
+            margin-bottom: 0.65rem;
+        }
+
+        body.purchase-jasa-create-page .pembelian-jasa-form-card > .card-body > form > .form-group > .row > [class*="col-"]:last-child {
+            margin-bottom: 0;
+        }
+
+        body.purchase-jasa-create-page .pembelian-jasa-form-card .form-control {
+            min-height: 44px;
+            border-radius: 9px;
+        }
+
+        body.purchase-jasa-create-page .pembelian-jasa-form-card .select2-container {
+            width: 100% !important;
+            max-width: 100%;
+        }
+
+        body.purchase-jasa-create-page #info-bulan-persediaan-barang {
+            line-height: 1.5;
+        }
+
+        body.purchase-jasa-create-page .pembelian-jasa-form-detail-card {
+            margin-bottom: 0;
+            overflow: hidden;
+            border: 1px solid #dce9e3 !important;
+            border-radius: 16px;
+            box-shadow: 0 5px 16px rgba(28, 91, 63, 0.08);
+        }
+
+        body.purchase-jasa-create-page .pembelian-jasa-form-detail-card > .card-header {
+            padding: 0.85rem;
+            border-bottom: 1px solid #dce9e3 !important;
+            background: linear-gradient(135deg, #edf9f2 0%, #e0f2e8 100%);
+        }
+
+        body.purchase-jasa-create-page .pembelian-jasa-form-detail-card > .card-header > .row > .col-4:first-child,
+        body.purchase-jasa-create-page .pembelian-jasa-form-detail-card > .card-header > .row > .col-2:last-child {
+            display: none;
+        }
+
+        body.purchase-jasa-create-page .pembelian-jasa-form-detail-card > .card-header > .row > .col-4:nth-child(2),
+        body.purchase-jasa-create-page .pembelian-jasa-form-detail-card > .card-header > .row > .col-2 {
+            flex: 0 0 100%;
+            width: 100%;
+            max-width: 100%;
+            text-align: left;
+        }
+
+        body.purchase-jasa-create-page .pembelian-jasa-form-detail-card .btn {
+            min-height: 46px;
+            border-radius: 10px;
+            white-space: normal;
+        }
+
+        body.purchase-jasa-create-page .pembelian-jasa-form-detail-card > .card-body {
+            padding: 0.85rem;
+        }
+
+        body.purchase-jasa-create-page .pembelian-jasa-form-detail-card > .card-body > .btn {
+            width: 100%;
+        }
+
+        body.purchase-jasa-create-page #modal-xl-input-barang .modal-dialog {
+            width: calc(100vw - 1rem);
+            max-width: none;
+            margin: 0.5rem auto;
+        }
+
+        body.purchase-jasa-create-page #modal-xl-input-barang .modal-content {
+            display: flex;
+            flex-direction: column;
+            max-height: calc(100vh - 1rem);
+            overflow: hidden;
+            border-radius: 14px;
+        }
+
+        body.purchase-jasa-create-page #modal-xl-input-barang .modal-header,
+        body.purchase-jasa-create-page #modal-xl-input-barang .modal-footer {
+            flex: 0 0 auto;
+            padding: 0.75rem;
+        }
+
+        body.purchase-jasa-create-page #modal-xl-input-barang .modal-body {
+            min-height: 0;
+            padding: 0.75rem;
+            overflow-x: hidden;
+            overflow-y: auto;
+        }
+
+        body.purchase-jasa-create-page #modal-xl-input-barang .modal-body > .form-group > .row > [class*="col-"] {
+            flex: 0 0 100%;
+            width: 100%;
+            max-width: 100%;
+            margin-bottom: 0.75rem;
+        }
+
+        body.purchase-jasa-create-page #modal-xl-input-barang .modal-body > .form-group > .row > .col-4:empty {
+            display: none;
+        }
+
+        body.purchase-jasa-create-page #modal-xl-input-barang .modal-body .select2-container,
+        body.purchase-jasa-create-page #modal-input-barang-baru .modal-body .select2-container {
+            width: 100% !important;
+            max-width: 100%;
+        }
+
+        body.purchase-jasa-create-page #modal-xl-input-barang .modal-body .form-control {
+            min-height: 44px;
+        }
+
+        body.purchase-jasa-create-page #modal-xl-input-barang .modal-body #uuid_barang {
+            height: auto !important;
+        }
+
+        body.purchase-jasa-create-page #modal-xl-input-barang #btn-open-modal-barang-baru {
+            min-height: 44px;
+        }
+
+        body.purchase-jasa-create-page #modal-xl-input-barang .modal-footer {
+            display: flex;
+            justify-content: space-between;
+            gap: 0.5rem;
+        }
+
+        body.purchase-jasa-create-page #modal-xl-input-barang .modal-footer .btn {
+            flex: 1 1 0;
+            min-height: 44px;
+            margin: 0;
+        }
+
+        body.purchase-jasa-create-page #modal-input-barang-baru .modal-dialog {
+            width: calc(100vw - 1rem);
+            max-width: none;
+            margin: 0.5rem auto;
+        }
+
+        body.purchase-jasa-create-page #modal-input-barang-baru .modal-content {
+            max-height: calc(100vh - 1rem);
+            overflow: hidden;
+            border-radius: 14px;
+        }
+
+        body.purchase-jasa-create-page #modal-input-barang-baru .modal-body {
+            max-height: calc(100vh - 8rem);
+            overflow-x: hidden;
+            overflow-y: auto;
+        }
+
+        body.purchase-jasa-create-page #modalBarangDuplikatPersediaan .modal-dialog-pembelian-referensi {
+            width: 96vw;
+            max-width: 96vw;
+            margin: 2vh auto;
+        }
+
+        body.purchase-jasa-create-page #modalBarangDuplikatPersediaan .modal-content {
+            max-height: 96vh;
+        }
+
+        body.purchase-jasa-create-page #modalBarangDuplikatPersediaan .modal-body {
+            max-height: calc(96vh - 8rem);
+            overflow: auto;
+        }
+
+        body.purchase-jasa-create-page .pembelian-jasa-reference-table-hint {
+            display: block;
+            margin-bottom: 0.6rem;
+            padding: 0.6rem 0.75rem;
+            border: 1px solid #d8e6fb;
+            border-radius: 10px;
+            background: #f3f8ff;
+            color: #3e5b7c;
+            font-size: 0.82rem;
+        }
+
+        body.purchase-jasa-create-page #modalBarangDuplikatPersediaan .table-responsive,
+        body.purchase-jasa-create-page .dataTables_wrapper {
+            width: 100%;
+            max-width: 100%;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        body.purchase-jasa-create-page #tabel_barang_duplikat_persediaan {
+            min-width: 620px;
+        }
+
+        body.purchase-jasa-create-page .pembelian-jasa-form-card > .card-body > form > a.btn {
+            min-height: 44px;
+            padding: 0.6rem 1rem;
+            border-radius: 9px;
+        }
     }
 </style>
 

@@ -205,6 +205,10 @@
                         <div class="tab-content" id="pembelian-main-tabs-content">
                             <div class="tab-pane fade<?php echo ($pembelian_active_tab === 'tab-pembelian-data') ? ' show active' : ''; ?>" id="tab-pembelian-data" role="tabpanel">
 
+                        <div class="pembelian-list-table-hint d-md-none">
+                            <i class="fa fa-arrows-alt-h" aria-hidden="true"></i>
+                            Geser tabel ke samping untuk melihat semua kolom.
+                        </div>
                         <table id="tglSPOPFreeze" class="display nowrap" style="width:100%">
                             <thead>
                                 <tr>
@@ -681,6 +685,306 @@
     div.dataTables_wrapper {
         width: 100%;
         margin: 0 auto;
+    }
+
+    @media (max-width: 767.98px) {
+        body.purchase-list-page {
+            background: #eef3fa;
+        }
+
+        body.purchase-list-page .content-wrapper {
+            background:
+                radial-gradient(circle at 90% 2%, rgba(198, 220, 255, 0.42), transparent 25rem),
+                linear-gradient(180deg, #f5f8fd 0%, #edf2f9 100%);
+        }
+
+        body.purchase-list-page .content-header {
+            display: none;
+        }
+
+        body.purchase-list-page section.content {
+            padding: 12px 10px 24px;
+        }
+
+        body.purchase-list-page section.content > .box {
+            margin-bottom: 0;
+            border: 0;
+            background: transparent;
+            box-shadow: none;
+        }
+
+        body.purchase-list-page section.content > .box > .col-md-12 {
+            padding-right: 0;
+            padding-left: 0;
+        }
+
+        body.purchase-list-page .card-primary {
+            overflow: hidden;
+            border: 0;
+            border-radius: 16px;
+            box-shadow: 0 9px 24px rgba(27, 55, 92, 0.1);
+        }
+
+        body.purchase-list-page .card-primary > .card-header {
+            padding: 14px;
+            color: #fff;
+            background: linear-gradient(135deg, #347bc8 0%, #245a9f 100%);
+        }
+
+        body.purchase-list-page .card-primary > .card-header > .row {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-right: 0;
+            margin-left: 0;
+        }
+
+        body.purchase-list-page .card-primary > .card-header > .row > [class*="col-"] {
+            flex: 0 0 100%;
+            width: 100%;
+            max-width: 100%;
+            padding: 0;
+            text-align: left !important;
+        }
+
+        body.purchase-list-page .card-primary > .card-header strong {
+            display: block;
+            font-size: 17px;
+            letter-spacing: 0.3px;
+        }
+
+        body.purchase-list-page .card-primary > .card-header .btn {
+            min-height: 44px;
+            border-radius: 10px;
+            font-weight: 700;
+        }
+
+        body.purchase-list-page #form-cari-pembelian {
+            max-width: none !important;
+        }
+
+        body.purchase-list-page #form-cari-pembelian > .d-flex {
+            justify-content: stretch !important;
+            gap: 8px;
+        }
+
+        body.purchase-list-page #filter_bulan {
+            flex: 1 1 auto;
+            width: auto !important;
+            min-width: 0 !important;
+        }
+
+        body.purchase-list-page #filter_bulan_input {
+            min-height: 44px;
+            border-radius: 9px 0 0 9px;
+        }
+
+        body.purchase-list-page #form-cari-pembelian .input-group-text {
+            min-height: 44px;
+            border-radius: 0 9px 9px 0;
+        }
+
+        body.purchase-list-page #form-cari-pembelian button {
+            min-width: 82px;
+            min-height: 44px;
+            margin-left: 0 !important;
+            border-radius: 9px;
+            font-weight: 700;
+        }
+
+        body.purchase-list-page .card-primary > .card-header .btn-block {
+            width: 100%;
+        }
+
+        body.purchase-list-page .card-primary > .card-body {
+            padding: 12px;
+            background: #fff;
+        }
+
+        body.purchase-list-page #pembelian-main-tabs,
+        body.purchase-list-page #pembelian-persediaan-subtabs {
+            display: flex;
+            max-width: 100%;
+            flex-wrap: nowrap;
+            overflow-x: auto;
+            overflow-y: hidden;
+            white-space: nowrap;
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: thin;
+        }
+
+        body.purchase-list-page #pembelian-main-tabs .nav-link,
+        body.purchase-list-page #pembelian-persediaan-subtabs .nav-link {
+            min-height: 42px;
+            padding: 10px 12px;
+            border-radius: 10px 10px 0 0;
+            white-space: nowrap;
+        }
+
+        body.purchase-list-page .tab-content,
+        body.purchase-list-page .tab-pane {
+            min-width: 0;
+        }
+
+        body.purchase-list-page .pembelian-list-table-hint {
+            margin: 0 0 8px;
+            color: #6a7e98;
+            font-size: 12px;
+            line-height: 1.45;
+        }
+
+        body.purchase-list-page .pembelian-list-table-hint i {
+            margin-right: 4px;
+            color: #4a78b6;
+        }
+
+        body.purchase-list-page .dataTables_wrapper {
+            width: 100%;
+            max-width: 100%;
+        }
+
+        body.purchase-list-page .dataTables_wrapper > .row {
+            margin-right: 0;
+            margin-left: 0;
+            gap: 8px;
+        }
+
+        body.purchase-list-page .dataTables_wrapper > .row > [class*="col-"] {
+            flex: 0 0 100%;
+            width: 100%;
+            max-width: 100%;
+            padding-right: 0;
+            padding-left: 0;
+        }
+
+        body.purchase-list-page .dataTables_length,
+        body.purchase-list-page .dataTables_filter,
+        body.purchase-list-page .dataTables_info,
+        body.purchase-list-page .dataTables_paginate {
+            float: none !important;
+            width: 100%;
+            margin: 0 0 10px !important;
+            text-align: left !important;
+        }
+
+        body.purchase-list-page .dataTables_length label {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            margin: 0;
+        }
+
+        body.purchase-list-page .dataTables_length select {
+            min-height: 40px;
+            border: 1px solid #d5deea;
+            border-radius: 9px;
+        }
+
+        body.purchase-list-page .dataTables_filter label {
+            display: block;
+            margin: 0;
+            font-weight: 600;
+        }
+
+        body.purchase-list-page .dataTables_filter input {
+            display: block;
+            width: 100% !important;
+            min-height: 42px;
+            margin: 5px 0 0 !important;
+            border: 1px solid #d5deea;
+            border-radius: 10px;
+            box-sizing: border-box;
+        }
+
+        body.purchase-list-page .dataTables_scroll {
+            max-width: 100%;
+            overflow: hidden;
+            border: 1px solid #dfe7f1;
+            border-radius: 12px;
+            background: #fff;
+        }
+
+        body.purchase-list-page .dataTables_scrollHead,
+        body.purchase-list-page .dataTables_scrollFoot {
+            overflow: hidden !important;
+        }
+
+        body.purchase-list-page .dataTables_scrollBody {
+            height: auto !important;
+            max-height: 55vh !important;
+            overflow: auto !important;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        body.purchase-list-page table.dataTable {
+            margin: 0 !important;
+            border-collapse: separate;
+            border-spacing: 0;
+        }
+
+        body.purchase-list-page table.dataTable thead th {
+            padding: 11px 12px !important;
+            border-bottom: 2px solid #4f80c5;
+            background: linear-gradient(180deg, #f1f6fd 0%, #e2ebf7 100%);
+            color: #294668;
+            font-size: 12px;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        body.purchase-list-page table.dataTable tbody td,
+        body.purchase-list-page table.dataTable tfoot th {
+            padding: 10px 12px !important;
+            border-top: 1px solid #edf1f6;
+            color: #34445c;
+            font-size: 12px;
+            vertical-align: middle;
+            white-space: nowrap;
+        }
+
+        body.purchase-list-page #tglSPOPFreeze tbody tr.row-pembelian-subtotal td {
+            background: #fff8df;
+            font-weight: 700;
+        }
+
+        body.purchase-list-page #tglSPOPFreeze tbody td:nth-child(2) a {
+            display: inline-flex;
+            min-height: 34px;
+            align-items: center;
+            justify-content: center;
+            margin-top: 4px;
+            padding: 5px 10px;
+            border-radius: 8px;
+            font-weight: 700;
+        }
+
+        body.purchase-list-page .dataTables_paginate {
+            overflow-x: auto;
+            white-space: nowrap;
+        }
+
+        body.purchase-list-page .dataTables_paginate .paginate_button {
+            min-width: 36px;
+            min-height: 36px;
+            margin: 2px;
+            border-radius: 8px !important;
+        }
+
+        body.purchase-list-page .btn-cetak-excel-pembelian-persediaan-section {
+            width: 100%;
+            min-height: 42px;
+            border-radius: 9px;
+            font-weight: 700;
+        }
+
+        body.purchase-list-page .alert {
+            line-height: 1.55;
+        }
+
+        body.purchase-list-page .main-footer {
+            padding: 14px 12px;
+            font-size: 12px;
+        }
     }
 </style>
 

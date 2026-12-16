@@ -140,6 +140,184 @@ scratch. This page gets rid of all links and provides the needed markup only.
         padding: 8px 12px;
       }
     }
+
+    @media (max-width: 767.98px) {
+      body.mobile-menu-page .main-header {
+        padding: 8px 0;
+        background: linear-gradient(135deg, #f8fbff 0%, #edf4ff 100%);
+        box-shadow: 0 4px 18px rgba(34, 66, 112, 0.12);
+      }
+
+      body.mobile-menu-page .dashboard-mobile-menu-toggle {
+        display: inline-flex;
+        width: 64px;
+        height: 64px;
+        align-items: center;
+        justify-content: center;
+        margin: 0;
+        padding: 0;
+        border: 1px solid transparent;
+        border-radius: 50%;
+        background: linear-gradient(145deg, #fff8d7 0%, #d4ae45 25%, #fff3bb 52%, #bb8b1c 78%, #f7e6a3 100%);
+        box-shadow:
+          0 7px 13px rgba(29, 57, 98, 0.23),
+          inset 0 1px 2px rgba(255, 255, 255, 0.98),
+          inset 0 -2px 4px rgba(130, 91, 13, 0.28);
+      }
+
+      body.mobile-menu-page .dashboard-mobile-menu-orb {
+        position: relative;
+        display: block;
+        width: 60px;
+        height: 60px;
+        overflow: hidden;
+        border: 0;
+        border-radius: 50%;
+        background: radial-gradient(circle at 35% 27%, #5050a5 0%, #302e83 55%, #11184f 100%);
+        box-shadow:
+          0 2px 5px rgba(19, 28, 79, 0.42),
+          inset 1px 1px 3px rgba(255, 255, 255, 0.25),
+          inset -7px -8px 13px rgba(7, 13, 59, 0.56);
+        perspective: 180px;
+      }
+
+      body.mobile-menu-page .dashboard-mobile-menu-orb img {
+        position: relative;
+        z-index: 0;
+        display: block;
+        width: 100%;
+        height: 100%;
+        border-radius: inherit;
+        object-fit: cover;
+        animation: dashboard-logo-orbit 8s linear infinite;
+        backface-visibility: hidden;
+      }
+
+      body.mobile-menu-page .dashboard-mobile-menu-orb::before {
+        position: absolute;
+        z-index: 1;
+        inset: 0;
+        border-radius: inherit;
+        background:
+          radial-gradient(ellipse at 31% 21%, rgba(255, 255, 255, 0.46), transparent 31%),
+          radial-gradient(ellipse at 52% 52%, transparent 48%, rgba(7, 13, 65, 0.46) 100%);
+        content: "";
+        pointer-events: none;
+      }
+
+      body.mobile-menu-page .dashboard-mobile-menu-orb::after {
+        position: absolute;
+        z-index: 2;
+        inset: 0;
+        border-radius: inherit;
+        background:
+          linear-gradient(112deg, transparent 38%, rgba(255, 255, 255, 0.17) 49%, transparent 61%),
+          radial-gradient(ellipse at 70% 82%, rgba(4, 10, 52, 0.2), transparent 46%);
+        content: "";
+        pointer-events: none;
+      }
+
+      body.mobile-menu-page .dashboard-mobile-menu-toggle:focus {
+        outline: 3px solid rgba(41, 104, 196, 0.35);
+        outline-offset: 3px;
+      }
+
+      body.mobile-menu-page #navbarCollapse {
+        flex-basis: 100%;
+        order: 2;
+        width: 100%;
+        max-height: calc(100vh - 86px);
+        overflow-y: auto;
+        margin-top: 10px;
+        padding: 10px;
+        border: 1px solid rgba(112, 141, 183, 0.2);
+        border-radius: 16px;
+        background: rgba(255, 255, 255, 0.98);
+        box-shadow: 0 14px 30px rgba(34, 66, 112, 0.16);
+      }
+
+      body.mobile-menu-page #navbarCollapse .navbar-nav {
+        display: flex;
+        width: 100%;
+        gap: 5px;
+      }
+
+      body.mobile-menu-page #navbarCollapse .nav-item {
+        width: 100%;
+      }
+
+      body.mobile-menu-page #navbarCollapse .nav-item.d-none.d-sm-inline-block {
+        display: block !important;
+      }
+
+      body.mobile-menu-page #navbarCollapse .navbar-nav .nav-link {
+        min-height: 44px;
+        display: flex;
+        align-items: center;
+        padding: 10px 13px;
+        border-radius: 10px;
+        color: #233a5b;
+        font-weight: 600;
+      }
+
+      body.mobile-menu-page #navbarCollapse .navbar-nav .nav-link:hover,
+      body.mobile-menu-page #navbarCollapse .navbar-nav .nav-link:focus {
+        color: #174f9d;
+        background: #edf4ff;
+      }
+
+      body.mobile-menu-page #navbarCollapse .navbar-nav .nav-link.nav-publikasi {
+        justify-content: flex-start;
+        min-width: 0;
+        margin: 0;
+        border: 1px solid #d5e0ff;
+        box-shadow: 0 3px 8px rgba(0, 102, 255, 0.13);
+      }
+
+      body.mobile-menu-page #navbarCollapse .navbar-nav .nav-link.nav-publikasi span {
+        display: inline !important;
+      }
+
+      body.mobile-menu-page #navbarCollapse .dropdown-menu {
+        position: static;
+        float: none;
+        width: 100%;
+        margin: 0 0 5px;
+        padding: 6px;
+        border: 0;
+        border-radius: 10px;
+        background: #f5f8fd;
+        box-shadow: none;
+      }
+
+      body.mobile-menu-page #navbarCollapse .dropdown-item {
+        min-height: 40px;
+        display: flex;
+        align-items: center;
+        border-radius: 8px;
+        white-space: normal;
+      }
+    }
+
+    @keyframes dashboard-logo-orbit {
+      0% {
+        transform: perspective(180px) rotateY(-8deg) rotateZ(0deg) scale(1.08);
+      }
+
+      50% {
+        transform: perspective(180px) rotateY(8deg) rotateZ(180deg) scale(1.04);
+      }
+
+      100% {
+        transform: perspective(180px) rotateY(-8deg) rotateZ(360deg) scale(1.08);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      body.mobile-menu-page .dashboard-mobile-menu-orb img {
+        animation: none;
+      }
+    }
   </style>
   <script src="<?php echo base_url();?>assets/offline-vendor/jquery/3.5.1/jquery.js"></script>
 </head>
@@ -147,15 +325,34 @@ scratch. This page gets rid of all links and provides the needed markup only.
 
 
 
-<body class="hold-transition layout-top-nav">
+<?php
+  $current_controller = strtolower((string) $this->uri->segment(1));
+  $current_method = strtolower((string) $this->uri->segment(2));
+  $is_dashboard_page = $current_controller === 'dashboard';
+  $is_pembelian_uraian_page = $current_controller === 'tbl_pembelian'
+    && in_array($current_method, array('create_add_uraian', 'create_add_uraian_update'), true);
+  $is_pembelian_create_page = $current_controller === 'tbl_pembelian'
+    && $current_method === 'create';
+  $is_pembelian_list_page = $current_controller === 'tbl_pembelian'
+    && in_array($current_method, array('', 'index', 'cari_between_date'), true);
+  $is_pembelian_jasa_list_page = $current_controller === 'tbl_pembelian_jasa'
+    && in_array($current_method, array('', 'index', 'cari_between_date'), true);
+  $is_pembelian_jasa_create_page = $current_controller === 'tbl_pembelian_jasa'
+    && $current_method === 'create';
+  $use_mobile_menu = $is_dashboard_page || $is_pembelian_uraian_page || $is_pembelian_create_page || $is_pembelian_list_page || $is_pembelian_jasa_list_page || $is_pembelian_jasa_create_page;
+?>
+<body class="hold-transition layout-top-nav<?php echo $is_dashboard_page ? ' dashboard-page' : ''; ?><?php echo $is_pembelian_uraian_page ? ' purchase-uraian-page' : ''; ?><?php echo $is_pembelian_create_page ? ' purchase-create-page' : ''; ?><?php echo $is_pembelian_list_page ? ' purchase-list-page' : ''; ?><?php echo $is_pembelian_jasa_list_page ? ' purchase-jasa-list-page' : ''; ?><?php echo $is_pembelian_jasa_create_page ? ' purchase-jasa-create-page' : ''; ?><?php echo $use_mobile_menu ? ' mobile-menu-page' : ''; ?>">
   <div class="wrapper">
 
     <!-- Navbar -->
-    <nav class="main-header navbar navbar-expand navbar-white navbar-light">
+    <nav class="main-header navbar <?php echo $use_mobile_menu ? 'navbar-expand-md' : 'navbar-expand'; ?> navbar-white navbar-light">
       <div class="container-fluid px-3">
 
-        <button class="navbar-toggler order-1" type="button" data-toggle="collapse" data-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation">
-          <span class="navbar-toggler-icon"></span>
+        <button class="navbar-toggler order-1 dashboard-mobile-menu-toggle" type="button" data-toggle="collapse" data-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Buka menu navigasi">
+          <span class="dashboard-mobile-menu-orb" aria-hidden="true">
+            <img src="<?php echo base_url(); ?>assets/anekadharma_macosstyle/anekadharma-mobile-logo.jpg" alt="">
+          </span>
+          <span class="sr-only">Buka menu navigasi</span>
         </button>
 
         <div class="collapse navbar-collapse order-3" id="navbarCollapse">

@@ -2150,4 +2150,215 @@
     div.dataTables_scrollBody {
         border-bottom: 1px solid #e3eaf3 !important;
     }
+
+    @media (max-width: 767.98px) {
+        body.dashboard-page {
+            background: #f1f5fb;
+        }
+
+        body.dashboard-page .content-wrapper {
+            background:
+                radial-gradient(circle at 90% 2%, rgba(200, 223, 255, 0.45), transparent 26rem),
+                linear-gradient(180deg, #f5f8fd 0%, #eef3fa 100%);
+        }
+
+        body.dashboard-page section.content {
+            padding: 12px 10px 24px;
+        }
+
+        body.dashboard-page section.content > .row {
+            margin-right: 0;
+            margin-left: 0;
+        }
+
+        body.dashboard-page section.content > .row > .col-xs-12 {
+            width: 100%;
+            min-width: 0;
+            padding-right: 0;
+            padding-left: 0;
+        }
+
+        body.dashboard-page .dashboard-inventory-chart {
+            width: 100%;
+            max-width: none;
+            margin: 0 auto 16px;
+            padding: 16px 13px 12px;
+            border-radius: 18px;
+            box-shadow: 0 12px 28px rgba(28, 86, 101, 0.13);
+        }
+
+        body.dashboard-page .dashboard-inventory-chart-header {
+            gap: 10px;
+        }
+
+        body.dashboard-page .dashboard-inventory-chart-header h4 {
+            font-size: 19px;
+            line-height: 1.35;
+        }
+
+        body.dashboard-page .dashboard-inventory-chart-header p {
+            font-size: 13px;
+            line-height: 1.5;
+        }
+
+        body.dashboard-page .dashboard-inventory-chart-filters {
+            display: grid;
+            width: 100%;
+            grid-template-columns: auto minmax(0, 1fr);
+            align-items: center;
+            gap: 8px 10px;
+        }
+
+        body.dashboard-page .dashboard-inventory-chart-filters label {
+            font-size: 13px;
+        }
+
+        body.dashboard-page .dashboard-inventory-chart-filters select,
+        body.dashboard-page #dashboard-chart-year {
+            width: 100%;
+            min-width: 0;
+            height: 42px;
+            font-size: 15px !important;
+        }
+
+        body.dashboard-page #dashboard-chart-refresh {
+            grid-column: 1 / -1;
+            width: 100%;
+            height: 42px;
+            font-size: 14px;
+        }
+
+        body.dashboard-page .dashboard-inventory-chart-actions {
+            grid-column: 1 / -1;
+            justify-content: stretch;
+            gap: 8px;
+        }
+
+        body.dashboard-page .dashboard-inventory-chart-actions .btn {
+            flex: 1 1 0;
+            height: 40px;
+            padding: 7px 8px;
+            font-size: 13px;
+        }
+
+        body.dashboard-page .dashboard-inventory-chart-status {
+            font-size: 13px;
+            line-height: 1.45;
+        }
+
+        body.dashboard-page .dashboard-inventory-chart-stage {
+            padding: 8px;
+            border-radius: 12px;
+        }
+
+        body.dashboard-page #dashboard-inventory-chart-svg {
+            width: 620px;
+            min-width: 620px;
+        }
+
+        body.dashboard-page .dashboard-inventory-chart-footnote {
+            font-size: 11px;
+            line-height: 1.5;
+        }
+
+        body.dashboard-page .dashboard-dt-card {
+            margin-bottom: 14px;
+            border-radius: 15px;
+            box-shadow: 0 8px 22px rgba(24, 55, 96, 0.1) !important;
+        }
+
+        body.dashboard-page .dashboard-dt-card-header {
+            padding: 13px 14px;
+        }
+
+        body.dashboard-page .dashboard-dt-card-header .card-title {
+            font-size: 0.95rem;
+        }
+
+        body.dashboard-page .dashboard-dt-card-body {
+            padding: 10px;
+        }
+
+        body.dashboard-page .dashboard-dt-wrap {
+            padding: 7px;
+            border-radius: 9px;
+        }
+
+        body.dashboard-page .dashboard-dt-toolbar {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr);
+            gap: 9px;
+            margin-bottom: 10px;
+            padding: 10px;
+        }
+
+        body.dashboard-page .dashboard-dt-toolbar .dataTables_length,
+        body.dashboard-page .dashboard-dt-toolbar .dataTables_filter,
+        body.dashboard-page .dashboard-dt-toolbar .dataTables_paginate {
+            width: 100%;
+            min-width: 0;
+            text-align: left !important;
+        }
+
+        body.dashboard-page .dashboard-dt-toolbar .dataTables_length select {
+            max-width: 100%;
+        }
+
+        body.dashboard-page .dashboard-dt-toolbar .dataTables_filter label {
+            display: block;
+            margin: 0;
+        }
+
+        body.dashboard-page .dashboard-dt-toolbar .dataTables_filter input {
+            display: block;
+            width: 100%;
+            min-width: 0;
+            margin: 5px 0 0;
+        }
+
+        body.dashboard-page .dashboard-dt-toolbar .dataTables_paginate {
+            overflow-x: auto;
+            white-space: nowrap;
+        }
+
+        body.dashboard-page .dashboard-dt-toolbar .pagination {
+            flex-wrap: nowrap;
+            margin: 0;
+        }
+
+        body.dashboard-page .dashboard-dt-card .dataTables_scrollBody {
+            height: auto !important;
+            max-height: 42vh !important;
+        }
+
+        body.dashboard-page .dashboard-dt-table thead th {
+            padding: 10px 9px !important;
+            font-size: 0.74rem;
+        }
+
+        body.dashboard-page .dashboard-dt-table tbody td {
+            padding: 9px !important;
+            font-size: 0.83rem;
+        }
+
+        body.dashboard-page .dashboard-dt-actions-triple {
+            min-width: 250px !important;
+        }
+
+        body.dashboard-page .dashboard-dt-actions .btn {
+            min-width: 76px;
+            margin: 2px;
+            font-size: 0.76rem;
+        }
+
+        body.dashboard-page .dashboard-dt-footer {
+            gap: 6px;
+            font-size: 0.78rem;
+        }
+
+        body.dashboard-page .main-footer {
+            padding: 14px 12px;
+            font-size: 12px;
+        }
+    }
 </style>

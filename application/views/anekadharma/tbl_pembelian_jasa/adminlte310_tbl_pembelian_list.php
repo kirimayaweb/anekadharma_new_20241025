@@ -181,6 +181,9 @@
                         <div class="tab-content" id="pembelian-jasa-main-tabs-content">
                             <div class="tab-pane fade<?php echo ($pembelian_active_tab === 'tab-pembelian-jasa-data') ? ' show active' : ''; ?>" id="tab-pembelian-jasa-data" role="tabpanel">
                         <p class="text-muted mb-2"><small>Menampilkan <strong><?php echo (int) $row_count; ?></strong> baris data.</small></p>
+                        <div class="pembelian-jasa-table-hint" role="note">
+                            <i class="fa fa-arrows-h mr-1" aria-hidden="true"></i> Geser tabel ke samping untuk melihat semua kolom.
+                        </div>
 
                         <table id="tblPembelianJasaList" class="display nowrap" style="width:100%">
                             <thead>
@@ -599,6 +602,9 @@
                                     }
                                     ?>
                                 </div>
+                                <div class="pembelian-jasa-table-hint" role="note">
+                                    <i class="fa fa-arrows-h mr-1" aria-hidden="true"></i> Geser tabel ke samping untuk melihat semua kolom.
+                                </div>
                                 <?php
                                 $pembelian_verifikasi_ns = 'pembelian-jasa';
                                 $pembelian_table_prefix = 'Jasa';
@@ -638,6 +644,228 @@
     #tblPembelianJasaList th,
     #tblPembelianJasaList td {
         border-color: #ffe082 !important;
+    }
+
+    .pembelian-jasa-table-hint {
+        display: none;
+    }
+
+    @media (max-width: 767.98px) {
+        body.purchase-jasa-list-page .content-header {
+            display: none;
+        }
+
+        body.purchase-jasa-list-page .content {
+            padding: 0.75rem 0.5rem;
+        }
+
+        body.purchase-jasa-list-page .content > .box {
+            margin-bottom: 0;
+            border: 0;
+            background: transparent;
+            box-shadow: none;
+        }
+
+        body.purchase-jasa-list-page .content > .box > .col-md-12 {
+            padding: 0;
+        }
+
+        body.purchase-jasa-list-page .pembelian-jasa-data-card {
+            margin: 0;
+            overflow: hidden;
+            border: 1px solid #e1eaf5 !important;
+            border-radius: 18px;
+            box-shadow: 0 8px 24px rgba(34, 66, 112, 0.12);
+        }
+
+        body.purchase-jasa-list-page .pembelian-jasa-data-card > .card-header {
+            padding: 0.85rem;
+            border-bottom: 1px solid #dce7f5 !important;
+            background: linear-gradient(135deg, #f8fbff 0%, #e8f1ff 100%);
+        }
+
+        body.purchase-jasa-list-page .pembelian-jasa-data-card > .card-header > .row > [class*="col-"] {
+            flex: 0 0 100%;
+            width: 100%;
+            max-width: 100%;
+            margin-bottom: 0.7rem;
+            text-align: left !important;
+        }
+
+        body.purchase-jasa-list-page .pembelian-jasa-data-card > .card-header > .row > [class*="col-"]:last-child {
+            margin-bottom: 0;
+        }
+
+        body.purchase-jasa-list-page .pembelian-jasa-data-card > .card-header strong {
+            color: #233a5b;
+            font-size: 1.05rem;
+        }
+
+        body.purchase-jasa-list-page .pembelian-jasa-data-card > .card-header .btn {
+            min-height: 44px;
+            border-radius: 10px;
+            white-space: normal;
+        }
+
+        body.purchase-jasa-list-page #form-cari-pembelian-jasa {
+            display: block !important;
+            max-width: none !important;
+        }
+
+        body.purchase-jasa-list-page #form-cari-pembelian-jasa .d-flex {
+            flex-wrap: wrap;
+            justify-content: stretch !important;
+            gap: 0.5rem;
+        }
+
+        body.purchase-jasa-list-page #form-cari-pembelian-jasa .input-group.date {
+            flex: 1 1 100%;
+            width: 100% !important;
+            margin-right: 0 !important;
+        }
+
+        body.purchase-jasa-list-page #form-cari-pembelian-jasa .form-control,
+        body.purchase-jasa-list-page #form-cari-pembelian-jasa .btn {
+            min-height: 44px;
+            border-radius: 9px;
+        }
+
+        body.purchase-jasa-list-page #form-cari-pembelian-jasa button[type="submit"] {
+            width: 100%;
+        }
+
+        body.purchase-jasa-list-page .pembelian-jasa-data-card > .card-body {
+            padding: 0.85rem;
+        }
+
+        body.purchase-jasa-list-page #pembelian-jasa-main-tabs,
+        body.purchase-jasa-list-page #pembelian-jasa-persediaan-subtabs {
+            display: flex;
+            flex-wrap: nowrap;
+            max-width: 100%;
+            overflow-x: auto;
+            overflow-y: hidden;
+            -webkit-overflow-scrolling: touch;
+            white-space: nowrap;
+        }
+
+        body.purchase-jasa-list-page #pembelian-jasa-main-tabs .nav-item,
+        body.purchase-jasa-list-page #pembelian-jasa-persediaan-subtabs .nav-item {
+            flex: 0 0 auto;
+        }
+
+        body.purchase-jasa-list-page #pembelian-jasa-main-tabs .nav-link,
+        body.purchase-jasa-list-page #pembelian-jasa-persediaan-subtabs .nav-link {
+            min-height: 42px;
+            border-radius: 10px 10px 0 0;
+        }
+
+        body.purchase-jasa-list-page #pembelian-jasa-persediaan-subtabs .nav-link {
+            border-radius: 20px;
+        }
+
+        body.purchase-jasa-list-page .tab-content,
+        body.purchase-jasa-list-page .tab-pane {
+            min-width: 0;
+        }
+
+        body.purchase-jasa-list-page .pembelian-jasa-table-hint {
+            display: block;
+            margin: 0 0 0.65rem;
+            padding: 0.6rem 0.75rem;
+            border: 1px solid #d8e6fb;
+            border-radius: 10px;
+            background: #f3f8ff;
+            color: #3e5b7c;
+            font-size: 0.82rem;
+        }
+
+        body.purchase-jasa-list-page .dataTables_wrapper {
+            width: 100%;
+            max-width: 100%;
+            overflow: hidden;
+        }
+
+        body.purchase-jasa-list-page .dataTables_wrapper > .row {
+            margin-right: 0;
+            margin-left: 0;
+        }
+
+        body.purchase-jasa-list-page .dataTables_wrapper > .row > [class*="col-"] {
+            flex: 0 0 100%;
+            width: 100%;
+            max-width: 100%;
+            padding-right: 0;
+            padding-left: 0;
+        }
+
+        body.purchase-jasa-list-page .dataTables_length,
+        body.purchase-jasa-list-page .dataTables_filter {
+            margin-bottom: 0.65rem;
+            text-align: left !important;
+        }
+
+        body.purchase-jasa-list-page .dataTables_length select,
+        body.purchase-jasa-list-page .dataTables_filter input {
+            min-height: 40px;
+            max-width: 100%;
+            border: 1px solid #ced8e6;
+            border-radius: 8px;
+        }
+
+        body.purchase-jasa-list-page .dataTables_filter input {
+            width: 100%;
+            margin-left: 0 !important;
+        }
+
+        body.purchase-jasa-list-page .dataTables_scroll {
+            max-width: 100%;
+            border: 1px solid #e2eaf5;
+            border-radius: 10px;
+        }
+
+        body.purchase-jasa-list-page .dataTables_scrollHead,
+        body.purchase-jasa-list-page .dataTables_scrollBody {
+            max-width: 100%;
+        }
+
+        body.purchase-jasa-list-page .dataTables_scrollBody {
+            height: auto !important;
+            max-height: 52vh !important;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        body.purchase-jasa-list-page .dataTables_scroll table {
+            min-width: 1050px;
+        }
+
+        body.purchase-jasa-list-page .dataTables_info {
+            padding-top: 0.7rem !important;
+            white-space: normal;
+        }
+
+        body.purchase-jasa-list-page .dataTables_paginate {
+            padding-top: 0.5rem !important;
+            overflow-x: auto;
+            white-space: nowrap;
+        }
+
+        body.purchase-jasa-list-page .dataTables_paginate .paginate_button {
+            min-height: 38px;
+            padding: 0.45rem 0.65rem !important;
+        }
+
+        body.purchase-jasa-list-page .table-responsive {
+            max-width: 100%;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        body.purchase-jasa-list-page .btn-cetak-excel-pembelian-persediaan-section {
+            min-height: 42px;
+            width: 100%;
+            margin-bottom: 0.5rem;
+            border-radius: 9px;
+        }
     }
 </style>
 
