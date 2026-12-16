@@ -3085,6 +3085,43 @@ class Tbl_pembelian extends CI_Controller
 		return true;
 	}
 
+	private function _pembelian_scan_name_fields($table)
+	{
+		$candidates = array(
+			'persediaan' => array('namabarang'),
+			'tbl_pembelian' => array('uraian', 'nama_barang'),
+			'tbl_penjualan' => array('nama_barang'),
+		);
+		if (!isset($candidates[$table]) || !$this->db->table_exists($table)) {
+			return array();
+		}
+
+		$fields = array();
+		foreach ($candidates[$table] as $field) {
+			if ($this->db->field_exists($field, $table)) {
+				$fields[] = $field;
+			}
+		}
+		return $fields;
+	}
+
+	private function _pembelian_scan_name_expression($fields, $alias = '')
+	{
+		$parts = array();
+		foreach ($fields as $field) {
+			$column = ($alias !== '' ? '`' . $alias . '`.' : '') . '`' . $field . '`';
+			$parts[] = "NULLIF(TRIM(COALESCE(" . $column . ", '')), '')";
+		}
+		return empty($parts) ? "''" : 'COALESCE(' . implode(', ', $parts) . ", '')";
+	}
+
+	private function _pembelian_scan_name_match_sql($fields, $alias = '')
+	{
+		return empty($fields)
+			? '1=0'
+			: 'LOWER(TRIM(' . $this->_pembelian_scan_name_expression($fields, $alias) . ')) = ?';
+	}
+
 	public function create()
 	{
 		$this->load->helper('pembelian_persediaan');
@@ -3436,6 +3473,416 @@ class Tbl_pembelian extends CI_Controller
 				),
 			),
 		));
+	}
+
+	public function daftar_barang_kode_kosong_ajax()
+	{
+		if (!$this->input->is_ajax_request()) {
+			show_404();
+			return;
+		}
+
+		header('Content-Type: application/json; charset=utf-8');
+		if (!$this->_pembelian_user_can_scan()) {
+			$this->output->set_status_header(403);
+			echo json_encode(array('success' => false, 'message' => 'Fitur scan barcode hanya tersedia untuk pengguna yang berwenang.'));
+			return;
+		}
+
+		$inventory_name_fields = $this->_pembelian_scan_name_fields('persediaan');
+		if (empty($inventory_name_fields) || !$this->db->field_exists('kode', 'persediaan')) {
+			$this->output->set_status_header(500);
+			echo json_encode(array('success' => false, 'message' => 'Kolom nama atau kode pada persediaan tidak tersedia.'));
+			return;
+		}
+		foreach (array('tbl_pembelian', 'tbl_penjualan') as $table) {
+			if (
+				empty($this->_pembelian_scan_name_fields($table))
+				|| !$this->db->field_exists('kode_barang', $table)
+			) {
+				$this->output->set_status_header(500);
+				echo json_encode(array('success' => false, 'message' => 'Kolom nama atau kode pada ' . $table . ' tidak tersedia.'));
+				return;
+			}
+		}
+
+		$inventory_name_expr = $this->_pembelian_scan_name_expression($inventory_name_fields, 'p');
+		$all_inventory_query = $this->db->query(
+			"SELECT LOWER(TRIM(COALESCE(`namabarang`, ''))) AS `nama_key`
+			 FROM `persediaan`
+			 WHERE TRIM(COALESCE(`namabarang`, '')) <> ''
+			 GROUP BY LOWER(TRIM(COALESCE(`namabarang`, '')))"
+		);
+		if ($all_inventory_query === false) {
+			$this->output->set_status_header(500);
+			echo json_encode(array('success' => false, 'message' => 'Daftar persediaan gagal diperiksa.'));
+			return;
+		}
+		$all_inventory_names = $all_inventory_query->result();
+		$inventory_name_map = array();
+		foreach ($all_inventory_names as $row) {
+			$inventory_name_map[(string) $row->nama_key] = true;
+		}
+
+		$inventory_code_empty = "TRIM(COALESCE(p.`kode`, '')) = ''";
+		$inventory_unit = $this->db->field_exists('satuan', 'persediaan')
+			? "MAX(TRIM(COALESCE(p.`satuan`, '')))"
+			: "''";
+		$inventory_price = $this->db->field_exists('hpp', 'persediaan')
+			? 'MAX(p.`hpp`)'
+			: '0';
+		$inventory_query = $this->db->query(
+			"SELECT LOWER(TRIM(" . $inventory_name_expr . ")) AS `nama_key`,
+				MIN(TRIM(" . $inventory_name_expr . ")) AS `nama_barang`,
+				COUNT(*) AS `jumlah_persediaan`,
+				" . $inventory_unit . " AS `satuan`,
+				" . $inventory_price . " AS `harga_satuan`
+			 FROM `persediaan` p
+			 WHERE TRIM(" . $inventory_name_expr . ") <> ''
+				AND " . $inventory_code_empty . "
+			 GROUP BY LOWER(TRIM(" . $inventory_name_expr . "))
+			 ORDER BY `nama_barang` ASC"
+		);
+		if ($inventory_query === false) {
+			$this->output->set_status_header(500);
+			echo json_encode(array('success' => false, 'message' => 'Daftar barang tanpa kode pada persediaan gagal dimuat.'));
+			return;
+		}
+		$inventory_rows = $inventory_query->result();
+
+		$groups = array();
+		foreach ($inventory_rows as $row) {
+			$key = (string) $row->nama_key;
+			$groups[$key] = array(
+				'nama_barang' => trim((string) $row->nama_barang),
+				'satuan' => trim((string) $row->satuan),
+				'harga_satuan' => $row->harga_satuan,
+				'jumlah_persediaan' => (int) $row->jumlah_persediaan,
+				'jumlah_pembelian' => 0,
+			);
+		}
+
+		$purchase_name_fields = $this->_pembelian_scan_name_fields('tbl_pembelian');
+		if (
+			!empty($purchase_name_fields)
+			&& $this->db->field_exists('kode_barang', 'tbl_pembelian')
+		) {
+			$purchase_name_expr = $this->_pembelian_scan_name_expression($purchase_name_fields, 'p');
+			$purchase_unit = $this->db->field_exists('satuan', 'tbl_pembelian')
+				? "MAX(TRIM(COALESCE(p.`satuan`, '')))"
+				: "''";
+			$purchase_price = $this->db->field_exists('harga_satuan', 'tbl_pembelian')
+				? 'MAX(p.`harga_satuan`)'
+				: '0';
+			$purchase_query = $this->db->query(
+				"SELECT LOWER(TRIM(" . $purchase_name_expr . ")) AS `nama_key`,
+					MIN(TRIM(" . $purchase_name_expr . ")) AS `nama_barang`,
+					COUNT(*) AS `jumlah_pembelian`,
+					" . $purchase_unit . " AS `satuan`,
+					" . $purchase_price . " AS `harga_satuan`
+				 FROM `tbl_pembelian` p
+				 WHERE TRIM(COALESCE(p.`kode_barang`, '')) = ''
+					AND TRIM(" . $purchase_name_expr . ") <> ''
+				 GROUP BY LOWER(TRIM(" . $purchase_name_expr . "))
+				 ORDER BY `nama_barang` ASC"
+			);
+			if ($purchase_query === false) {
+				$this->output->set_status_header(500);
+				echo json_encode(array('success' => false, 'message' => 'Daftar barang tanpa kode pada riwayat pembelian gagal dimuat.'));
+				return;
+			}
+			$purchase_rows = $purchase_query->result();
+
+			foreach ($purchase_rows as $row) {
+				$key = (string) $row->nama_key;
+				if (isset($groups[$key])) {
+					$groups[$key]['jumlah_pembelian'] = (int) $row->jumlah_pembelian;
+					continue;
+				}
+				if (isset($inventory_name_map[$key])) {
+					continue;
+				}
+				$groups[$key] = array(
+					'nama_barang' => trim((string) $row->nama_barang),
+					'satuan' => trim((string) $row->satuan),
+					'harga_satuan' => $row->harga_satuan,
+					'jumlah_persediaan' => 0,
+					'jumlah_pembelian' => (int) $row->jumlah_pembelian,
+				);
+			}
+		}
+
+		$items = array_values($groups);
+		usort($items, function ($left, $right) {
+			return strcasecmp($left['nama_barang'], $right['nama_barang']);
+		});
+		echo json_encode(array('success' => true, 'data' => $items));
+	}
+
+	public function hubungkan_kode_barang_by_nama_ajax()
+	{
+		if (!$this->input->is_ajax_request()) {
+			show_404();
+			return;
+		}
+
+		header('Content-Type: application/json; charset=utf-8');
+		if (!$this->_pembelian_user_can_scan()) {
+			$this->output->set_status_header(403);
+			echo json_encode(array('success' => false, 'message' => 'Fitur scan barcode hanya tersedia untuk pengguna yang berwenang.'));
+			return;
+		}
+
+		$nama_barang = trim((string) $this->input->post('nama_barang', TRUE));
+		$kode_barang = trim((string) $this->input->post('kode_barang', TRUE));
+		if (
+			$nama_barang === ''
+			|| strlen($nama_barang) > 255
+			|| preg_match('/[\x00-\x1F\x7F]/', $nama_barang)
+			|| $kode_barang === ''
+			|| strlen($kode_barang) > 128
+			|| preg_match('/[\x00-\x1F\x7F]/', $kode_barang)
+		) {
+			$this->output->set_status_header(400);
+			echo json_encode(array('success' => false, 'message' => 'Nama barang atau kode hasil scan tidak valid.'));
+			return;
+		}
+
+		$tables = array('persediaan', 'tbl_pembelian', 'tbl_penjualan');
+		$name_fields = array();
+		foreach ($tables as $table) {
+			$name_fields[$table] = $this->_pembelian_scan_name_fields($table);
+			if (
+				empty($name_fields[$table])
+				|| !$this->db->field_exists('kode_barang', $table)
+				|| ($table === 'persediaan' && !$this->db->field_exists('kode', $table))
+			) {
+				$this->output->set_status_header(500);
+				echo json_encode(array('success' => false, 'message' => 'Kolom nama atau kode yang dibutuhkan pada ' . $table . ' tidak tersedia.'));
+				return;
+			}
+		}
+
+		$nama_key = function_exists('mb_strtolower')
+			? mb_strtolower($nama_barang, 'UTF-8')
+			: strtolower($nama_barang);
+		if (!$this->db->trans_begin()) {
+			$this->output->set_status_header(500);
+			echo json_encode(array('success' => false, 'message' => 'Transaksi update kode barang tidak dapat dimulai.'));
+			return;
+		}
+
+		$code_fields_by_table = array(
+			'persediaan' => array('kode', 'kode_barang'),
+			'tbl_pembelian' => array('kode_barang'),
+			'tbl_penjualan' => array('kode_barang'),
+		);
+		foreach ($tables as $table) {
+			$code_fields = array();
+			foreach ($code_fields_by_table[$table] as $field) {
+				if ($this->db->field_exists($field, $table)) {
+					$code_fields[] = $field;
+				}
+			}
+			$code_conditions = array();
+			foreach ($code_fields as $field) {
+				$code_conditions[] = "TRIM(COALESCE(`" . $field . "`, '')) = ?";
+			}
+			$sql = "SELECT 1 FROM `" . $table . "`
+				WHERE (" . implode(' OR ', $code_conditions) . ")
+					AND NOT (" . $this->_pembelian_scan_name_match_sql($name_fields[$table]) . ")
+				LIMIT 1";
+			$bindings = array_merge(
+				array_fill(0, count($code_conditions), $kode_barang),
+				array($nama_key)
+			);
+			$conflict_query = $this->db->query($sql, $bindings);
+			if ($conflict_query === false) {
+				$this->db->trans_rollback();
+				log_message('error', 'Gagal memeriksa duplikasi kode barang ' . $kode_barang . ' pada ' . $table . '.');
+				$this->output->set_status_header(500);
+				echo json_encode(array('success' => false, 'message' => 'Kode barang gagal diperiksa. Tidak ada perubahan yang disimpan.'));
+				return;
+			}
+			if ($conflict_query->row()) {
+				$this->db->trans_rollback();
+				$this->output->set_status_header(409);
+				echo json_encode(array(
+					'success' => false,
+					'message' => 'Kode hasil scan sudah digunakan oleh nama barang lain pada ' . $table . '. Periksa kode sebelum melanjutkan.'
+				));
+				return;
+			}
+		}
+
+		$matched_counts = array();
+		foreach ($tables as $table) {
+			$where = $this->_pembelian_scan_name_match_sql($name_fields[$table]);
+			$count_query = $this->db->query(
+				"SELECT COUNT(*) AS `jumlah` FROM `" . $table . "` WHERE " . $where,
+				array($nama_key)
+			);
+			if ($count_query === false) {
+				$this->db->trans_rollback();
+				log_message('error', 'Gagal menghitung record nama barang ' . $nama_barang . ' pada ' . $table . '.');
+				$this->output->set_status_header(500);
+				echo json_encode(array('success' => false, 'message' => 'Data nama barang gagal diperiksa. Tidak ada perubahan yang disimpan.'));
+				return;
+			}
+			$count_row = $count_query->row();
+			$matched_counts[$table] = (int) $count_row->jumlah;
+		}
+		if (array_sum($matched_counts) === 0) {
+			$this->db->trans_rollback();
+			$this->output->set_status_header(404);
+			echo json_encode(array('success' => false, 'message' => 'Nama barang tidak lagi tersedia untuk dihubungkan.'));
+			return;
+		}
+
+		$inventory_sets = array('`kode` = ?');
+		$inventory_bindings = array($kode_barang);
+		if ($this->db->field_exists('kode_barang', 'persediaan')) {
+			$inventory_sets[] = '`kode_barang` = ?';
+			$inventory_bindings[] = $kode_barang;
+		}
+		$inventory_where = $this->_pembelian_scan_name_match_sql($name_fields['persediaan']);
+		$inventory_bindings[] = $nama_key;
+		$inventory_update = $this->db->query(
+			"UPDATE `persediaan` SET " . implode(', ', $inventory_sets) . " WHERE " . $inventory_where,
+			$inventory_bindings
+		);
+		$update_ok = $inventory_update !== false;
+
+		foreach (array('tbl_pembelian', 'tbl_penjualan') as $table) {
+			if (!$update_ok) {
+				break;
+			}
+			$where = $this->_pembelian_scan_name_match_sql($name_fields[$table]);
+			$bindings = array_merge(
+				array($kode_barang),
+				array($nama_key)
+			);
+			$update_ok = $this->db->query(
+				"UPDATE `" . $table . "` SET `kode_barang` = ? WHERE " . $where,
+				$bindings
+			) !== false;
+		}
+
+		if (!$update_ok || !$this->db->trans_status()) {
+			$this->db->trans_rollback();
+			log_message('error', 'Gagal menyinkronkan kode barang ' . $kode_barang . ' untuk nama barang ' . $nama_barang . '.');
+			$this->output->set_status_header(500);
+			echo json_encode(array('success' => false, 'message' => 'Kode barang gagal dihubungkan ke semua data. Tidak ada perubahan yang disimpan.'));
+			return;
+		}
+
+		if (!$this->db->trans_commit()) {
+			$this->db->trans_rollback();
+			log_message('error', 'Gagal commit update kode barang ' . $kode_barang . ' untuk nama barang ' . $nama_barang . '.');
+			$this->output->set_status_header(500);
+			echo json_encode(array('success' => false, 'message' => 'Kode barang gagal disimpan ke semua data.'));
+			return;
+		}
+		echo json_encode(array(
+			'success' => true,
+			'message' => 'SUKSES update kode barang ke sistem.',
+			'data' => array(
+				'nama_barang' => $nama_barang,
+				'kode_barang' => $kode_barang,
+				'jumlah_persediaan' => $matched_counts['persediaan'],
+				'jumlah_pembelian' => $matched_counts['tbl_pembelian'],
+				'jumlah_penjualan' => $matched_counts['tbl_penjualan'],
+			),
+		));
+	}
+
+	public function daftar_persediaan_by_kode_ajax()
+	{
+		if (!$this->input->is_ajax_request()) {
+			show_404();
+			return;
+		}
+
+		header('Content-Type: application/json; charset=utf-8');
+		if (!$this->_pembelian_user_can_scan()) {
+			$this->output->set_status_header(403);
+			echo json_encode(array('success' => false, 'message' => 'Fitur scan barcode hanya tersedia untuk pengguna yang berwenang.'));
+			return;
+		}
+
+		$kode_barang = trim((string) $this->input->post('kode_barang', TRUE));
+		if ($kode_barang === '' || strlen($kode_barang) > 128 || preg_match('/[\x00-\x1F\x7F]/', $kode_barang)) {
+			$this->output->set_status_header(400);
+			echo json_encode(array('success' => false, 'message' => 'Kode hasil scan tidak valid.'));
+			return;
+		}
+		if (
+			!$this->db->field_exists('uuid_persediaan', 'persediaan')
+			|| !$this->db->field_exists('namabarang', 'persediaan')
+		) {
+			$this->output->set_status_header(500);
+			echo json_encode(array('success' => false, 'message' => 'Kolom identitas barang pada persediaan tidak tersedia.'));
+			return;
+		}
+
+		$code_conditions = array();
+		$bindings = array();
+		foreach (array('kode', 'kode_barang') as $field) {
+			if ($this->db->field_exists($field, 'persediaan')) {
+				$code_conditions[] = "TRIM(COALESCE(`" . $field . "`, '')) = ?";
+				$bindings[] = $kode_barang;
+			}
+		}
+		if (empty($code_conditions)) {
+			$this->output->set_status_header(500);
+			echo json_encode(array('success' => false, 'message' => 'Kolom kode pada persediaan tidak tersedia.'));
+			return;
+		}
+
+		$select_fields = array(
+			'`uuid_persediaan`',
+			$this->db->field_exists('uuid_barang', 'persediaan') ? '`uuid_barang`' : "'' AS `uuid_barang`",
+			'`namabarang` AS `nama_barang`',
+			$this->db->field_exists('satuan', 'persediaan') ? '`satuan`' : "'' AS `satuan`",
+			$this->db->field_exists('hpp', 'persediaan') ? '`hpp` AS `harga_satuan`' : '0 AS `harga_satuan`',
+		);
+		$order_fields = array();
+		foreach (array('namabarang', 'satuan', 'hpp', 'id') as $field) {
+			if ($this->db->field_exists($field, 'persediaan')) {
+				$order_fields[] = '`' . $field . '`' . ($field === 'id' ? ' DESC' : ' ASC');
+			}
+		}
+		$sql = "SELECT " . implode(', ', $select_fields) . "
+			FROM `persediaan`
+			WHERE (" . implode(' OR ', $code_conditions) . ")";
+		if (!empty($order_fields)) {
+			$sql .= ' ORDER BY ' . implode(', ', $order_fields);
+		}
+		$query = $this->db->query($sql, $bindings);
+		if ($query === false) {
+			$this->output->set_status_header(500);
+			echo json_encode(array('success' => false, 'message' => 'Data persediaan dengan kode tersebut gagal dimuat.'));
+			return;
+		}
+		$rows = $query->result();
+
+		$items = array();
+		foreach ($rows as $row) {
+			$uuid_persediaan = trim((string) $row->uuid_persediaan);
+			if ($uuid_persediaan === '') {
+				continue;
+			}
+			$items[] = array(
+				'uuid_select' => $uuid_persediaan,
+				'uuid_persediaan' => $uuid_persediaan,
+				'uuid_barang' => trim((string) $row->uuid_barang),
+				'kode_barang' => $kode_barang,
+				'nama_barang' => trim((string) $row->nama_barang),
+				'satuan' => trim((string) $row->satuan),
+				'harga_satuan' => $row->harga_satuan,
+			);
+		}
+		echo json_encode(array('success' => true, 'data' => $items));
 	}
 
 	public function barcode_barang_preview_ajax()
