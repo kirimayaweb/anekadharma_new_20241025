@@ -382,7 +382,7 @@
         padding-right: 0;
     }
 
-    @media (max-width: 992px) {
+    @media (max-width: <?php echo mobile_view_max_width(); ?>) {
         .labarugi-list-row {
             flex-wrap: wrap;
         }

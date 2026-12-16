@@ -386,6 +386,13 @@
                                                     <button type="button" class="btn btn-outline-secondary" id="btn-pembelian-stop-camera" style="display:none;">Tutup</button>
                                                 </div>
                                             </div>
+                                            <div class="form-group mt-2 mb-1">
+                                                <label for="pembelian-camera-facing" class="small mb-1">Sumber kamera</label>
+                                                <select id="pembelian-camera-facing" class="form-control form-control-sm pembelian-camera-facing" data-camera-context="page">
+                                                    <option value="environment" selected>Kamera belakang</option>
+                                                    <option value="user">Kamera depan</option>
+                                                </select>
+                                            </div>
                                             <div id="pembelian-camera-panel" class="pembelian-spop-camera-panel" style="display:none;">
                                                 <div class="pembelian-spop-camera-toolbar">
                                                     <span class="font-weight-bold">Pemindai Barcode / QR</span>
@@ -922,6 +929,13 @@ foreach ($data_ALL_per_SPOP as $list_data) {
                                         <button type="button" class="btn btn-outline-secondary" id="btn-pembelian-stop-camera-modal" style="display:none;">Tutup</button>
                                     </div>
                                 </div>
+                                <div class="form-group mt-2 mb-1">
+                                    <label for="pembelian-modal-camera-facing" class="small mb-1">Sumber kamera</label>
+                                    <select id="pembelian-modal-camera-facing" class="form-control form-control-sm pembelian-camera-facing" data-camera-context="modal">
+                                        <option value="environment" selected>Kamera belakang</option>
+                                        <option value="user">Kamera depan</option>
+                                    </select>
+                                </div>
                                 <div id="pembelian-modal-camera-panel" class="pembelian-spop-camera-panel" style="display:none;">
                                     <div class="pembelian-spop-camera-toolbar">
                                         <span class="font-weight-bold">Pemindai Barcode / QR</span>
@@ -1438,7 +1452,7 @@ foreach ($data_ALL_per_SPOP as $list_data) {
         margin-left: 0;
     }
 
-    @media (min-width: 768px) {
+    @media (min-width: <?php echo desktop_view_min_width(); ?>) {
         #modal-xl-input-barang .pembelian-row-input-baru .btn {
             padding: 0.2rem 0.25rem;
             font-size: 0.7rem;
@@ -1458,7 +1472,7 @@ foreach ($data_ALL_per_SPOP as $list_data) {
         white-space: normal;
     }
 
-    @media (max-width: 767.98px) {
+    @media (max-width: <?php echo mobile_view_max_width(); ?>) {
         .pembelian-spop-kode-preview-row {
             width: 100%;
         }
@@ -1507,7 +1521,7 @@ foreach ($data_ALL_per_SPOP as $list_data) {
         }
     }
 
-    @media (max-width: 767.98px) {
+    @media (max-width: <?php echo mobile_view_max_width(); ?>) {
         body.purchase-uraian-page {
             background: #eef3fa;
         }
@@ -2240,6 +2254,7 @@ foreach ($data_ALL_per_SPOP as $list_data) {
                     results: '#pembelian-modal-scan-results',
                     panel: '#pembelian-modal-camera-panel',
                     video: '#pembelian-modal-camera-video',
+                    facing: '#pembelian-modal-camera-facing',
                     start: '#btn-pembelian-start-camera-modal',
                     stop: '#btn-pembelian-stop-camera-modal',
                     fullscreen: '#btn-pembelian-camera-fullscreen-modal',
@@ -2252,6 +2267,7 @@ foreach ($data_ALL_per_SPOP as $list_data) {
                 results: '#pembelian-scan-results',
                 panel: '#pembelian-camera-panel',
                 video: '#pembelian-camera-video',
+                facing: '#pembelian-camera-facing',
                 start: '#btn-pembelian-start-camera',
                 stop: '#btn-pembelian-stop-camera',
                 fullscreen: '#btn-pembelian-camera-fullscreen',
@@ -2618,21 +2634,29 @@ foreach ($data_ALL_per_SPOP as $list_data) {
                 if (!cameras || !cameras.length) {
                     throw new Error('Kamera tidak ditemukan. Periksa kamera dan izin browser.');
                 }
+                var facingSelect = document.querySelector(ui.facing);
+                var facing = facingSelect && facingSelect.value === 'user' ? 'user' : 'environment';
                 var camera = cameras.find(function(device) {
-                    return /back|rear|environment|belakang/i.test(device.label || '');
-                }) || cameras[0];
+                    var label = device.label || '';
+                    return facing === 'user'
+                        ? /front|user|depan/i.test(label)
+                        : /back|rear|environment|belakang/i.test(label);
+                });
+                var videoConstraints = {
+                    width: {ideal: 1920},
+                    height: {ideal: 1080},
+                    frameRate: {ideal: 30},
+                    facingMode: {ideal: facing}
+                };
+                if (camera) {
+                    videoConstraints.deviceId = {exact: camera.deviceId};
+                }
                 zxingReader = createPembelianZXingReader();
                 cameraRunning = true;
                 $(ui.start).hide();
                 $(ui.stop).show();
                 return zxingReader.decodeFromConstraints({
-                    video: {
-                        deviceId: {exact: camera.deviceId},
-                        width: {ideal: 1920},
-                        height: {ideal: 1080},
-                        frameRate: {ideal: 30},
-                        facingMode: {ideal: 'environment'}
-                    },
+                    video: videoConstraints,
                     audio: false
                 }, video, function(result) {
                     if (!result || !cameraRunning) {
@@ -3065,6 +3089,14 @@ foreach ($data_ALL_per_SPOP as $list_data) {
         });
         $(document).on('click', '#btn-pembelian-start-camera-modal', function() {
             startPembelianCamera('modal');
+        });
+        $(document).on('change', '.pembelian-camera-facing', function() {
+            var context = $(this).attr('data-camera-context') || 'page';
+            if (cameraRunning && activeCameraContext === context) {
+                stopPembelianCamera(true, context);
+                setPembelianScanStatus('Pilihan kamera diubah. Tekan Kamera untuk membuka kamera ' +
+                    (this.value === 'user' ? 'depan.' : 'belakang.'), 'muted', context);
+            }
         });
         $(document).on('click', '#btn-pembelian-stop-camera-modal', function() {
             stopPembelianCamera(true, 'modal');

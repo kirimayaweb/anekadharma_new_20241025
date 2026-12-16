@@ -305,6 +305,13 @@ $get_list_data = $x_list_data;
                                                         <button type="button" class="btn btn-outline-secondary" id="btn-pembelian-stop-camera" style="display:none;">Tutup</button>
                                                     </div>
                                                 </div>
+                                                <div class="form-group mt-2 mb-1">
+                                                    <label for="pembelian-camera-facing" class="small mb-1">Sumber kamera</label>
+                                                    <select id="pembelian-camera-facing" class="form-control form-control-sm pembelian-camera-facing" data-camera-context="page">
+                                                        <option value="environment" selected>Kamera belakang</option>
+                                                        <option value="user">Kamera depan</option>
+                                                    </select>
+                                                </div>
                                                 <small id="pembelian-kode-status" class="form-text text-muted" aria-live="polite">Arahkan kamera ke kode atau masukkan kode barang.</small>
                                                 <div id="pembelian-camera-panel" class="pembelian-camera-panel" style="display:none;">
                                                     <div class="pembelian-camera-toolbar">
@@ -407,6 +414,13 @@ $get_list_data = $x_list_data;
                                                                     <button type="button" class="btn btn-outline-primary" id="btn-pembelian-start-camera-modal"><i class="fa fa-camera mr-1"></i> Kamera</button>
                                                                     <button type="button" class="btn btn-outline-secondary" id="btn-pembelian-stop-camera-modal" style="display:none;">Tutup</button>
                                                                 </div>
+                                                            </div>
+                                                            <div class="form-group mt-2 mb-1">
+                                                                <label for="pembelian-modal-camera-facing" class="small mb-1">Sumber kamera</label>
+                                                                <select id="pembelian-modal-camera-facing" class="form-control form-control-sm pembelian-camera-facing" data-camera-context="modal">
+                                                                    <option value="environment" selected>Kamera belakang</option>
+                                                                    <option value="user">Kamera depan</option>
+                                                                </select>
                                                             </div>
                                                             <div id="pembelian-modal-camera-panel" class="pembelian-camera-panel" style="display:none;">
                                                                 <div class="pembelian-camera-toolbar">
@@ -763,7 +777,7 @@ $get_list_data = $x_list_data;
     font-size: 0.75rem;
     }
 
-    @media (min-width: 768px) {
+    @media (min-width: <?php echo desktop_view_min_width(); ?>) {
         #modal-xl-input-barang .pembelian-row-barang-harga {
             margin-right: calc(-15px - 0.75rem);
         }
@@ -804,7 +818,7 @@ $get_list_data = $x_list_data;
         }
     }
 
-    @media (min-width: 768px) {
+    @media (min-width: <?php echo desktop_view_min_width(); ?>) {
         #modal-xl-input-barang .pembelian-row-gudang-wrap {
             width: 220px;
             max-width: calc(100vw - 2rem);
@@ -1225,7 +1239,12 @@ $get_list_data = $x_list_data;
         white-space: nowrap;
     }
 
-    @media (max-width: 767.98px) {
+    @media (max-width: <?php echo mobile_view_max_width(); ?>) {
+        body.purchase-create-page {
+            overflow-x: hidden;
+            font-size: 0.94rem;
+        }
+
         body.purchase-create-page .content-header {
             display: none;
         }
@@ -1258,6 +1277,21 @@ $get_list_data = $x_list_data;
             background: linear-gradient(135deg, #f8fbff 0%, #e8f1ff 100%);
         }
 
+        body.purchase-create-page .card.card-warning > .card-header > .row:first-child {
+            display: none;
+        }
+
+        body.purchase-create-page .card.card-warning > .card-header > .row:last-child > .col-4 {
+            flex: 0 0 100%;
+            width: 100%;
+            max-width: 100%;
+            text-align: center;
+        }
+
+        body.purchase-create-page .card.card-warning > .card-header > .row:last-child > .col-6 {
+            display: none;
+        }
+
         body.purchase-create-page .card.card-warning > .card-header strong {
             color: #233a5b;
             font-size: 1.1rem;
@@ -1275,6 +1309,14 @@ $get_list_data = $x_list_data;
             border-radius: 14px;
             background: #fff;
             box-shadow: 0 3px 10px rgba(34, 66, 112, 0.05);
+        }
+
+        body.purchase-create-page #form-pembelian-create label {
+            margin-bottom: 0.35rem;
+            color: #34445a;
+            font-size: 0.86rem;
+            font-weight: 600;
+            line-height: 1.35;
         }
 
         body.purchase-create-page #form-pembelian-create > .form-group > .col-3,
@@ -1297,6 +1339,29 @@ $get_list_data = $x_list_data;
         body.purchase-create-page #form-pembelian-create .form-control {
             min-height: 44px;
             border-radius: 9px;
+            font-size: 0.95rem;
+        }
+
+        body.purchase-create-page #form-pembelian-create .input-group-text {
+            min-height: 44px;
+        }
+
+        body.purchase-create-page #form-pembelian-create .select2-selection--single {
+            min-height: 44px;
+            height: auto;
+            display: flex;
+            align-items: center;
+            border-radius: 9px;
+        }
+
+        body.purchase-create-page #form-pembelian-create .select2-selection__rendered {
+            line-height: 1.35;
+            white-space: normal;
+            word-break: break-word;
+        }
+
+        body.purchase-create-page #form-pembelian-create .select2-selection__arrow {
+            height: 100%;
         }
 
         body.purchase-create-page #form-pembelian-create .select2-container {
@@ -1320,6 +1385,13 @@ $get_list_data = $x_list_data;
             background: linear-gradient(135deg, #edf9f2 0%, #e0f2e8 100%);
         }
 
+        body.purchase-create-page #form-pembelian-create > .card-success > .card-header strong {
+            display: block;
+            margin-bottom: 0.65rem;
+            color: #24543b;
+            font-size: 1rem;
+        }
+
         body.purchase-create-page #form-pembelian-create > .card-success > .card-header > .row > .col-4:first-child,
         body.purchase-create-page #form-pembelian-create > .card-success > .card-header > .row > .col-2:last-child {
             display: none;
@@ -1338,6 +1410,11 @@ $get_list_data = $x_list_data;
             min-height: 46px;
             border-radius: 10px;
             white-space: normal;
+            font-size: 0.9rem;
+        }
+
+        body.purchase-create-page #form-pembelian-create > .card-success > .card-header .btn {
+            width: 100%;
         }
 
         body.purchase-create-page #form-pembelian-create > .card-success > .card-body {
@@ -1356,14 +1433,76 @@ $get_list_data = $x_list_data;
             border-radius: 13px;
         }
 
+        body.purchase-create-page .pembelian-scan-card > label,
+        body.purchase-create-page .pembelian-scan-card > .d-flex strong {
+            font-size: 0.92rem;
+        }
+
+        body.purchase-create-page .pembelian-scan-card .form-control {
+            min-height: 44px;
+            font-size: 0.92rem;
+        }
+
+        body.purchase-create-page .pembelian-scan-card .input-group-append {
+            gap: 0.35rem;
+        }
+
+        body.purchase-create-page .pembelian-scan-card .input-group-append .btn {
+            min-height: 44px;
+            padding: 0.45rem 0.55rem;
+            font-size: 0.84rem;
+        }
+
+        body.purchase-create-page .pembelian-camera-panel {
+            padding: 0.55rem;
+            border-radius: 12px;
+        }
+
+        body.purchase-create-page .pembelian-camera-toolbar {
+            align-items: flex-start;
+            font-size: 0.84rem;
+        }
+
+        body.purchase-create-page .pembelian-camera-viewport {
+            height: 250px;
+            max-height: 45vh;
+            min-height: 190px;
+        }
+
+        body.purchase-create-page .pembelian-camera-guide span {
+            max-width: 90%;
+            font-size: 0.65rem;
+            white-space: normal;
+        }
+
+        body.purchase-create-page .pembelian-scan-not-found {
+            padding: 0.7rem;
+            font-size: 0.88rem;
+            line-height: 1.45;
+        }
+
+        body.purchase-create-page .pembelian-scan-not-found .btn {
+            width: 100%;
+            min-height: 42px;
+            margin: 0 0 0.45rem !important;
+            white-space: normal;
+            font-size: 0.86rem;
+        }
+
+        body.purchase-create-page #modal-xl-input-barang {
+            padding-right: 0.25rem !important;
+            padding-left: 0.25rem !important;
+        }
+
         body.purchase-create-page #modal-xl-input-barang .modal-dialog-pembelian-tambah-barang {
-            width: calc(100vw - 1rem);
+            width: calc(100vw - 0.5rem);
             max-width: none;
             margin: 0.5rem auto !important;
         }
 
         body.purchase-create-page #modal-xl-input-barang .modal-content {
             max-height: calc(100vh - 1rem);
+            max-height: calc(100dvh - 1rem);
             border-radius: 14px;
         }
 
@@ -1374,6 +1513,26 @@ $get_list_data = $x_list_data;
 
         body.purchase-create-page #modal-xl-input-barang .modal-body {
             padding: 0.75rem;
+        }
+
+        body.purchase-create-page #modal-xl-input-barang .modal-title {
+            font-size: 1.05rem;
+        }
+
+        body.purchase-create-page #modal-xl-input-barang .pembelian-camera-viewport {
+            height: 230px;
+            max-height: 42vh;
+            min-height: 180px;
+        }
+
+        body.purchase-create-page #modal-xl-input-barang .pembelian-camera-toolbar {
+            font-size: 0.82rem;
+        }
+
+        body.purchase-create-page #modal-xl-input-barang .pembelian-camera-toolbar .btn {
+            min-height: 38px;
+            padding: 0.35rem 0.5rem;
+            font-size: 0.78rem;
         }
 
         body.purchase-create-page #modal-xl-input-barang .pembelian-row-barang-harga > [class*="col-"] {
@@ -1397,6 +1556,42 @@ $get_list_data = $x_list_data;
             min-height: 44px;
         }
 
+        body.purchase-create-page #modal-xl-input-barang .modal-footer {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        body.purchase-create-page #modal-xl-input-barang .modal-footer .btn {
+            flex: 1 1 0;
+            margin: 0;
+        }
+
+        body.purchase-create-page #modal-xl-input-barang .pembelian-kode-opsional-row {
+            flex-direction: column;
+        }
+
+        body.purchase-create-page #modal-xl-input-barang .pembelian-kode-opsional-input {
+            width: 100%;
+            max-width: 100%;
+            flex: 1 1 auto;
+        }
+
+        body.purchase-create-page #modal-xl-input-barang .pembelian-barcode-preview {
+            width: 100%;
+            flex: 1 1 auto;
+        }
+
+        body.purchase-create-page #modal-xl-input-barang .pembelian-barcode-images {
+            grid-template-columns: 1fr 1fr;
+        }
+
+        body.purchase-create-page #modal-xl-input-barang .pembelian-barcode-item .btn {
+            min-height: 40px;
+            padding: 0.35rem;
+            font-size: 0.72rem;
+            white-space: normal;
+        }
+
         body.purchase-create-page .dataTables_wrapper,
         body.purchase-create-page .table-responsive {
             width: 100%;
@@ -1410,64 +1605,126 @@ $get_list_data = $x_list_data;
             min-width: 620px;
         }
 
-        #modal-xl-input-barang .pembelian-unit-scan-row .pembelian-scan-kode-row {
+        body.purchase-create-page #modal-input-barang-baru {
+            padding-right: 0.25rem !important;
+            padding-left: 0.25rem !important;
+        }
+
+        body.purchase-create-page #modal-input-barang-baru .modal-dialog {
+            width: calc(100vw - 0.5rem);
+            max-width: none;
+            margin: 0.5rem auto;
+        }
+
+        body.purchase-create-page #modal-input-barang-baru .modal-content {
+            max-height: calc(100vh - 1rem);
+            max-height: calc(100dvh - 1rem);
+            overflow: hidden;
+            border-radius: 14px;
+        }
+
+        body.purchase-create-page #modal-input-barang-baru .modal-body {
+            overflow-y: auto;
+            padding: 0.75rem;
+        }
+
+        body.purchase-create-page #modalBarangDuplikatPersediaan {
+            padding: 0 !important;
+        }
+
+        body.purchase-create-page #modalBarangDuplikatPersediaan .modal-dialog-pembelian-referensi {
+            width: calc(100vw - 1rem);
+            max-width: none;
+            margin: 0.5rem auto;
+        }
+
+        body.purchase-create-page #modalBarangDuplikatPersediaan .modal-content {
+            max-height: calc(100vh - 1rem);
+            max-height: calc(100dvh - 1rem);
+        }
+
+        body.purchase-create-page #modalBarangDuplikatPersediaan .modal-body {
+            max-height: calc(100dvh - 8rem);
+            padding: 0.65rem;
+            overflow: auto;
+        }
+
+        body.purchase-create-page #modalBarangDuplikatPersediaan .alert {
+            font-size: 0.82rem;
+            line-height: 1.4;
+        }
+
+        body.purchase-create-page #modal-xl-input-barang .pembelian-scan-kode-row {
             margin-top: 0.75rem;
         }
 
-        .pembelian-scan-card .input-group {
+        body.purchase-create-page .pembelian-scan-card .input-group {
             flex-wrap: wrap;
         }
 
-        .pembelian-scan-card .input-group > .form-control {
+        body.purchase-create-page .pembelian-scan-card .input-group > .form-control {
             flex: 1 1 100%;
             width: 100%;
             border-radius: 0.35rem;
         }
 
-        .pembelian-scan-card .input-group-append {
+        body.purchase-create-page .pembelian-scan-card .input-group-append {
             width: 100%;
             margin-top: 0.5rem;
         }
 
-        .pembelian-scan-card .input-group-append .btn {
+        body.purchase-create-page .pembelian-scan-card .input-group-append .btn {
             flex: 1 1 auto;
         }
 
-        .pembelian-scan-result {
+        body.purchase-create-page .pembelian-scan-result {
             align-items: flex-start;
             flex-direction: column;
         }
 
-        #modal-xl-input-barang .pembelian-row-gudang-wrap {
+        body.purchase-create-page #modal-xl-input-barang .pembelian-row-gudang-wrap {
             width: 100%;
             margin-left: 0;
         }
 
-        #modal-xl-input-barang .pembelian-scan-kode-row .input-group {
+        body.purchase-create-page #modal-xl-input-barang .pembelian-scan-kode-row .input-group {
             flex-wrap: wrap;
         }
 
-        #modal-xl-input-barang .pembelian-scan-kode-row .input-group > .form-control {
+        body.purchase-create-page #modal-xl-input-barang .pembelian-scan-kode-row .input-group > .form-control {
             flex: 1 1 100%;
             width: 100%;
             border-radius: 0.25rem;
         }
 
-        #modal-xl-input-barang .pembelian-scan-kode-row .input-group-append {
+        body.purchase-create-page #modal-xl-input-barang .pembelian-scan-kode-row .input-group-append {
             width: 100%;
             margin-top: 0.5rem;
         }
 
-        #modal-xl-input-barang .pembelian-camera-viewport {
+        body.purchase-create-page #modal-xl-input-barang .pembelian-scan-kode-row .input-group-append .btn {
+            flex: 1 1 auto;
+            min-height: 44px;
+            padding: 0.4rem 0.5rem;
+            font-size: 0.84rem;
+            white-space: normal;
+        }
+
+        body.purchase-create-page #modal-xl-input-barang .pembelian-camera-viewport {
             min-height: 220px;
         }
 
-        #modal-xl-input-barang .pembelian-kode-opsional-row {
+        body.purchase-create-page #modal-xl-input-barang .pembelian-kode-opsional-row {
             gap: 0.5rem;
         }
 
-        #modal-xl-input-barang .pembelian-qr-wrap {
+        body.purchase-create-page #modal-xl-input-barang .pembelian-qr-wrap {
             width: min(100%, 120px);
+        }
+
+        body.purchase-create-page .pembelian-scan-result-meta {
+            font-size: 0.8rem;
+            line-height: 1.4;
         }
     }
 </style>
@@ -2092,6 +2349,7 @@ $get_list_data = $x_list_data;
                     results: '#pembelian-modal-scan-results',
                     panel: '#pembelian-modal-camera-panel',
                     video: '#pembelian-modal-camera-video',
+                    facing: '#pembelian-modal-camera-facing',
                     start: '#btn-pembelian-start-camera-modal',
                     stop: '#btn-pembelian-stop-camera-modal',
                     fullscreen: '#btn-pembelian-camera-fullscreen-modal',
@@ -2104,6 +2362,7 @@ $get_list_data = $x_list_data;
                 results: '#pembelian-scan-results',
                 panel: '#pembelian-camera-panel',
                 video: '#pembelian-camera-video',
+                facing: '#pembelian-camera-facing',
                 start: '#btn-pembelian-start-camera',
                 stop: '#btn-pembelian-stop-camera',
                 fullscreen: '#btn-pembelian-camera-fullscreen',
@@ -2640,21 +2899,29 @@ $get_list_data = $x_list_data;
                     throw new Error('Kamera tidak ditemukan. Periksa kamera dan izin browser.');
                 }
 
+                var facingSelect = document.querySelector(ui.facing);
+                var facing = facingSelect && facingSelect.value === 'user' ? 'user' : 'environment';
                 var camera = cameras.find(function(device) {
-                    return /back|rear|environment|belakang/i.test(device.label || '');
-                }) || cameras[0];
+                    var label = device.label || '';
+                    return facing === 'user'
+                        ? /front|user|depan/i.test(label)
+                        : /back|rear|environment|belakang/i.test(label);
+                });
+                var videoConstraints = {
+                    width: {ideal: 1920},
+                    height: {ideal: 1080},
+                    frameRate: {ideal: 30},
+                    facingMode: {ideal: facing}
+                };
+                if (camera) {
+                    videoConstraints.deviceId = {exact: camera.deviceId};
+                }
                 pembelianZXingReader = createPembelianZXingReader();
                 pembelianCameraRunning = true;
                 jQuery(ui.start).hide();
                 jQuery(ui.stop).show();
                 return pembelianZXingReader.decodeFromConstraints({
-                    video: {
-                        deviceId: {exact: camera.deviceId},
-                        width: {ideal: 1920},
-                        height: {ideal: 1080},
-                        frameRate: {ideal: 30},
-                        facingMode: {ideal: 'environment'}
-                    },
+                    video: videoConstraints,
                     audio: false
                 }, video, function(result) {
                     if (!result || !pembelianCameraRunning) {
@@ -3407,6 +3674,14 @@ $get_list_data = $x_list_data;
         });
         jQuery(document).on('click', '#btn-pembelian-start-camera-modal', function() {
             mulaiKameraBarcodePembelian('modal');
+        });
+        jQuery(document).on('change', '.pembelian-camera-facing', function() {
+            var context = jQuery(this).attr('data-camera-context') || 'page';
+            if (pembelianCameraRunning && pembelianActiveCameraContext === context) {
+                stopPembelianBarcodeCamera(true, context);
+                setPembelianKodeStatus('Pilihan kamera diubah. Tekan Kamera untuk membuka kamera ' +
+                    (this.value === 'user' ? 'depan.' : 'belakang.'), 'muted', context);
+            }
         });
         jQuery(document).on('click', '#btn-pembelian-stop-camera', function() {
             stopPembelianBarcodeCamera(true, 'page');

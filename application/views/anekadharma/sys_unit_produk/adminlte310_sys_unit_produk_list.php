@@ -827,7 +827,7 @@ $produksi_mandiri_data = isset($produksi_mandiri_data) && is_array($produksi_man
         font-weight: 600;
     }
 
-    @media (max-width: 767.98px) {
+    @media (max-width: <?php echo mobile_view_max_width(); ?>) {
         body.sys-unit-produk-page .content-header {
             padding: 8px 12px;
         }
