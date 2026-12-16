@@ -394,7 +394,10 @@
                                                         <button type="button" class="btn btn-sm btn-light" id="btn-pembelian-camera-exit-fullscreen" style="display:none;">Kembali</button>
                                                     </div>
                                                 </div>
-                                                <video id="pembelian-camera-video" autoplay muted playsinline></video>
+                                                <div class="pembelian-spop-camera-viewport">
+                                                    <video id="pembelian-camera-video" autoplay muted playsinline></video>
+                                                    <div class="pembelian-spop-camera-guide" aria-hidden="true"><span>Posisikan barcode atau QR di dalam kotak</span></div>
+                                                </div>
                                             </div>
                                             <div id="pembelian-scan-results" class="pembelian-spop-scan-results" aria-live="polite"></div>
                                         </div>
@@ -927,7 +930,10 @@ foreach ($data_ALL_per_SPOP as $list_data) {
                                             <button type="button" class="btn btn-sm btn-light" id="btn-pembelian-camera-exit-fullscreen-modal" style="display:none;">Kembali</button>
                                         </div>
                                     </div>
-                                    <video id="pembelian-modal-camera-video" autoplay muted playsinline></video>
+                                    <div class="pembelian-spop-camera-viewport">
+                                        <video id="pembelian-modal-camera-video" autoplay muted playsinline></video>
+                                        <div class="pembelian-spop-camera-guide" aria-hidden="true"><span>Posisikan barcode atau QR di dalam kotak</span></div>
+                                    </div>
                                 </div>
                                 <div id="pembelian-modal-scan-results" class="pembelian-spop-scan-results" aria-live="polite"></div>
                                 <div id="pembelian-link-existing-panel" class="pembelian-spop-link-existing" style="display:none;">
@@ -1137,15 +1143,51 @@ foreach ($data_ALL_per_SPOP as $list_data) {
         margin-bottom: 0.5rem;
     }
 
-    #pembelian-camera-video,
-    #pembelian-modal-camera-video {
+    .pembelian-spop-camera-viewport {
+        position: relative;
+        width: 100%;
+        height: 320px;
+        max-height: 55vh;
+        min-height: 220px;
+        overflow: hidden;
+        border-radius: 0.45rem;
+        background: #000;
+    }
+
+    .pembelian-spop-camera-viewport video {
         display: block;
         width: 100%;
-        max-height: 360px;
-        min-height: 220px;
-        object-fit: cover;
+        height: 100%;
+        object-fit: contain;
         background: #000;
-        border-radius: 0.45rem;
+    }
+
+    .pembelian-spop-camera-guide {
+        position: absolute;
+        z-index: 2;
+        top: 50%;
+        left: 8%;
+        width: 84%;
+        height: 74%;
+        transform: translateY(-50%);
+        border: 2px solid #d9f36a;
+        border-radius: 12px;
+        box-shadow: 0 0 0 999px rgba(0, 0, 0, 0.16);
+        pointer-events: none;
+    }
+
+    .pembelian-spop-camera-guide span {
+        position: absolute;
+        top: 5px;
+        left: 50%;
+        transform: translateX(-50%);
+        padding: 3px 8px;
+        border-radius: 7px;
+        background: rgba(16, 35, 31, 0.88);
+        color: #fff;
+        font-size: 11px;
+        text-align: center;
+        white-space: nowrap;
     }
 
     #pembelian-camera-panel:fullscreen {
@@ -1159,9 +1201,10 @@ foreach ($data_ALL_per_SPOP as $list_data) {
         background: #000;
     }
 
-    #pembelian-camera-panel:fullscreen #pembelian-camera-video,
-    #pembelian-modal-camera-panel:fullscreen #pembelian-modal-camera-video {
+    #pembelian-camera-panel:fullscreen .pembelian-spop-camera-viewport,
+    #pembelian-modal-camera-panel:fullscreen .pembelian-spop-camera-viewport {
         flex: 1;
+        height: auto;
         max-height: none;
         min-height: 0;
     }
@@ -1175,6 +1218,14 @@ foreach ($data_ALL_per_SPOP as $list_data) {
         justify-content: center;
         padding: 1rem;
         background: #000;
+    }
+
+    @media (max-width: 576px) {
+        .pembelian-spop-camera-viewport {
+            height: 280px;
+            max-height: 50vh;
+            min-height: 200px;
+        }
     }
 
     .pembelian-spop-kode-preview-row {
@@ -2485,6 +2536,36 @@ foreach ($data_ALL_per_SPOP as $list_data) {
             return zxingLibraryPromise;
         }
 
+        function createPembelianZXingReader() {
+            var hintApi = window.ZXingBrowser.DecodeHintType
+                || (window.ZXingCore && window.ZXingCore.DecodeHintType);
+            if (!hintApi) {
+                return new window.ZXingBrowser.BrowserMultiFormatReader();
+            }
+            var hints = new Map();
+            if (hintApi.TRY_HARDER !== undefined) hints.set(hintApi.TRY_HARDER, true);
+            if (hintApi.ALSO_INVERTED !== undefined) hints.set(hintApi.ALSO_INVERTED, true);
+            if (hintApi.PURE_BARCODE !== undefined) hints.set(hintApi.PURE_BARCODE, false);
+            return new window.ZXingBrowser.BrowserMultiFormatReader(hints, 180);
+        }
+
+        function enablePembelianCameraFocus(video) {
+            if (!video || !video.srcObject || typeof video.srcObject.getVideoTracks !== 'function') {
+                return;
+            }
+            var tracks = video.srcObject.getVideoTracks();
+            if (!tracks.length || typeof tracks[0].getCapabilities !== 'function'
+                || typeof tracks[0].applyConstraints !== 'function') {
+                return;
+            }
+            var capabilities = tracks[0].getCapabilities();
+            if (capabilities.focusMode && capabilities.focusMode.indexOf('continuous') !== -1) {
+                tracks[0].applyConstraints({advanced: [{focusMode: 'continuous'}]}).catch(function(error) {
+                    console.warn('Fokus otomatis kamera pembelian tidak tersedia:', error);
+                });
+            }
+        }
+
         function stopPembelianCamera(hidePanel, context) {
             context = context || activeCameraContext;
             var ui = getPembelianScanUi(context);
@@ -2540,7 +2621,7 @@ foreach ($data_ALL_per_SPOP as $list_data) {
                 var camera = cameras.find(function(device) {
                     return /back|rear|environment|belakang/i.test(device.label || '');
                 }) || cameras[0];
-                zxingReader = new window.ZXingBrowser.BrowserMultiFormatReader();
+                zxingReader = createPembelianZXingReader();
                 cameraRunning = true;
                 $(ui.start).hide();
                 $(ui.stop).show();
@@ -2549,6 +2630,7 @@ foreach ($data_ALL_per_SPOP as $list_data) {
                         deviceId: {exact: camera.deviceId},
                         width: {ideal: 1920},
                         height: {ideal: 1080},
+                        frameRate: {ideal: 30},
                         facingMode: {ideal: 'environment'}
                     },
                     audio: false
@@ -2567,6 +2649,7 @@ foreach ($data_ALL_per_SPOP as $list_data) {
                     findPembelianByScanCode(code, context);
                 }).then(function(controls) {
                     zxingControls = controls;
+                    enablePembelianCameraFocus(video);
                     setPembelianScanStatus('Arahkan kamera ke barcode atau QR code barang.', 'success', context);
                 });
             }).catch(function(error) {

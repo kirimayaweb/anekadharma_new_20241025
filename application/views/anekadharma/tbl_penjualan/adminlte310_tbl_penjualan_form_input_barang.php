@@ -78,9 +78,42 @@ $render_modal_pilih_barang = penjualan_render_modal_pilih_barang($this, array(
 	.penjualan-barcode-camera video {
 		display: block;
 		width: 100%;
-		height: 320px;
+		height: 100%;
 		object-fit: contain;
 		background: #10231f;
+	}
+	.penjualan-barcode-viewport {
+		position: relative;
+		width: 100%;
+		height: 320px;
+		overflow: hidden;
+		background: #10231f;
+	}
+	.penjualan-barcode-guide {
+		position: absolute;
+		z-index: 2;
+		top: 50%;
+		left: 8%;
+		width: 84%;
+		height: 74%;
+		transform: translateY(-50%);
+		border: 2px solid #d9f36a;
+		border-radius: 12px;
+		box-shadow: 0 0 0 999px rgba(0, 0, 0, 0.16);
+		pointer-events: none;
+	}
+	.penjualan-barcode-guide span {
+		position: absolute;
+		top: 5px;
+		left: 50%;
+		transform: translateX(-50%);
+		padding: 3px 8px;
+		border-radius: 7px;
+		background: rgba(16, 35, 31, 0.88);
+		color: #fff;
+		font-size: 11px;
+		text-align: center;
+		white-space: nowrap;
 	}
 	.penjualan-barcode-camera .penjualan-camera-action {
 		position: absolute;
@@ -99,7 +132,13 @@ $render_modal_pilih_barang = penjualan_render_modal_pilih_barang($this, array(
 		margin: 0;
 		border-radius: 0;
 		background: #000;
-		display: block !important;
+		display: flex !important;
+		flex-direction: column;
+	}
+	.penjualan-barcode-camera.is-fullscreen .penjualan-barcode-viewport {
+		height: auto;
+		min-height: 0;
+		flex: 1;
 	}
 	.penjualan-barcode-camera.is-fullscreen video {
 		width: 100%;
@@ -107,9 +146,12 @@ $render_modal_pilih_barang = penjualan_render_modal_pilih_barang($this, array(
 		object-fit: contain;
 		background: #000;
 	}
+	@media (max-width: 576px) {
+		.penjualan-barcode-viewport { height: 280px; }
+	}
 	#penjualan-barcode-status { display: block; margin-top: 8px; }
 	@media (max-width: 576px) {
-		.penjualan-barcode-camera video { height: 300px; }
+		.penjualan-barcode-camera video { height: 100%; }
 		.penjualan-scan-controls { margin-top: 8px; }
 	}
 	@keyframes penjualan-recalculate-progress {
@@ -711,7 +753,10 @@ $render_modal_pilih_barang = penjualan_render_modal_pilih_barang($this, array(
                                         <div class="penjualan-barcode-camera" id="penjualan-camera-box">
                                             <button type="button" class="btn btn-light penjualan-camera-action penjualan-camera-fullscreen" id="penjualan-camera-fullscreen">Layar penuh</button>
                                             <button type="button" class="btn btn-light penjualan-camera-action penjualan-camera-close" id="penjualan-camera-close">Tutup kamera</button>
-                                            <video id="penjualan-camera-video" playsinline muted></video>
+                                            <div class="penjualan-barcode-viewport">
+                                                <video id="penjualan-camera-video" playsinline muted></video>
+                                                <div class="penjualan-barcode-guide" aria-hidden="true"><span>Posisikan barcode atau QR di dalam kotak</span></div>
+                                            </div>
                                         </div>
                                         <small class="text-muted" id="penjualan-barcode-status" role="status" aria-live="polite">
                                             Pindai dengan kamera atau ketik kode/nama barang, lalu klik Cari barang.
@@ -2372,6 +2417,23 @@ function penjualanInitInputBarangScript() {
                 : new window.ZXingBrowser.BrowserMultiFormatReader();
         }
 
+        function enablePenjualanCameraFocus() {
+            if (!video.srcObject || typeof video.srcObject.getVideoTracks !== 'function') {
+                return;
+            }
+            var tracks = video.srcObject.getVideoTracks();
+            if (!tracks.length || typeof tracks[0].getCapabilities !== 'function'
+                || typeof tracks[0].applyConstraints !== 'function') {
+                return;
+            }
+            var capabilities = tracks[0].getCapabilities();
+            if (capabilities.focusMode && capabilities.focusMode.indexOf('continuous') !== -1) {
+                tracks[0].applyConstraints({advanced: [{focusMode: 'continuous'}]}).catch(function(error) {
+                    console.warn('Fokus otomatis kamera penjualan tidak tersedia:', error);
+                });
+            }
+        }
+
         function applyPickerSearch(code) {
             var table = window.penjualanDtPilihBarang;
             if (!table) {
@@ -2494,6 +2556,7 @@ function penjualanInitInputBarangScript() {
                     return;
                 }
                 controls = scannerControls;
+                enablePenjualanCameraFocus();
                 startButton.disabled = false;
                 startButton.textContent = 'Kamera aktif';
                 setStatus('Arahkan QR atau barcode ke kamera. Perbesar tampilan bila kode sulit terbaca.', false);
