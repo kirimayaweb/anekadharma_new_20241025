@@ -241,7 +241,7 @@ if (preg_match_all('/<tr\b/i', $render_modal_pilih_barang['tbody'], $m_jasa_moda
         color: #6c757d;
     }
 
-    @media (max-width: 767.98px) {
+    @media (max-width: <?php echo mobile_view_max_width(); ?>) {
         body.penjualan-jasa-input-jasa-page {
             overflow-x: hidden;
         }

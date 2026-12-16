@@ -156,7 +156,7 @@
                             table.penjualan-persediaan-dt-table tfoot .pj-persediaan-foot-jumlah,
                             table.penjualan-persediaan-dt-table tfoot .pj-persediaan-foot-harga-total { color: #c82333; font-family: Consolas, Monaco, monospace; }
 
-                            @media (max-width: 767.98px) {
+                            @media (max-width: <?php echo mobile_view_max_width(); ?>) {
                                 body.penjualan-jasa-list-page {
                                     overflow-x: hidden;
                                 }

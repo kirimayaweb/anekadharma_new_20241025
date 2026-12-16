@@ -428,7 +428,7 @@
         background: #eef8f0;
     }
 
-    @media (max-width: 767.98px) {
+    @media (max-width: <?php echo mobile_view_max_width(); ?>) {
         body.accounting-mobile-page #formFilterBulanJurnalPenjualan .row {
             margin-left: 0;
             margin-right: 0;
@@ -1571,7 +1571,7 @@
             var columnWidths = (formatType === 'pu_fc_gose') ? jpPerUnitColumnWidthsFcGose : jpPerUnitColumnWidths;
             var isMobile = $('body').hasClass('accounting-mobile-page')
                 && window.matchMedia
-                && window.matchMedia('(max-width: 767.98px)').matches;
+                && window.matchMedia('(max-width: <?php echo mobile_view_max_width(); ?>)').matches;
 
             return {
                 paging: false,
@@ -1648,7 +1648,7 @@
         var tableJurnalPenjualanBaris;
         var isMobileJurnalPenjualan = $('body').hasClass('accounting-mobile-page')
             && window.matchMedia
-            && window.matchMedia('(max-width: 767.98px)').matches;
+            && window.matchMedia('(max-width: <?php echo mobile_view_max_width(); ?>)').matches;
         if ($.fn.DataTable.isDataTable('#tblJurnalPenjualanBaris')) {
             tableJurnalPenjualanBaris = $('#tblJurnalPenjualanBaris').DataTable();
         } else {

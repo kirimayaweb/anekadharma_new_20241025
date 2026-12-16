@@ -180,7 +180,7 @@
                             .penjualan-header-actions .btn-cetak-excel {
                                 white-space: nowrap;
                             }
-                            @media (max-width: 767.98px) {
+                            @media (max-width: <?php echo mobile_view_max_width(); ?>) {
                                 .penjualan-header-toolbar {
                                     grid-template-columns: 1fr;
                                     row-gap: 0.75rem;
@@ -392,7 +392,7 @@
 </div>
 
 <style>
-    @media (max-width: 767.98px) {
+    @media (max-width: <?php echo mobile_view_max_width(); ?>) {
         body.penjualan-list-page {
             background: #f1f5fb;
         }

@@ -250,7 +250,7 @@ $render_modal_pilih_barang = penjualan_render_modal_pilih_barang($this, array(
 		overflow-y: hidden;
 	}
 
-	@media (max-width: 767.98px) {
+	@media (max-width: <?php echo mobile_view_max_width(); ?>) {
 		body.penjualan-input-barang-page {
 			background: #f1f5fb;
 		}
@@ -749,6 +749,13 @@ $render_modal_pilih_barang = penjualan_render_modal_pilih_barang($this, array(
                                                     <i class="fas fa-camera mr-1"></i> Buka kamera
                                                 </button>
                                             </div>
+                                        </div>
+                                        <div class="form-group mt-2 mb-2">
+                                            <label for="penjualan-camera-facing" class="small mb-1">Sumber kamera</label>
+                                            <select id="penjualan-camera-facing" class="form-control form-control-sm">
+                                                <option value="environment" selected>Kamera belakang</option>
+                                                <option value="user">Kamera depan</option>
+                                            </select>
                                         </div>
                                         <div class="penjualan-barcode-camera" id="penjualan-camera-box">
                                             <button type="button" class="btn btn-light penjualan-camera-action penjualan-camera-fullscreen" id="penjualan-camera-fullscreen">Layar penuh</button>
@@ -2256,6 +2263,7 @@ function penjualanInitInputBarangScript() {
         var startButton = document.getElementById('penjualan-camera-start');
         var closeButton = document.getElementById('penjualan-camera-close');
         var fullscreenButton = document.getElementById('penjualan-camera-fullscreen');
+        var cameraFacingSelect = document.getElementById('penjualan-camera-facing');
         var status = document.getElementById('penjualan-barcode-status');
         var scanning = false;
         var scanLocked = false;
@@ -2537,18 +2545,31 @@ function penjualanInitInputBarangScript() {
             setStatus('Meminta akses kamera...', false);
             loadScannerLibrary().then(function() {
                 reader = createReader();
-                return reader.decodeFromConstraints({
-                    video: {
-                        facingMode: {ideal: 'environment'},
+                var facing = cameraFacingSelect.value === 'user' ? 'user' : 'environment';
+                return window.ZXingBrowser.BrowserCodeReader.listVideoInputDevices().then(function(cameras) {
+                    var camera = (cameras || []).find(function(device) {
+                        var label = device.label || '';
+                        return facing === 'user'
+                            ? /front|user|depan/i.test(label)
+                            : /back|rear|environment|belakang/i.test(label);
+                    });
+                    var videoConstraints = {
+                        facingMode: {ideal: facing},
                         width: {ideal: 1920},
                         height: {ideal: 1080},
                         frameRate: {ideal: 30}
-                    },
-                    audio: false
-                }, video, function(result) {
-                    if (result) {
-                        acceptScannedCode(result.getText());
+                    };
+                    if (camera) {
+                        videoConstraints.deviceId = {exact: camera.deviceId};
                     }
+                    return reader.decodeFromConstraints({
+                        video: videoConstraints,
+                        audio: false
+                    }, video, function(result) {
+                        if (result) {
+                            acceptScannedCode(result.getText());
+                        }
+                    });
                 });
             }).then(function(scannerControls) {
                 if (!scanning) {
@@ -2568,6 +2589,13 @@ function penjualanInitInputBarangScript() {
         }
 
         startButton.addEventListener('click', startScanner);
+        cameraFacingSelect.addEventListener('change', function() {
+            if (scanning) {
+                stopScanner();
+                setStatus('Pilihan kamera diubah. Tekan Buka kamera untuk menggunakan kamera ' +
+                    (this.value === 'user' ? 'depan.' : 'belakang.'), false);
+            }
+        });
         closeButton.addEventListener('click', function() {
             stopScanner();
             setStatus('Kamera ditutup.', false);

@@ -206,7 +206,7 @@
         cursor: text;
     }
 
-    @media (max-width: 767.98px) {
+    @media (max-width: <?php echo mobile_view_max_width(); ?>) {
         body.penjualan-jasa-create-page {
             overflow-x: hidden;
         }
