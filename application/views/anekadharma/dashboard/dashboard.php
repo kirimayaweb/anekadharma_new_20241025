@@ -61,12 +61,39 @@
                             <div id="dashboard-chart-status" class="dashboard-inventory-chart-status" role="status" aria-live="polite">
                                 Memuat data grafik...
                             </div>
+                            <div class="dashboard-inventory-chart-navigation">
+                                <span class="dashboard-inventory-chart-navigation-label">
+                                    <i class="fa fa-hand-paper-o" aria-hidden="true"></i>
+                                    Geser grafik untuk melihat data lainnya
+                                </span>
+                                <div class="dashboard-chart-controls" role="group" aria-label="Kendali tampilan grafik 3D">
+                                    <button type="button" class="dashboard-chart-control" data-chart-rotate-y="-10" aria-label="Putar grafik ke kiri" title="Putar ke kiri">
+                                        <i class="fa fa-arrow-left" aria-hidden="true"></i>
+                                    </button>
+                                    <button type="button" class="dashboard-chart-control" data-chart-rotate-x="-8" aria-label="Putar grafik ke atas" title="Putar ke atas">
+                                        <i class="fa fa-arrow-up" aria-hidden="true"></i>
+                                    </button>
+                                    <button type="button" class="dashboard-chart-control" data-chart-rotate-x="8" aria-label="Putar grafik ke bawah" title="Putar ke bawah">
+                                        <i class="fa fa-arrow-down" aria-hidden="true"></i>
+                                    </button>
+                                    <button type="button" class="dashboard-chart-control" data-chart-rotate-y="10" aria-label="Putar grafik ke kanan" title="Putar ke kanan">
+                                        <i class="fa fa-arrow-right" aria-hidden="true"></i>
+                                    </button>
+                                    <span class="dashboard-chart-controls-divider" aria-hidden="true"></span>
+                                    <button type="button" class="dashboard-chart-control" data-chart-zoom="-1" aria-label="Perkecil grafik" title="Perkecil">
+                                        <i class="fa fa-minus" aria-hidden="true"></i>
+                                    </button>
+                                    <button type="button" class="dashboard-chart-control" data-chart-zoom="1" aria-label="Perbesar grafik" title="Perbesar">
+                                        <i class="fa fa-plus" aria-hidden="true"></i>
+                                    </button>
+                                </div>
+                            </div>
                             <div class="dashboard-inventory-chart-stage">
                                 <svg id="dashboard-inventory-chart-svg" viewBox="0 0 1000 340" role="img" aria-label="Grafik 3D ringkasan nilai persediaan dan transaksi"></svg>
                             </div>
                             <div class="dashboard-inventory-chart-help">
-                                <i class="fa fa-hand-paper-o"></i>
-                                Seret grafik untuk memutar 3D, scroll untuk zoom. Gunakan Reset 3D untuk kembali ke tampilan awal.
+                                <i class="fa fa-info-circle"></i>
+                                Gunakan tombol arah untuk memutar 3D dan Reset 3D untuk kembali ke tampilan awal.
                             </div>
                             <div class="dashboard-inventory-chart-footnote">Saldo awal dihitung dari SA × HPP untuk barang yang nama dan kategorinya bukan jasa, berdasarkan tgl_persediaan pada bulan dan tahun yang dipilih. Nilai transaksi lainnya mengikuti tanggal transaksinya.</div>
                         </div>
@@ -273,6 +300,17 @@
                                     applyChartTransform();
                                 }
 
+                                function adjustChartView($button) {
+                                    var rotateX = parseFloat($button.attr('data-chart-rotate-x')) || 0;
+                                    var rotateY = parseFloat($button.attr('data-chart-rotate-y')) || 0;
+                                    var zoomDirection = parseFloat($button.attr('data-chart-zoom')) || 0;
+
+                                    rotationX = Math.max(-35, Math.min(35, rotationX + rotateX));
+                                    rotationY = Math.max(-55, Math.min(55, rotationY + rotateY));
+                                    zoom = Math.max(0.8, Math.min(1.5, zoom + (zoomDirection * 0.1)));
+                                    applyChartTransform();
+                                }
+
                                 function showCalculationProgress(monthName, year) {
                                     Swal.fire({
                                         title: 'Menghitung data grafik',
@@ -365,7 +403,7 @@
                                 }
 
                                 chartNode.addEventListener('pointerdown', function(event) {
-                                    if (event.button !== 0) {
+                                    if (event.button !== 0 || event.pointerType === 'touch') {
                                         return;
                                     }
                                     dragState = {
@@ -404,13 +442,10 @@
 
                                 chartNode.addEventListener('pointerup', stopChartRotation);
                                 chartNode.addEventListener('pointercancel', stopChartRotation);
-                                chartNode.addEventListener('wheel', function(event) {
-                                    event.preventDefault();
-                                    zoom = Math.max(0.8, Math.min(1.5, zoom + (event.deltaY < 0 ? 0.08 : -0.08)));
-                                    applyChartTransform();
-                                }, { passive: false });
-
                                 $('#dashboard-chart-reset').on('click', resetChartTransform);
+                                $('.dashboard-chart-control').on('click', function() {
+                                    adjustChartView($(this));
+                                });
                                 $('#dashboard-chart-print').on('click', function() {
                                     window.print();
                                 });
@@ -1469,9 +1504,82 @@
         font-size: 18px;
     }
 
+    .dashboard-inventory-chart-navigation {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 8px 14px;
+        margin: 4px 2px 9px;
+    }
+
+    .dashboard-inventory-chart-navigation-label {
+        color: #52777d;
+        font-size: 13px;
+    }
+
+    .dashboard-inventory-chart-navigation-label i {
+        margin-right: 5px;
+        color: #168f94;
+    }
+
+    .dashboard-chart-controls {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 4px;
+        border: 1px solid #d5e5e7;
+        border-radius: 12px;
+        background: rgba(255, 255, 255, 0.82);
+        box-shadow: 0 2px 8px rgba(36, 90, 101, 0.08);
+    }
+
+    .dashboard-chart-control {
+        display: inline-flex;
+        width: 34px;
+        height: 34px;
+        align-items: center;
+        justify-content: center;
+        padding: 0;
+        border: 1px solid transparent;
+        border-radius: 8px;
+        background: transparent;
+        color: #286d73;
+        cursor: pointer;
+        transition: background-color 140ms ease, color 140ms ease, transform 140ms ease;
+    }
+
+    .dashboard-chart-control:hover,
+    .dashboard-chart-control:focus {
+        border-color: #b7dedd;
+        outline: none;
+        background: #e8f6f5;
+        color: #126d70;
+    }
+
+    .dashboard-chart-control:focus {
+        box-shadow: 0 0 0 3px rgba(22, 143, 148, 0.2);
+    }
+
+    .dashboard-chart-control:active {
+        transform: scale(0.94);
+    }
+
+    .dashboard-chart-controls-divider {
+        width: 1px;
+        height: 23px;
+        margin: 0 2px;
+        background: #d5e5e7;
+    }
+
     .dashboard-inventory-chart-stage {
         position: relative;
         overflow-x: auto;
+        overflow-y: hidden;
+        -webkit-overflow-scrolling: touch;
+        overscroll-behavior-x: contain;
+        scrollbar-color: #62aaa9 #dcebed;
+        scrollbar-width: thin;
         perspective: 1200px;
         perspective-origin: center center;
         padding: 8px 12px 5px;
@@ -1487,6 +1595,21 @@
             0 9px 18px rgba(41, 96, 108, 0.12);
     }
 
+    .dashboard-inventory-chart-stage::-webkit-scrollbar {
+        height: 10px;
+    }
+
+    .dashboard-inventory-chart-stage::-webkit-scrollbar-track {
+        border-radius: 8px;
+        background: #dcebed;
+    }
+
+    .dashboard-inventory-chart-stage::-webkit-scrollbar-thumb {
+        border: 2px solid #dcebed;
+        border-radius: 8px;
+        background: #62aaa9;
+    }
+
     #dashboard-inventory-chart-svg {
         display: block;
         width: 100%;
@@ -1494,7 +1617,7 @@
         height: auto;
         overflow: visible;
         cursor: grab;
-        touch-action: none;
+        touch-action: pan-x pan-y;
         transform-origin: center center;
         transform-style: preserve-3d;
         transition: transform 160ms ease-out;
@@ -1633,8 +1756,28 @@
             border-radius: 11px;
         }
 
+        .dashboard-inventory-chart-navigation {
+            align-items: flex-start;
+        }
+
+        .dashboard-inventory-chart-navigation-label {
+            width: 100%;
+            font-size: 12px;
+        }
+
+        .dashboard-chart-controls {
+            width: 100%;
+            justify-content: center;
+        }
+
+        .dashboard-chart-control {
+            width: 38px;
+            height: 38px;
+        }
+
         #dashboard-inventory-chart-svg {
-            min-width: 0;
+            width: 820px;
+            min-width: 820px;
         }
 
         .dashboard-chart-axis-label {
@@ -2252,8 +2395,8 @@
         }
 
         body.dashboard-page #dashboard-inventory-chart-svg {
-            width: 620px;
-            min-width: 620px;
+            width: 820px;
+            min-width: 820px;
         }
 
         body.dashboard-page .dashboard-inventory-chart-footnote {

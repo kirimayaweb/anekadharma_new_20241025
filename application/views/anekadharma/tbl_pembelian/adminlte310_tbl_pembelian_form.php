@@ -302,28 +302,43 @@ $get_list_data = $x_list_data;
                                                     <div class="input-group-append">
                                                         <button type="button" class="btn btn-primary" id="btn-cari-kode-pembelian">Cari</button>
                                                         <button type="button" class="btn btn-outline-primary" id="btn-pembelian-start-camera"><i class="fa fa-camera mr-1"></i> Kamera</button>
-                                                        <button type="button" class="btn btn-outline-secondary" id="btn-pembelian-stop-camera" style="display:none;">Tutup</button>
                                                     </div>
                                                 </div>
-                                                <div class="form-group mt-2 mb-1">
-                                                    <label for="pembelian-camera-facing" class="small mb-1">Sumber kamera</label>
-                                                    <select id="pembelian-camera-facing" class="form-control form-control-sm pembelian-camera-facing" data-camera-context="page">
-                                                        <option value="environment" selected>Kamera belakang</option>
-                                                        <option value="user">Kamera depan</option>
-                                                    </select>
-                                                </div>
-                                                <small id="pembelian-kode-status" class="form-text text-muted" aria-live="polite">Arahkan kamera ke kode atau masukkan kode barang.</small>
-                                                <div id="pembelian-camera-panel" class="pembelian-camera-panel" style="display:none;">
-                                                    <div class="pembelian-camera-toolbar">
-                                                        <span class="font-weight-bold">Pemindai Barcode / QR</span>
-                                                        <div>
-                                                            <button type="button" class="btn btn-sm btn-light" id="btn-pembelian-camera-fullscreen">Fullscreen</button>
-                                                            <button type="button" class="btn btn-sm btn-light" id="btn-pembelian-camera-exit-fullscreen" style="display:none;">Kembali</button>
+                                                <div id="pembelian-camera-modal" class="modal fade pembelian-camera-modal" tabindex="-1" role="dialog" aria-labelledby="pembelian-camera-modal-title" aria-hidden="true">
+                                                    <div class="modal-dialog modal-lg modal-dialog-centered" role="document">
+                                                        <div class="modal-content">
+                                                            <div class="modal-header">
+                                                                <h5 class="modal-title" id="pembelian-camera-modal-title">Scan Barcode / QR Code</h5>
+                                                                <button type="button" class="close" data-dismiss="modal" aria-label="Tutup kamera">
+                                                                    <span aria-hidden="true">&times;</span>
+                                                                </button>
+                                                            </div>
+                                                            <div class="modal-body">
+                                                                <div class="form-group mb-2">
+                                                                    <label for="pembelian-camera-facing" class="small mb-1">Sumber kamera</label>
+                                                                    <select id="pembelian-camera-facing" class="form-control form-control-sm pembelian-camera-facing" data-camera-context="page">
+                                                                        <option value="environment" selected>Kamera belakang</option>
+                                                                        <option value="user">Kamera depan</option>
+                                                                    </select>
+                                                                </div>
+                                                                <small id="pembelian-kode-status" class="form-text text-muted" aria-live="polite">Arahkan kamera ke kode atau masukkan kode barang.</small>
+                                                                <div id="pembelian-camera-panel" class="pembelian-camera-panel" style="display:none;">
+                                                                    <div class="pembelian-camera-toolbar">
+                                                                        <span class="pembelian-camera-instruction">Posisikan barcode atau QR di dalam kotak</span>
+                                                                        <div>
+                                                                            <button type="button" class="btn btn-sm btn-light pembelian-camera-flash" id="btn-pembelian-camera-flash" aria-pressed="false" style="display:none;">Nyalakan flash</button>
+                                                                            <button type="button" class="btn btn-sm btn-light" id="btn-pembelian-stop-camera" style="display:none;">Tutup kamera</button>
+                                                                            <button type="button" class="btn btn-sm btn-light" id="btn-pembelian-camera-fullscreen">Fullscreen</button>
+                                                                            <button type="button" class="btn btn-sm btn-light" id="btn-pembelian-camera-exit-fullscreen" style="display:none;">Kembali</button>
+                                                                        </div>
+                                                                    </div>
+                                                                    <div class="pembelian-camera-viewport">
+                                                                        <video id="pembelian-camera-video" autoplay muted playsinline></video>
+                                                                        <div class="pembelian-camera-guide" aria-hidden="true"></div>
+                                                                    </div>
+                                                                </div>
+                                                            </div>
                                                         </div>
-                                                    </div>
-                                                    <div class="pembelian-camera-viewport">
-                                                        <video id="pembelian-camera-video" autoplay muted playsinline></video>
-                                                        <div class="pembelian-camera-guide" aria-hidden="true"><span>Posisikan barcode atau QR di dalam kotak</span></div>
                                                     </div>
                                                 </div>
                                                 <div id="pembelian-scan-results" class="pembelian-scan-results" aria-live="polite"></div>
@@ -424,15 +439,16 @@ $get_list_data = $x_list_data;
                                                             </div>
                                                             <div id="pembelian-modal-camera-panel" class="pembelian-camera-panel" style="display:none;">
                                                                 <div class="pembelian-camera-toolbar">
-                                                                    <span class="font-weight-bold">Pemindai Barcode / QR</span>
+                                                                    <span class="pembelian-camera-instruction">Posisikan barcode atau QR di dalam kotak</span>
                                                                     <div>
+                                                                        <button type="button" class="btn btn-sm btn-light pembelian-camera-flash" id="btn-pembelian-camera-flash-modal" aria-pressed="false" style="display:none;">Nyalakan flash</button>
                                                                         <button type="button" class="btn btn-sm btn-light" id="btn-pembelian-camera-fullscreen-modal">Fullscreen</button>
                                                                         <button type="button" class="btn btn-sm btn-light" id="btn-pembelian-camera-exit-fullscreen-modal" style="display:none;">Kembali</button>
                                                                     </div>
                                                                 </div>
                                                                 <div class="pembelian-camera-viewport">
                                                                     <video id="pembelian-modal-camera-video" autoplay muted playsinline></video>
-                                                                    <div class="pembelian-camera-guide" aria-hidden="true"><span>Posisikan barcode atau QR di dalam kotak</span></div>
+                                                                    <div class="pembelian-camera-guide" aria-hidden="true"></div>
                                                                 </div>
                                                             </div>
                                                             <div id="pembelian-modal-scan-results" class="pembelian-scan-results" aria-live="polite"></div>
@@ -1019,12 +1035,38 @@ $get_list_data = $x_list_data;
         color: #fff;
     }
 
+    .pembelian-camera-modal .modal-dialog {
+        max-width: 900px;
+        width: calc(100% - 1rem);
+    }
+
+    .pembelian-camera-modal .modal-content {
+        border: 0;
+        border-radius: 0.75rem;
+    }
+
+    .pembelian-camera-modal .modal-body {
+        padding: 0.75rem;
+    }
+
     .pembelian-camera-toolbar {
         display: flex;
         align-items: center;
         justify-content: space-between;
         gap: 0.75rem;
         margin-bottom: 0.5rem;
+    }
+
+    .pembelian-camera-instruction {
+        font-size: 0.75rem;
+        font-weight: 600;
+    }
+
+    .pembelian-camera-toolbar > div {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        gap: 0.35rem;
     }
 
     .pembelian-camera-viewport {
@@ -1058,20 +1100,6 @@ $get_list_data = $x_list_data;
         border-radius: 12px;
         box-shadow: 0 0 0 999px rgba(0, 0, 0, 0.16);
         pointer-events: none;
-    }
-
-    .pembelian-camera-guide span {
-        position: absolute;
-        top: 5px;
-        left: 50%;
-        transform: translateX(-50%);
-        padding: 3px 8px;
-        border-radius: 7px;
-        background: rgba(16, 35, 31, 0.88);
-        color: #fff;
-        font-size: 11px;
-        text-align: center;
-        white-space: nowrap;
     }
 
     #pembelian-camera-panel:fullscreen {
@@ -1467,12 +1495,6 @@ $get_list_data = $x_list_data;
             height: 250px;
             max-height: 45vh;
             min-height: 190px;
-        }
-
-        body.purchase-create-page .pembelian-camera-guide span {
-            max-width: 90%;
-            font-size: 0.65rem;
-            white-space: normal;
         }
 
         body.purchase-create-page .pembelian-scan-not-found {
@@ -2332,6 +2354,7 @@ $get_list_data = $x_list_data;
         var pembelianZXingReader = null;
         var pembelianZXingControls = null;
         var pembelianCameraRunning = false;
+        var pembelianCameraStartRequest = 0;
         var pembelianActiveCameraContext = 'page';
         var pembelianLastCameraCode = '';
         var pembelianLastCameraCodeAt = 0;
@@ -2353,7 +2376,9 @@ $get_list_data = $x_list_data;
                     start: '#btn-pembelian-start-camera-modal',
                     stop: '#btn-pembelian-stop-camera-modal',
                     fullscreen: '#btn-pembelian-camera-fullscreen-modal',
-                    exitFullscreen: '#btn-pembelian-camera-exit-fullscreen-modal'
+                    exitFullscreen: '#btn-pembelian-camera-exit-fullscreen-modal',
+                    flash: '#btn-pembelian-camera-flash-modal',
+                    cameraModal: null
                 };
             }
             return {
@@ -2366,7 +2391,9 @@ $get_list_data = $x_list_data;
                 start: '#btn-pembelian-start-camera',
                 stop: '#btn-pembelian-stop-camera',
                 fullscreen: '#btn-pembelian-camera-fullscreen',
-                exitFullscreen: '#btn-pembelian-camera-exit-fullscreen'
+                exitFullscreen: '#btn-pembelian-camera-exit-fullscreen',
+                flash: '#btn-pembelian-camera-flash',
+                cameraModal: '#pembelian-camera-modal'
             };
         }
 
@@ -2840,9 +2867,31 @@ $get_list_data = $x_list_data;
             }
         }
 
+        function preparePembelianCameraFlash(video, ui) {
+            var $flashButton = jQuery(ui.flash);
+            $flashButton.hide().prop('disabled', false).attr('aria-pressed', 'false').text('Nyalakan flash');
+            if (!video || !video.srcObject || typeof video.srcObject.getVideoTracks !== 'function') {
+                return;
+            }
+            var tracks = video.srcObject.getVideoTracks();
+            if (!tracks.length || typeof tracks[0].getCapabilities !== 'function'
+                || typeof tracks[0].applyConstraints !== 'function') {
+                return;
+            }
+            try {
+                var capabilities = tracks[0].getCapabilities();
+                if (capabilities.torch === true) {
+                    $flashButton.show();
+                }
+            } catch (error) {
+                console.warn('Dukungan flash kamera pembelian tidak dapat diperiksa:', error);
+            }
+        }
+
         function stopPembelianBarcodeCamera(hidePanel, context) {
             context = context || pembelianActiveCameraContext;
             var ui = getPembelianScanUi(context);
+            pembelianCameraStartRequest++;
             pembelianCameraRunning = false;
             if (pembelianZXingControls && typeof pembelianZXingControls.stop === 'function') {
                 pembelianZXingControls.stop();
@@ -2857,6 +2906,7 @@ $get_list_data = $x_list_data;
             }
 
             var video = document.querySelector(ui.video);
+            jQuery(ui.flash).hide().prop('disabled', false).attr('aria-pressed', 'false').text('Nyalakan flash');
             if (video) {
                 if (video.srcObject && video.srcObject.getTracks) {
                     video.srcObject.getTracks().forEach(function(track) {
@@ -2870,6 +2920,9 @@ $get_list_data = $x_list_data;
             jQuery(ui.stop).hide();
             if (hidePanel) {
                 jQuery(ui.panel).hide();
+                if (ui.cameraModal) {
+                    jQuery(ui.cameraModal).modal('hide');
+                }
             }
         }
 
@@ -2881,6 +2934,7 @@ $get_list_data = $x_list_data;
             if (pembelianCameraRunning) {
                 stopPembelianBarcodeCamera(true, pembelianActiveCameraContext);
             }
+            var startRequest = ++pembelianCameraStartRequest;
             pembelianActiveCameraContext = context;
             var ui = getPembelianScanUi(context);
             var panel = document.querySelector(ui.panel);
@@ -2889,12 +2943,21 @@ $get_list_data = $x_list_data;
                 setPembelianKodeStatus('Panel kamera tidak tersedia.', 'danger', context);
                 return;
             }
+            if (ui.cameraModal) {
+                jQuery(ui.cameraModal).modal('show');
+            }
             jQuery(panel).show();
             setPembelianKodeStatus('Menghubungkan kamera...', 'muted', context);
 
             return loadPembelianZXingLibrary().then(function() {
+                if (startRequest !== pembelianCameraStartRequest) {
+                    return null;
+                }
                 return window.ZXingBrowser.BrowserCodeReader.listVideoInputDevices();
             }).then(function(cameras) {
+                if (startRequest !== pembelianCameraStartRequest) {
+                    return null;
+                }
                 if (!cameras || !cameras.length) {
                     throw new Error('Kamera tidak ditemukan. Periksa kamera dan izin browser.');
                 }
@@ -2943,8 +3006,17 @@ $get_list_data = $x_list_data;
                     }
                     cariBarangPembelianDenganKode(code, context);
                 }).then(function(controls) {
+                    if (!controls) {
+                        return;
+                    }
+                    if (startRequest !== pembelianCameraStartRequest || !pembelianCameraRunning
+                        || pembelianActiveCameraContext !== context) {
+                        controls.stop();
+                        return;
+                    }
                     pembelianZXingControls = controls;
                     enablePembelianCameraFocus(video);
+                    preparePembelianCameraFlash(video, ui);
                     setPembelianKodeStatus('Arahkan kamera ke barcode atau QR code barang.', 'success', context);
                 });
             }).catch(function(error) {
@@ -3678,6 +3750,11 @@ $get_list_data = $x_list_data;
         jQuery(document).on('change', '.pembelian-camera-facing', function() {
             var context = jQuery(this).attr('data-camera-context') || 'page';
             if (pembelianCameraRunning && pembelianActiveCameraContext === context) {
+                if (context === 'page') {
+                    stopPembelianBarcodeCamera(false, context);
+                    mulaiKameraBarcodePembelian(context);
+                    return;
+                }
                 stopPembelianBarcodeCamera(true, context);
                 setPembelianKodeStatus('Pilihan kamera diubah. Tekan Kamera untuk membuka kamera ' +
                     (this.value === 'user' ? 'depan.' : 'belakang.'), 'muted', context);
@@ -3697,6 +3774,15 @@ $get_list_data = $x_list_data;
             }
             setPembelianKodeStatus('Kamera ditutup.', 'muted', 'modal');
         });
+        jQuery('#pembelian-camera-modal').on('hidden.bs.modal.pembelianCamera', function() {
+            if (pembelianActiveCameraContext === 'page') {
+                var wasCameraRunning = pembelianCameraRunning;
+                stopPembelianBarcodeCamera(false, 'page');
+                if (wasCameraRunning) {
+                    setPembelianKodeStatus('Kamera ditutup.', 'muted', 'page');
+                }
+            }
+        });
         jQuery(document).on('click', '#btn-pembelian-camera-fullscreen, #btn-pembelian-camera-fullscreen-modal', function() {
             var context = this.id.indexOf('-modal') !== -1 ? 'modal' : 'page';
             var ui = getPembelianScanUi(context);
@@ -3713,6 +3799,34 @@ $get_list_data = $x_list_data;
             if (document.fullscreenElement && document.exitFullscreen) {
                 document.exitFullscreen();
             }
+        });
+        jQuery(document).on('click', '#btn-pembelian-camera-flash, #btn-pembelian-camera-flash-modal', function() {
+            var context = this.id.indexOf('-modal') !== -1 ? 'modal' : 'page';
+            var ui = getPembelianScanUi(context);
+            var video = document.querySelector(ui.video);
+            var tracks = video && video.srcObject && typeof video.srcObject.getVideoTracks === 'function'
+                ? video.srcObject.getVideoTracks()
+                : [];
+            var track = tracks.length ? tracks[0] : null;
+            if (!track || typeof track.applyConstraints !== 'function') {
+                setPembelianKodeStatus('Flash tidak tersedia pada kamera ini.', 'warning', context);
+                jQuery(ui.flash).hide();
+                return;
+            }
+            var enableFlash = jQuery(this).attr('aria-pressed') !== 'true';
+            var $button = jQuery(this);
+            $button.prop('disabled', true);
+            track.applyConstraints({advanced: [{torch: enableFlash}]}).then(function() {
+                $button.attr('aria-pressed', enableFlash ? 'true' : 'false')
+                    .text(enableFlash ? 'Matikan flash' : 'Nyalakan flash')
+                    .prop('disabled', false);
+                setPembelianKodeStatus(enableFlash ? 'Flash kamera dinyalakan.' : 'Flash kamera dimatikan.', 'success', context);
+            }).catch(function(error) {
+                $button.prop('disabled', false);
+                setPembelianKodeStatus('Flash tidak dapat ' + (enableFlash ? 'dinyalakan' : 'dimatikan') +
+                    ' pada kamera ini.', 'warning', context);
+                console.warn('Flash kamera pembelian tidak dapat diubah:', error);
+            });
         });
         document.addEventListener('fullscreenchange', function() {
             ['page', 'modal'].forEach(function(context) {
