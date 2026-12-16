@@ -141,7 +141,7 @@ scratch. This page gets rid of all links and provides the needed markup only.
       }
     }
 
-    @media (max-width: 767.98px) {
+    @media (max-width: <?php echo mobile_view_max_width(); ?>) {
       body.mobile-menu-page .main-header {
         padding: 8px 0;
         background: linear-gradient(135deg, #f8fbff 0%, #edf4ff 100%);
@@ -319,7 +319,7 @@ scratch. This page gets rid of all links and provides the needed markup only.
       }
     }
 
-    @media (max-width: 767.98px) {
+    @media (max-width: <?php echo mobile_view_max_width(); ?>) {
       body.accounting-mobile-page .content-wrapper {
         overflow-x: hidden;
       }
@@ -909,7 +909,8 @@ scratch. This page gets rid of all links and provides the needed markup only.
       var $table = $('#tglSPOPFreeze');
       if ($table.length && $.fn.DataTable && !$table.is('[data-skip-layout-datatable="true"]')
         && !$.fn.DataTable.isDataTable($table[0])) {
-        var isMobileViewport = window.matchMedia && window.matchMedia('(max-width: 767.98px)').matches;
+        var isMobileViewport = window.matchMedia
+          && window.matchMedia('(max-width: <?php echo mobile_view_max_width(); ?>)').matches;
         var isMobileSupplierJasaPayments = $('body').hasClass('purchase-jasa-payment-supplier-page')
           && isMobileViewport;
         var isMobileSettingKodeAkun = $('body').hasClass('purchase-setting-kode-akun-page')
@@ -954,7 +955,7 @@ scratch. This page gets rid of all links and provides the needed markup only.
     $(window).on('load.accountingMobileTables', function() {
       if (!$('body').hasClass('accounting-mobile-page')
         || !window.matchMedia
-        || !window.matchMedia('(max-width: 767.98px)').matches) {
+        || !window.matchMedia('(max-width: <?php echo mobile_view_max_width(); ?>)').matches) {
         return;
       }
 

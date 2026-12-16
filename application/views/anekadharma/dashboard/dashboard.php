@@ -1600,7 +1600,7 @@
         }
     }
 
-    @media (max-width: 767px) {
+    @media (max-width: <?php echo mobile_view_max_width(); ?>) {
         section.content > .row > .col-xs-12 {
             min-width: 0;
         }
@@ -2151,7 +2151,7 @@
         border-bottom: 1px solid #e3eaf3 !important;
     }
 
-    @media (max-width: 767.98px) {
+    @media (max-width: <?php echo mobile_view_max_width(); ?>) {
         body.dashboard-page {
             background: #f1f5fb;
         }

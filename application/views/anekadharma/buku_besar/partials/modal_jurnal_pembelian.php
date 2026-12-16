@@ -367,7 +367,7 @@ $bulan_label = isset($bulan_label) ? $bulan_label : '';
         white-space: nowrap;
     }
 
-    @media (max-width: 991px) {
+    @media (max-width: <?php echo mobile_view_max_width(); ?>) {
         .jurnal-stats-toolbar .text-right {
             text-align: left !important;
             margin-top: 8px;
@@ -428,7 +428,7 @@ $bulan_label = isset($bulan_label) ? $bulan_label : '';
         align-items: center;
     }
 
-    @media (max-width: 767px) {
+    @media (max-width: <?php echo mobile_view_max_width(); ?>) {
         .jurnal-spop-search-wrap .jurnal-spop-search-row {
             flex-wrap: wrap;
         }

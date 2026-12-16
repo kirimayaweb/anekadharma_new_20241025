@@ -577,7 +577,7 @@ if (!function_exists('pecah_satuan_list_parse_angka')) {
         width: 100%;
         margin: 0 auto;
     }
-    @media (max-width: 767.98px) {
+    @media (max-width: <?php echo mobile_view_max_width(); ?>) {
         #form-pecah-satuan-bulan {
             margin-left: 0 !important;
             margin-top: 0.5rem;
@@ -590,7 +590,7 @@ if (!function_exists('pecah_satuan_list_parse_angka')) {
         }
     }
 
-    @media (max-width: 767.98px) {
+    @media (max-width: <?php echo mobile_view_max_width(); ?>) {
         body.purchase-pecah-satuan-page {
             overflow-x: hidden;
         }

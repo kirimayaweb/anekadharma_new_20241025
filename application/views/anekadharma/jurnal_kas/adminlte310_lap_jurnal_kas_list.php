@@ -320,7 +320,7 @@
         opacity: 0.55;
         pointer-events: none;
     }
-    @media (max-width: 991px) {
+    @media (max-width: <?php echo mobile_view_max_width(); ?>) {
         #lap-jurnal-kas-table-wrap .dataTables_wrapper .dataTables_length label,
         #lap-jurnal-kas-table-wrap .dataTables_wrapper .dataTables_filter label {
             flex-wrap: wrap;
