@@ -207,6 +207,283 @@ $render_modal_pilih_barang = penjualan_render_modal_pilih_barang($this, array(
 		overflow-x: auto;
 		overflow-y: hidden;
 	}
+
+	@media (max-width: 767.98px) {
+		body.penjualan-input-barang-page {
+			background: #f1f5fb;
+		}
+
+		body.penjualan-input-barang-page .content-wrapper {
+			background:
+				radial-gradient(circle at 90% 2%, rgba(200, 223, 255, 0.45), transparent 26rem),
+				linear-gradient(180deg, #f5f8fd 0%, #eef3fa 100%);
+		}
+
+		body.penjualan-input-barang-page .content-header {
+			display: none;
+		}
+
+		body.penjualan-input-barang-page section.content {
+			padding: 0.75rem 0.5rem 1.25rem;
+		}
+
+		body.penjualan-input-barang-page section.content > .box {
+			margin-bottom: 0;
+			border: 0;
+			background: transparent;
+			box-shadow: none;
+		}
+
+		body.penjualan-input-barang-page section.content > .box > .col-md-12 {
+			width: 100%;
+			min-width: 0;
+			padding: 0;
+		}
+
+		body.penjualan-input-barang-page .card-warning {
+			margin: 0;
+			overflow: hidden;
+			border: 0;
+			border-radius: 16px;
+			box-shadow: 0 8px 22px rgba(24, 55, 96, 0.1);
+		}
+
+		body.penjualan-input-barang-page .card-warning > .card-header {
+			padding: 1rem;
+			border-bottom: 1px solid #dce7f5;
+			background: linear-gradient(135deg, #f8fbff 0%, #e8f1ff 100%);
+		}
+
+		body.penjualan-input-barang-page .card-warning > .card-header > .row:nth-child(2) > .col-4 {
+			width: 100%;
+			max-width: 100%;
+			flex: 0 0 100%;
+		}
+
+		body.penjualan-input-barang-page .card-warning > .card-header strong {
+			color: #233a5b;
+			font-size: 1.1rem;
+		}
+
+		body.penjualan-input-barang-page .card-warning > .card-body {
+			min-width: 0;
+			padding: 0.8rem;
+			background: #f7f9fc;
+		}
+
+		body.penjualan-input-barang-page #form_update_nmrkirim > .form-group {
+			margin-bottom: 0.8rem;
+			padding: 0.8rem;
+			border: 1px solid #e2eaf5;
+			border-radius: 13px;
+			background: #fff;
+		}
+
+		body.penjualan-input-barang-page #form_update_nmrkirim > .form-group > .col-4 {
+			width: 100%;
+			max-width: 100%;
+			padding: 0;
+		}
+
+		body.penjualan-input-barang-page #form_update_nmrkirim > .form-group > .row {
+			margin-right: 0;
+			margin-left: 0;
+		}
+
+		body.penjualan-input-barang-page #form_update_nmrkirim > .form-group > .row > [class*="col-"] {
+			width: 100%;
+			max-width: 100%;
+			flex: 0 0 100%;
+			margin-bottom: 0.7rem;
+			padding-right: 0;
+			padding-left: 0;
+		}
+
+		body.penjualan-input-barang-page #form_update_nmrkirim > .form-group > .row > [class*="col-"]:last-child {
+			margin-bottom: 0;
+		}
+
+		body.penjualan-input-barang-page #input_tgl_jual_penjualan,
+		body.penjualan-input-barang-page #form_update_nmrkirim .form-control {
+			min-height: 44px;
+			border-radius: 9px;
+		}
+
+		body.penjualan-input-barang-page #form_update_nmrkirim .select2-container {
+			width: 100% !important;
+			max-width: 100%;
+		}
+
+		body.penjualan-input-barang-page #btn-simpan-detail-nmrkirim {
+			width: 100%;
+			min-height: 44px;
+		}
+
+		body.penjualan-input-barang-page .card-success {
+			margin-bottom: 0.9rem;
+			overflow: hidden;
+			border: 1px solid #dce9e3;
+			border-radius: 15px;
+			box-shadow: 0 5px 16px rgba(28, 91, 63, 0.08);
+		}
+
+		body.penjualan-input-barang-page .card-success > .card-header {
+			padding: 0.8rem;
+			background: linear-gradient(135deg, #edf9f2 0%, #e0f2e8 100%);
+		}
+
+		body.penjualan-input-barang-page #btn-input-detail-barang-penjualan {
+			width: 100%;
+			min-height: 46px;
+			margin-top: 0.55rem;
+			white-space: normal;
+		}
+
+		body.penjualan-input-barang-page .card-success > .card-body {
+			min-width: 0;
+			padding: 0.75rem;
+			overflow-x: auto;
+			-webkit-overflow-scrolling: touch;
+		}
+
+		body.penjualan-input-barang-page .penjualan-scan-controls {
+			display: grid;
+			grid-template-columns: minmax(0, 1fr);
+			gap: 0.5rem;
+			padding: 0;
+		}
+
+		body.penjualan-input-barang-page #penjualan-barcode-input,
+		body.penjualan-input-barang-page #penjualan-barcode-search,
+		body.penjualan-input-barang-page #penjualan-camera-start {
+			width: 100%;
+			min-height: 44px;
+		}
+
+		body.penjualan-input-barang-page #example1 {
+			min-width: 850px;
+		}
+
+		body.penjualan-input-barang-page #example1_wrapper,
+		body.penjualan-input-barang-page .dataTables_wrapper {
+			width: 100%;
+			max-width: 100%;
+		}
+
+		body.penjualan-input-barang-page #example1_wrapper .dataTables_scroll,
+		body.penjualan-input-barang-page #example1_wrapper .dataTables_scrollHead,
+		body.penjualan-input-barang-page #example1_wrapper .dataTables_scrollBody {
+			max-width: 100%;
+			overflow-x: auto !important;
+			-webkit-overflow-scrolling: touch;
+		}
+
+		body.penjualan-input-barang-page #btn-kembali-halaman-penjualan,
+		body.penjualan-input-barang-page a.btn-primary[target="_blank"] {
+			width: 100%;
+			min-height: 44px;
+			margin: 0 0 0.55rem;
+			white-space: normal;
+		}
+
+		body.penjualan-input-barang-page #modal-xl.modal-pilih-barang-penjualan {
+			padding: 0.5rem !important;
+		}
+
+		body.penjualan-input-barang-page #modal-xl.modal-pilih-barang-penjualan .modal-dialog.modal-pilih-barang-wide {
+			width: calc(100vw - 1rem);
+			max-width: none;
+			height: calc(100vh - 1rem);
+			max-height: calc(100vh - 1rem);
+		}
+
+		body.penjualan-input-barang-page #modal-xl.modal-pilih-barang-penjualan .modal-header {
+			align-items: flex-start;
+			gap: 0.5rem;
+		}
+
+		body.penjualan-input-barang-page #modal-xl.modal-pilih-barang-penjualan .modal-title {
+			font-size: 1rem;
+			line-height: 1.35;
+		}
+
+		body.penjualan-input-barang-page #modal-xl.modal-pilih-barang-penjualan .modal-body {
+			padding: 0.55rem;
+		}
+
+		body.penjualan-input-barang-page #modal-xl.modal-pilih-barang-penjualan .dataTables_filter {
+			width: 100%;
+			margin: 0.4rem 0;
+			text-align: left;
+		}
+
+		body.penjualan-input-barang-page #modal-xl.modal-pilih-barang-penjualan .dataTables_filter label {
+			display: block;
+		}
+
+		body.penjualan-input-barang-page #modal-xl.modal-pilih-barang-penjualan .dataTables_filter input {
+			display: block;
+			width: 100%;
+			margin: 0.25rem 0 0;
+		}
+
+		body.penjualan-input-barang-page #modal-xl.modal-pilih-barang-penjualan #filter-bulan-persediaan-penjualan {
+			width: 100% !important;
+			margin: 0 0 0.5rem;
+		}
+
+		body.penjualan-input-barang-page #modal-xl.modal-pilih-barang-penjualan #btn-refresh-pilih-barang {
+			width: 100%;
+			min-height: 40px;
+			margin-bottom: 0.5rem;
+		}
+
+		body.penjualan-input-barang-page #table-pilih-barang-penjualan {
+			min-width: 680px;
+		}
+
+		body.penjualan-input-barang-page #container-modal-pilih-barang-nested .modal-dialog,
+		body.penjualan-input-barang-page > .modal[id^="modal-xl_1_"] .modal-dialog,
+		body.penjualan-input-barang-page .modal-dialog.modal-xl {
+			width: calc(100vw - 1rem);
+			max-width: none !important;
+			margin: 0.5rem auto;
+		}
+
+		body.penjualan-input-barang-page .modal-content {
+			max-height: calc(100vh - 1rem);
+			overflow: hidden;
+			border-radius: 14px;
+		}
+
+		body.penjualan-input-barang-page .modal-body {
+			min-height: 0;
+			overflow-x: hidden;
+			overflow-y: auto;
+			-webkit-overflow-scrolling: touch;
+		}
+
+		body.penjualan-input-barang-page .modal-body .row > [class*="col-"] {
+			width: 100%;
+			max-width: 100%;
+			flex: 0 0 100%;
+			margin-bottom: 0.65rem;
+		}
+
+		body.penjualan-input-barang-page .modal-body .form-control {
+			min-height: 44px;
+		}
+
+		body.penjualan-input-barang-page .modal-footer {
+			gap: 0.5rem;
+			flex-wrap: wrap;
+		}
+
+		body.penjualan-input-barang-page .modal-footer .btn {
+			min-height: 44px;
+			margin: 0;
+		}
+	}
 </style>
 <div class="content-wrapper">
 

@@ -826,6 +826,187 @@ $produksi_mandiri_data = isset($produksi_mandiri_data) && is_array($produksi_man
         color: #856404;
         font-weight: 600;
     }
+
+    @media (max-width: 767.98px) {
+        body.sys-unit-produk-page .content-header {
+            padding: 8px 12px;
+        }
+
+        body.sys-unit-produk-page .content {
+            padding: 0 10px 16px;
+        }
+
+        body.sys-unit-produk-page .content > .box {
+            margin: 0;
+            border: 0;
+            box-shadow: none;
+        }
+
+        body.sys-unit-produk-page .content > .box > .col-md-12 {
+            padding: 0;
+        }
+
+        body.sys-unit-produk-page .content > .box > .col-md-12 > .card-primary {
+            margin: 0;
+            border-radius: 10px;
+        }
+
+        body.sys-unit-produk-page .card-primary > .card-header {
+            padding: 12px 14px;
+        }
+
+        body.sys-unit-produk-page .card-primary > .card-header > .row.align-items-center {
+            display: block;
+            margin: 0;
+        }
+
+        body.sys-unit-produk-page .card-primary > .card-header > .row.align-items-center > .col-auto {
+            display: block;
+            width: 100%;
+            max-width: 100%;
+            padding: 5px 0;
+        }
+
+        body.sys-unit-produk-page #btn-input-produksi,
+        body.sys-unit-produk-page #btn-input-produksi-tanpa-bahan {
+            display: block;
+            width: 100%;
+            margin: 5px 0;
+            white-space: normal;
+        }
+
+        body.sys-unit-produk-page #bulan_produksi {
+            display: block !important;
+            width: 100% !important;
+            margin-top: 6px;
+        }
+
+        body.sys-unit-produk-page #info-jumlah-produksi-bulan {
+            display: block;
+            margin: 8px 0 0 !important;
+            white-space: normal;
+        }
+
+        body.sys-unit-produk-page .card-primary > .card-body {
+            padding: 12px;
+        }
+
+        body.sys-unit-produk-page .card-tabs {
+            margin: 0;
+            border-radius: 8px;
+        }
+
+        body.sys-unit-produk-page #produksi-main-tabs,
+        body.sys-unit-produk-page #produksi-persediaan-subtabs {
+            flex-wrap: nowrap;
+            max-width: 100%;
+            overflow-x: auto;
+            overflow-y: hidden;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        body.sys-unit-produk-page #produksi-main-tabs .nav-item,
+        body.sys-unit-produk-page #produksi-persediaan-subtabs .nav-item {
+            flex: 0 0 auto;
+        }
+
+        body.sys-unit-produk-page #produksi-main-tabs .nav-link,
+        body.sys-unit-produk-page #produksi-persediaan-subtabs .nav-link {
+            white-space: nowrap;
+        }
+
+        body.sys-unit-produk-page .card-tabs > .card-body,
+        body.sys-unit-produk-page #produksi-main-tabs-content,
+        body.sys-unit-produk-page #produksi-verifikasi-container,
+        body.sys-unit-produk-page .produksi-verifikasi-persediaan-inner {
+            min-width: 0;
+            max-width: 100%;
+        }
+
+        body.sys-unit-produk-page div.dataTables_wrapper {
+            width: 100%;
+            max-width: 100%;
+            overflow: hidden;
+        }
+
+        body.sys-unit-produk-page .dataTables_wrapper > .row {
+            margin-right: 0;
+            margin-left: 0;
+        }
+
+        body.sys-unit-produk-page .dataTables_wrapper .dataTables_length,
+        body.sys-unit-produk-page .dataTables_wrapper .dataTables_filter {
+            width: 100%;
+            padding: 0 0 8px;
+            text-align: left;
+        }
+
+        body.sys-unit-produk-page .dataTables_wrapper .dataTables_filter label {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            width: 100%;
+        }
+
+        body.sys-unit-produk-page .dataTables_wrapper .dataTables_filter input {
+            flex: 1 1 auto;
+            min-width: 0;
+            max-width: 100%;
+            margin-left: 0;
+        }
+
+        body.sys-unit-produk-page .dataTables_scroll,
+        body.sys-unit-produk-page .dataTables_scrollHead,
+        body.sys-unit-produk-page .dataTables_scrollBody {
+            max-width: 100%;
+        }
+
+        body.sys-unit-produk-page .dataTables_scrollBody {
+            overflow-x: auto !important;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        body.sys-unit-produk-page .dataTables_wrapper .dataTables_info {
+            white-space: normal;
+        }
+
+        body.sys-unit-produk-page .dataTables_wrapper .dataTables_paginate {
+            display: flex;
+            justify-content: flex-start;
+            overflow-x: auto;
+            max-width: 100%;
+        }
+
+        body.sys-unit-produk-page .modal-dialog,
+        body.sys-unit-produk-page .modal-dialog.modal-lg,
+        body.sys-unit-produk-page .modal-dialog.modal-xl {
+            width: auto;
+            max-width: calc(100% - 1rem) !important;
+            margin: 0.5rem auto;
+        }
+
+        body.sys-unit-produk-page .modal-body {
+            padding: 12px;
+        }
+
+        body.sys-unit-produk-page .modal-body form .form-group > .row {
+            display: block;
+            margin-right: 0;
+            margin-left: 0;
+        }
+
+        body.sys-unit-produk-page .modal-body form .form-group > .row > [class*="col-"] {
+            width: 100%;
+            max-width: 100%;
+            padding: 0;
+            margin-bottom: 12px;
+        }
+
+        body.sys-unit-produk-page .modal-body form .btn[type="submit"] {
+            width: 100%;
+            white-space: normal;
+        }
+    }
 </style>
 
 <script>

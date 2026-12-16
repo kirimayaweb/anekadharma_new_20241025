@@ -205,6 +205,158 @@
         background-color: #fff;
         cursor: text;
     }
+
+    @media (max-width: 767.98px) {
+        body.penjualan-jasa-create-page {
+            overflow-x: hidden;
+        }
+
+        body.penjualan-jasa-create-page .content-wrapper {
+            margin-left: 0;
+            min-height: calc(100vh - 64px);
+        }
+
+        body.penjualan-jasa-create-page .content-header {
+            padding: 0.75rem 0.75rem 0;
+        }
+
+        body.penjualan-jasa-create-page section.content {
+            padding: 0.75rem 0.5rem;
+        }
+
+        body.penjualan-jasa-create-page section.content > .box {
+            margin: 0;
+            border: 0;
+            background: transparent;
+            box-shadow: none;
+        }
+
+        body.penjualan-jasa-create-page section.content > .box > .col-md-12 {
+            width: 100%;
+            max-width: 100%;
+            padding: 0;
+        }
+
+        body.penjualan-jasa-create-page .card.card-warning {
+            margin-bottom: 0.75rem;
+            border-radius: 12px;
+        }
+
+        body.penjualan-jasa-create-page .card.card-warning > .card-header {
+            padding: 0.75rem;
+        }
+
+        body.penjualan-jasa-create-page .card.card-warning > .card-header > .row:first-child {
+            display: none;
+        }
+
+        body.penjualan-jasa-create-page .card.card-warning > .card-header > .row:nth-child(2) {
+            margin: 0;
+        }
+
+        body.penjualan-jasa-create-page .card.card-warning > .card-header > .row:nth-child(2) > .col-4 {
+            flex: 0 0 100%;
+            width: 100%;
+            max-width: 100%;
+            padding-right: 0;
+            padding-left: 0;
+        }
+
+        body.penjualan-jasa-create-page .card.card-warning > .card-header > .row:nth-child(2) > .col-6 {
+            display: none;
+        }
+
+        body.penjualan-jasa-create-page .card.card-warning > .card-body {
+            padding: 1rem;
+        }
+
+        body.penjualan-jasa-create-page #form-penjualan-create-inisiasi {
+            width: 100%;
+            max-width: 100%;
+        }
+
+        body.penjualan-jasa-create-page #form-penjualan-create-inisiasi .form-group {
+            margin-bottom: 1rem;
+        }
+
+        body.penjualan-jasa-create-page #form-penjualan-create-inisiasi .form-group > .col-4 {
+            flex: 0 0 100%;
+            width: 100%;
+            max-width: 100%;
+            padding-right: 0;
+            padding-left: 0;
+        }
+
+        body.penjualan-jasa-create-page #dt_tgl_jual {
+            width: 100%;
+        }
+
+        body.penjualan-jasa-create-page #dt_tgl_jual .form-control {
+            min-width: 0;
+        }
+
+        body.penjualan-jasa-create-page #info-tgl-jual-penjualan {
+            line-height: 1.5;
+        }
+
+        body.penjualan-jasa-create-page #form-penjualan-create-inisiasi .form-group > .row {
+            margin-right: 0;
+            margin-left: 0;
+        }
+
+        body.penjualan-jasa-create-page #form-penjualan-create-inisiasi .form-group > .row > .col-3 {
+            flex: 0 0 100%;
+            width: 100%;
+            max-width: 100%;
+            margin-bottom: 0.75rem;
+            padding-right: 0;
+            padding-left: 0;
+        }
+
+        body.penjualan-jasa-create-page #form-penjualan-create-inisiasi .form-group > .row > .col-3:last-child {
+            margin-bottom: 0;
+        }
+
+        body.penjualan-jasa-create-page #form-penjualan-create-inisiasi .select2-container {
+            display: block;
+            width: 100% !important;
+            max-width: 100%;
+        }
+
+        body.penjualan-jasa-create-page #form-penjualan-create-inisiasi .select2-selection--single {
+            display: flex;
+            align-items: center;
+            min-height: 40px;
+            height: auto;
+        }
+
+        body.penjualan-jasa-create-page #form-penjualan-create-inisiasi .select2-selection__rendered {
+            padding-top: 0.35rem;
+            padding-bottom: 0.35rem;
+            line-height: 1.4;
+            white-space: normal;
+            overflow-wrap: anywhere;
+        }
+
+        body.penjualan-jasa-create-page #form-penjualan-create-inisiasi .select2-selection__arrow {
+            height: 40px !important;
+        }
+
+        body.penjualan-jasa-create-page .select2-container--open .select2-dropdown {
+            max-width: calc(100vw - 2rem);
+        }
+
+        body.penjualan-jasa-create-page .select2-results__option {
+            white-space: normal;
+            overflow-wrap: anywhere;
+        }
+
+        body.penjualan-jasa-create-page #btn-input-barang-penjualan,
+        body.penjualan-jasa-create-page #form-penjualan-create-inisiasi a.btn {
+            width: 100%;
+            min-height: 44px;
+        }
+    }
 </style>
 <script>
 window.addEventListener('load', function() {

@@ -256,6 +256,122 @@
         width: 100%;
         margin: 0 auto;
     }
+
+    @media (max-width: 767.98px) {
+        body.purchase-pecah-satuan-proses-page .content-header {
+            padding: 8px 12px;
+        }
+
+        body.purchase-pecah-satuan-proses-page .content {
+            padding: 0 10px 16px;
+        }
+
+        body.purchase-pecah-satuan-proses-page .content > .box {
+            margin: 0;
+            border: 0;
+            box-shadow: none;
+        }
+
+        body.purchase-pecah-satuan-proses-page .content > .box > .col-md-12 {
+            padding: 0;
+        }
+
+        body.purchase-pecah-satuan-proses-page .card-warning,
+        body.purchase-pecah-satuan-proses-page .card-success {
+            margin: 0 0 14px;
+            border-radius: 10px;
+        }
+
+        body.purchase-pecah-satuan-proses-page .card-header {
+            padding: 12px 14px;
+        }
+
+        body.purchase-pecah-satuan-proses-page .card-body {
+            padding: 14px;
+        }
+
+        body.purchase-pecah-satuan-proses-page > .wrapper .card-warning > .card-body > form > .form-group:first-child > .row {
+            display: flex;
+            align-items: flex-start;
+            margin: 0;
+            padding: 9px 0;
+            border-bottom: 1px solid #e9ecef;
+        }
+
+        body.purchase-pecah-satuan-proses-page > .wrapper .card-warning > .card-body > form > .form-group:first-child > .row:last-child {
+            border-bottom: 0;
+        }
+
+        body.purchase-pecah-satuan-proses-page > .wrapper .card-warning > .card-body > form > .form-group:first-child > .row > .col-2 {
+            flex: 0 0 42%;
+            max-width: 42%;
+            padding: 0 8px 0 0;
+            font-weight: 600;
+        }
+
+        body.purchase-pecah-satuan-proses-page > .wrapper .card-warning > .card-body > form > .form-group:first-child > .row > .col-8 {
+            flex: 0 0 58%;
+            max-width: 58%;
+            padding: 0;
+            overflow-wrap: anywhere;
+        }
+
+        body.purchase-pecah-satuan-proses-page .card-success .form-group > .row {
+            display: block;
+            margin: 0;
+        }
+
+        body.purchase-pecah-satuan-proses-page .card-success .form-group > .row > [class*="col-"] {
+            width: 100%;
+            max-width: 100%;
+            padding: 0;
+            margin-bottom: 14px;
+        }
+
+        body.purchase-pecah-satuan-proses-page .card-success label {
+            margin-bottom: 5px;
+            font-weight: 600;
+        }
+
+        body.purchase-pecah-satuan-proses-page .card-success input.form-control,
+        body.purchase-pecah-satuan-proses-page .card-success select.form-control {
+            min-height: 42px;
+            font-size: 16px !important;
+        }
+
+        body.purchase-pecah-satuan-proses-page .card-success .select2-container {
+            width: 100% !important;
+        }
+
+        body.purchase-pecah-satuan-proses-page .card-success label[style] {
+            display: block;
+            font-size: 13px !important;
+            text-align: left !important;
+        }
+
+        body.purchase-pecah-satuan-proses-page .content > .box > .col-md-12 > .card-warning > .card-body > form > .form-group:last-child > .row {
+            display: flex;
+            flex-direction: column;
+            margin: 0;
+        }
+
+        body.purchase-pecah-satuan-proses-page .content > .box > .col-md-12 > .card-warning > .card-body > form > .form-group:last-child > .row > .col-4 {
+            width: 100%;
+            max-width: 100%;
+            padding: 0;
+        }
+
+        body.purchase-pecah-satuan-proses-page .content > .box > .col-md-12 > .card-warning > .card-body > form > .form-group:last-child > .row > .col-4:first-child,
+        body.purchase-pecah-satuan-proses-page .content > .box > .col-md-12 > .card-warning > .card-body > form > .form-group:last-child > .row > .col-4:last-child {
+            display: none;
+        }
+
+        body.purchase-pecah-satuan-proses-page .content > .box > .col-md-12 > .card-warning > .card-body > form > .form-group:last-child .btn {
+            display: block;
+            width: 100%;
+            margin: 8px 0 0;
+        }
+    }
 </style>
 
 

@@ -4557,6 +4557,301 @@
         word-break: break-word;
         font-size: 12px;
     }
+
+    @media (max-width: 767.98px) {
+        body.persediaan-page {
+            background: #f1f5fb;
+        }
+
+        body.persediaan-page .content-wrapper {
+            background:
+                radial-gradient(circle at 90% 2%, rgba(200, 223, 255, 0.45), transparent 26rem),
+                linear-gradient(180deg, #f5f8fd 0%, #eef3fa 100%);
+        }
+
+        body.persediaan-page .content-header {
+            padding: 0.65rem 0.75rem 0.25rem;
+        }
+
+        body.persediaan-page .content-header h1 {
+            font-size: 1.25rem;
+        }
+
+        body.persediaan-page section.content {
+            padding: 0.5rem 0.5rem 1.25rem;
+        }
+
+        body.persediaan-page section.content > .col-md-12 {
+            width: 100%;
+            min-width: 0;
+            padding: 0;
+        }
+
+        body.persediaan-page .card.card-tabs {
+            margin-bottom: 0.75rem;
+            overflow: hidden;
+            border: 0;
+            border-radius: 15px;
+            box-shadow: 0 8px 22px rgba(24, 55, 96, 0.1);
+        }
+
+        body.persediaan-page .card.card-tabs > .card-header {
+            padding: 0.35rem 0.5rem 0;
+            background: #fff;
+        }
+
+        body.persediaan-page #persediaan-tabs,
+        body.persediaan-page #persediaan-data-subtabs {
+            display: flex;
+            flex-wrap: nowrap;
+            gap: 0.25rem;
+            overflow-x: auto;
+            overflow-y: hidden;
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: thin;
+        }
+
+        body.persediaan-page #persediaan-tabs .nav-item,
+        body.persediaan-page #persediaan-data-subtabs .nav-item {
+            flex: 0 0 auto;
+        }
+
+        body.persediaan-page #persediaan-tabs .nav-link,
+        body.persediaan-page #persediaan-data-subtabs .nav-link {
+            display: flex;
+            min-height: 44px;
+            align-items: center;
+            gap: 0.35rem;
+            padding: 0.6rem 0.75rem;
+            font-size: 0.9rem;
+            line-height: 1.3;
+            white-space: nowrap;
+        }
+
+        body.persediaan-page #persediaan-tabs .nav-link {
+            color: #233a5b !important;
+            background: #f2f6fd;
+            border: 0;
+            border-radius: 10px;
+        }
+
+        body.persediaan-page #persediaan-tabs .nav-link.active {
+            color: #fff !important;
+            background: #1976d2;
+        }
+
+        body.persediaan-page .card.card-tabs > .card-body {
+            min-width: 0;
+            padding: 0.75rem;
+        }
+
+        body.persediaan-page #persediaan-tabs-content,
+        body.persediaan-page #persediaan-data-subtabs-content,
+        body.persediaan-page .tab-content,
+        body.persediaan-page .tab-pane {
+            min-width: 0;
+        }
+
+        body.persediaan-page #form-persediaan-bulan {
+            margin-bottom: 0.85rem;
+            padding: 0.75rem;
+            border: 1px solid #e2eaf5;
+            border-radius: 12px;
+            background: #fff;
+        }
+
+        body.persediaan-page #form-persediaan-bulan .row {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr);
+            gap: 0.6rem;
+            margin: 0;
+        }
+
+        body.persediaan-page #form-persediaan-bulan .row > [class*="col-"] {
+            width: 100%;
+            max-width: 100%;
+            padding: 0;
+        }
+
+        body.persediaan-page #form-persediaan-bulan .row:first-child .col-md-12 {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr);
+            gap: 0.55rem;
+        }
+
+        body.persediaan-page #form-persediaan-bulan #bulan_persediaan,
+        body.persediaan-page #form-persediaan-bulan .btn,
+        body.persediaan-page #btn-tambah-persediaan {
+            width: 100% !important;
+            min-height: 44px;
+            margin: 0;
+        }
+
+        body.persediaan-page #info-jumlah-persediaan-bulan {
+            display: block;
+            margin: 0 !important;
+            line-height: 1.5;
+        }
+
+        body.persediaan-page .persediaan-tab-dt-wrap,
+        body.persediaan-page .compare-dt-wrap,
+        body.persediaan-page .table-responsive,
+        body.persediaan-page .gen-recalc-table-scroll,
+        body.persediaan-page .gen-recalc-summary-scroll {
+            width: 100%;
+            max-width: 100%;
+            overflow-x: auto !important;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        body.persediaan-page .dataTables_wrapper {
+            width: 100%;
+            max-width: 100%;
+        }
+
+        body.persediaan-page .dataTables_length,
+        body.persediaan-page .dataTables_filter,
+        body.persediaan-page .dataTables_info,
+        body.persediaan-page .dataTables_paginate {
+            float: none !important;
+            width: 100%;
+            margin: 0.35rem 0;
+            text-align: left !important;
+        }
+
+        body.persediaan-page .dataTables_length select,
+        body.persediaan-page .dataTables_filter input {
+            min-height: 40px;
+            max-width: 100%;
+        }
+
+        body.persediaan-page .dataTables_filter label {
+            display: block;
+            width: 100%;
+            margin: 0;
+        }
+
+        body.persediaan-page .dataTables_filter input {
+            display: block;
+            width: 100%;
+            margin: 0.3rem 0 0 !important;
+        }
+
+        body.persediaan-page .dataTables_paginate {
+            overflow-x: auto;
+            white-space: nowrap;
+        }
+
+        body.persediaan-page .dataTables_paginate .pagination {
+            flex-wrap: nowrap;
+            margin: 0;
+        }
+
+        body.persediaan-page .persediaan-dt-area-scroll {
+            min-height: 240px;
+            max-height: 58vh;
+        }
+
+        body.persediaan-page .persediaan-tab-dt-wrap .dataTables_scrollHead,
+        body.persediaan-page .persediaan-tab-dt-wrap .dataTables_scrollBody,
+        body.persediaan-page .compare-dt-wrap .dataTables_scrollHead,
+        body.persediaan-page .compare-dt-wrap .dataTables_scrollBody {
+            max-width: 100%;
+            overflow-x: auto !important;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        body.persediaan-page .persediaan-tab-dt-wrap table.dataTable thead th,
+        body.persediaan-page .persediaan-tab-dt-wrap table.dataTable tbody td,
+        body.persediaan-page .compare-dt-wrap table.dataTable thead th,
+        body.persediaan-page .compare-dt-wrap table.dataTable tbody td {
+            padding: 0.5rem 0.55rem;
+            font-size: 0.78rem;
+        }
+
+        body.persediaan-page .gen-recalc-toolbar-row,
+        body.persediaan-page .gen-recalc-actions,
+        body.persediaan-page .compare-toolbar-row {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr);
+            gap: 0.65rem;
+            width: 100%;
+            margin: 0 0 0.9rem;
+        }
+
+        body.persediaan-page .gen-recalc-field,
+        body.persediaan-page .gen-recalc-select-bulan,
+        body.persediaan-page .gen-recalc-select-tahun,
+        body.persediaan-page .gen-recalc-actions .gen-recalc-btn,
+        body.persediaan-page .compare-toolbar-row > [class*="col-"],
+        body.persediaan-page .compare-toolbar-control,
+        body.persediaan-page .compare-toolbar-row .btn {
+            width: 100% !important;
+            min-width: 0;
+            max-width: 100%;
+        }
+
+        body.persediaan-page .gen-recalc-label {
+            margin-bottom: 0.35rem;
+            font-size: 1rem;
+            white-space: normal;
+        }
+
+        body.persediaan-page .gen-recalc-select-bulan,
+        body.persediaan-page .gen-recalc-select-tahun,
+        body.persediaan-page .gen-recalc-actions .gen-recalc-btn,
+        body.persediaan-page .compare-toolbar-control,
+        body.persediaan-page .modal .form-control {
+            min-height: 44px;
+        }
+
+        body.persediaan-page .compare-csv-file-wrap,
+        body.persediaan-page .compare-csv-upload-info,
+        body.persediaan-page .compare-db-tabel-info,
+        body.persediaan-page .compare-db-tabel-select {
+            width: 100%;
+            min-width: 0;
+            max-width: 100%;
+            flex: 1 1 100%;
+        }
+
+        body.persediaan-page .modal-dialog,
+        body.persediaan-page .modal-dialog.modal-xl {
+            width: calc(100vw - 1rem);
+            max-width: none !important;
+            margin: 0.5rem auto;
+        }
+
+        body.persediaan-page .modal-content {
+            max-height: calc(100vh - 1rem);
+            overflow: hidden;
+            border-radius: 14px;
+        }
+
+        body.persediaan-page .modal-body {
+            min-height: 0;
+            overflow-x: hidden;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        body.persediaan-page .modal-body .row > [class*="col-"] {
+            width: 100%;
+            max-width: 100%;
+            flex: 0 0 100%;
+            margin-bottom: 0.65rem;
+        }
+
+        body.persediaan-page .modal-footer {
+            gap: 0.5rem;
+            flex-wrap: wrap;
+        }
+
+        body.persediaan-page .modal-footer .btn {
+            min-height: 44px;
+            margin: 0;
+        }
+    }
 </style>
 
 <script>

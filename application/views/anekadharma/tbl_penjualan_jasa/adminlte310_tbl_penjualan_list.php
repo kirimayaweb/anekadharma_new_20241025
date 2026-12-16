@@ -155,6 +155,228 @@
                             table.penjualan-persediaan-dt-table tfoot .pj-persediaan-total-row th { background-color: #fff3cd; font-weight: 700; border-top: 2px solid #ffc107; }
                             table.penjualan-persediaan-dt-table tfoot .pj-persediaan-foot-jumlah,
                             table.penjualan-persediaan-dt-table tfoot .pj-persediaan-foot-harga-total { color: #c82333; font-family: Consolas, Monaco, monospace; }
+
+                            @media (max-width: 767.98px) {
+                                body.penjualan-jasa-list-page {
+                                    overflow-x: hidden;
+                                }
+
+                                body.penjualan-jasa-list-page .content-wrapper {
+                                    margin-left: 0;
+                                    min-height: calc(100vh - 64px);
+                                }
+
+                                body.penjualan-jasa-list-page .content-header {
+                                    padding: 0.75rem 0.75rem 0;
+                                }
+
+                                body.penjualan-jasa-list-page section.content {
+                                    padding: 0.75rem 0.5rem;
+                                }
+
+                                body.penjualan-jasa-list-page section.content > .box {
+                                    margin: 0;
+                                    border: 0;
+                                    background: transparent;
+                                    box-shadow: none;
+                                }
+
+                                body.penjualan-jasa-list-page section.content > .box > .col-md-12 {
+                                    width: 100%;
+                                    max-width: 100%;
+                                    padding: 0;
+                                }
+
+                                body.penjualan-jasa-list-page .card.card-primary {
+                                    margin-bottom: 0.75rem;
+                                    border-radius: 12px;
+                                }
+
+                                body.penjualan-jasa-list-page .card.card-primary > .card-header {
+                                    padding: 0.75rem;
+                                }
+
+                                body.penjualan-jasa-list-page .card.card-primary > .card-header > .row.align-items-center {
+                                    display: flex;
+                                    flex-direction: column;
+                                    gap: 0.625rem;
+                                    margin-right: 0;
+                                    margin-left: 0;
+                                }
+
+                                body.penjualan-jasa-list-page .card.card-primary > .card-header > .row.align-items-center > [class*="col-"] {
+                                    flex: 0 0 100%;
+                                    width: 100%;
+                                    max-width: 100%;
+                                    padding-right: 0;
+                                    padding-left: 0;
+                                    text-align: left !important;
+                                }
+
+                                body.penjualan-jasa-list-page #btn-input-penjualan-baru,
+                                body.penjualan-jasa-list-page .card-header .btn-success {
+                                    display: block;
+                                    width: 100%;
+                                    white-space: normal;
+                                }
+
+                                body.penjualan-jasa-list-page #form-cari-penjualan .d-flex {
+                                    flex-direction: column;
+                                    align-items: stretch !important;
+                                    gap: 0.5rem;
+                                }
+
+                                body.penjualan-jasa-list-page #filter_bulan {
+                                    width: 100% !important;
+                                    margin-right: 0 !important;
+                                }
+
+                                body.penjualan-jasa-list-page #form-cari-penjualan .btn {
+                                    width: 100%;
+                                }
+
+                                body.penjualan-jasa-list-page .card.card-primary > .card-body {
+                                    min-width: 0;
+                                    padding: 0.75rem;
+                                }
+
+                                body.penjualan-jasa-list-page #penjualan-jasa-tabs,
+                                body.penjualan-jasa-list-page #jasa-persediaan-subtabs {
+                                    width: 100%;
+                                    flex-wrap: nowrap;
+                                    overflow-x: auto;
+                                    overflow-y: hidden;
+                                    -webkit-overflow-scrolling: touch;
+                                }
+
+                                body.penjualan-jasa-list-page #penjualan-jasa-tabs .nav-item,
+                                body.penjualan-jasa-list-page #jasa-persediaan-subtabs .nav-item {
+                                    flex: 0 0 auto;
+                                }
+
+                                body.penjualan-jasa-list-page #penjualan-jasa-tabs .nav-link,
+                                body.penjualan-jasa-list-page #jasa-persediaan-subtabs .nav-link {
+                                    padding: 0.55rem 0.7rem;
+                                    white-space: nowrap;
+                                    font-size: 0.9rem;
+                                }
+
+                                body.penjualan-jasa-list-page #penjualan-jasa-tabs-content,
+                                body.penjualan-jasa-list-page #penjualan-jasa-tabs-content .tab-pane,
+                                body.penjualan-jasa-list-page #jasa-persediaan-subtabs-content,
+                                body.penjualan-jasa-list-page #jasa-persediaan-subtabs-content .tab-pane {
+                                    min-width: 0;
+                                    max-width: 100%;
+                                }
+
+                                body.penjualan-jasa-list-page .table-responsive {
+                                    max-width: 100%;
+                                    -webkit-overflow-scrolling: touch;
+                                }
+
+                                body.penjualan-jasa-list-page .btn-cetak-excel-persediaan-section {
+                                    width: 100%;
+                                }
+
+                                body.penjualan-jasa-list-page .dataTables_wrapper {
+                                    width: 100%;
+                                    max-width: 100%;
+                                    min-width: 0;
+                                }
+
+                                body.penjualan-jasa-list-page .dataTables_wrapper > .row {
+                                    width: 100%;
+                                    margin-right: 0;
+                                    margin-left: 0;
+                                    gap: 0.5rem;
+                                }
+
+                                body.penjualan-jasa-list-page .dataTables_wrapper > .row > [class*="col-"] {
+                                    width: 100%;
+                                    max-width: 100%;
+                                    padding-right: 0;
+                                    padding-left: 0;
+                                }
+
+                                body.penjualan-jasa-list-page .dataTables_length,
+                                body.penjualan-jasa-list-page .dataTables_filter,
+                                body.penjualan-jasa-list-page .dataTables_info,
+                                body.penjualan-jasa-list-page .dataTables_paginate {
+                                    width: 100%;
+                                    text-align: left !important;
+                                }
+
+                                body.penjualan-jasa-list-page .dataTables_length label {
+                                    display: flex;
+                                    align-items: center;
+                                    gap: 0.35rem;
+                                    margin-bottom: 0;
+                                }
+
+                                body.penjualan-jasa-list-page .dataTables_filter label {
+                                    display: block;
+                                    margin-bottom: 0;
+                                }
+
+                                body.penjualan-jasa-list-page .dataTables_filter input {
+                                    display: block;
+                                    width: 100%;
+                                    margin: 0.25rem 0 0 !important;
+                                }
+
+                                body.penjualan-jasa-list-page .dataTables_paginate .pagination {
+                                    flex-wrap: wrap;
+                                    justify-content: flex-start;
+                                }
+
+                                body.penjualan-jasa-list-page .dataTables_scroll,
+                                body.penjualan-jasa-list-page .dataTables_scrollHead,
+                                body.penjualan-jasa-list-page .dataTables_scrollBody {
+                                    width: 100% !important;
+                                    max-width: 100%;
+                                }
+
+                                body.penjualan-jasa-list-page .dataTables_scrollBody {
+                                    overflow-x: auto !important;
+                                    -webkit-overflow-scrolling: touch;
+                                }
+
+                                body.penjualan-jasa-list-page .dataTables_scroll table thead th,
+                                body.penjualan-jasa-list-page .dataTables_scroll table tbody td {
+                                    padding: 0.45rem 0.5rem;
+                                    font-size: 0.78rem;
+                                    white-space: nowrap;
+                                }
+
+                                body.penjualan-jasa-list-page #penjualan-jasa-tabs-content .btn {
+                                    min-height: 34px;
+                                    margin: 0.1rem;
+                                }
+
+                                body.penjualan-jasa-list-page .modal-dialog,
+                                body.penjualan-jasa-list-page .modal-dialog.modal-lg,
+                                body.penjualan-jasa-list-page .modal-dialog.modal-xl {
+                                    width: auto;
+                                    max-width: calc(100vw - 1rem);
+                                    margin: 0.5rem auto;
+                                }
+
+                                body.penjualan-jasa-list-page .modal-content {
+                                    max-height: calc(100vh - 1rem);
+                                    display: flex;
+                                    flex-direction: column;
+                                }
+
+                                body.penjualan-jasa-list-page .modal-body {
+                                    min-height: 0;
+                                    overflow: auto;
+                                }
+
+                                body.penjualan-jasa-list-page .modal-footer {
+                                    flex-wrap: wrap;
+                                    gap: 0.35rem;
+                                }
+                            }
                         </style>
 
                         <ul class="nav nav-tabs mb-3" id="penjualan-jasa-tabs" role="tablist">

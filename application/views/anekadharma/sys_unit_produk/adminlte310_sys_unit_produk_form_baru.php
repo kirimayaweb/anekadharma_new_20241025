@@ -927,6 +927,240 @@ foreach ($data_penjualan_per_uuid_penjualan as $list_data) {
         font-style: italic;
         font-weight: 600;
     }
+
+    @media (max-width: 767.98px) {
+        body.sys-unit-produk-create-page .content-header {
+            padding: 8px 12px;
+        }
+
+        body.sys-unit-produk-create-page .content {
+            padding: 0 10px 16px;
+        }
+
+        body.sys-unit-produk-create-page .content > .col-md-12 {
+            padding: 0;
+        }
+
+        body.sys-unit-produk-create-page .content > .col-md-12 > .box {
+            margin: 0;
+            border: 0;
+            box-shadow: none;
+        }
+
+        body.sys-unit-produk-create-page .content > .col-md-12 > .box > .card-primary {
+            margin: 0;
+            border-radius: 10px;
+        }
+
+        body.sys-unit-produk-create-page .card-primary > .card-body {
+            padding: 12px;
+        }
+
+        body.sys-unit-produk-create-page .card-info,
+        body.sys-unit-produk-create-page .card-success {
+            margin: 0 0 14px;
+            border-radius: 9px;
+        }
+
+        body.sys-unit-produk-create-page .card-info > .card-header,
+        body.sys-unit-produk-create-page .card-success > .card-header {
+            padding: 12px 14px;
+        }
+
+        body.sys-unit-produk-create-page .card-info > .card-body,
+        body.sys-unit-produk-create-page .card-success > .card-body {
+            padding: 12px;
+        }
+
+        body.sys-unit-produk-create-page .card-info form .row,
+        body.sys-unit-produk-create-page .card-success > .card-header .row {
+            display: block;
+            margin-right: 0;
+            margin-left: 0;
+        }
+
+        body.sys-unit-produk-create-page .card-info form .row > [class*="col-"],
+        body.sys-unit-produk-create-page .card-success > .card-header .row > [class*="col-"] {
+            width: 100%;
+            max-width: 100%;
+            padding: 0;
+            margin-bottom: 12px;
+        }
+
+        body.sys-unit-produk-create-page .card-info form label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+        }
+
+        body.sys-unit-produk-create-page .field-produk-baru,
+        body.sys-unit-produk-create-page .card-info .select2-container,
+        body.sys-unit-produk-create-page .card-info .input-group {
+            width: 100% !important;
+            min-width: 0;
+        }
+
+        body.sys-unit-produk-create-page .card-info input.form-control,
+        body.sys-unit-produk-create-page .card-info select.form-control {
+            min-height: 42px;
+            font-size: 16px;
+        }
+
+        body.sys-unit-produk-create-page .produksi-status-transaksi-control {
+            padding: 10px;
+            gap: 10px;
+        }
+
+        body.sys-unit-produk-create-page .produksi-status-transaksi-control .form-check-label {
+            min-width: 0;
+            overflow-wrap: anywhere;
+        }
+
+        body.sys-unit-produk-create-page .card-success > .card-header .col-auto:first-child {
+            margin-bottom: 8px;
+        }
+
+        body.sys-unit-produk-create-page .card-success > .card-header [data-target="#modal-xl-select-unit"] {
+            width: 100%;
+        }
+
+        body.sys-unit-produk-create-page #bulan_produksi_bahan {
+            display: block !important;
+            width: 100% !important;
+            margin-top: 6px;
+        }
+
+        body.sys-unit-produk-create-page #keterangan-bulan-produksi-bahan {
+            display: block;
+            white-space: normal;
+            overflow-wrap: anywhere;
+        }
+
+        body.sys-unit-produk-create-page .card-success > .card-body {
+            min-width: 0;
+        }
+
+        body.sys-unit-produk-create-page div.dataTables_wrapper {
+            width: 100%;
+            max-width: 100%;
+            overflow: hidden;
+        }
+
+        body.sys-unit-produk-create-page .dataTables_wrapper > .row {
+            margin-right: 0;
+            margin-left: 0;
+        }
+
+        body.sys-unit-produk-create-page .dataTables_wrapper .dataTables_length,
+        body.sys-unit-produk-create-page .dataTables_wrapper .dataTables_filter {
+            width: 100%;
+            padding: 0 0 8px;
+            text-align: left;
+        }
+
+        body.sys-unit-produk-create-page .dataTables_wrapper .dataTables_filter label {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            width: 100%;
+        }
+
+        body.sys-unit-produk-create-page .dataTables_wrapper .dataTables_filter input {
+            flex: 1 1 auto;
+            min-width: 0;
+            max-width: 100%;
+            margin-left: 0;
+        }
+
+        body.sys-unit-produk-create-page .dataTables_scroll,
+        body.sys-unit-produk-create-page .dataTables_scrollHead,
+        body.sys-unit-produk-create-page .dataTables_scrollBody {
+            max-width: 100%;
+        }
+
+        body.sys-unit-produk-create-page .dataTables_scrollBody {
+            overflow-x: auto !important;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        body.sys-unit-produk-create-page .dataTables_wrapper .dataTables_info {
+            white-space: normal;
+        }
+
+        body.sys-unit-produk-create-page .dataTables_wrapper .dataTables_paginate {
+            display: flex;
+            justify-content: flex-start;
+            max-width: 100%;
+            overflow-x: auto;
+        }
+
+        body.sys-unit-produk-create-page #info-btn-produk-baru {
+            text-align: left !important;
+        }
+
+        body.sys-unit-produk-create-page #btn-simpan-produk-baru,
+        body.sys-unit-produk-create-page #btn-cancel-produk,
+        body.sys-unit-produk-create-page #btn-kembali-data-produk {
+            display: block;
+            width: 100%;
+            margin: 6px 0 !important;
+            white-space: normal;
+        }
+
+        body.sys-unit-produk-create-page .modal-dialog,
+        body.sys-unit-produk-create-page .modal-dialog.modal-lg,
+        body.sys-unit-produk-create-page .modal-dialog.modal-xl {
+            width: auto;
+            max-width: calc(100% - 1rem) !important;
+            margin: 0.5rem auto;
+        }
+
+        body.sys-unit-produk-create-page #modal-xl-select-unit {
+            padding: 8px 0;
+        }
+
+        body.sys-unit-produk-create-page #modal-xl-select-unit .modal-pilih-barang-wide {
+            width: 100%;
+            max-width: 100%;
+            height: calc(100vh - 16px);
+            max-height: calc(100vh - 16px);
+            margin: 0 auto;
+        }
+
+        body.sys-unit-produk-create-page .modal-body {
+            padding: 12px;
+        }
+
+        body.sys-unit-produk-create-page .modal-body form .row {
+            display: block;
+            margin-right: 0;
+            margin-left: 0;
+        }
+
+        body.sys-unit-produk-create-page .modal-body form .row > [class*="col-"] {
+            width: 100%;
+            max-width: 100%;
+            padding: 0;
+            margin-bottom: 12px;
+        }
+
+        body.sys-unit-produk-create-page .modal-body form .form-control,
+        body.sys-unit-produk-create-page .modal-body form .select2-container {
+            width: 100% !important;
+            min-width: 0;
+        }
+
+        body.sys-unit-produk-create-page .modal-footer {
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        body.sys-unit-produk-create-page .modal-footer .btn {
+            flex: 1 1 100%;
+            margin: 0;
+            white-space: normal;
+        }
+    }
 </style>
 
 <script>

@@ -589,6 +589,321 @@ if (!function_exists('pecah_satuan_list_parse_angka')) {
             width: 100%;
         }
     }
+
+    @media (max-width: 767.98px) {
+        body.purchase-pecah-satuan-page {
+            overflow-x: hidden;
+        }
+
+        body.purchase-pecah-satuan-page .content-wrapper {
+            margin-left: 0;
+            min-height: calc(100vh - 64px);
+        }
+
+        body.purchase-pecah-satuan-page .content-header {
+            padding: 0.75rem 0.75rem 0;
+        }
+
+        body.purchase-pecah-satuan-page section.content {
+            padding: 0.75rem 0.5rem;
+        }
+
+        body.purchase-pecah-satuan-page section.content > .box {
+            margin: 0;
+            border: 0;
+            background: transparent;
+            box-shadow: none;
+        }
+
+        body.purchase-pecah-satuan-page section.content > .box > .col-md-12 {
+            width: 100%;
+            max-width: 100%;
+            padding: 0;
+        }
+
+        body.purchase-pecah-satuan-page .card.card-tabs {
+            margin-bottom: 0.75rem;
+            border-radius: 12px;
+        }
+
+        body.purchase-pecah-satuan-page .card.card-tabs > .card-header:first-child {
+            padding: 0.75rem;
+        }
+
+        body.purchase-pecah-satuan-page .card.card-tabs > .card-header:first-child > .row {
+            display: flex;
+            flex-direction: column;
+            align-items: stretch !important;
+            gap: 0.65rem;
+            margin-right: 0;
+            margin-left: 0;
+        }
+
+        body.purchase-pecah-satuan-page .card.card-tabs > .card-header:first-child > .row > [class*="col-"] {
+            flex: 0 0 100%;
+            width: 100%;
+            max-width: 100%;
+            padding-right: 0;
+            padding-left: 0;
+        }
+
+        body.purchase-pecah-satuan-page #form-pecah-satuan-bulan {
+            display: flex;
+            flex-direction: column;
+            align-items: stretch;
+            gap: 0.5rem;
+            width: 100%;
+            margin: 0 !important;
+        }
+
+        body.purchase-pecah-satuan-page #form-pecah-satuan-bulan label {
+            margin: 0;
+        }
+
+        body.purchase-pecah-satuan-page #bulan_persediaan {
+            width: 100% !important;
+            max-width: none !important;
+            min-height: 42px;
+        }
+
+        body.purchase-pecah-satuan-page #keterangan-bulan-pecah-satuan {
+            margin: 0 !important;
+            line-height: 1.45;
+            overflow-wrap: anywhere;
+        }
+
+        body.purchase-pecah-satuan-page .card.card-tabs > .card-header.p-0 {
+            overflow: hidden;
+        }
+
+        body.purchase-pecah-satuan-page #pecah-satuan-tabs {
+            display: flex;
+            flex-wrap: nowrap;
+            width: 100%;
+            overflow-x: auto;
+            overflow-y: hidden;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        body.purchase-pecah-satuan-page #pecah-satuan-tabs .nav-item {
+            flex: 0 0 auto;
+        }
+
+        body.purchase-pecah-satuan-page #pecah-satuan-tabs .nav-link {
+            padding: 0.6rem 0.75rem;
+            white-space: nowrap;
+            font-size: 0.9rem;
+        }
+
+        body.purchase-pecah-satuan-page .card.card-tabs > .card-body {
+            min-width: 0;
+            padding: 0.75rem;
+        }
+
+        body.purchase-pecah-satuan-page #pecah-satuan-tabs-content,
+        body.purchase-pecah-satuan-page #pecah-satuan-tabs-content .tab-pane,
+        body.purchase-pecah-satuan-page #pecah-verifikasi-container,
+        body.purchase-pecah-satuan-page .pecah-verifikasi-persediaan-inner {
+            min-width: 0;
+            max-width: 100%;
+        }
+
+        body.purchase-pecah-satuan-page .pecah-satuan-dt-wrap,
+        body.purchase-pecah-satuan-page .pecah-verifikasi-dt-wrap,
+        body.purchase-pecah-satuan-page .table-responsive {
+            width: 100%;
+            max-width: 100%;
+            min-width: 0;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        body.purchase-pecah-satuan-page .pecah-satuan-dt-wrap .dataTables_wrapper,
+        body.purchase-pecah-satuan-page .pecah-verifikasi-dt-wrap .dataTables_wrapper {
+            width: 100%;
+            max-width: 100%;
+            min-width: 0;
+        }
+
+        body.purchase-pecah-satuan-page .dataTables_wrapper > .row {
+            width: 100%;
+            margin-right: 0;
+            margin-left: 0;
+            gap: 0.5rem;
+        }
+
+        body.purchase-pecah-satuan-page .dataTables_wrapper > .row > [class*="col-"] {
+            width: 100%;
+            max-width: 100%;
+            padding-right: 0;
+            padding-left: 0;
+        }
+
+        body.purchase-pecah-satuan-page .dataTables_length,
+        body.purchase-pecah-satuan-page .dataTables_filter,
+        body.purchase-pecah-satuan-page .dataTables_info,
+        body.purchase-pecah-satuan-page .dataTables_paginate {
+            width: 100%;
+            text-align: left !important;
+        }
+
+        body.purchase-pecah-satuan-page .dataTables_length label {
+            display: flex;
+            align-items: center;
+            gap: 0.35rem;
+            margin-bottom: 0;
+        }
+
+        body.purchase-pecah-satuan-page .dataTables_filter label {
+            display: block;
+            margin-bottom: 0;
+        }
+
+        body.purchase-pecah-satuan-page .dataTables_filter input {
+            display: block;
+            width: 100%;
+            margin: 0.25rem 0 0 !important;
+        }
+
+        body.purchase-pecah-satuan-page .dataTables_paginate .pagination {
+            flex-wrap: wrap;
+            justify-content: flex-start;
+        }
+
+        body.purchase-pecah-satuan-page .pecah-satuan-dt-wrap .dataTables_scroll,
+        body.purchase-pecah-satuan-page .pecah-satuan-dt-wrap .dataTables_scrollHead,
+        body.purchase-pecah-satuan-page .pecah-satuan-dt-wrap .dataTables_scrollBody,
+        body.purchase-pecah-satuan-page .pecah-verifikasi-dt-wrap .dataTables_scroll,
+        body.purchase-pecah-satuan-page .pecah-verifikasi-dt-wrap .dataTables_scrollHead,
+        body.purchase-pecah-satuan-page .pecah-verifikasi-dt-wrap .dataTables_scrollBody {
+            width: 100% !important;
+            max-width: 100%;
+        }
+
+        body.purchase-pecah-satuan-page .pecah-satuan-dt-wrap .dataTables_scrollBody,
+        body.purchase-pecah-satuan-page .pecah-verifikasi-dt-wrap .dataTables_scrollBody {
+            max-height: 55vh !important;
+            overflow-x: auto !important;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        body.purchase-pecah-satuan-page .pecah-satuan-dt-wrap table.dataTable thead th,
+        body.purchase-pecah-satuan-page .pecah-satuan-dt-wrap table.dataTable tbody td,
+        body.purchase-pecah-satuan-page .pecah-verifikasi-dt-wrap table.dataTable thead th,
+        body.purchase-pecah-satuan-page .pecah-verifikasi-dt-wrap table.dataTable tbody td {
+            padding: 0.45rem 0.5rem;
+            font-size: 0.78rem;
+            white-space: nowrap;
+        }
+
+        body.purchase-pecah-satuan-page #pecah-persediaan-subtabs {
+            display: flex;
+            flex-wrap: nowrap;
+            width: 100%;
+            overflow-x: auto;
+            overflow-y: hidden;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        body.purchase-pecah-satuan-page #pecah-persediaan-subtabs .nav-item {
+            flex: 0 0 auto;
+        }
+
+        body.purchase-pecah-satuan-page #pecah-persediaan-subtabs .nav-link {
+            padding: 0.55rem 0.65rem;
+            white-space: nowrap;
+            font-size: 0.85rem;
+        }
+
+        body.purchase-pecah-satuan-page #pecah-persediaan-subtabs-content,
+        body.purchase-pecah-satuan-page #pecah-persediaan-subtabs-content .tab-pane {
+            min-width: 0;
+            max-width: 100%;
+        }
+
+        body.purchase-pecah-satuan-page #pecah-verifikasi-container .alert,
+        body.purchase-pecah-satuan-page #pecah-verifikasi-container .small {
+            line-height: 1.45;
+            overflow-wrap: anywhere;
+        }
+
+        body.purchase-pecah-satuan-page #pecah-verifikasi-container .d-flex.flex-wrap.align-items-center {
+            align-items: stretch !important;
+            gap: 0.5rem;
+        }
+
+        body.purchase-pecah-satuan-page #pecah-verifikasi-container .d-flex.flex-wrap.align-items-center > div,
+        body.purchase-pecah-satuan-page #pecah-verifikasi-container .d-flex.flex-wrap.align-items-center > span {
+            width: 100%;
+        }
+
+        body.purchase-pecah-satuan-page #btn-pecah-auto-verifikasi-bulan {
+            width: 100%;
+            min-height: 40px;
+            white-space: normal;
+        }
+
+        body.purchase-pecah-satuan-page .pecah-satuan-dt-wrap .btn,
+        body.purchase-pecah-satuan-page .pecah-verifikasi-dt-wrap .btn {
+            min-height: 32px;
+            white-space: normal;
+        }
+
+        body.purchase-pecah-satuan-page #modal-pecah-referensi-persediaan,
+        body.purchase-pecah-satuan-page #modal-pecah-isi-jumlah-refered {
+            padding: 0.5rem;
+        }
+
+        body.purchase-pecah-satuan-page #modal-pecah-referensi-persediaan .modal-dialog,
+        body.purchase-pecah-satuan-page #modal-pecah-isi-jumlah-refered .modal-dialog {
+            width: auto;
+            max-width: calc(100vw - 1rem) !important;
+            margin: 0.5rem auto;
+        }
+
+        body.purchase-pecah-satuan-page #modal-pecah-referensi-persediaan .modal-content,
+        body.purchase-pecah-satuan-page #modal-pecah-isi-jumlah-refered .modal-content {
+            max-height: calc(100vh - 1rem);
+            display: flex;
+            flex-direction: column;
+        }
+
+        body.purchase-pecah-satuan-page #modal-pecah-referensi-persediaan .modal-body,
+        body.purchase-pecah-satuan-page #modal-pecah-isi-jumlah-refered .modal-body {
+            min-height: 0;
+            overflow: auto;
+        }
+
+        body.purchase-pecah-satuan-page #modal-pecah-referensi-persediaan .table-responsive,
+        body.purchase-pecah-satuan-page #modal-pecah-isi-jumlah-refered .table-responsive {
+            overflow-x: auto;
+        }
+
+        body.purchase-pecah-satuan-page #tbl-pecah-referensi-persediaan {
+            min-width: 720px;
+        }
+
+        body.purchase-pecah-satuan-page .pecah-isi-jumlah-detail-table th,
+        body.purchase-pecah-satuan-page .pecah-isi-jumlah-detail-table td {
+            white-space: normal;
+            overflow-wrap: anywhere;
+        }
+
+        body.purchase-pecah-satuan-page #pecah-isi-jumlah-input {
+            min-height: 44px;
+        }
+
+        body.purchase-pecah-satuan-page #modal-pecah-referensi-persediaan .modal-footer,
+        body.purchase-pecah-satuan-page #modal-pecah-isi-jumlah-refered .modal-footer {
+            flex-wrap: wrap;
+            gap: 0.35rem;
+        }
+
+        body.purchase-pecah-satuan-page #modal-pecah-referensi-persediaan .modal-footer .btn,
+        body.purchase-pecah-satuan-page #modal-pecah-isi-jumlah-refered .modal-footer .btn {
+            flex: 1 1 100%;
+            width: 100%;
+        }
+    }
 </style>
 
 <script src="<?php echo base_url();?>assets/offline-vendor/jquery/3.5.1/jquery.js"></script>

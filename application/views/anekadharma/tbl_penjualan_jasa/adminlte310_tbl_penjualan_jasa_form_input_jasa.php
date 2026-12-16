@@ -240,6 +240,297 @@ if (preg_match_all('/<tr\b/i', $render_modal_pilih_barang['tbody'], $m_jasa_moda
         font-size: 0.875rem;
         color: #6c757d;
     }
+
+    @media (max-width: 767.98px) {
+        body.penjualan-jasa-input-jasa-page {
+            overflow-x: hidden;
+        }
+
+        body.penjualan-jasa-input-jasa-page .content-wrapper {
+            margin-left: 0;
+            min-height: calc(100vh - 64px);
+        }
+
+        body.penjualan-jasa-input-jasa-page .content-header {
+            padding: 0.75rem 0.75rem 0;
+        }
+
+        body.penjualan-jasa-input-jasa-page section.content {
+            padding: 0.75rem 0.5rem;
+        }
+
+        body.penjualan-jasa-input-jasa-page section.content > .box {
+            margin: 0;
+            border: 0;
+            background: transparent;
+            box-shadow: none;
+        }
+
+        body.penjualan-jasa-input-jasa-page section.content > .box > .col-md-12 {
+            width: 100%;
+            max-width: 100%;
+            padding: 0;
+        }
+
+        body.penjualan-jasa-input-jasa-page .card.card-warning,
+        body.penjualan-jasa-input-jasa-page .card.card-success {
+            width: 100%;
+            max-width: 100%;
+            margin-bottom: 0.75rem;
+            border-radius: 12px;
+        }
+
+        body.penjualan-jasa-input-jasa-page .card.card-warning > .card-header,
+        body.penjualan-jasa-input-jasa-page .card.card-success > .card-header {
+            padding: 0.75rem;
+        }
+
+        body.penjualan-jasa-input-jasa-page .card.card-warning > .card-header > .row:first-child {
+            display: none;
+        }
+
+        body.penjualan-jasa-input-jasa-page .card.card-warning > .card-header > .row:nth-child(2) {
+            margin: 0;
+        }
+
+        body.penjualan-jasa-input-jasa-page .card.card-warning > .card-header > .row:nth-child(2) > .col-4 {
+            flex: 0 0 100%;
+            width: 100%;
+            max-width: 100%;
+            padding-right: 0;
+            padding-left: 0;
+        }
+
+        body.penjualan-jasa-input-jasa-page .card.card-warning > .card-header > .row:nth-child(2) > .col-6 {
+            display: none;
+        }
+
+        body.penjualan-jasa-input-jasa-page .card.card-warning > .card-body,
+        body.penjualan-jasa-input-jasa-page .card.card-success > .card-body {
+            min-width: 0;
+            padding: 0.75rem;
+        }
+
+        body.penjualan-jasa-input-jasa-page #form_update_nmrkirim {
+            width: 100%;
+            max-width: 100%;
+        }
+
+        body.penjualan-jasa-input-jasa-page #form_update_nmrkirim .form-group {
+            margin-bottom: 1rem;
+        }
+
+        body.penjualan-jasa-input-jasa-page #form_update_nmrkirim .form-group > .col-4 {
+            flex: 0 0 100%;
+            width: 100%;
+            max-width: 100%;
+            padding-right: 0;
+            padding-left: 0;
+        }
+
+        body.penjualan-jasa-input-jasa-page #dt_tgl_jual_penjualan {
+            width: 100%;
+        }
+
+        body.penjualan-jasa-input-jasa-page #info-bulan-persediaan-penjualan,
+        body.penjualan-jasa-input-jasa-page #info-tgl-jual-terkunci {
+            line-height: 1.5;
+            overflow-wrap: anywhere;
+        }
+
+        body.penjualan-jasa-input-jasa-page #form_update_nmrkirim .form-group > .row {
+            margin-right: 0;
+            margin-left: 0;
+        }
+
+        body.penjualan-jasa-input-jasa-page #form_update_nmrkirim > .form-group:nth-of-type(2) > .row > [class*="col-"] {
+            flex: 0 0 100%;
+            width: 100%;
+            max-width: 100%;
+            margin-bottom: 0.75rem;
+            padding-right: 0;
+            padding-left: 0;
+        }
+
+        body.penjualan-jasa-input-jasa-page #form_update_nmrkirim .form-group:last-of-type > .row > .col-4:first-child,
+        body.penjualan-jasa-input-jasa-page #form_update_nmrkirim .form-group:last-of-type > .row > .col-4:last-child {
+            display: none;
+        }
+
+        body.penjualan-jasa-input-jasa-page #form_update_nmrkirim .form-group:last-of-type > .row > .col-4:nth-child(2) {
+            flex: 0 0 100%;
+            width: 100%;
+            max-width: 100%;
+            padding-right: 0;
+            padding-left: 0;
+        }
+
+        body.penjualan-jasa-input-jasa-page #form_update_nmrkirim .select2-container {
+            display: block;
+            width: 100% !important;
+            max-width: 100%;
+        }
+
+        body.penjualan-jasa-input-jasa-page #form_update_nmrkirim .select2-selection--single {
+            display: flex;
+            align-items: center;
+            min-height: 40px;
+            height: auto;
+        }
+
+        body.penjualan-jasa-input-jasa-page #form_update_nmrkirim .select2-selection__rendered {
+            padding-top: 0.35rem;
+            padding-bottom: 0.35rem;
+            line-height: 1.4;
+            white-space: normal;
+            overflow-wrap: anywhere;
+        }
+
+        body.penjualan-jasa-input-jasa-page #form_update_nmrkirim .select2-selection__arrow {
+            height: 40px !important;
+        }
+
+        body.penjualan-jasa-input-jasa-page .select2-container--open .select2-dropdown {
+            max-width: calc(100vw - 2rem);
+        }
+
+        body.penjualan-jasa-input-jasa-page .select2-results__option {
+            white-space: normal;
+            overflow-wrap: anywhere;
+        }
+
+        body.penjualan-jasa-input-jasa-page .card.card-success > .card-header .row {
+            margin-right: 0;
+            margin-left: 0;
+        }
+
+        body.penjualan-jasa-input-jasa-page #btn-input-detail-barang-penjualan,
+        body.penjualan-jasa-input-jasa-page #btn-kembali-halaman-penjualan,
+        body.penjualan-jasa-input-jasa-page .card.card-success > .card-header .col-12 > .btn,
+        body.penjualan-jasa-input-jasa-page .card.card-success > .card-body > .btn,
+        body.penjualan-jasa-input-jasa-page .card.card-warning > .card-body > a.btn {
+            display: block;
+            width: 100%;
+            min-height: 42px;
+            margin: 0.35rem 0;
+            white-space: normal;
+        }
+
+        body.penjualan-jasa-input-jasa-page #example1_wrapper,
+        body.penjualan-jasa-input-jasa-page #example1_wrapper .dataTables_scroll {
+            width: 100%;
+            max-width: 100%;
+        }
+
+        body.penjualan-jasa-input-jasa-page #example1_wrapper .dataTables_scrollBody,
+        body.penjualan-jasa-input-jasa-page .card.card-success > .card-body {
+            overflow-x: auto !important;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        body.penjualan-jasa-input-jasa-page #example1 th,
+        body.penjualan-jasa-input-jasa-page #example1 td {
+            white-space: nowrap;
+            font-size: 0.8rem;
+        }
+
+        body.penjualan-jasa-input-jasa-page #modal-xl.modal-pilih-jasa-penjualan {
+            padding: 0.5rem !important;
+        }
+
+        body.penjualan-jasa-input-jasa-page #modal-xl.modal-pilih-jasa-penjualan .modal-dialog.modal-pilih-jasa-wide {
+            width: calc(100vw - 1rem);
+            max-width: calc(100vw - 1rem);
+            height: calc(100vh - 1rem);
+            max-height: calc(100vh - 1rem);
+        }
+
+        body.penjualan-jasa-input-jasa-page #modal-xl.modal-pilih-jasa-penjualan .modal-header {
+            padding: 0.5rem;
+        }
+
+        body.penjualan-jasa-input-jasa-page #modal-xl.modal-pilih-jasa-penjualan .modal-title {
+            font-size: 1rem;
+            line-height: 1.35;
+        }
+
+        body.penjualan-jasa-input-jasa-page #modal-xl.modal-pilih-jasa-penjualan .modal-title small {
+            display: block;
+            font-size: 0.75rem;
+            white-space: normal;
+        }
+
+        body.penjualan-jasa-input-jasa-page #modal-xl.modal-pilih-jasa-penjualan .modal-body {
+            padding: 0.35rem;
+        }
+
+        body.penjualan-jasa-input-jasa-page #modal-xl.modal-pilih-jasa-penjualan .dataTables_wrapper > .row {
+            margin-right: 0;
+            margin-left: 0;
+        }
+
+        body.penjualan-jasa-input-jasa-page #modal-xl.modal-pilih-jasa-penjualan .dataTables_filter {
+            text-align: left;
+        }
+
+        body.penjualan-jasa-input-jasa-page #modal-xl.modal-pilih-jasa-penjualan .dataTables_filter input {
+            display: block;
+            width: 100%;
+            margin: 0.25rem 0 0;
+        }
+
+        body.penjualan-jasa-input-jasa-page #modal-xl.modal-pilih-jasa-penjualan .dataTables_scrollBody {
+            max-width: 100%;
+            overflow: auto !important;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        body.penjualan-jasa-input-jasa-page #container-modal-pilih-jasa-nested .modal-dialog,
+        body.penjualan-jasa-input-jasa-page .modal-dialog.modal-xl {
+            width: auto;
+            max-width: calc(100vw - 1rem);
+            margin: 0.5rem auto;
+        }
+
+        body.penjualan-jasa-input-jasa-page #container-modal-pilih-jasa-nested .penjualan-label-info-jumlah {
+            white-space: normal;
+            overflow-wrap: anywhere;
+        }
+
+        body.penjualan-jasa-input-jasa-page .modal-content {
+            max-height: calc(100vh - 1rem);
+            display: flex;
+            flex-direction: column;
+        }
+
+        body.penjualan-jasa-input-jasa-page .modal-body {
+            min-height: 0;
+            overflow: auto;
+        }
+
+        body.penjualan-jasa-input-jasa-page .modal-body .row {
+            margin-right: 0;
+            margin-left: 0;
+        }
+
+        body.penjualan-jasa-input-jasa-page .modal-body .row > [class*="col-"] {
+            flex: 0 0 100%;
+            width: 100%;
+            max-width: 100%;
+            padding-right: 0;
+            padding-left: 0;
+        }
+
+        body.penjualan-jasa-input-jasa-page .modal-footer {
+            flex-wrap: wrap;
+            gap: 0.35rem;
+        }
+
+        body.penjualan-jasa-input-jasa-page .modal-footer .btn {
+            flex: 1 1 100%;
+            width: 100%;
+        }
+    }
 </style>
 <div class="content-wrapper">
 
@@ -492,7 +783,7 @@ if (preg_match_all('/<tr\b/i', $render_modal_pilih_barang['tbody'], $m_jasa_moda
                                 if (isset($data_penjualan_per_uuid_penjualan)) {
                                 ?>
 
-                                    <table id="example1" class="display nowrap" style="width:100%">
+                                    <table id="example1" class="display nowrap" style="width:100%" data-skip-layout-datatable="true">
                                         <thead>
                                             <tr>
                                                 <th style="text-align:center">No</th>

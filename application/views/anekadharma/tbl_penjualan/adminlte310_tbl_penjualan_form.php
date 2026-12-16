@@ -205,6 +205,130 @@
         background-color: #fff;
         cursor: text;
     }
+
+    @media (max-width: 767.98px) {
+        body.penjualan-create-page {
+            background: #f1f5fb;
+        }
+
+        body.penjualan-create-page .content-wrapper {
+            background:
+                radial-gradient(circle at 90% 2%, rgba(200, 223, 255, 0.45), transparent 26rem),
+                linear-gradient(180deg, #f5f8fd 0%, #eef3fa 100%);
+        }
+
+        body.penjualan-create-page .content-header {
+            display: none;
+        }
+
+        body.penjualan-create-page section.content {
+            padding: 0.75rem 0.5rem 1.25rem;
+        }
+
+        body.penjualan-create-page section.content > .box {
+            margin-bottom: 0;
+            border: 0;
+            background: transparent;
+            box-shadow: none;
+        }
+
+        body.penjualan-create-page section.content > .box > .col-md-12 {
+            width: 100%;
+            min-width: 0;
+            padding: 0;
+        }
+
+        body.penjualan-create-page .card-warning {
+            margin: 0;
+            overflow: hidden;
+            border: 0;
+            border-radius: 16px;
+            box-shadow: 0 8px 22px rgba(24, 55, 96, 0.1);
+        }
+
+        body.penjualan-create-page .card-warning > .card-header {
+            padding: 1rem;
+            border-bottom: 1px solid #dce7f5;
+            background: linear-gradient(135deg, #f8fbff 0%, #e8f1ff 100%);
+        }
+
+        body.penjualan-create-page .card-warning > .card-header > .row:nth-child(2) > .col-4 {
+            width: 100%;
+            max-width: 100%;
+            flex: 0 0 100%;
+        }
+
+        body.penjualan-create-page .card-warning > .card-header strong {
+            color: #233a5b;
+            font-size: 1.1rem;
+        }
+
+        body.penjualan-create-page .card-warning > .card-body {
+            padding: 0.85rem;
+            background: #f7f9fc;
+        }
+
+        body.penjualan-create-page #form-penjualan-create-inisiasi > .form-group {
+            margin-bottom: 0.85rem;
+            padding: 0.85rem;
+            border: 1px solid #e2eaf5;
+            border-radius: 13px;
+            background: #fff;
+            box-shadow: 0 3px 10px rgba(34, 66, 112, 0.05);
+        }
+
+        body.penjualan-create-page #form-penjualan-create-inisiasi > .form-group > .col-4 {
+            width: 100%;
+            max-width: 100%;
+            padding: 0;
+        }
+
+        body.penjualan-create-page #form-penjualan-create-inisiasi > .form-group > .row {
+            margin-right: 0;
+            margin-left: 0;
+        }
+
+        body.penjualan-create-page #form-penjualan-create-inisiasi > .form-group > .row > [class*="col-"] {
+            width: 100%;
+            max-width: 100%;
+            flex: 0 0 100%;
+            margin-bottom: 0.75rem;
+            padding-right: 0;
+            padding-left: 0;
+        }
+
+        body.penjualan-create-page #form-penjualan-create-inisiasi > .form-group > .row > [class*="col-"]:last-child {
+            margin-bottom: 0;
+        }
+
+        body.penjualan-create-page #input_tgl_jual,
+        body.penjualan-create-page #form-penjualan-create-inisiasi .form-control {
+            min-height: 44px;
+            border-radius: 9px;
+        }
+
+        body.penjualan-create-page #form-penjualan-create-inisiasi .select2-container {
+            width: 100% !important;
+            max-width: 100%;
+        }
+
+        body.penjualan-create-page #info-tgl-jual-penjualan {
+            line-height: 1.5;
+        }
+
+        body.penjualan-create-page #btn-input-barang-penjualan,
+        body.penjualan-create-page #form-penjualan-create-inisiasi a.btn {
+            width: 100%;
+            min-height: 46px;
+            padding: 0.65rem 1rem;
+            border-radius: 10px;
+            white-space: normal;
+        }
+
+        body.penjualan-create-page .bootstrap-datetimepicker-widget {
+            max-width: calc(100vw - 1rem);
+        }
+    }
 </style>
 <script>
 window.addEventListener('load', function() {

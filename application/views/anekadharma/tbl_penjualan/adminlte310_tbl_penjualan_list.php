@@ -391,6 +391,251 @@
     </section>
 </div>
 
+<style>
+    @media (max-width: 767.98px) {
+        body.penjualan-list-page {
+            background: #f1f5fb;
+        }
+
+        body.penjualan-list-page .content-wrapper {
+            background:
+                radial-gradient(circle at 90% 2%, rgba(200, 223, 255, 0.45), transparent 26rem),
+                linear-gradient(180deg, #f5f8fd 0%, #eef3fa 100%);
+        }
+
+        body.penjualan-list-page .content-header {
+            display: none;
+        }
+
+        body.penjualan-list-page section.content {
+            padding: 0.75rem 0.5rem 1.25rem;
+        }
+
+        body.penjualan-list-page section.content > .box {
+            margin-bottom: 0;
+            border: 0;
+            background: transparent;
+            box-shadow: none;
+        }
+
+        body.penjualan-list-page section.content > .box > .col-md-12 {
+            width: 100%;
+            min-width: 0;
+            padding: 0;
+        }
+
+        body.penjualan-list-page .card.card-primary {
+            margin: 0;
+            overflow: hidden;
+            border: 0;
+            border-radius: 16px;
+            box-shadow: 0 8px 22px rgba(24, 55, 96, 0.1);
+        }
+
+        body.penjualan-list-page .card.card-primary > .card-header {
+            padding: 0.85rem;
+            background: linear-gradient(135deg, #f8fbff 0%, #e8f1ff 100%);
+        }
+
+        body.penjualan-list-page .penjualan-header-toolbar {
+            grid-template-columns: minmax(0, 1fr);
+            row-gap: 0.75rem;
+        }
+
+        body.penjualan-list-page .penjualan-header-input,
+        body.penjualan-list-page .penjualan-header-actions {
+            width: 100%;
+            justify-self: stretch;
+        }
+
+        body.penjualan-list-page #btn-input-penjualan-baru,
+        body.penjualan-list-page .penjualan-header-actions .btn {
+            display: flex;
+            width: 100%;
+            min-height: 44px;
+            align-items: center;
+            justify-content: center;
+            white-space: normal;
+        }
+
+        body.penjualan-list-page .penjualan-header-filter {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr);
+            width: 100%;
+            gap: 0.5rem;
+        }
+
+        body.penjualan-list-page .penjualan-header-filter input[type="month"] {
+            width: 100%;
+            max-width: 100%;
+            min-height: 44px;
+        }
+
+        body.penjualan-list-page .penjualan-header-filter .btn {
+            width: 100%;
+            min-height: 44px;
+        }
+
+        body.penjualan-list-page .penjualan-header-actions {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr);
+            gap: 0.5rem;
+        }
+
+        body.penjualan-list-page .card.card-primary > .card-body {
+            min-width: 0;
+            padding: 0.75rem;
+            background: #fff;
+        }
+
+        body.penjualan-list-page #penjualan-proses-bayar-tabs,
+        body.penjualan-list-page #penjualan-persediaan-subtabs {
+            display: flex;
+            flex-wrap: nowrap;
+            gap: 0.3rem;
+            overflow-x: auto;
+            overflow-y: hidden;
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: thin;
+        }
+
+        body.penjualan-list-page #penjualan-proses-bayar-tabs .nav-item,
+        body.penjualan-list-page #penjualan-persediaan-subtabs .nav-item {
+            flex: 0 0 auto;
+        }
+
+        body.penjualan-list-page #penjualan-proses-bayar-tabs .nav-link,
+        body.penjualan-list-page #penjualan-persediaan-subtabs .nav-link {
+            display: flex;
+            min-height: 44px;
+            align-items: center;
+            gap: 0.35rem;
+            padding: 0.55rem 0.7rem;
+            font-size: 0.85rem;
+            white-space: nowrap;
+        }
+
+        body.penjualan-list-page #penjualan-proses-bayar-tabs-content,
+        body.penjualan-list-page #penjualan-proses-bayar-tabs-content .tab-pane {
+            min-width: 0;
+        }
+
+        body.penjualan-list-page .dataTables_wrapper {
+            width: 100%;
+            max-width: 100%;
+        }
+
+        body.penjualan-list-page .dataTables_length,
+        body.penjualan-list-page .dataTables_filter,
+        body.penjualan-list-page .dataTables_info,
+        body.penjualan-list-page .dataTables_paginate {
+            float: none !important;
+            width: 100%;
+            margin: 0.35rem 0;
+            text-align: left !important;
+        }
+
+        body.penjualan-list-page .dataTables_length select,
+        body.penjualan-list-page .dataTables_filter input {
+            min-height: 40px;
+            max-width: 100%;
+        }
+
+        body.penjualan-list-page .dataTables_filter label {
+            display: block;
+            width: 100%;
+            margin: 0;
+        }
+
+        body.penjualan-list-page .dataTables_filter input {
+            display: block;
+            width: 100%;
+            margin: 0.3rem 0 0 !important;
+        }
+
+        body.penjualan-list-page .dataTables_paginate {
+            overflow-x: auto;
+            white-space: nowrap;
+        }
+
+        body.penjualan-list-page .dataTables_paginate .pagination {
+            flex-wrap: nowrap;
+            margin: 0;
+        }
+
+        body.penjualan-list-page .dataTables_scroll,
+        body.penjualan-list-page .dataTables_scrollHead,
+        body.penjualan-list-page .dataTables_scrollBody,
+        body.penjualan-list-page .table-responsive {
+            max-width: 100%;
+            overflow-x: auto !important;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        body.penjualan-list-page table.penjualan-list-table {
+            min-width: 1050px;
+        }
+
+        body.penjualan-list-page table.penjualan-list-table thead th,
+        body.penjualan-list-page table.penjualan-list-table tbody td {
+            padding: 0.45rem 0.55rem;
+            font-size: 0.78rem;
+        }
+
+        body.penjualan-list-page .penjualan-badge-bayar-p,
+        body.penjualan-list-page .penjualan-badge-bayar-l {
+            font-size: 1rem;
+        }
+
+        body.penjualan-list-page .tab-pane .btn {
+            min-height: 38px;
+            white-space: normal;
+        }
+
+        body.penjualan-list-page .modal-dialog,
+        body.penjualan-list-page .modal-dialog.modal-xl,
+        body.penjualan-list-page .modal-dialog.modal-lg {
+            width: calc(100vw - 1rem);
+            max-width: none !important;
+            margin: 0.5rem auto;
+        }
+
+        body.penjualan-list-page .modal-content {
+            max-height: calc(100vh - 1rem);
+            overflow: hidden;
+            border-radius: 14px;
+        }
+
+        body.penjualan-list-page .modal-body {
+            min-height: 0;
+            overflow-x: hidden;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        body.penjualan-list-page .modal-body .row > [class*="col-"] {
+            width: 100%;
+            max-width: 100%;
+            flex: 0 0 100%;
+            margin-bottom: 0.65rem;
+        }
+
+        body.penjualan-list-page .modal-body .form-control {
+            min-height: 44px;
+        }
+
+        body.penjualan-list-page .modal-footer {
+            gap: 0.5rem;
+            flex-wrap: wrap;
+        }
+
+        body.penjualan-list-page .modal-footer .btn {
+            min-height: 44px;
+            margin: 0;
+        }
+    }
+</style>
+
 
 
 <div class="modal fade" id="modal-hpp-persediaan-reference" tabindex="-1" role="dialog" aria-labelledby="modalHppPersediaanReferenceLabel" aria-hidden="true">
