@@ -1036,17 +1036,45 @@ $get_list_data = $x_list_data;
     }
 
     .pembelian-camera-modal .modal-dialog {
-        max-width: 900px;
         width: calc(100% - 1rem);
+        max-width: 98vw;
+        max-width: min(98vw, 1600px);
+        height: calc(100vh - 1rem);
+        height: calc(100dvh - 1rem);
+        margin: 0.5rem auto;
     }
 
     .pembelian-camera-modal .modal-content {
+        display: flex;
+        flex-direction: column;
+        height: 100%;
         border: 0;
         border-radius: 0.75rem;
     }
 
     .pembelian-camera-modal .modal-body {
+        display: flex;
+        flex: 1 1 auto;
+        flex-direction: column;
+        min-height: 0;
+        overflow: hidden;
         padding: 0.75rem;
+    }
+
+    #pembelian-camera-panel.is-open {
+        display: flex !important;
+        flex: 1 1 auto;
+        flex-direction: column;
+        min-height: 0;
+        margin-top: 0.5rem;
+    }
+
+    #pembelian-camera-modal .pembelian-camera-viewport {
+        flex: 1 1 auto;
+        width: 100%;
+        height: auto;
+        max-height: none;
+        min-height: 0;
     }
 
     .pembelian-camera-toolbar {
@@ -1084,7 +1112,8 @@ $get_list_data = $x_list_data;
         display: block;
         width: 100%;
         height: 100%;
-        object-fit: contain;
+        object-fit: cover;
+        object-position: center center;
         background: #000;
     }
 
@@ -1094,7 +1123,7 @@ $get_list_data = $x_list_data;
         top: 50%;
         left: 8%;
         width: 84%;
-        height: 74%;
+        height: 38%;
         transform: translateY(-50%);
         border: 2px solid #d9f36a;
         border-radius: 12px;
@@ -1108,17 +1137,36 @@ $get_list_data = $x_list_data;
         z-index: 20000;
         display: flex !important;
         flex-direction: column;
-        justify-content: center;
-        padding: 1rem;
+        justify-content: stretch;
+        margin: 0;
+        padding: 0;
+        overflow: hidden;
+        border: 0;
+        border-radius: 0;
         background: #000;
     }
 
     #pembelian-camera-panel:fullscreen .pembelian-camera-viewport,
     #pembelian-modal-camera-panel:fullscreen .pembelian-camera-viewport {
+        position: absolute;
+        inset: 0;
         flex: 1;
-        height: auto;
+        width: 100%;
+        height: 100%;
         max-height: none;
         min-height: 0;
+        border-radius: 0;
+    }
+
+    #pembelian-camera-panel:fullscreen .pembelian-camera-toolbar {
+        position: absolute;
+        z-index: 3;
+        top: env(safe-area-inset-top, 0.5rem);
+        right: 0;
+        left: 0;
+        margin: 0;
+        padding: 0.75rem;
+        background: linear-gradient(rgba(0, 0, 0, 0.72), transparent);
     }
 
     #modal-xl-input-barang .pembelian-unit-scan-row {
@@ -1182,6 +1230,34 @@ $get_list_data = $x_list_data;
             height: 280px;
             max-height: 50vh;
             min-height: 200px;
+        }
+    }
+
+    @media (max-width: 767.98px) {
+        .pembelian-camera-modal .modal-dialog {
+            width: 100%;
+            height: 100vh;
+            height: 100dvh;
+            max-width: none;
+            margin: 0;
+        }
+
+        .pembelian-camera-modal .modal-content {
+            border-radius: 0;
+        }
+
+        .pembelian-camera-modal .modal-header {
+            padding-top: max(0.75rem, env(safe-area-inset-top));
+        }
+
+        .pembelian-camera-modal .modal-body {
+            padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+        }
+
+        #pembelian-camera-modal .pembelian-camera-viewport {
+            height: auto;
+            max-height: none;
+            min-height: 0;
         }
     }
 
@@ -2919,6 +2995,9 @@ $get_list_data = $x_list_data;
             jQuery(ui.start).show();
             jQuery(ui.stop).hide();
             if (hidePanel) {
+                if (ui.cameraModal) {
+                    jQuery(ui.panel).removeClass('is-open');
+                }
                 jQuery(ui.panel).hide();
                 if (ui.cameraModal) {
                     jQuery(ui.cameraModal).modal('hide');
@@ -2945,6 +3024,7 @@ $get_list_data = $x_list_data;
             }
             if (ui.cameraModal) {
                 jQuery(ui.cameraModal).modal('show');
+                jQuery(panel).addClass('is-open');
             }
             jQuery(panel).show();
             setPembelianKodeStatus('Menghubungkan kamera...', 'muted', context);
