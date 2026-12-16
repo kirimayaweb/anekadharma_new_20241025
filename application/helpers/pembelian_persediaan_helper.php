@@ -151,6 +151,27 @@ function pembelian_get_barang_combobox_modal_rows($CI)
 	return $CI->db->query($sql)->result();
 }
 
+function pembelian_get_barang_kode_link_rows($CI)
+{
+	$sql = "SELECT
+			COALESCE(NULLIF(p.`uuid_barang`, ''), p.`uuid_persediaan`) AS uuid_barang,
+			p.`uuid_persediaan`,
+			p.`kode` AS kode_barang,
+			p.`namabarang` AS nama_barang,
+			p.`satuan`,
+			p.`hpp` AS harga_satuan
+		FROM `persediaan` p
+		INNER JOIN (
+			SELECT MAX(`id`) AS `id`
+			FROM `persediaan`
+			WHERE TRIM(`namabarang`) <> ''
+			GROUP BY `namabarang`, `satuan`
+		) g ON g.`id` = p.`id`
+		ORDER BY p.`namabarang` ASC, p.`satuan` ASC";
+
+	return $CI->db->query($sql)->result();
+}
+
 function pembelian_format_barang_combobox_label($nama_barang, $satuan, $harga_satuan = null)
 {
 	$nama = strtoupper(trim((string) $nama_barang));

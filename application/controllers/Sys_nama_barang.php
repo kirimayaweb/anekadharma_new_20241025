@@ -447,6 +447,7 @@ class Sys_nama_barang extends CI_Controller
 
         $row = (object) array(
             'uuid_barang' => $row_persediaan && !empty($row_persediaan->uuid_barang) ? $row_persediaan->uuid_barang : ($row_persediaan ? $row_persediaan->uuid_persediaan : $uuid_barang_baru),
+            'uuid_persediaan' => $row_persediaan && !empty($row_persediaan->uuid_persediaan) ? $row_persediaan->uuid_persediaan : '',
             'kode_barang' => $kode_barang,
             'nama_barang' => $nama_barang,
             'satuan' => $this->input->post('satuan', TRUE),

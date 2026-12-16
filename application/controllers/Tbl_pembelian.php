@@ -3244,6 +3244,46 @@ class Tbl_pembelian extends CI_Controller
 			}
 		}
 
+		if (
+			$this->db->table_exists('tbl_penjualan')
+			&& $this->db->field_exists('id', 'tbl_penjualan')
+			&& $this->db->field_exists('kode_barang', 'tbl_penjualan')
+		) {
+			$reference_fields = array();
+			foreach (array('uuid_persediaan', 'uuid_barang') as $field) {
+				if ($this->db->field_exists($field, 'tbl_penjualan')) {
+					$reference_fields[] = "NULLIF(TRIM(`" . $field . "`), '')";
+				}
+			}
+			$reference_expression = empty($reference_fields)
+				? "CONCAT('row-', `id`)"
+				: 'COALESCE(' . implode(', ', $reference_fields) . ", CONCAT('row-', `id`))";
+			$penjualan_rows = $this->db->query(
+				"SELECT s.* FROM `tbl_penjualan` s
+					INNER JOIN (
+						SELECT MAX(`id`) AS `id`
+						FROM `tbl_penjualan`
+						WHERE `kode_barang` = ?
+						GROUP BY " . $reference_expression . "
+					) latest ON latest.`id` = s.`id`
+					ORDER BY s.`id` DESC",
+				array($kode_barang)
+			)->result();
+			foreach ($penjualan_rows as $penjualan) {
+				$row = null;
+				$uuid_referensi = !empty($penjualan->uuid_persediaan)
+					? $penjualan->uuid_persediaan
+					: (isset($penjualan->uuid_barang) ? $penjualan->uuid_barang : '');
+				if (trim((string) $uuid_referensi) !== '') {
+					$row = $this->_get_barang_dari_persediaan($uuid_referensi);
+				}
+				if (!$row) {
+					$row = $penjualan;
+				}
+				$add_candidate($row);
+			}
+		}
+
 		$candidates = array_values($candidate_map);
 		if (empty($candidates)) {
 			echo json_encode(array(
@@ -3263,6 +3303,139 @@ class Tbl_pembelian extends CI_Controller
 			$response['data'] = $candidates[0];
 		}
 		echo json_encode($response);
+	}
+
+	public function hubungkan_kode_barang_ajax()
+	{
+		if (!$this->input->is_ajax_request()) {
+			show_404();
+			return;
+		}
+
+		header('Content-Type: application/json; charset=utf-8');
+		if (!$this->_pembelian_user_can_scan()) {
+			$this->output->set_status_header(403);
+			echo json_encode(array(
+				'success' => false,
+				'message' => 'Fitur scan barcode hanya tersedia untuk pengguna yang berwenang.'
+			));
+			return;
+		}
+
+		$uuid_persediaan = trim((string) $this->input->post('uuid_persediaan', TRUE));
+		$kode_barang = trim((string) $this->input->post('kode_barang', TRUE));
+		if (
+			$uuid_persediaan === ''
+			|| strlen($uuid_persediaan) > 128
+			|| $kode_barang === ''
+			|| strlen($kode_barang) > 128
+			|| preg_match('/[\x00-\x1F\x7F]/', $kode_barang)
+		) {
+			$this->output->set_status_header(400);
+			echo json_encode(array(
+				'success' => false,
+				'message' => 'Barang atau kode hasil scan tidak valid.'
+			));
+			return;
+		}
+
+		$persediaan = $this->db
+			->select('uuid_persediaan, uuid_barang, namabarang AS nama_barang, satuan, hpp AS harga_satuan')
+			->where('uuid_persediaan', $uuid_persediaan)
+			->limit(1)
+			->get('persediaan')
+			->row();
+		if (!$persediaan) {
+			$this->output->set_status_header(404);
+			echo json_encode(array(
+				'success' => false,
+				'message' => 'Data persediaan yang dipilih tidak ditemukan.'
+			));
+			return;
+		}
+
+		$persediaan_conditions = array();
+		$persediaan_bindings = array();
+		foreach (array('kode', 'kode_barang') as $field) {
+			if ($this->db->field_exists($field, 'persediaan')) {
+				$persediaan_conditions[] = "TRIM(COALESCE(`" . $field . "`, '')) = ?";
+				$persediaan_bindings[] = $kode_barang;
+			}
+		}
+		if (!empty($persediaan_conditions)) {
+			$existing_persediaan = $this->db->query(
+				"SELECT `uuid_persediaan` FROM `persediaan` WHERE (" . implode(' OR ', $persediaan_conditions) . ")",
+				$persediaan_bindings
+			)->result();
+			foreach ($existing_persediaan as $row) {
+				if (trim((string) $row->uuid_persediaan) !== $uuid_persediaan) {
+					$this->output->set_status_header(409);
+					echo json_encode(array(
+						'success' => false,
+						'message' => 'Kode tersebut sudah terhubung ke barang lain. Silakan cari ulang kode.'
+					));
+					return;
+				}
+			}
+		}
+
+		foreach (array('tbl_pembelian', 'tbl_penjualan') as $table) {
+			if (!$this->db->table_exists($table) || !$this->db->field_exists('kode_barang', $table)) {
+				continue;
+			}
+			if (!$this->db->field_exists('uuid_persediaan', $table)) {
+				$this->output->set_status_header(500);
+				echo json_encode(array(
+					'success' => false,
+					'message' => 'Kolom persediaan pada ' . $table . ' tidak tersedia.'
+				));
+				return;
+			}
+			$rows = $this->db->select('uuid_persediaan')
+				->where('kode_barang', $kode_barang)
+				->get($table)
+				->result();
+			foreach ($rows as $row) {
+				if (trim((string) $row->uuid_persediaan) !== $uuid_persediaan) {
+					$this->output->set_status_header(409);
+					echo json_encode(array(
+						'success' => false,
+						'message' => 'Kode tersebut sudah terhubung ke barang lain. Silakan cari ulang kode.'
+					));
+					return;
+				}
+			}
+		}
+
+		if (!$this->_update_kode_barang_by_uuid_persediaan($uuid_persediaan, $kode_barang)) {
+			$this->output->set_status_header(500);
+			echo json_encode(array(
+				'success' => false,
+				'message' => 'Kode gagal dihubungkan ke data barang.'
+			));
+			return;
+		}
+
+		$this->load->helper('pembelian_persediaan');
+		$nama_barang = trim((string) $persediaan->nama_barang);
+		echo json_encode(array(
+			'success' => true,
+			'message' => 'Kode barang berhasil dihubungkan.',
+			'data' => array(
+				'uuid_select' => $uuid_persediaan,
+				'uuid_persediaan' => $uuid_persediaan,
+				'uuid_barang' => trim((string) $persediaan->uuid_barang),
+				'kode_barang' => $kode_barang,
+				'nama_barang' => $nama_barang,
+				'satuan' => trim((string) $persediaan->satuan),
+				'harga_satuan' => $persediaan->harga_satuan,
+				'label_barang' => pembelian_format_barang_combobox_label(
+					$nama_barang,
+					$persediaan->satuan,
+					$persediaan->harga_satuan
+				),
+			),
+		));
 	}
 
 	public function barcode_barang_preview_ajax()
@@ -3660,6 +3833,7 @@ class Tbl_pembelian extends CI_Controller
 			// 'id_usr' => $row_per_uuid_spop->,
 			'action_ubah_per_id' => site_url('tbl_pembelian/create_action_uuid_spop_update_per_id/'),
 			'action_tambah_barang_per_spop' => site_url('tbl_pembelian/create_action_tambah_barang_per_spop/'),
+			'can_scan_barcode' => $this->_pembelian_user_can_scan(),
 		);
 
 		// print_r($data);
@@ -3898,6 +4072,18 @@ class Tbl_pembelian extends CI_Controller
 
 	public function create_action_tambah_barang_per_spop($uuid_spop = null)
 	{
+		$kode_barang_opsional = trim((string) $this->input->post('kode_barang_opsional', TRUE));
+		$kode_barang_scan = trim((string) $this->input->post('kode_barang_scan', TRUE));
+		$kode_barang_post = $kode_barang_opsional !== '' ? $kode_barang_opsional : $kode_barang_scan;
+		if ($kode_barang_post !== '' && (
+			!$this->_pembelian_user_can_scan()
+			|| strlen($kode_barang_post) > 128
+			|| preg_match('/[\x00-\x1F\x7F]/', $kode_barang_post)
+		)) {
+			$this->session->set_flashdata('message', 'Kode barang tidak valid atau Anda tidak memiliki akses untuk mengubah kode barang.');
+			redirect(site_url('tbl_pembelian/create_add_uraian/' . $uuid_spop));
+			return;
+		}
 
 		// print_r("create_action_tambah_barang_per_spop");
 		// die;
@@ -3936,8 +4122,12 @@ class Tbl_pembelian extends CI_Controller
 		// GET BARANG DATA
 		$GET_uuid_barang = $this->input->post('uuid_barang', TRUE);
 		$row_barang_persediaan = $this->_get_barang_dari_persediaan($GET_uuid_barang);
-		$get_kode_barang = $row_barang_persediaan ? $row_barang_persediaan->kode_barang : '';
-		$get_nama_barang = $row_barang_persediaan ? $row_barang_persediaan->nama_barang : '';
+		$get_kode_barang = $kode_barang_post !== ''
+			? $kode_barang_post
+			: ($row_barang_persediaan ? $row_barang_persediaan->kode_barang : '');
+		$get_nama_barang = $row_barang_persediaan
+			? $row_barang_persediaan->nama_barang
+			: trim((string) $this->input->post('nama_barang_scan', TRUE));
 		$get_id_persediaan_ref = $row_barang_persediaan ? (int) $row_barang_persediaan->id : 0;
 		$get_uuid_persediaan_ref = $row_barang_persediaan ? trim((string) $row_barang_persediaan->uuid_persediaan) : '';
 		$get_uuid_barang_simpan = $row_barang_persediaan ? trim((string) $row_barang_persediaan->uuid_barang) : trim((string) $GET_uuid_barang);
@@ -4029,6 +4219,15 @@ class Tbl_pembelian extends CI_Controller
 
 		$inserted_id = $this->Tbl_pembelian_model->insert($data); // insert untuk data lanjutan uuid_spop sudah ada
 		$this->_sync_persediaan_for_pembelian_id((int) $inserted_id);
+		if ($kode_barang_post !== '') {
+			$inserted_row = $this->Tbl_pembelian_model->get_by_id((int) $inserted_id);
+			$uuid_persediaan = $inserted_row && !empty($inserted_row->uuid_persediaan)
+				? $inserted_row->uuid_persediaan
+				: '';
+			if (!$this->_update_kode_barang_by_uuid_persediaan($uuid_persediaan, $kode_barang_post)) {
+				$this->session->set_flashdata('message', 'Barang tersimpan, tetapi kode barang belum berhasil disinkronkan ke persediaan, pembelian, dan penjualan.');
+			}
+		}
 
 		// TABEL KAS KECIL
 		// JIKA STATUSLU = L & PILIHAN KAS ==> MAKA OTOMATIS MASUK DATA PENGELUARAN KAS KECIL
@@ -4591,6 +4790,7 @@ class Tbl_pembelian extends CI_Controller
 			'action_ubah_detail_spop' => site_url('tbl_pembelian/create_action_detail_uuid_spop_update/' . $uuid_spop),
 			'action_ubah_per_id' => site_url('tbl_pembelian/create_action_uuid_spop_update_per_id/'),
 			'action_tambah_barang_per_spop' => site_url('tbl_pembelian/create_action_tambah_barang_per_spop/'),
+			'can_scan_barcode' => $this->_pembelian_user_can_scan(),
 		);
 
 		// print_r($data);

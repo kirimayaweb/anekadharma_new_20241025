@@ -284,17 +284,43 @@ $get_list_data = $x_list_data;
 
                                 </div>
                                 <div class="card-body">
-
-                                    <!-- <input id="iduraian" value="1" type="hidden" />
-                                    <div id="divuraian"></div>
-                                    <button type="button" onclick="tambahuraian(); return false;">Tambah Uraian</button> -->
-
-                                    <!-- <button type="button" class="btn btn-default" data-toggle="modal" data-target="#modal-default"> -->
-                                    <button type="button" class="btn btn-danger" data-toggle="modal" data-target="#modal-xl-input-barang">
-                                        Tambah Barang Pembelian
-                                    </button>
-
-
+                                    <div class="row align-items-start">
+                                        <div class="col-12 col-md-6 mb-3 mb-md-0">
+                                            <button type="button" class="btn btn-danger btn-lg" data-toggle="modal" data-target="#modal-xl-input-barang">
+                                                <i class="fa fa-plus mr-1"></i> Tambah Barang Pembelian
+                                            </button>
+                                            <div class="small text-muted mt-2">Pilih barang secara manual melalui form pembelian.</div>
+                                        </div>
+                                        <?php if (!empty($can_scan_barcode)) { ?>
+                                        <div class="col-12 col-md-6">
+                                            <div class="pembelian-scan-card">
+                                                <label for="pembelian-kode-scan" class="mb-2 font-weight-bold">
+                                                    <i class="fa fa-barcode mr-1"></i> Scan Barcode / QR Code
+                                                </label>
+                                                <div class="input-group">
+                                                    <input type="text" name="kode_barang_scan" id="pembelian-kode-scan" class="form-control" placeholder="Pindai atau ketik kode barang" autocomplete="off" maxlength="128">
+                                                    <div class="input-group-append">
+                                                        <button type="button" class="btn btn-primary" id="btn-cari-kode-pembelian">Cari</button>
+                                                        <button type="button" class="btn btn-outline-primary" id="btn-pembelian-start-camera"><i class="fa fa-camera mr-1"></i> Kamera</button>
+                                                        <button type="button" class="btn btn-outline-secondary" id="btn-pembelian-stop-camera" style="display:none;">Tutup</button>
+                                                    </div>
+                                                </div>
+                                                <small id="pembelian-kode-status" class="form-text text-muted" aria-live="polite">Arahkan kamera ke kode atau masukkan kode barang.</small>
+                                                <div id="pembelian-camera-panel" class="pembelian-camera-panel" style="display:none;">
+                                                    <div class="pembelian-camera-toolbar">
+                                                        <span class="font-weight-bold">Pemindai Barcode / QR</span>
+                                                        <div>
+                                                            <button type="button" class="btn btn-sm btn-light" id="btn-pembelian-camera-fullscreen">Fullscreen</button>
+                                                            <button type="button" class="btn btn-sm btn-light" id="btn-pembelian-camera-exit-fullscreen" style="display:none;">Kembali</button>
+                                                        </div>
+                                                    </div>
+                                                    <video id="pembelian-camera-video" autoplay muted playsinline></video>
+                                                </div>
+                                                <div id="pembelian-scan-results" class="pembelian-scan-results" aria-live="polite"></div>
+                                            </div>
+                                        </div>
+                                        <?php } ?>
+                                    </div>
                                 </div>
                             </div>
 
@@ -337,33 +363,7 @@ $get_list_data = $x_list_data;
                                                             ?>
                                                         </select>
                                                     </div>
-                                                    <?php if (!empty($can_scan_barcode)) { ?>
-                                                    <div class="col-12 col-md-8 pembelian-scan-kode-row">
-                                                        <label for="pembelian-kode-scan">Scan / Kode Barang</label>
-                                                        <div class="input-group">
-                                                            <input type="text" name="kode_barang_scan" id="pembelian-kode-scan" class="form-control form-control-sm" placeholder="Scan barcode/QR atau masukkan kode barang" autocomplete="off">
-                                                            <div class="input-group-append">
-                                                                <button type="button" class="btn btn-sm btn-primary" id="btn-cari-kode-pembelian">Cari Barang</button>
-                                                                <button type="button" class="btn btn-sm btn-outline-primary" id="btn-pembelian-start-camera">Buka Kamera</button>
-                                                                <button type="button" class="btn btn-sm btn-outline-secondary" id="btn-pembelian-stop-camera" style="display:none;">Tutup</button>
-                                                            </div>
-                                                        </div>
-                                                        <small id="pembelian-kode-status" class="form-text text-muted" aria-live="polite">Pindai kode atau masukkan manual, lalu tekan Cari Barang.</small>
-                                                    </div>
-                                                    <?php } ?>
                                                 </div>
-                                                <?php if (!empty($can_scan_barcode)) { ?>
-                                                <div id="pembelian-camera-panel" class="pembelian-camera-panel" style="display:none;">
-                                                    <div class="pembelian-camera-toolbar">
-                                                        <span class="font-weight-bold">Pemindai Barcode / QR</span>
-                                                        <div>
-                                                            <button type="button" class="btn btn-sm btn-light" id="btn-pembelian-camera-fullscreen">Fullscreen</button>
-                                                            <button type="button" class="btn btn-sm btn-light" id="btn-pembelian-camera-exit-fullscreen" style="display:none;">Kembali</button>
-                                                        </div>
-                                                    </div>
-                                                    <video id="pembelian-camera-video" autoplay muted playsinline></video>
-                                                </div>
-                                                <?php } ?>
 
                                                 <div class="row pembelian-row-barang-harga">
                                                     <div class="col-12 col-md-5 pembelian-barang-combobox-wrap">
@@ -382,7 +382,7 @@ $get_list_data = $x_list_data;
                                                                     isset($m->satuan) ? $m->satuan : '',
                                                                     $harga_satuan_barang
                                                                 );
-                                                                echo "<option value='" . htmlspecialchars($opt_uuid, ENT_QUOTES, 'UTF-8') . "' data-satuan='" . htmlspecialchars($m->satuan, ENT_QUOTES, 'UTF-8') . "' data-harga-satuan='" . htmlspecialchars($harga_satuan_barang, ENT_QUOTES, 'UTF-8') . "' data-kode-barang='" . htmlspecialchars($kode_barang_option, ENT_QUOTES, 'UTF-8') . "' data-nama-barang='" . htmlspecialchars($m->nama_barang, ENT_QUOTES, 'UTF-8') . "' ";
+                                                                echo "<option value='" . htmlspecialchars($opt_uuid, ENT_QUOTES, 'UTF-8') . "' data-uuid-persediaan='" . htmlspecialchars(isset($m->uuid_persediaan) ? $m->uuid_persediaan : '', ENT_QUOTES, 'UTF-8') . "' data-satuan='" . htmlspecialchars($m->satuan, ENT_QUOTES, 'UTF-8') . "' data-harga-satuan='" . htmlspecialchars($harga_satuan_barang, ENT_QUOTES, 'UTF-8') . "' data-kode-barang='" . htmlspecialchars($kode_barang_option, ENT_QUOTES, 'UTF-8') . "' data-nama-barang='" . htmlspecialchars($m->nama_barang, ENT_QUOTES, 'UTF-8') . "' ";
                                                                 echo ">  " . htmlspecialchars($label_barang, ENT_QUOTES, 'UTF-8') . "</option>";
                                                             }
                                                             ?>
@@ -392,6 +392,46 @@ $get_list_data = $x_list_data;
                                                             Daftar barang dari seluruh data persediaan (group: nama, satuan, harga satuan)
                                                         </small>
                                                         <?php if (!empty($can_scan_barcode)) { ?>
+                                                        <div id="pembelian-modal-scan-wrap" class="pembelian-scan-card mt-2">
+                                                            <div class="d-flex justify-content-between align-items-center flex-wrap mb-2">
+                                                                <strong><i class="fa fa-barcode mr-1"></i> Scan Barcode / QR Code</strong>
+                                                                <small id="pembelian-modal-kode-status" class="text-muted" aria-live="polite">Arahkan kamera ke kode barang atau ketik kode.</small>
+                                                            </div>
+                                                            <div class="input-group pembelian-scan-kode-row">
+                                                                <input type="text" id="pembelian-modal-kode-scan" class="form-control" placeholder="Pindai atau ketik kode barang" autocomplete="off" maxlength="128">
+                                                                <div class="input-group-append">
+                                                                    <button type="button" class="btn btn-primary" id="btn-cari-kode-pembelian-modal">Cari</button>
+                                                                    <button type="button" class="btn btn-outline-primary" id="btn-pembelian-start-camera-modal"><i class="fa fa-camera mr-1"></i> Kamera</button>
+                                                                    <button type="button" class="btn btn-outline-secondary" id="btn-pembelian-stop-camera-modal" style="display:none;">Tutup</button>
+                                                                </div>
+                                                            </div>
+                                                            <div id="pembelian-modal-camera-panel" class="pembelian-camera-panel" style="display:none;">
+                                                                <div class="pembelian-camera-toolbar">
+                                                                    <span class="font-weight-bold">Pemindai Barcode / QR</span>
+                                                                    <div>
+                                                                        <button type="button" class="btn btn-sm btn-light" id="btn-pembelian-camera-fullscreen-modal">Fullscreen</button>
+                                                                        <button type="button" class="btn btn-sm btn-light" id="btn-pembelian-camera-exit-fullscreen-modal" style="display:none;">Kembali</button>
+                                                                    </div>
+                                                                </div>
+                                                                <video id="pembelian-modal-camera-video" autoplay muted playsinline></video>
+                                                            </div>
+                                                            <div id="pembelian-modal-scan-results" class="pembelian-scan-results" aria-live="polite"></div>
+                                                            <div id="pembelian-link-existing-panel" class="mt-2 p-2 border rounded bg-light" style="display:none;">
+                                                                <label for="pembelian-link-existing-select" class="font-weight-bold mb-1">Pilih barang persediaan untuk dihubungkan</label>
+                                                                <select id="pembelian-link-existing-select" class="form-control select2" style="width:100%;">
+                                                                    <option value="">Pilih nama barang dan satuan</option>
+                                                                    <?php foreach (pembelian_get_barang_kode_link_rows($this) as $link_row) {
+                                                                        $link_uuid_persediaan = trim((string) $link_row->uuid_persediaan);
+                                                                        $link_label = pembelian_format_barang_combobox_label(
+                                                                            $link_row->nama_barang,
+                                                                            $link_row->satuan,
+                                                                            $link_row->harga_satuan
+                                                                        );
+                                                                        echo "<option value='" . htmlspecialchars($link_uuid_persediaan, ENT_QUOTES, 'UTF-8') . "' data-uuid-persediaan='" . htmlspecialchars($link_uuid_persediaan, ENT_QUOTES, 'UTF-8') . "' data-kode-barang='" . htmlspecialchars($link_row->kode_barang, ENT_QUOTES, 'UTF-8') . "' data-nama-barang='" . htmlspecialchars($link_row->nama_barang, ENT_QUOTES, 'UTF-8') . "' data-satuan='" . htmlspecialchars($link_row->satuan, ENT_QUOTES, 'UTF-8') . "' data-harga-satuan='" . htmlspecialchars($link_row->harga_satuan, ENT_QUOTES, 'UTF-8') . "'>" . htmlspecialchars($link_label, ENT_QUOTES, 'UTF-8') . "</option>";
+                                                                    } ?>
+                                                                </select>
+                                                            </div>
+                                                        </div>
                                                         <div id="pembelian-kode-opsional-wrap" class="pembelian-kode-opsional" style="display:none;">
                                                             <label for="pembelian-kode-opsional" class="mb-1">Kode Barang (opsional)</label>
                                                             <div class="pembelian-kode-opsional-row">
@@ -890,6 +930,110 @@ $get_list_data = $x_list_data;
         display: block !important;
     }
 
+    .pembelian-scan-card {
+        padding: 1rem;
+        border: 1px solid #dbe5f0;
+        border-radius: 0.85rem;
+        background: linear-gradient(145deg, #f8fbff, #eef5ff);
+        box-shadow: 0 8px 20px rgba(28, 57, 91, 0.08);
+    }
+
+    .pembelian-scan-card .input-group {
+        flex-wrap: nowrap;
+    }
+
+    .pembelian-scan-card .form-control {
+        min-width: 0;
+        height: 42px;
+    }
+
+    .pembelian-scan-card .input-group-append {
+        display: flex;
+    }
+
+    .pembelian-scan-card .btn {
+        white-space: nowrap;
+    }
+
+    .pembelian-scan-results {
+        margin-top: 0.6rem;
+    }
+
+    .pembelian-scan-result {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        margin-top: 0.5rem;
+        padding: 0.75rem;
+        border: 1px solid #d8e2ee;
+        border-radius: 0.65rem;
+        background: #fff;
+    }
+
+    .pembelian-scan-result-name {
+        font-weight: 700;
+        color: #23364d;
+    }
+
+    .pembelian-scan-result-meta {
+        color: #64748b;
+        font-size: 0.85rem;
+    }
+
+    .pembelian-scan-not-found {
+        margin-top: 0.6rem;
+        padding: 0.85rem;
+        border: 1px solid #f2d293;
+        border-radius: 0.65rem;
+        background: #fff8e6;
+        color: #664d03;
+    }
+
+    .pembelian-camera-panel {
+        margin-top: 0.75rem;
+        padding: 0.75rem;
+        border: 1px solid #cbd5e1;
+        border-radius: 0.7rem;
+        background: #111827;
+        color: #fff;
+    }
+
+    .pembelian-camera-toolbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        margin-bottom: 0.5rem;
+    }
+
+    #pembelian-camera-video {
+        display: block;
+        width: 100%;
+        max-height: 360px;
+        min-height: 220px;
+        object-fit: cover;
+        background: #000;
+        border-radius: 0.45rem;
+    }
+
+    #pembelian-camera-panel:fullscreen {
+        position: fixed;
+        inset: 0;
+        z-index: 20000;
+        display: flex !important;
+        flex-direction: column;
+        justify-content: center;
+        padding: 1rem;
+        background: #000;
+    }
+
+    #pembelian-camera-panel:fullscreen #pembelian-camera-video {
+        flex: 1;
+        max-height: none;
+        min-height: 0;
+    }
+
     #modal-xl-input-barang .pembelian-unit-scan-row {
         margin-bottom: 1rem;
     }
@@ -936,6 +1080,33 @@ $get_list_data = $x_list_data;
         object-fit: cover;
         background: #000;
         border-radius: 0.35rem;
+    }
+
+    #modal-xl-input-barang #pembelian-modal-camera-video {
+        display: block;
+        width: 100%;
+        max-height: 480px;
+        min-height: 220px;
+        object-fit: cover;
+        background: #000;
+        border-radius: 0.35rem;
+    }
+
+    #pembelian-modal-camera-panel:fullscreen {
+        position: fixed;
+        inset: 0;
+        z-index: 20000;
+        display: flex !important;
+        flex-direction: column;
+        justify-content: center;
+        padding: 1rem;
+        background: #000;
+    }
+
+    #pembelian-modal-camera-panel:fullscreen #pembelian-modal-camera-video {
+        flex: 1;
+        max-height: none;
+        min-height: 0;
     }
 
     #pembelian-camera-panel:fullscreen {
@@ -1036,8 +1207,216 @@ $get_list_data = $x_list_data;
     }
 
     @media (max-width: 767.98px) {
+        body.purchase-create-page .content-header {
+            display: none;
+        }
+
+        body.purchase-create-page .content {
+            padding: 0.75rem 0.5rem;
+        }
+
+        body.purchase-create-page .content > .box {
+            margin-bottom: 0;
+            border: 0;
+            background: transparent;
+            box-shadow: none;
+        }
+
+        body.purchase-create-page .content > .box > .col-md-12 {
+            padding: 0;
+        }
+
+        body.purchase-create-page .card.card-warning {
+            margin: 0;
+            overflow: hidden;
+            border: 0;
+            border-radius: 18px;
+            box-shadow: 0 8px 24px rgba(34, 66, 112, 0.12);
+        }
+
+        body.purchase-create-page .card.card-warning > .card-header {
+            padding: 1rem;
+            background: linear-gradient(135deg, #f8fbff 0%, #e8f1ff 100%);
+        }
+
+        body.purchase-create-page .card.card-warning > .card-header strong {
+            color: #233a5b;
+            font-size: 1.1rem;
+        }
+
+        body.purchase-create-page .card.card-warning > .card-body {
+            padding: 0.85rem;
+            background: #f7f9fc;
+        }
+
+        body.purchase-create-page #form-pembelian-create > .form-group {
+            margin-bottom: 0.85rem;
+            padding: 0.85rem;
+            border: 1px solid #e2eaf5;
+            border-radius: 14px;
+            background: #fff;
+            box-shadow: 0 3px 10px rgba(34, 66, 112, 0.05);
+        }
+
+        body.purchase-create-page #form-pembelian-create > .form-group > .col-3,
+        body.purchase-create-page #form-pembelian-create > .form-group > .row > [class*="col-"] {
+            flex: 0 0 100%;
+            width: 100%;
+            max-width: 100%;
+            margin-bottom: 0.65rem;
+        }
+
+        body.purchase-create-page #form-pembelian-create > .form-group > .row > [class*="col-"]:last-child {
+            margin-bottom: 0;
+        }
+
+        body.purchase-create-page #form-pembelian-create .form-control,
+        body.purchase-create-page #form-pembelian-create .select2-container {
+            max-width: 100%;
+        }
+
+        body.purchase-create-page #form-pembelian-create .form-control {
+            min-height: 44px;
+            border-radius: 9px;
+        }
+
+        body.purchase-create-page #form-pembelian-create .select2-container {
+            width: 100% !important;
+        }
+
+        body.purchase-create-page #info-bulan-persediaan-barang {
+            line-height: 1.5;
+        }
+
+        body.purchase-create-page #form-pembelian-create > .card-success {
+            margin-bottom: 0;
+            overflow: hidden;
+            border: 1px solid #dce9e3;
+            border-radius: 16px;
+            box-shadow: 0 5px 16px rgba(28, 91, 63, 0.08);
+        }
+
+        body.purchase-create-page #form-pembelian-create > .card-success > .card-header {
+            padding: 0.85rem;
+            background: linear-gradient(135deg, #edf9f2 0%, #e0f2e8 100%);
+        }
+
+        body.purchase-create-page #form-pembelian-create > .card-success > .card-header > .row > .col-4:first-child,
+        body.purchase-create-page #form-pembelian-create > .card-success > .card-header > .row > .col-2:last-child {
+            display: none;
+        }
+
+        body.purchase-create-page #form-pembelian-create > .card-success > .card-header > .row > .col-4:nth-child(2),
+        body.purchase-create-page #form-pembelian-create > .card-success > .card-header > .row > .col-2 {
+            flex: 0 0 100%;
+            width: 100%;
+            max-width: 100%;
+            text-align: left;
+        }
+
+        body.purchase-create-page #form-pembelian-create > .card-success > .card-header .btn,
+        body.purchase-create-page #form-pembelian-create > .card-success > .card-body .btn {
+            min-height: 46px;
+            border-radius: 10px;
+            white-space: normal;
+        }
+
+        body.purchase-create-page #form-pembelian-create > .card-success > .card-body {
+            padding: 0.85rem;
+        }
+
+        body.purchase-create-page #form-pembelian-create > .card-success > .card-body .row > [class*="col-"] {
+            flex: 0 0 100%;
+            width: 100%;
+            max-width: 100%;
+        }
+
+        body.purchase-create-page .pembelian-scan-card {
+            margin-top: 0.75rem;
+            padding: 0.85rem;
+            border-radius: 13px;
+        }
+
+        body.purchase-create-page #modal-xl-input-barang .modal-dialog-pembelian-tambah-barang {
+            width: calc(100vw - 1rem);
+            max-width: none;
+            margin: 0.5rem auto !important;
+        }
+
+        body.purchase-create-page #modal-xl-input-barang .modal-content {
+            max-height: calc(100vh - 1rem);
+            border-radius: 14px;
+        }
+
+        body.purchase-create-page #modal-xl-input-barang .modal-header,
+        body.purchase-create-page #modal-xl-input-barang .modal-footer {
+            padding: 0.75rem;
+        }
+
+        body.purchase-create-page #modal-xl-input-barang .modal-body {
+            padding: 0.75rem;
+        }
+
+        body.purchase-create-page #modal-xl-input-barang .pembelian-row-barang-harga > [class*="col-"] {
+            flex: 0 0 100%;
+            width: 100%;
+            max-width: 100%;
+            margin-bottom: 0.75rem;
+        }
+
+        body.purchase-create-page #modal-xl-input-barang .pembelian-row-input-baru label {
+            display: none !important;
+        }
+
+        body.purchase-create-page #modal-xl-input-barang .pembelian-row-input-baru .btn {
+            width: 100%;
+            min-height: 44px;
+            font-size: 0.9rem;
+        }
+
+        body.purchase-create-page #modal-xl-input-barang .modal-footer .btn {
+            min-height: 44px;
+        }
+
+        body.purchase-create-page .dataTables_wrapper,
+        body.purchase-create-page .table-responsive {
+            width: 100%;
+            max-width: 100%;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        body.purchase-create-page .dataTables_wrapper table,
+        body.purchase-create-page #tabel_barang_duplikat_persediaan {
+            min-width: 620px;
+        }
+
         #modal-xl-input-barang .pembelian-unit-scan-row .pembelian-scan-kode-row {
             margin-top: 0.75rem;
+        }
+
+        .pembelian-scan-card .input-group {
+            flex-wrap: wrap;
+        }
+
+        .pembelian-scan-card .input-group > .form-control {
+            flex: 1 1 100%;
+            width: 100%;
+            border-radius: 0.35rem;
+        }
+
+        .pembelian-scan-card .input-group-append {
+            width: 100%;
+            margin-top: 0.5rem;
+        }
+
+        .pembelian-scan-card .input-group-append .btn {
+            flex: 1 1 auto;
+        }
+
+        .pembelian-scan-result {
+            align-items: flex-start;
+            flex-direction: column;
         }
 
         #modal-xl-input-barang .pembelian-row-gudang-wrap {
@@ -1469,10 +1848,15 @@ $get_list_data = $x_list_data;
                 $select.closest('.pembelian-barang-combobox-wrap').removeClass('is-select2-barang-open');
             });
             $select.on('change.pembelianBarang select2:select.pembelianBarang', function() {
-                if (jQuery(this).val()) {
+                var selectedUuid = String(jQuery(this).val() || '');
+                if (selectedUuid !== pembelianCurrentSelectedUuid) {
+                    pembelianManualCodeEditedUuid = '';
+                }
+                pembelianCurrentSelectedUuid = selectedUuid;
+                if (selectedUuid) {
                     pembelianKodeManualOverride = false;
                 }
-                loadDetailBarangPembelian($(this).val());
+                loadDetailBarangPembelian(selectedUuid);
                 var selectedText = jQuery.trim($select.find('option:selected').text() || '');
                 $select.next('.select2-container').find('.select2-selection__rendered').attr('title', selectedText);
             });
@@ -1509,6 +1893,18 @@ $get_list_data = $x_list_data;
         function initSelect2ModalTambahBarangBeli() {
             initSelect2UnitGudangBeliModal();
             initSelect2BarangBeliModal(0);
+            var $ = getJqPembelianModal();
+            var $modal = $('#modal-xl-input-barang');
+            var $linkSelect = $('#pembelian-link-existing-select');
+            if ($ && $.fn && $.fn.select2 && $linkSelect.length && !$linkSelect.data('select2')) {
+                $linkSelect.select2({
+                    dropdownParent: $modal,
+                    width: '100%',
+                    minimumResultsForSearch: 0,
+                    placeholder: 'Pilih nama barang dan satuan',
+                    allowClear: false
+                });
+            }
         }
         window.initSelect2ModalTambahBarangBeli = initSelect2ModalTambahBarangBeli;
 
@@ -1551,7 +1947,8 @@ $get_list_data = $x_list_data;
 
                 var $modal = jQuery('#modal-xl-input-barang');
                 var select = $modal.find('select[name="uuid_barang"]');
-                var currentValue = selectedUuid || select.val();
+                var currentValue = selectedUuid || select.val() || '';
+                var selectedOption = select.find('option:selected').clone();
                 select.empty().append(jQuery('<option>', {
                     value: '',
                     text: 'Pilih Barang'
@@ -1565,6 +1962,7 @@ $get_list_data = $x_list_data;
                         value: optUuid,
                         text: label
                     }).attr({
+                        'data-uuid-persediaan': row.uuid_persediaan || '',
                         'data-satuan': row.satuan || '',
                         'data-harga-satuan': row.harga_satuan || '',
                         'data-kode-barang': row.kode_barang || '',
@@ -1573,6 +1971,11 @@ $get_list_data = $x_list_data;
                 });
 
                 if (currentValue) {
+                    if (!select.find('option').filter(function() {
+                        return String(jQuery(this).val()) === String(currentValue);
+                    }).length && String(selectedOption.val()) === String(currentValue)) {
+                        select.append(selectedOption);
+                    }
                     select.val(currentValue);
                 }
                 initSelect2ModalTambahBarangBeli();
@@ -1645,17 +2048,53 @@ $get_list_data = $x_list_data;
         var pembelianCanScanBarcode = <?php echo !empty($can_scan_barcode) ? 'true' : 'false'; ?>;
         var pembelianBarcodePreviewTimer = null;
         var pembelianBarcodePreviewRequest = 0;
+        var pembelianCurrentSelectedUuid = '';
+        var pembelianManualCodeEditedUuid = '';
         var pembelianBarcodeSvgBase64 = '';
         var pembelianQrCodeSvgBase64 = '';
         var pembelianZXingLibraryPromise = null;
         var pembelianZXingReader = null;
         var pembelianZXingControls = null;
         var pembelianCameraRunning = false;
+        var pembelianActiveCameraContext = 'page';
         var pembelianLastCameraCode = '';
         var pembelianLastCameraCodeAt = 0;
+        var pembelianScanCandidates = {page: [], modal: []};
+        var pendingPembelianLinkCode = '';
+        var pendingScannedNewItemCode = '';
+        var pendingScannedNewItemContext = 'page';
+        var pendingScannedNewItemCandidate = null;
 
-        function setPembelianKodeStatus(message, type) {
-            var $status = jQuery('#pembelian-kode-status');
+        function getPembelianScanUi(context) {
+            if (context === 'modal') {
+                return {
+                    input: '#pembelian-modal-kode-scan',
+                    status: '#pembelian-modal-kode-status',
+                    results: '#pembelian-modal-scan-results',
+                    panel: '#pembelian-modal-camera-panel',
+                    video: '#pembelian-modal-camera-video',
+                    start: '#btn-pembelian-start-camera-modal',
+                    stop: '#btn-pembelian-stop-camera-modal',
+                    fullscreen: '#btn-pembelian-camera-fullscreen-modal',
+                    exitFullscreen: '#btn-pembelian-camera-exit-fullscreen-modal'
+                };
+            }
+            return {
+                input: '#pembelian-kode-scan',
+                status: '#pembelian-kode-status',
+                results: '#pembelian-scan-results',
+                panel: '#pembelian-camera-panel',
+                video: '#pembelian-camera-video',
+                start: '#btn-pembelian-start-camera',
+                stop: '#btn-pembelian-stop-camera',
+                fullscreen: '#btn-pembelian-camera-fullscreen',
+                exitFullscreen: '#btn-pembelian-camera-exit-fullscreen'
+            };
+        }
+
+        function setPembelianKodeStatus(message, type, context) {
+            var ui = getPembelianScanUi(context || 'page');
+            var $status = jQuery(ui.status);
             $status.removeClass('text-muted text-success text-warning text-danger')
                 .addClass(type ? 'text-' + type : 'text-muted')
                 .text(message || '');
@@ -1665,10 +2104,17 @@ $get_list_data = $x_list_data;
             if (!pembelianCanScanBarcode) {
                 return;
             }
-            jQuery('.pembelian-scan-kode-row').toggle(!isSelected);
             jQuery('#pembelian-kode-opsional-wrap').toggle(!!isSelected);
+            jQuery('#pembelian-modal-scan-wrap').toggle(!isSelected);
             if (isSelected) {
-                stopPembelianBarcodeCamera(true);
+                if (pembelianCameraRunning && pembelianActiveCameraContext === 'modal') {
+                    stopPembelianBarcodeCamera(true, 'modal');
+                }
+            } else if (!pendingPembelianLinkCode) {
+                jQuery('#pembelian-modal-kode-scan').val('');
+                jQuery('#pembelian-modal-scan-results').empty();
+                jQuery('#pembelian-link-existing-panel').hide();
+                setPembelianKodeStatus('Arahkan kamera ke kode barang atau ketik kode.', 'muted', 'modal');
             }
         }
 
@@ -1707,7 +2153,7 @@ $get_list_data = $x_list_data;
                     if (!res || !res.success) {
                         $preview.hide();
                         $images.hide();
-                        setPembelianKodeStatus((res && res.message) ? res.message : 'Barcode/QR code gagal dibuat.', 'danger');
+                        setPembelianKodeStatus((res && res.message) ? res.message : 'Barcode/QR code gagal dibuat.', 'danger', 'modal');
                         return;
                     }
 
@@ -1724,14 +2170,14 @@ $get_list_data = $x_list_data;
                     }
                     $preview.hide();
                     $images.hide();
-                    setPembelianKodeStatus('Barcode/QR code gagal dimuat. Silakan coba lagi.', 'danger');
+                    setPembelianKodeStatus('Barcode/QR code gagal dimuat. Silakan coba lagi.', 'danger', 'modal');
                 });
             }, 250);
         }
 
         function downloadPembelianSvg(svgBase64, filename) {
             if (!svgBase64) {
-                setPembelianKodeStatus('Barcode/QR code belum siap diunduh.', 'warning');
+                setPembelianKodeStatus('Barcode/QR code belum siap diunduh.', 'warning', 'modal');
                 return;
             }
             var binary = window.atob(svgBase64);
@@ -1769,18 +2215,19 @@ $get_list_data = $x_list_data;
             updatePembelianBarcodePreview();
         });
         jQuery(document).on('input', '#pembelian-kode-opsional', function() {
+            pembelianManualCodeEditedUuid = String(jQuery('#uuid_barang_beli').val() || '');
             pembelianBarcodeSvgBase64 = '';
             pembelianQrCodeSvgBase64 = '';
             jQuery('#pembelian-barcode-images').hide();
-            if (!jQuery.trim(jQuery(this).val() || '')) {
-                updatePembelianBarcodePreview();
-            }
+            updatePembelianBarcodePreview();
         });
 
-        function applyScannedBarangCandidate(data, scannedCode) {
+        function applyScannedBarangCandidate(data, scannedCode, context) {
+            context = context || 'page';
+            var ui = getPembelianScanUi(context);
             var uuid = String(data && data.uuid_select ? data.uuid_select : '');
             if (!uuid) {
-                setPembelianKodeStatus('Barang ditemukan tetapi tidak memiliki identitas persediaan yang dapat dipilih.', 'danger');
+                setPembelianKodeStatus('Barang ditemukan tetapi tidak memiliki identitas persediaan yang dapat dipilih.', 'danger', context);
                 return;
             }
 
@@ -1797,6 +2244,7 @@ $get_list_data = $x_list_data;
                 $option.text(label);
             }
             $option.attr({
+                'data-uuid-persediaan': data.uuid_persediaan || '',
                 'data-satuan': data.satuan || '',
                 'data-harga-satuan': data.harga_satuan || '',
                 'data-kode-barang': data.kode_barang || scannedCode,
@@ -1806,71 +2254,211 @@ $get_list_data = $x_list_data;
             pembelianKodeManualOverride = false;
             $select.val(uuid).trigger('change');
             jQuery('#pembelian-kode-scan').val(data.kode_barang || scannedCode);
+            jQuery('#pembelian-modal-kode-scan').val(data.kode_barang || scannedCode);
             jQuery('#pembelian-kode-opsional').val(data.kode_barang || scannedCode);
             jQuery('#pembelian-nama-barang-scan').val(data.nama_barang || '');
             updatePembelianBarcodePreview();
-            setPembelianKodeStatus('Barang ditemukan: ' + (data.nama_barang || scannedCode) + '. Satuan dan harga satuan sudah diisi.', 'success');
+            setPembelianKodeStatus('Barang ditemukan: ' + (data.nama_barang || scannedCode) + '. Satuan dan harga satuan sudah diisi.', 'success', context);
+            jQuery(ui.results).empty();
+            if (context === 'page') {
+                jQuery('#jumlah_beli').val('');
+                jQuery('#uuid_konsumen_beli, #uuid_gudang_beli').val('').trigger('change');
+                showBootstrapOrManual('#modal-xl-input-barang');
+            }
         }
 
-        function tampilkanPilihanHasilScan(candidates, scannedCode) {
-            if (typeof Swal === 'undefined' || typeof Swal.fire !== 'function') {
-                setPembelianKodeStatus('Ada beberapa barang dengan kode ini, tetapi dialog pemilihan barang tidak tersedia.', 'danger');
+        function tampilkanPilihanHasilScan(candidates, scannedCode, context) {
+            context = context || 'page';
+            var ui = getPembelianScanUi(context);
+            pembelianScanCandidates[context] = candidates || [];
+            var $results = jQuery(ui.results).empty();
+            var $notice = jQuery('<div>', {
+                class: 'alert alert-info py-2 mb-2'
+            }).text('Kode ' + scannedCode + ' ditemukan pada beberapa barang. Pilih salah satu record yang sesuai.');
+            $results.append($notice);
+
+            pembelianScanCandidates[context].forEach(function(candidate, index) {
+                var $row = jQuery('<div>', {class: 'pembelian-scan-result'});
+                var $details = jQuery('<div>');
+                jQuery('<div>', {class: 'pembelian-scan-result-name'})
+                    .text(candidate.nama_barang || 'Nama barang tidak tersedia')
+                    .appendTo($details);
+                jQuery('<div>', {class: 'pembelian-scan-result-meta'})
+                    .text('Satuan: ' + (candidate.satuan || '-') + ' · HPP: ' + formatHargaSatuanPembelian(candidate.harga_satuan || '', true))
+                    .appendTo($details);
+                jQuery('<button>', {
+                    type: 'button',
+                    class: 'btn btn-sm btn-primary btn-pilih-hasil-scan-pembelian',
+                    'data-index': index,
+                    'data-scan-context': context
+                }).text('Pilih barang').appendTo($row);
+                $row.prepend($details);
+                $results.append($row);
+            });
+
+            setPembelianKodeStatus('Pilih salah satu barang dari daftar hasil scan.', 'warning', context);
+            if (typeof Swal !== 'undefined' && typeof Swal.fire === 'function') {
+                Swal.fire({
+                    icon: 'info',
+                    title: 'Pilih barang',
+                    text: 'Ada beberapa record dengan kode yang sama. Pilih salah satunya pada daftar di bawah pemindai.',
+                    confirmButtonText: 'OK',
+                    timer: 2000,
+                    timerProgressBar: true
+                });
+            }
+        }
+
+        jQuery(document).on('click', '.btn-pilih-hasil-scan-pembelian', function() {
+            var context = jQuery(this).attr('data-scan-context') || 'page';
+            var index = parseInt(jQuery(this).attr('data-index'), 10);
+            var candidate = pembelianScanCandidates[context][index];
+            if (candidate) {
+                var ui = getPembelianScanUi(context);
+                applyScannedBarangCandidate(candidate, jQuery(ui.input).val(), context);
+            }
+        });
+
+        function tampilkanKodeBarangBelumAda(kode, context) {
+            context = context || 'page';
+            var ui = getPembelianScanUi(context);
+            var $results = jQuery(ui.results).empty();
+            var $box = jQuery('<div>', {class: 'pembelian-scan-not-found'});
+            jQuery('<div>', {class: 'font-weight-bold mb-1'})
+                .text('Kode barang belum ada di aplikasi / sistem.')
+                .appendTo($box);
+            jQuery('<div>', {class: 'mb-2'})
+                .text('Apakah ingin menambahkan data barang baru dengan kode ' + kode + '?')
+                .appendTo($box);
+            jQuery('<button>', {
+                type: 'button',
+                class: 'btn btn-sm btn-danger mr-2 btn-scan-input-barang-baru',
+                'data-scan-context': context
+            }).text('Input Barang Baru').appendTo($box);
+            jQuery('<button>', {
+                type: 'button',
+                class: 'btn btn-sm btn-success mr-2 btn-scan-link-existing',
+                'data-scan-context': context
+            }).text('Hubungkan ke barang yang sudah ada').appendTo($box);
+            jQuery('<button>', {
+                type: 'button',
+                class: 'btn btn-sm btn-outline-secondary btn-scan-cancel',
+                'data-scan-context': context
+            }).text('Cancel').appendTo($box);
+            $results.append($box);
+            setPembelianKodeStatus('Kode belum terdaftar. Tambahkan barang baru atau hubungkan ke barang persediaan.', 'warning', context);
+        }
+
+        jQuery(document).on('click', '.btn-scan-input-barang-baru', function() {
+            var context = jQuery(this).attr('data-scan-context') || 'page';
+            var ui = getPembelianScanUi(context);
+            var code = jQuery.trim(jQuery(ui.input).val() || '');
+            if (code) {
+                openModalInputBarangBaruDariScan(code, context);
+            }
+        });
+
+        jQuery(document).on('click', '.btn-scan-cancel', function() {
+            var context = jQuery(this).attr('data-scan-context') || 'page';
+            var ui = getPembelianScanUi(context);
+            jQuery(ui.results).empty();
+            jQuery(ui.input).val('');
+            if (context === 'modal') {
+                pendingPembelianLinkCode = '';
+                jQuery('#pembelian-link-existing-panel').hide();
+            }
+            setPembelianKodeStatus('Pemindaian dibatalkan.', 'muted', context);
+        });
+
+        function startLinkExistingScan(kode, context) {
+            context = context || 'page';
+            kode = jQuery.trim(kode || '');
+            if (!kode) {
+                setPembelianKodeStatus('Kode hasil scan tidak tersedia.', 'warning', context);
+                return;
+            }
+            pendingPembelianLinkCode = kode;
+
+            function showLinkPicker() {
+                var $linkPanel = jQuery('#pembelian-link-existing-panel');
+                var $linkSelect = jQuery('#pembelian-link-existing-select');
+                jQuery('#pembelian-modal-kode-scan').val(kode);
+                $linkSelect.val('').trigger('change');
+                $linkPanel.show();
+                setPembelianKodeStatus('Pilih barang persediaan dengan nama dan satuan yang sesuai.', 'warning', 'modal');
+                if ($linkSelect.data('select2')) {
+                    $linkSelect.select2('open');
+                }
+            }
+
+            if (context === 'page') {
+                showBootstrapOrManual('#modal-xl-input-barang');
+                window.setTimeout(showLinkPicker, 350);
+            } else {
+                showLinkPicker();
+            }
+        }
+
+        function linkScannedCodeToExisting(uuidPersediaan) {
+            var code = pendingPembelianLinkCode;
+            if (!code || !uuidPersediaan) {
+                setPembelianKodeStatus('Pilih barang persediaan untuk menghubungkan kode.', 'warning', 'modal');
                 return;
             }
 
-            var $select = jQuery('<select>', {
-                id: 'pembelian-scan-candidate-select',
-                class: 'form-control'
-            });
-            candidates.forEach(function(candidate, index) {
-                jQuery('<option>', {
-                    value: String(index),
-                    text: formatLabelBarangComboboxModal(candidate)
-                }).appendTo($select);
-            });
-            var $choiceContent = jQuery('<div>');
-            jQuery('<p>').text('Kode ' + scannedCode + ' ditemukan pada beberapa barang. Pilih barang yang sesuai.')
-                .appendTo($choiceContent);
-            $choiceContent.append($select);
-
-            Swal.fire({
-                icon: 'question',
-                title: 'Pilih Barang',
-                html: $choiceContent.html(),
-                showCancelButton: true,
-                confirmButtonText: 'Pilih Barang',
-                cancelButtonText: 'Batal',
-                preConfirm: function() {
-                    var selectedIndex = Number(jQuery('#pembelian-scan-candidate-select').val());
-                    if (!isFinite(selectedIndex) || !candidates[selectedIndex]) {
-                        Swal.showValidationMessage('Pilih salah satu barang.');
-                        return false;
-                    }
-                    return selectedIndex;
-                }
-            }).then(function(result) {
-                if (!result.isConfirmed || !candidates[result.value]) {
-                    setPembelianKodeStatus('Pemilihan barang dibatalkan. Silakan pilih barang atau scan ulang.', 'warning');
+            var $select = jQuery('#pembelian-link-existing-select');
+            var $linkPanel = jQuery('#pembelian-link-existing-panel');
+            setPembelianKodeStatus('Menghubungkan kode ke barang persediaan...', 'muted', 'modal');
+            $select.prop('disabled', true);
+            jQuery.ajax({
+                url: "<?php echo site_url('tbl_pembelian/hubungkan_kode_barang_ajax'); ?>",
+                type: 'POST',
+                dataType: 'json',
+                data: {uuid_persediaan: uuidPersediaan, kode_barang: code},
+                headers: {'X-Requested-With': 'XMLHttpRequest'}
+            }).done(function(res) {
+                if (!res || !res.success || !res.data) {
+                    setPembelianKodeStatus((res && res.message) ? res.message : 'Kode barang gagal dihubungkan.', 'danger', 'modal');
                     return;
                 }
-                applyScannedBarangCandidate(candidates[result.value], scannedCode);
+
+                pendingPembelianLinkCode = '';
+                $linkPanel.hide();
+                $select.val('').trigger('change');
+                applyScannedBarangCandidate(res.data, code, 'modal');
+                refreshBarangOptions(res.data.uuid_select);
+            }).fail(function(xhr) {
+                var message = xhr.responseJSON && xhr.responseJSON.message
+                    ? xhr.responseJSON.message
+                    : 'Kode barang gagal dihubungkan. Silakan coba lagi.';
+                setPembelianKodeStatus(message, 'danger', 'modal');
+            }).always(function() {
+                $select.prop('disabled', false);
             });
         }
 
-        function cariBarangPembelianDenganKode(kode) {
+        function cariBarangPembelianDenganKode(kode, context) {
             if (!pembelianCanScanBarcode) {
                 return;
             }
-            kode = jQuery.trim(kode || jQuery('#pembelian-kode-scan').val() || '');
+            context = context || 'page';
+            var ui = getPembelianScanUi(context);
+            kode = jQuery.trim(kode || jQuery(ui.input).val() || '');
             if (kode === '') {
-                setPembelianKodeStatus('Masukkan atau scan kode barang terlebih dahulu.', 'warning');
-                jQuery('#pembelian-kode-scan').trigger('focus');
+                setPembelianKodeStatus('Masukkan atau scan kode barang terlebih dahulu.', 'warning', context);
+                jQuery(ui.input).trigger('focus');
                 return;
             }
 
-            jQuery('#pembelian-kode-scan').val(kode);
-            pembelianKodeManualOverride = true;
-            setPembelianKodeStatus('Mencari barang dengan kode ' + kode + '...', 'muted');
+            jQuery(ui.input).val(kode);
+            if (context === 'page') {
+                pembelianKodeManualOverride = true;
+            } else {
+                pendingPembelianLinkCode = '';
+                jQuery('#pembelian-link-existing-panel').hide();
+            }
+            jQuery(ui.results).empty();
+            setPembelianKodeStatus('Mencari barang dengan kode ' + kode + '...', 'muted', context);
 
             jQuery.ajax({
                 url: "<?php echo site_url('tbl_pembelian/cari_barang_by_kode_ajax'); ?>",
@@ -1880,24 +2468,24 @@ $get_list_data = $x_list_data;
                 headers: {'X-Requested-With': 'XMLHttpRequest'}
             }).done(function(res) {
                 if (!res || !res.success) {
-                    setPembelianKodeStatus((res && res.message) ? res.message : 'Pencarian barang gagal.', 'danger');
+                    setPembelianKodeStatus((res && res.message) ? res.message : 'Pencarian barang gagal.', 'danger', context);
                     return;
                 }
-                if (!res.found || !res.data) {
-                    if (res.found && res.candidates && res.candidates.length > 1) {
-                        tampilkanPilihanHasilScan(res.candidates, kode);
-                        return;
-                    }
-                    if (res.found && res.candidates && res.candidates.length === 1) {
-                        applyScannedBarangCandidate(res.candidates[0], kode);
-                        return;
-                    }
-                    setPembelianKodeStatus(res.message || 'Kode belum ditemukan. Pilih barang atau masukkan data barang baru.', 'warning');
+                if (res.found && res.candidates && res.candidates.length > 1) {
+                    tampilkanPilihanHasilScan(res.candidates, kode, context);
                     return;
                 }
-                applyScannedBarangCandidate(res.data, kode);
+                if (res.found && res.candidates && res.candidates.length === 1) {
+                    applyScannedBarangCandidate(res.candidates[0], kode, context);
+                    return;
+                }
+                if (res.found && res.data) {
+                    applyScannedBarangCandidate(res.data, kode, context);
+                    return;
+                }
+                tampilkanKodeBarangBelumAda(kode, context);
             }).fail(function() {
-                setPembelianKodeStatus('Pencarian kode barang gagal. Periksa koneksi lalu coba lagi.', 'danger');
+                setPembelianKodeStatus('Pencarian kode barang gagal. Periksa koneksi lalu coba lagi.', 'danger', context);
             });
         }
 
@@ -1944,7 +2532,9 @@ $get_list_data = $x_list_data;
             return pembelianZXingLibraryPromise;
         }
 
-        function stopPembelianBarcodeCamera(hidePanel) {
+        function stopPembelianBarcodeCamera(hidePanel, context) {
+            context = context || pembelianActiveCameraContext;
+            var ui = getPembelianScanUi(context);
             pembelianCameraRunning = false;
             if (pembelianZXingControls && typeof pembelianZXingControls.stop === 'function') {
                 pembelianZXingControls.stop();
@@ -1958,26 +2548,41 @@ $get_list_data = $x_list_data;
                 }
             }
 
-            var video = document.getElementById('pembelian-camera-video');
+            var video = document.querySelector(ui.video);
             if (video) {
+                if (video.srcObject && video.srcObject.getTracks) {
+                    video.srcObject.getTracks().forEach(function(track) {
+                        track.stop();
+                    });
+                }
                 video.pause();
                 video.srcObject = null;
             }
-            jQuery('#btn-pembelian-start-camera').show();
-            jQuery('#btn-pembelian-stop-camera').hide();
+            jQuery(ui.start).show();
+            jQuery(ui.stop).hide();
             if (hidePanel) {
-                jQuery('#pembelian-camera-panel').hide();
+                jQuery(ui.panel).hide();
             }
         }
 
-        function mulaiKameraBarcodePembelian() {
+        function mulaiKameraBarcodePembelian(context) {
             if (!pembelianCanScanBarcode) {
                 return;
             }
-            var panel = document.getElementById('pembelian-camera-panel');
-            var video = document.getElementById('pembelian-camera-video');
+            context = context || 'page';
+            if (pembelianCameraRunning) {
+                stopPembelianBarcodeCamera(true, pembelianActiveCameraContext);
+            }
+            pembelianActiveCameraContext = context;
+            var ui = getPembelianScanUi(context);
+            var panel = document.querySelector(ui.panel);
+            var video = document.querySelector(ui.video);
+            if (!panel || !video) {
+                setPembelianKodeStatus('Panel kamera tidak tersedia.', 'danger', context);
+                return;
+            }
             jQuery(panel).show();
-            setPembelianKodeStatus('Menghubungkan kamera...', 'muted');
+            setPembelianKodeStatus('Menghubungkan kamera...', 'muted', context);
 
             return loadPembelianZXingLibrary().then(function() {
                 return window.ZXingBrowser.BrowserCodeReader.listVideoInputDevices();
@@ -1991,8 +2596,8 @@ $get_list_data = $x_list_data;
                 }) || cameras[0];
                 pembelianZXingReader = new window.ZXingBrowser.BrowserMultiFormatReader();
                 pembelianCameraRunning = true;
-                jQuery('#btn-pembelian-start-camera').hide();
-                jQuery('#btn-pembelian-stop-camera').show();
+                jQuery(ui.start).hide();
+                jQuery(ui.stop).show();
                 return pembelianZXingReader.decodeFromConstraints({
                     video: {
                         deviceId: {exact: camera.deviceId},
@@ -2015,18 +2620,18 @@ $get_list_data = $x_list_data;
                     }
                     pembelianLastCameraCode = code;
                     pembelianLastCameraCodeAt = now;
-                    stopPembelianBarcodeCamera(true);
+                    stopPembelianBarcodeCamera(true, context);
                     if (document.fullscreenElement && document.exitFullscreen) {
                         document.exitFullscreen();
                     }
-                    cariBarangPembelianDenganKode(code);
+                    cariBarangPembelianDenganKode(code, context);
                 }).then(function(controls) {
                     pembelianZXingControls = controls;
-                    setPembelianKodeStatus('Arahkan kamera ke barcode atau QR code barang.', 'success');
+                    setPembelianKodeStatus('Arahkan kamera ke barcode atau QR code barang.', 'success', context);
                 });
             }).catch(function(error) {
-                stopPembelianBarcodeCamera(false);
-                setPembelianKodeStatus(error && error.message ? error.message : 'Kamera tidak dapat dijalankan.', 'danger');
+                stopPembelianBarcodeCamera(false, context);
+                setPembelianKodeStatus(error && error.message ? error.message : 'Kamera tidak dapat dijalankan.', 'danger', context);
             });
         }
 
@@ -2063,22 +2668,14 @@ $get_list_data = $x_list_data;
             var harga = jQuery.trim($opt.attr('data-harga-satuan') || '');
             var kode = jQuery.trim($opt.attr('data-kode-barang') || '');
             var nama = jQuery.trim($opt.attr('data-nama-barang') || '');
-            var kodeSaatIni = jQuery.trim($modal.find('#pembelian-kode-scan').val() || '');
+            var preserveManualCode = uuidBarang && pembelianManualCodeEditedUuid === String(uuidBarang);
+            var currentCode = jQuery.trim($modal.find('#pembelian-kode-opsional').val() || '');
 
             $modal.find('input[name="satuan"]').val(satuan);
             $modal.find('input[name="harga_satuan"]').val(harga ? formatHargaSatuanPembelian(harga, true) : '');
             $modal.find('#pembelian-nama-barang-scan').val(nama);
 
-            if (kode !== '') {
-                $modal.find('#pembelian-kode-scan').val(kode);
-                $modal.find('#pembelian-kode-opsional').val(kode);
-                pembelianKodeManualOverride = false;
-            } else if (!pembelianKodeManualOverride) {
-                $modal.find('#pembelian-kode-scan').val('');
-                $modal.find('#pembelian-kode-opsional').val('');
-            } else {
-                $modal.find('#pembelian-kode-scan').val(kodeSaatIni);
-            }
+            $modal.find('#pembelian-kode-opsional').val(preserveManualCode ? currentCode : kode);
             updatePembelianBarcodePreview();
         }
 
@@ -2091,10 +2688,7 @@ $get_list_data = $x_list_data;
                 $modal.find('input[name="satuan"]').val('');
                 $modal.find('input[name="harga_satuan"]').val('');
                 $modal.find('#pembelian-nama-barang-scan').val('');
-                if (!pembelianKodeManualOverride) {
-                    $modal.find('#pembelian-kode-scan').val('');
-                    $modal.find('#pembelian-kode-opsional').val('');
-                }
+                $modal.find('#pembelian-kode-opsional').val('');
                 updatePembelianBarcodePreview();
                 return;
             }
@@ -2537,6 +3131,32 @@ $get_list_data = $x_list_data;
             });
         };
 
+        function openModalInputBarangBaruDariScan(kode, context) {
+            context = context || 'page';
+            pendingScannedNewItemCode = kode;
+            pendingScannedNewItemContext = context;
+            shouldReopenBarangBeliModal = true;
+            jQuery(getPembelianScanUi(context).results).empty();
+            stopPembelianBarcodeCamera(true, context);
+
+            function showNewItemModal() {
+                loadInputBarangForm(function() {
+                    var kodeInput = document.getElementById('modal_kode_barang');
+                    if (kodeInput) {
+                        kodeInput.value = kode;
+                    }
+                    showBootstrapOrManual('#modal-input-barang-baru');
+                });
+            }
+
+            var $purchaseModal = jQuery('#modal-xl-input-barang');
+            if ($.fn.modal && $purchaseModal.hasClass('show')) {
+                $purchaseModal.one('hidden.bs.modal.pembelianScanNewItem', showNewItemModal).modal('hide');
+            } else {
+                showNewItemModal();
+            }
+        }
+
         window.openModalInputBarangBaruPembelianDariHalaman = function() {
             shouldReopenBarangBeliModal = false;
 
@@ -2547,10 +3167,24 @@ $get_list_data = $x_list_data;
 
         window.closeModalInputBarangBaruPembelian = function() {
             hideBootstrapOrManual('#modal-input-barang-baru');
-            if (shouldReopenBarangBeliModal && !$('#modal-xl-input-barang').hasClass('show')) {
+            if (shouldReopenBarangBeliModal && !$('#modal-xl-input-barang').hasClass('show') && !$.fn.modal) {
                 showBootstrapOrManual('#modal-xl-input-barang');
+                window.setTimeout(terapkanBarangBaruHasilScanJikaAda, 100);
             }
         };
+
+        function terapkanBarangBaruHasilScanJikaAda() {
+            if (!pendingScannedNewItemCandidate) {
+                return;
+            }
+            var candidate = pendingScannedNewItemCandidate;
+            var code = pendingScannedNewItemCode || candidate.kode_barang || '';
+            var context = pendingScannedNewItemContext;
+            pendingScannedNewItemCandidate = null;
+            pendingScannedNewItemCode = '';
+            pendingScannedNewItemContext = 'page';
+            applyScannedBarangCandidate(candidate, code, context);
+        }
 
         jQuery('#modal-input-barang-baru').on('shown.bs.modal', function(e) {
             if (e.target.id !== 'modal-input-barang-baru') {
@@ -2566,6 +3200,10 @@ $get_list_data = $x_list_data;
         $('#modal-input-barang-baru').on('hidden.bs.modal', function(e) {
             if (e.target.id !== 'modal-input-barang-baru') {
                 return;
+            }
+            if (!pendingScannedNewItemCandidate) {
+                pendingScannedNewItemCode = '';
+                pendingScannedNewItemContext = 'page';
             }
             if (shouldReopenBarangBeliModal) {
                 jQuery(document).off('focusin.modal');
@@ -2630,6 +3268,17 @@ $get_list_data = $x_list_data;
                 }
             }).done(function(res) {
                 if (res && res.success && res.data) {
+                    if (pendingScannedNewItemCode) {
+                        pendingScannedNewItemCandidate = {
+                            uuid_select: res.data.uuid_persediaan || res.data.uuid_barang || '',
+                            uuid_barang: res.data.uuid_barang || '',
+                            uuid_persediaan: res.data.uuid_persediaan || '',
+                            kode_barang: res.data.kode_barang || pendingScannedNewItemCode,
+                            nama_barang: res.data.nama_barang || '',
+                            satuan: res.data.satuan || '',
+                            harga_satuan: res.data.harga_satuan || ''
+                        };
+                    }
                     refreshBarangOptions(res.data.uuid_persediaan || res.data.uuid_barang).always(function() {
                         showInputBarangInfo(res.message || 'Barang berhasil ditambahkan.', 'success');
                         form[0].reset();
@@ -2678,12 +3327,12 @@ $get_list_data = $x_list_data;
         });
 
         jQuery(document).on('click', '#btn-cari-kode-pembelian', function() {
-            cariBarangPembelianDenganKode();
+            cariBarangPembelianDenganKode('', 'page');
         });
         jQuery(document).on('keydown', '#pembelian-kode-scan', function(e) {
             if (e.key === 'Enter') {
                 e.preventDefault();
-                cariBarangPembelianDenganKode();
+                cariBarangPembelianDenganKode('', 'page');
             }
         });
         jQuery(document).on('input', '#pembelian-kode-scan', function() {
@@ -2693,35 +3342,69 @@ $get_list_data = $x_list_data;
                 setPembelianKodeStatus('Masukkan atau scan kode barang terlebih dahulu.', 'muted');
             }
         });
+        jQuery(document).on('click', '#btn-cari-kode-pembelian-modal', function() {
+            cariBarangPembelianDenganKode('', 'modal');
+        });
+        jQuery(document).on('keydown', '#pembelian-modal-kode-scan', function(e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                cariBarangPembelianDenganKode('', 'modal');
+            }
+        });
         jQuery(document).on('click', '#btn-pembelian-start-camera', function() {
-            mulaiKameraBarcodePembelian();
+            mulaiKameraBarcodePembelian('page');
+        });
+        jQuery(document).on('click', '#btn-pembelian-start-camera-modal', function() {
+            mulaiKameraBarcodePembelian('modal');
         });
         jQuery(document).on('click', '#btn-pembelian-stop-camera', function() {
-            stopPembelianBarcodeCamera(true);
+            stopPembelianBarcodeCamera(true, 'page');
             if (document.fullscreenElement && document.exitFullscreen) {
                 document.exitFullscreen();
             }
-            setPembelianKodeStatus('Kamera ditutup.', 'muted');
+            setPembelianKodeStatus('Kamera ditutup.', 'muted', 'page');
         });
-        jQuery(document).on('click', '#btn-pembelian-camera-fullscreen', function() {
-            var panel = document.getElementById('pembelian-camera-panel');
+        jQuery(document).on('click', '#btn-pembelian-stop-camera-modal', function() {
+            stopPembelianBarcodeCamera(true, 'modal');
+            if (document.fullscreenElement && document.exitFullscreen) {
+                document.exitFullscreen();
+            }
+            setPembelianKodeStatus('Kamera ditutup.', 'muted', 'modal');
+        });
+        jQuery(document).on('click', '#btn-pembelian-camera-fullscreen, #btn-pembelian-camera-fullscreen-modal', function() {
+            var context = this.id.indexOf('-modal') !== -1 ? 'modal' : 'page';
+            var ui = getPembelianScanUi(context);
+            var panel = document.querySelector(ui.panel);
             if (!panel || !panel.requestFullscreen) {
-                setPembelianKodeStatus('Mode fullscreen tidak didukung browser ini.', 'warning');
+                setPembelianKodeStatus('Mode fullscreen tidak didukung browser ini.', 'warning', context);
                 return;
             }
             panel.requestFullscreen().catch(function() {
-                setPembelianKodeStatus('Mode fullscreen tidak dapat dibuka.', 'warning');
+                setPembelianKodeStatus('Mode fullscreen tidak dapat dibuka.', 'warning', context);
             });
         });
-        jQuery(document).on('click', '#btn-pembelian-camera-exit-fullscreen', function() {
+        jQuery(document).on('click', '#btn-pembelian-camera-exit-fullscreen, #btn-pembelian-camera-exit-fullscreen-modal', function() {
             if (document.fullscreenElement && document.exitFullscreen) {
                 document.exitFullscreen();
             }
         });
         document.addEventListener('fullscreenchange', function() {
-            var isFullscreen = document.fullscreenElement === document.getElementById('pembelian-camera-panel');
-            jQuery('#btn-pembelian-camera-fullscreen').toggle(!isFullscreen);
-            jQuery('#btn-pembelian-camera-exit-fullscreen').toggle(isFullscreen);
+            ['page', 'modal'].forEach(function(context) {
+                var ui = getPembelianScanUi(context);
+                var isFullscreen = document.fullscreenElement === document.querySelector(ui.panel);
+                jQuery(ui.fullscreen).toggle(!isFullscreen);
+                jQuery(ui.exitFullscreen).toggle(isFullscreen);
+            });
+        });
+        jQuery(document).on('click', '.btn-scan-link-existing', function() {
+            var context = jQuery(this).attr('data-scan-context') || 'page';
+            var ui = getPembelianScanUi(context);
+            startLinkExistingScan(jQuery(ui.input).val(), context);
+        });
+        jQuery(document).on('change', '#pembelian-link-existing-select', function() {
+            if (jQuery(this).val() && pendingPembelianLinkCode) {
+                linkScannedCodeToExisting(jQuery(this).val());
+            }
         });
         jQuery('#modal-xl-input-barang').on('show.bs.modal.pembelianFlow', function() {
             var $select = jQuery('#uuid_barang_beli');
@@ -2729,13 +3412,26 @@ $get_list_data = $x_list_data;
             setPembelianModeBarangDipilih(hasSelection);
             if (!hasSelection) {
                 pembelianKodeManualOverride = false;
-                jQuery('#pembelian-kode-scan, #pembelian-kode-opsional').val('');
-                setPembelianKodeStatus('Pindai kode atau masukkan manual, lalu tekan Cari Barang.', 'muted');
+                jQuery('#pembelian-kode-opsional').val('');
+                if (!pendingPembelianLinkCode) {
+                    jQuery('#pembelian-modal-kode-scan').val('');
+                    jQuery('#pembelian-modal-scan-results').empty();
+                    jQuery('#pembelian-link-existing-panel').hide();
+                    setPembelianKodeStatus('Arahkan kamera ke kode barang atau ketik kode.', 'muted', 'modal');
+                }
                 updatePembelianBarcodePreview();
             }
         });
+        jQuery('#modal-xl-input-barang').on('shown.bs.modal.pembelianScanNewItem', function() {
+            terapkanBarangBaruHasilScanJikaAda();
+        });
         jQuery('#modal-xl-input-barang').on('hidden.bs.modal', function() {
-            stopPembelianBarcodeCamera(true);
+            if (pembelianActiveCameraContext === 'modal') {
+                stopPembelianBarcodeCamera(true, 'modal');
+            }
+            if (jQuery('#pembelian-link-existing-panel').is(':hidden')) {
+                pendingPembelianLinkCode = '';
+            }
             if (document.fullscreenElement && document.exitFullscreen) {
                 document.exitFullscreen();
             }
