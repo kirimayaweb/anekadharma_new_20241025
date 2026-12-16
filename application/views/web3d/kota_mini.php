@@ -155,7 +155,7 @@
         }
         body.live-open #css3d-wrap { opacity: 0.15; }
         body.live-open.drag-nav { cursor: default; }
-        @media (max-width: 720px) {
+        @media (max-width: <?php echo mobile_view_max_width(); ?>) {
             :root { --hud-top: 90px; --hud-bottom: 120px; }
             .stats, .mode-bar { display: none; }
         }

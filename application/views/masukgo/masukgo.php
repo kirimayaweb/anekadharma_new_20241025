@@ -24,7 +24,7 @@
             display: none;
         }
 
-        @media (max-width: 767.98px) {
+        @media (max-width: <?php echo mobile_view_max_width(); ?>) {
             body.login-page {
                 position: relative;
                 display: flex;
@@ -438,7 +438,7 @@
             var loginCard = document.querySelector('.login-box-body');
             var borderTrail = document.getElementById('loginBorderTrailPath');
             function updateLoginBorderTrail() {
-                if (!loginCard || !borderTrail || !window.matchMedia('(max-width: 767.98px)').matches) return;
+                if (!loginCard || !borderTrail || !window.matchMedia('(max-width: <?php echo mobile_view_max_width(); ?>)').matches) return;
 
                 var bounds = loginCard.getBoundingClientRect();
                 var inset = 1.5;
