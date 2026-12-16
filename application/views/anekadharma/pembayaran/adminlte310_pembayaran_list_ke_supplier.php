@@ -452,6 +452,113 @@
         width: 100%;
         margin: 0 auto;
     }
+
+    @media (max-width: 767.98px) {
+        body.purchase-payment-supplier-page .content-header {
+            padding: 8px 12px;
+        }
+
+        body.purchase-payment-supplier-page .content {
+            padding: 0 10px 16px;
+        }
+
+        body.purchase-payment-supplier-page .content > .box {
+            margin: 0;
+            border: 0;
+            box-shadow: none;
+        }
+
+        body.purchase-payment-supplier-page .content > .box > .col-md-12 {
+            padding: 0;
+        }
+
+        body.purchase-payment-supplier-page .card-warning {
+            margin: 0;
+            border-radius: 10px;
+        }
+
+        body.purchase-payment-supplier-page .card-header {
+            padding: 12px 14px;
+        }
+
+        body.purchase-payment-supplier-page .card-body {
+            padding: 12px;
+        }
+
+        body.purchase-payment-supplier-page div.dataTables_wrapper {
+            width: 100%;
+            max-width: 100%;
+            overflow: hidden;
+        }
+
+        body.purchase-payment-supplier-page .dataTables_wrapper > .row {
+            margin-right: 0;
+            margin-left: 0;
+        }
+
+        body.purchase-payment-supplier-page .dataTables_wrapper .dataTables_length,
+        body.purchase-payment-supplier-page .dataTables_wrapper .dataTables_filter {
+            width: 100%;
+            padding: 0 0 8px;
+            text-align: left;
+        }
+
+        body.purchase-payment-supplier-page .dataTables_wrapper .dataTables_length label {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            white-space: nowrap;
+        }
+
+        body.purchase-payment-supplier-page .dataTables_wrapper .dataTables_filter label {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            width: 100%;
+        }
+
+        body.purchase-payment-supplier-page .dataTables_wrapper .dataTables_filter input {
+            flex: 1 1 auto;
+            min-width: 0;
+            max-width: 100%;
+            margin-left: 0;
+        }
+
+        body.purchase-payment-supplier-page .dataTables_scroll,
+        body.purchase-payment-supplier-page .dataTables_scrollHead,
+        body.purchase-payment-supplier-page .dataTables_scrollBody {
+            max-width: 100%;
+        }
+
+        body.purchase-payment-supplier-page .dataTables_scrollBody {
+            overflow-x: auto !important;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        body.purchase-payment-supplier-page .dataTables_wrapper .dataTables_info {
+            white-space: normal;
+        }
+
+        body.purchase-payment-supplier-page .dataTables_wrapper .dataTables_paginate {
+            display: flex;
+            justify-content: flex-start;
+            max-width: 100%;
+            overflow-x: auto;
+        }
+
+        body.purchase-payment-supplier-page .dataTables_wrapper .dataTables_paginate .pagination {
+            flex-wrap: nowrap;
+            white-space: nowrap;
+        }
+
+        body.purchase-payment-supplier-page #tglSPOPFreeze_wrapper .dtfc-fixed-left:nth-child(2),
+        body.purchase-payment-supplier-page #tglSPOPFreeze_wrapper .dtfc-fixed-left:nth-child(3) {
+            position: static !important;
+            left: auto !important;
+            right: auto !important;
+            z-index: auto !important;
+        }
+    }
 </style>
 
 <script src="<?php echo base_url();?>assets/offline-vendor/jquery/3.5.1/jquery.js"></script>

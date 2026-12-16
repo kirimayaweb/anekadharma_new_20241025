@@ -26,31 +26,17 @@
             <div class="col-md-12">
                 <div class="card card-warning">
                     <div class="card-header">
-                        <div class="row">
-                        </div>
-                        <div class="row">
-                            <div class="col-12">
-                                <div class="row">
-                                    <div class="col-12" text-align="center"> <strong>DATA BELANJA (PEMBAYARAN JASA)</strong></div>
-                                </div>
-
-
-                            </div>
-
-
-
-                        </div>
-
-
-
+                        <strong class="supplier-jasa-payment-title">
+                            <i class="fas fa-file-invoice-dollar mr-2" aria-hidden="true"></i>
+                            DATA BELANJA (PEMBAYARAN JASA)
+                        </strong>
                     </div>
 
-
-
-
                     <div class="card-body">
-
-                        <table id="tglSPOPFreeze" class="display nowrap" style="width:100%">
+                        <p class="supplier-jasa-payment-mobile-hint d-md-none">
+                            Ketuk ikon tambah pada baris untuk melihat rincian pembayaran.
+                        </p>
+                        <table id="tglSPOPFreeze" class="table table-hover table-striped w-100">
                             <thead>
                                 <tr>
                                     <th style="text-align:center" width="10px">No</th>
@@ -443,6 +429,24 @@
                             </tfoot>
                         </table>
 
+                        <div class="supplier-jasa-payment-mobile-summary d-md-none" aria-label="Ringkasan pembayaran jasa">
+                            <div>
+                                <span>Jumlah Tagihan</span>
+                                <strong><?php echo number_format($Total_pembelian, 2, ',', '.'); ?></strong>
+                            </div>
+                            <div>
+                                <span>Transfer</span>
+                                <strong><?php echo number_format($TOTAL_BAYAR_TRANSFER, 2, ',', '.'); ?></strong>
+                            </div>
+                            <div>
+                                <span>Kas Kecil</span>
+                                <strong><?php echo number_format($TOTAL_BAYAR_KAS_KECIL, 2, ',', '.'); ?></strong>
+                            </div>
+                            <div>
+                                <span>Kekurangan</span>
+                                <strong class="text-danger">-<?php echo number_format($Total_kekurangan, 2, ',', '.'); ?></strong>
+                            </div>
+                        </div>
 
                     </div>
                     <!-- /.card-body -->
@@ -459,6 +463,181 @@
     div.dataTables_wrapper {
         width: 100%;
         margin: 0 auto;
+    }
+
+    @media (max-width: 767.98px) {
+        body.purchase-jasa-payment-supplier-page {
+            background: #f1f5fb;
+        }
+
+        body.purchase-jasa-payment-supplier-page .content-wrapper {
+            background: linear-gradient(180deg, #f5f8fd 0%, #eef3fa 100%);
+        }
+
+        body.purchase-jasa-payment-supplier-page .content-header {
+            display: none;
+        }
+
+        body.purchase-jasa-payment-supplier-page section.content {
+            padding: 12px 10px 24px;
+        }
+
+        body.purchase-jasa-payment-supplier-page section.content > .box,
+        body.purchase-jasa-payment-supplier-page section.content > .box > .col-md-12 {
+            width: 100%;
+            margin: 0;
+            padding: 0;
+        }
+
+        body.purchase-jasa-payment-supplier-page .card-warning {
+            overflow: hidden;
+            margin-bottom: 14px;
+            border: 0;
+            border-radius: 15px;
+            box-shadow: 0 8px 22px rgba(24, 55, 96, 0.1);
+        }
+
+        body.purchase-jasa-payment-supplier-page .card-header {
+            padding: 14px;
+            font-size: 15px;
+            line-height: 1.4;
+        }
+
+        body.purchase-jasa-payment-supplier-page .card-body {
+            padding: 12px 10px;
+        }
+
+        body.purchase-jasa-payment-supplier-page .supplier-jasa-payment-mobile-hint {
+            margin: 0 0 8px;
+            color: #64748b;
+            font-size: 12px;
+        }
+
+        body.purchase-jasa-payment-supplier-page .dataTables_wrapper .row:first-child {
+            display: flex;
+            margin: 0 0 12px;
+            row-gap: 8px;
+        }
+
+        body.purchase-jasa-payment-supplier-page .dataTables_wrapper .row:first-child > div {
+            flex: 0 0 100%;
+            max-width: 100%;
+            padding: 0;
+        }
+
+        body.purchase-jasa-payment-supplier-page .dataTables_length label,
+        body.purchase-jasa-payment-supplier-page .dataTables_filter label {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            margin: 0;
+            white-space: nowrap;
+        }
+
+        body.purchase-jasa-payment-supplier-page .dataTables_filter {
+            text-align: left;
+        }
+
+        body.purchase-jasa-payment-supplier-page .dataTables_filter input {
+            flex: 1 1 auto;
+            width: auto !important;
+            min-width: 0;
+            margin: 0 !important;
+        }
+
+        body.purchase-jasa-payment-supplier-page .dataTables_length select {
+            margin: 0 !important;
+        }
+
+        body.purchase-jasa-payment-supplier-page table.dataTable {
+            width: 100% !important;
+            margin: 0 !important;
+        }
+
+        body.purchase-jasa-payment-supplier-page table.dataTable thead th,
+        body.purchase-jasa-payment-supplier-page table.dataTable tbody td {
+            padding: 9px 7px;
+            vertical-align: middle;
+        }
+
+        body.purchase-jasa-payment-supplier-page table.dataTable tbody td {
+            overflow-wrap: anywhere;
+        }
+
+        body.purchase-jasa-payment-supplier-page table.dataTable .btn {
+            display: inline-flex;
+            min-height: 34px;
+            align-items: center;
+            justify-content: center;
+            margin: 3px 2px;
+            white-space: normal;
+        }
+
+        body.purchase-jasa-payment-supplier-page table.dataTable tfoot {
+            display: none !important;
+        }
+
+        body.purchase-jasa-payment-supplier-page .dataTables_info {
+            padding-top: 12px;
+            font-size: 12px;
+        }
+
+        body.purchase-jasa-payment-supplier-page .dataTables_paginate {
+            padding-top: 8px;
+        }
+
+        body.purchase-jasa-payment-supplier-page .dataTables_paginate .pagination {
+            flex-wrap: wrap;
+            justify-content: center;
+            margin: 0;
+        }
+
+        body.purchase-jasa-payment-supplier-page table.dataTable.dtr-inline.collapsed > tbody > tr > td:first-child:before,
+        body.purchase-jasa-payment-supplier-page table.dataTable.dtr-inline.collapsed > tbody > tr > th:first-child:before {
+            top: 50%;
+            transform: translateY(-50%);
+        }
+
+        body.purchase-jasa-payment-supplier-page table.dataTable > tbody > tr.child ul.dtr-details {
+            display: block;
+            width: 100%;
+        }
+
+        body.purchase-jasa-payment-supplier-page table.dataTable > tbody > tr.child ul.dtr-details > li {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px 8px;
+            padding: 8px 0;
+        }
+
+        body.purchase-jasa-payment-supplier-page .supplier-jasa-payment-mobile-summary {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 8px;
+            margin-top: 12px;
+        }
+
+        body.purchase-jasa-payment-supplier-page .supplier-jasa-payment-mobile-summary > div {
+            display: flex;
+            min-width: 0;
+            flex-direction: column;
+            gap: 5px;
+            padding: 11px;
+            border: 1px solid #e3eaf3;
+            border-radius: 12px;
+            background: #f8fafc;
+        }
+
+        body.purchase-jasa-payment-supplier-page .supplier-jasa-payment-mobile-summary span {
+            color: #64748b;
+            font-size: 12px;
+        }
+
+        body.purchase-jasa-payment-supplier-page .supplier-jasa-payment-mobile-summary strong {
+            color: #20344d;
+            font-size: 13px;
+            overflow-wrap: anywhere;
+        }
     }
 </style>
 

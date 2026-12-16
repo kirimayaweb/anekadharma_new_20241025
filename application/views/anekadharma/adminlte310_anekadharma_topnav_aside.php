@@ -351,6 +351,8 @@ scratch. This page gets rid of all links and provides the needed markup only.
     && $current_method === 'pecah_satuan';
   $is_pembelian_pecah_satuan_proses_page = $current_controller === 'tbl_pembelian'
     && $current_method === 'pecah_satuan_proses';
+  $is_pembelian_pembayaran_supplier_page = $current_controller === 'tbl_pembelian'
+    && $current_method === 'pembayaran_ke_supplier';
   $is_pembelian_uraian_page = $current_controller === 'tbl_pembelian'
     && in_array($current_method, array('create_add_uraian', 'create_add_uraian_update'), true);
   $is_pembelian_create_page = $current_controller === 'tbl_pembelian'
@@ -361,9 +363,15 @@ scratch. This page gets rid of all links and provides the needed markup only.
     && in_array($current_method, array('', 'index', 'cari_between_date'), true);
   $is_pembelian_jasa_create_page = $current_controller === 'tbl_pembelian_jasa'
     && $current_method === 'create';
-  $use_mobile_menu = $is_dashboard_page || $is_sys_unit_produk_page || $is_sys_unit_produk_create_produksi_page || $is_persediaan_page || $is_penjualan_list_page || $is_penjualan_jasa_list_page || $is_penjualan_jasa_create_page || $is_penjualan_jasa_input_jasa_page || $is_penjualan_create_page || $is_penjualan_input_barang_page || $is_pembelian_pecah_satuan_page || $is_pembelian_pecah_satuan_proses_page || $is_pembelian_uraian_page || $is_pembelian_create_page || $is_pembelian_list_page || $is_pembelian_jasa_list_page || $is_pembelian_jasa_create_page;
+  $is_pembayaran_dari_konsumen_page = $current_controller === 'tbl_pembelian'
+    && $current_method === 'pembayaran_dari_konsumen';
+  $is_bea_operasional_list_page = $current_controller === 'tbl_bea_operasional'
+    && in_array($current_method, array('', 'index'), true);
+  $is_pembelian_jasa_pembayaran_supplier_page = $current_controller === 'tbl_pembelian_jasa'
+    && $current_method === 'pembayaran_ke_supplier';
+  $use_mobile_menu = $is_dashboard_page || $is_sys_unit_produk_page || $is_sys_unit_produk_create_produksi_page || $is_persediaan_page || $is_penjualan_list_page || $is_penjualan_jasa_list_page || $is_penjualan_jasa_create_page || $is_penjualan_jasa_input_jasa_page || $is_penjualan_create_page || $is_penjualan_input_barang_page || $is_pembelian_pecah_satuan_page || $is_pembelian_pecah_satuan_proses_page || $is_pembelian_pembayaran_supplier_page || $is_pembelian_uraian_page || $is_pembelian_create_page || $is_pembelian_list_page || $is_pembelian_jasa_list_page || $is_pembelian_jasa_create_page || $is_pembayaran_dari_konsumen_page || $is_bea_operasional_list_page || $is_pembelian_jasa_pembayaran_supplier_page;
 ?>
-<body class="hold-transition layout-top-nav<?php echo $is_dashboard_page ? ' dashboard-page' : ''; ?><?php echo $is_sys_unit_produk_page ? ' sys-unit-produk-page' : ''; ?><?php echo $is_sys_unit_produk_create_produksi_page ? ' sys-unit-produk-create-page' : ''; ?><?php echo $is_persediaan_page ? ' persediaan-page' : ''; ?><?php echo $is_penjualan_list_page ? ' penjualan-list-page' : ''; ?><?php echo $is_penjualan_jasa_list_page ? ' penjualan-jasa-list-page' : ''; ?><?php echo $is_penjualan_jasa_create_page ? ' penjualan-jasa-create-page' : ''; ?><?php echo $is_penjualan_jasa_input_jasa_page ? ' penjualan-jasa-input-jasa-page' : ''; ?><?php echo $is_penjualan_create_page ? ' penjualan-create-page' : ''; ?><?php echo $is_penjualan_input_barang_page ? ' penjualan-input-barang-page' : ''; ?><?php echo $is_pembelian_pecah_satuan_page ? ' purchase-pecah-satuan-page' : ''; ?><?php echo $is_pembelian_pecah_satuan_proses_page ? ' purchase-pecah-satuan-proses-page' : ''; ?><?php echo $is_pembelian_uraian_page ? ' purchase-uraian-page' : ''; ?><?php echo $is_pembelian_create_page ? ' purchase-create-page' : ''; ?><?php echo $is_pembelian_list_page ? ' purchase-list-page' : ''; ?><?php echo $is_pembelian_jasa_list_page ? ' purchase-jasa-list-page' : ''; ?><?php echo $is_pembelian_jasa_create_page ? ' purchase-jasa-create-page' : ''; ?><?php echo $use_mobile_menu ? ' mobile-menu-page' : ''; ?>">
+<body class="hold-transition layout-top-nav<?php echo $is_dashboard_page ? ' dashboard-page' : ''; ?><?php echo $is_sys_unit_produk_page ? ' sys-unit-produk-page' : ''; ?><?php echo $is_sys_unit_produk_create_produksi_page ? ' sys-unit-produk-create-page' : ''; ?><?php echo $is_persediaan_page ? ' persediaan-page' : ''; ?><?php echo $is_penjualan_list_page ? ' penjualan-list-page' : ''; ?><?php echo $is_penjualan_jasa_list_page ? ' penjualan-jasa-list-page' : ''; ?><?php echo $is_penjualan_jasa_create_page ? ' penjualan-jasa-create-page' : ''; ?><?php echo $is_penjualan_jasa_input_jasa_page ? ' penjualan-jasa-input-jasa-page' : ''; ?><?php echo $is_penjualan_create_page ? ' penjualan-create-page' : ''; ?><?php echo $is_penjualan_input_barang_page ? ' penjualan-input-barang-page' : ''; ?><?php echo $is_pembelian_pecah_satuan_page ? ' purchase-pecah-satuan-page' : ''; ?><?php echo $is_pembelian_pecah_satuan_proses_page ? ' purchase-pecah-satuan-proses-page' : ''; ?><?php echo $is_pembelian_pembayaran_supplier_page ? ' purchase-payment-supplier-page' : ''; ?><?php echo $is_pembelian_uraian_page ? ' purchase-uraian-page' : ''; ?><?php echo $is_pembelian_create_page ? ' purchase-create-page' : ''; ?><?php echo $is_pembelian_list_page ? ' purchase-list-page' : ''; ?><?php echo $is_pembelian_jasa_list_page ? ' purchase-jasa-list-page' : ''; ?><?php echo $is_pembelian_jasa_create_page ? ' purchase-jasa-create-page' : ''; ?><?php echo $is_pembayaran_dari_konsumen_page ? ' customer-payment-list-page' : ''; ?><?php echo $is_bea_operasional_list_page ? ' bea-operasional-list-page' : ''; ?><?php echo $is_pembelian_jasa_pembayaran_supplier_page ? ' purchase-jasa-payment-supplier-page' : ''; ?><?php echo $use_mobile_menu ? ' mobile-menu-page' : ''; ?>">
   <div class="wrapper">
 
     <!-- Navbar -->
@@ -781,14 +789,27 @@ scratch. This page gets rid of all links and provides the needed markup only.
     $(document).ready(function() {
       var $table = $('#tglSPOPFreeze');
       if ($table.length && $.fn.DataTable && !$table.is('[data-skip-layout-datatable="true"]')) {
+        var isMobileSupplierJasaPayments = $('body').hasClass('purchase-jasa-payment-supplier-page')
+          && window.matchMedia('(max-width: 767.98px)').matches;
         var table = $table.DataTable({
-          scrollX: true,
-          scrollY: "700px",
-          scrollCollapse: true,
+          responsive: isMobileSupplierJasaPayments,
+          autoWidth: !isMobileSupplierJasaPayments,
+          scrollX: !isMobileSupplierJasaPayments,
+          scrollY: isMobileSupplierJasaPayments ? false : "700px",
+          scrollCollapse: !isMobileSupplierJasaPayments,
           paging: true,
+          columnDefs: isMobileSupplierJasaPayments ? [
+            { responsivePriority: 1, targets: 1 },
+            { responsivePriority: 2, targets: 3 },
+            { responsivePriority: 3, targets: 2 },
+            { responsivePriority: 4, targets: 7 },
+            { responsivePriority: 5, targets: 8 },
+            { responsivePriority: 6, targets: 0 },
+            { responsivePriority: 7, targets: [4, 5, 6] }
+          ] : []
         });
 
-        if ($.fn.dataTable && $.fn.dataTable.FixedColumns) {
+        if (!isMobileSupplierJasaPayments && $.fn.dataTable && $.fn.dataTable.FixedColumns) {
           initializeFixedColumnsIfTableExists(table, {
             leftColumns: 3,
           });
