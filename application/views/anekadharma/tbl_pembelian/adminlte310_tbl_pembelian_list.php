@@ -1356,14 +1356,10 @@
     #tbl-kode-barang td:nth-child(1),
     #tbl-kode-barang th:nth-child(2),
     #tbl-kode-barang td:nth-child(2) {
-        position: sticky;
-        z-index: 3;
-        background: #fff;
+        position: static;
+        z-index: auto;
+        background: transparent;
     }
-    #tbl-kode-barang th:nth-child(1),
-    #tbl-kode-barang td:nth-child(1) { left: 0; }
-    #tbl-kode-barang th:nth-child(2),
-    #tbl-kode-barang td:nth-child(2) { left: 48px; }
     #kode-barang-detail-barcode img, #kode-barang-detail-qrcode img { max-width: 100%; max-height: 150px; }
     #tbl-kode-barang .kode-barang-edit { min-width: 78px; }
     .pembelian-scan-card {
@@ -1483,12 +1479,25 @@
             -webkit-overflow-scrolling: touch;
         }
         #tab-kode-barang table.dataTable {
-            min-width: 760px;
-            width: 760px !important;
+            min-width: 680px;
+            width: 680px !important;
         }
         #tbl-kode-barang th,
         #tbl-kode-barang td {
             white-space: nowrap;
+            padding: 4px 6px !important;
+            font-size: 11px;
+        }
+        #tbl-kode-barang .kode-barang-edit {
+            min-width: 0;
+            height: 24px;
+            padding: 2px 6px;
+            font-size: 10px;
+            line-height: 18px;
+        }
+        #tbl-kode-barang img.kode-barang-thumb {
+            width: 72px;
+            max-height: 44px;
         }
         .pembelian-scan-card { padding: 0.85rem; border-radius: 13px; }
         .pembelian-scan-card .input-group { flex-wrap: wrap; }
