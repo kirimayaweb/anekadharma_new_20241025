@@ -97,15 +97,6 @@
             'badge_class' => 'badge-secondary',
         ),
     );
-    if ($pembelian_can_view_verifikasi) {
-        $pembelian_main_tabs[] = array(
-            'tab_id' => 'tab-pembelian-verifikasi',
-            'link_id' => 'tab-pembelian-verifikasi-link',
-            'label' => 'Data Verifikasi',
-            'count' => (int) $pembelian_count_belum_persediaan,
-            'badge_class' => 'badge-warning',
-        );
-    }
     $pembelian_main_tabs[] = array(
         'tab_id' => 'tab-kode-barang',
         'link_id' => 'tab-kode-barang-link',
@@ -115,6 +106,15 @@
         'kode_sudah' => 0,
         'kode_belum' => 0,
     );
+    if ($pembelian_can_view_verifikasi) {
+        $pembelian_main_tabs[] = array(
+            'tab_id' => 'tab-pembelian-verifikasi',
+            'link_id' => 'tab-pembelian-verifikasi-link',
+            'label' => 'Data Verifikasi',
+            'count' => (int) $pembelian_count_belum_persediaan,
+            'badge_class' => 'badge-warning',
+        );
+    }
 
     ?>
 
@@ -797,6 +797,7 @@
                     <div class="pembelian-camera-toolbar">
                         <span class="pembelian-camera-instruction">Posisikan barcode atau QR di dalam kotak</span>
                         <div>
+                            <button type="button" class="btn btn-sm btn-light" id="kode-barang-camera-flash" aria-pressed="false" style="display:none;">Nyalakan flash</button>
                             <button type="button" class="btn btn-sm btn-light" id="kode-barang-stop-camera">Tutup kamera</button>
                             <button type="button" class="btn btn-sm btn-light" id="kode-barang-camera-fullscreen">Fullscreen</button>
                         </div>
@@ -804,6 +805,12 @@
                     <div class="pembelian-camera-viewport">
                         <video id="kode-barang-camera-video" autoplay muted playsinline></video>
                         <div class="pembelian-camera-guide" aria-hidden="true"></div>
+                        <div class="pembelian-camera-guide-text" aria-hidden="true">Silahkan scan barcode atau QR code di dalam kotak kuning</div>
+                        <div class="kode-barang-fullscreen-controls">
+                            <button type="button" class="btn btn-light btn-sm" id="kode-barang-exit-fullscreen">
+                                <i class="fa fa-arrow-left mr-1"></i> Kembali
+                            </button>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -1450,6 +1457,26 @@
         box-shadow: 0 0 0 999px rgba(0, 0, 0, 0.16);
         pointer-events: none;
     }
+    .pembelian-camera-guide-text {
+        position: absolute;
+        z-index: 4;
+        top: 8px;
+        left: 50%;
+        width: max-content;
+        max-width: calc(100% - 20px);
+        transform: translateX(-50%);
+        padding: 4px 8px;
+        border-radius: 6px;
+        background: rgba(17, 24, 39, 0.58);
+        color: rgba(255, 255, 255, 0.78);
+        font-size: 10px;
+        line-height: 1.25;
+        text-align: center;
+        pointer-events: none;
+    }
+    .kode-barang-fullscreen-controls {
+        display: none;
+    }
     #kode-barang-camera-panel:fullscreen {
         position: fixed;
         inset: 0;
@@ -1470,6 +1497,33 @@
         max-height: none;
         min-height: 0;
         border-radius: 0;
+    }
+    #kode-barang-camera-panel:fullscreen .pembelian-camera-toolbar {
+        display: none;
+    }
+    #kode-barang-camera-panel:fullscreen .pembelian-camera-guide {
+        height: 38%;
+        border: 3px solid #d9f36a;
+        box-shadow: 0 0 0 999px rgba(0, 0, 0, 0.20);
+    }
+    #kode-barang-camera-panel:fullscreen .pembelian-camera-guide-text {
+        top: max(12px, env(safe-area-inset-top));
+    }
+    #kode-barang-camera-panel:fullscreen .kode-barang-fullscreen-controls {
+        position: absolute;
+        z-index: 6;
+        bottom: max(18px, env(safe-area-inset-bottom));
+        left: 50%;
+        display: block;
+        transform: translateX(-50%);
+    }
+    #kode-barang-camera-panel:fullscreen #kode-barang-exit-fullscreen {
+        min-height: 42px;
+        padding: 8px 16px;
+        border: 1px solid rgba(255, 255, 255, 0.45);
+        background: rgba(17, 24, 39, 0.82);
+        color: #fff;
+        box-shadow: 0 4px 18px rgba(0, 0, 0, 0.35);
     }
     @media (max-width: 767.98px) {
         #tab-kode-barang .dataTables_wrapper {
@@ -1712,6 +1766,10 @@
     }
 
     function stopCamera() {
+        var activeTrack = getKodeBarangVideoTrack();
+        if (activeTrack && typeof activeTrack.applyConstraints === 'function') {
+            activeTrack.applyConstraints({advanced: [{torch: false}]}).catch(function() {});
+        }
         if (zxingControls && zxingControls.stop) {
             try { zxingControls.stop(); } catch(e) {}
         }
@@ -1738,7 +1796,54 @@
         return zxingPromise;
     }
 
+    function getKodeBarangVideoTrack() {
+        var video = document.getElementById('kode-barang-camera-video');
+        if (!video || !video.srcObject || typeof video.srcObject.getVideoTracks !== 'function') {
+            return null;
+        }
+        var tracks = video.srcObject.getVideoTracks();
+        return tracks.length ? tracks[0] : null;
+    }
+
+    function prepareKodeBarangCamera() {
+        var video = document.getElementById('kode-barang-camera-video');
+        var $flash = $('#kode-barang-camera-flash');
+        $flash.hide().prop('disabled', false).attr('aria-pressed', 'false').text('Nyalakan flash');
+
+        if (video && typeof video.setAttribute === 'function') {
+            video.setAttribute('playsinline', 'true');
+        }
+
+        var track = getKodeBarangVideoTrack();
+        if (!track) return;
+
+        if (typeof track.getCapabilities === 'function' && typeof track.applyConstraints === 'function') {
+            try {
+                var capabilities = track.getCapabilities();
+                if (capabilities.focusMode && capabilities.focusMode.indexOf('continuous') !== -1) {
+                    track.applyConstraints({advanced: [{focusMode: 'continuous'}]}).catch(function() {});
+                }
+                var torchSupported = capabilities.torch === true
+                    || (Array.isArray(capabilities.torch) && capabilities.torch.indexOf(true) !== -1)
+                    || (Array.isArray(capabilities.torch) && capabilities.torch.indexOf(false) !== -1);
+                if (torchSupported) {
+                    $flash.show();
+                    track.applyConstraints({advanced: [{torch: true}]}).then(function() {
+                        $flash.attr('aria-pressed', 'true').text('Matikan flash');
+                        $('#kode-barang-camera-modal-status').text('Lampu flash menyala. Posisikan kode di dalam kotak kuning.');
+                    }).catch(function(error) {
+                        $flash.attr('aria-pressed', 'false').text('Nyalakan flash');
+                        $('#kode-barang-camera-modal-status').text('Lampu flash tidak dapat dinyalakan otomatis. Gunakan tombol flash.');
+                    });
+                }
+            } catch (error) {}
+        }
+    }
+
     function startCamera() {
+        if (typeof window.primeBarcodeScanAudio === 'function') {
+            window.primeBarcodeScanAudio();
+        }
         $('#kode-barang-camera-modal').modal('show');
         loadZXing().then(function() {
             if (!window.ZXingBrowser.BrowserMultiFormatReader) throw new Error('Reader tidak tersedia');
@@ -1752,9 +1857,13 @@
                 function(result, error) {
                     if (result) {
                         var code = $.trim(result.getText());
+                        if (!code) return;
                         $('#kode-barang-detail-kode').val(code);
                         $('#kode-barang-detail-kode-scan').val(code);
                         $('#kode-barang-camera-modal-status').text('Kode berhasil dipindai: ' + code);
+                        if (typeof window.playBarcodeScanBeep === 'function') {
+                            window.playBarcodeScanBeep();
+                        }
                         stopCamera();
                         loadDetailPreview();
                         $('#kode-barang-camera-modal').modal('hide');
@@ -1763,6 +1872,9 @@
             );
         }).then(function(controls) {
             zxingControls = controls;
+            setTimeout(prepareKodeBarangCamera, 300);
+            setTimeout(prepareKodeBarangCamera, 900);
+            setTimeout(prepareKodeBarangCamera, 1800);
         }).catch(function(error) {
             $('#kode-barang-camera-status').text(error.message || 'Kamera tidak dapat digunakan.');
             $('#kode-barang-camera-modal-status').text(error.message || 'Kamera tidak dapat digunakan.');
@@ -1825,10 +1937,33 @@
     $('#kode-barang-camera-facing').on('change', function() {
         if ($('#kode-barang-camera-modal').hasClass('show')) startCamera();
     });
+    $('#kode-barang-camera-flash').on('click', function() {
+        var track = getKodeBarangVideoTrack();
+        if (!track || typeof track.applyConstraints !== 'function') {
+            $('#kode-barang-camera-modal-status').text('Flash tidak didukung oleh kamera ini.');
+            return;
+        }
+        var $button = $(this);
+        var enableFlash = $button.attr('aria-pressed') !== 'true';
+        $button.prop('disabled', true);
+        track.applyConstraints({advanced: [{torch: enableFlash}]}).then(function() {
+            $button.attr('aria-pressed', enableFlash ? 'true' : 'false')
+                .text(enableFlash ? 'Matikan flash' : 'Nyalakan flash')
+                .prop('disabled', false);
+            $('#kode-barang-camera-modal-status').text(enableFlash ? 'Flash kamera dinyalakan.' : 'Flash kamera dimatikan.');
+        }).catch(function() {
+            $button.prop('disabled', false);
+            $('#kode-barang-camera-modal-status').text('Flash tidak dapat diubah pada kamera ini.');
+        });
+    });
     $('#kode-barang-camera-fullscreen').on('click', function() {
         var panel = document.getElementById('kode-barang-camera-panel');
         if (panel && panel.requestFullscreen) panel.requestFullscreen();
         else if (panel && panel.webkitRequestFullscreen) panel.webkitRequestFullscreen();
+    });
+    $('#kode-barang-exit-fullscreen').on('click', function() {
+        if (document.exitFullscreen) document.exitFullscreen();
+        else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
     });
 
     $(document).on('click', '.kode-barang-barcode, .kode-barang-qrcode, .kode-detail-preview', function() {
