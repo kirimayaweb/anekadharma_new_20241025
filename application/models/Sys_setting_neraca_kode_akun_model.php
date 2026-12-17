@@ -106,6 +106,7 @@ class Sys_setting_neraca_kode_akun_model extends CI_Model
             'utang_pajak' => array('label' => 'Utang Pajak', 'group' => 'utang_usaha'),
             'piutang_usaha' => array('label' => 'Piutang Usaha', 'group' => 'PIUTANGUSAHA'),
             'utang_lain_lain' => array('label' => 'Utang Lain-lain', 'group' => 'utang_lain_lain'),
+            'utang_bank' => array('label' => 'Utang Bank', 'group' => 'utang_bank'),
             'piutang_non_usaha' => array('label' => 'Piutang Non Usaha', 'group' => 'PIUTANGUSAHA'),
             'persediaan' => array('label' => 'Persediaan', 'group' => 'PERSEDIAAN'),
             'uang_muka_pajak' => array('label' => 'Uang Muka Pajak', 'group' => 'uang_muka_pajak'),

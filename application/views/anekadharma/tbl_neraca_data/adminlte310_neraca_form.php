@@ -695,7 +695,7 @@
 																																																																	?>" width: 50px; /> -->
 
 
-												<input type="tel" pattern="[0-9(,)]{15}" name="input_box" id="input_box" onchange="setTwoNumberDecimal" min="0" max="10" step="0,25" value="<?php
+												<input type="tel" pattern="[0-9(,)]{15}" name="input_box" id="utang_usaha" onchange="setTwoNumberDecimal" min="0" max="10" step="0,25" value="<?php
 																																															// echo str_replace('.', ',', $data_tbl_neraca_data->utang_usaha);
 
 																																															echo number_format($data_tbl_neraca_data->utang_usaha, 2, ',', '.');
@@ -788,7 +788,7 @@
 																																																																?>" width: 50px; /> -->
 
 
-												<input type="tel" pattern="[0-9(,)]{15}" name="input_box" id="input_box" onchange="setTwoNumberDecimal" min="0" max="10" step="0,25" value="<?php
+												<input type="tel" pattern="[0-9(,)]{15}" name="input_box" id="utang_pajak" onchange="setTwoNumberDecimal" min="0" max="10" step="0,25" value="<?php
 																																															// echo str_replace('.', ',', $data_tbl_neraca_data->utang_pajak);
 
 																																															echo number_format($data_tbl_neraca_data->utang_pajak, 2, ',', '.');
@@ -854,41 +854,11 @@
 
 								<th style="font-size:0.550em; text-align:left; width: 10px;border: 1px solid black;border-top:none;border-bottom:none;  border-right:none;  border-collapse: collapse;" colspan="25" class="neraca-col-gap"></th>
 
-								<th style="font-size: 0.550em;text-align:left; width: 300px;border: 1px solid black;border-top:none;border-bottom:none;  border-right:none;border-left:none;  border-collapse: collapse;" colspan="250" class="neraca-col-label"><?php echo neraca_render_label_keterangan('utang_lain_lain'); ?></th>
+								<th style="font-size: 0.550em;text-align:left; width: 300px;border: 1px solid black;border-top:none;border-bottom:none;  border-right:none;border-left:none;  border-collapse: collapse;" colspan="250" class="neraca-col-label"></th>
 
-								<th style="font-size:0.550em; text-align:left; width: 20px;border: 1px solid black; border-top:none;border-bottom:none; border-right:none;border-left:none;  border-collapse: collapse;" colspan="25" class="neraca-col-rp">Rp.</th>
+								<th style="font-size:0.550em; text-align:left; width: 20px;border: 1px solid black; border-top:none;border-bottom:none; border-right:none;border-left:none;  border-collapse: collapse;" colspan="25" class="neraca-col-rp"></th>
 
 								<th style="font-size:0.550em; text-align:right; border-top:none;border-bottom:none; width: 150px;border: 1px solid black;border-top:none;border-bottom:none;  border-right:none;border-left:none;  border-collapse: collapse;" colspan="195" class="neraca-col-input">
-									<strong>
-
-
-										<div class="row" align="left" style="color:#f9032f;text-align:left;">
-											<div class="neraca-calc-legacy" style="display:none;"><?php echo neraca_system_total_value('utang_lain_lain', isset($neraca_system_totals) ? $neraca_system_totals : array()); ?></div>
-											<div class="sm-4">
-
-
-												<form action="<?php echo $action . '/utang_lain_lain'; ?>" method="post" class="neraca-kode-akun-form" data-field-neraca="utang_lain_lain">
-
-													<!-- <input type="text" class="form-control uang" onkeyup="sum_total_utang_lancar();" name="input_box" id="input_box" placeholder="" style="font-size:1vw;font-weight: bold;text-align:right;color:red;" value="<?php //echo $data_tbl_neraca_data->utang_lain_lain; 
-																																																																	?>" width: 50px; /> -->
-
-
-													<input type="tel" pattern="[0-9(,)]{15}" name="input_box" id="input_box" onchange="setTwoNumberDecimal" min="0" max="10" step="0,25" value="<?php
-																																																// echo str_replace('.', ',', $data_tbl_neraca_data->utang_lain_lain);
-
-																																																echo number_format($data_tbl_neraca_data->utang_lain_lain, 2, ',', '.');
-																																																$TOTAL_UTANG_LANCAR = $TOTAL_UTANG_LANCAR + $data_tbl_neraca_data->utang_lain_lain;
-																																																?>" style="font-size:1.1vw;font-weight: bold;text-align:right;color:black;" />
-
-
-
-																																		<button type="button" class="btn btn-warning btn-xs btn-neraca-get-kode-akun-form" style="white-space:nowrap;margin-left:2px;" onclick="return (window.neracaOpenSettingKodeAkun ? neracaOpenSettingKodeAkun(this) : false);"><i class="fa fa-cog"></i> Setting Kode Akun</button>
-																					<button type="submit" class="btn btn-success btn-xs">Simpan </button>
-												</form>
-											</div>
-										</div>
-
-									</strong>
 								</th>
 
 								<th style="font-size:0.550em; text-align:left; width: 20px;border: 1px solid black;  border-left:none; border-top:none;border-bottom:none; border-collapse: collapse;" colspan="5" class="neraca-col-center"></th>
@@ -948,7 +918,7 @@
 												<!-- <input type="text" class="form-control uang" onkeyup="sum_total_utang_lancar();" name="input_box" id="input_box" placeholder="" style="font-size:1vw;font-weight: bold;text-align:right;color:red;" value="<?php //echo $data_tbl_neraca_data->piutang_non_usaha;
 																																																																?>" width: 50px; /> -->
 
-												<input type="tel" pattern="[0-9(,)]{15}" name="input_box" id="input_box" onchange="setTwoNumberDecimal" min="0" max="10" step="0,25" value="<?php
+												<input type="tel" pattern="[0-9(,)]{15}" name="input_box" id="total_utang_lancar" onchange="setTwoNumberDecimal" min="0" max="10" step="0,25" value="<?php
 
 																																															// echo $TOTAL_UTANG_LANCAR; 
 																																															echo number_format($TOTAL_UTANG_LANCAR, 2, ',', '.');
@@ -1302,7 +1272,7 @@
 												<!-- <input type="text" class="form-control uang" onkeyup="sum_total_utang_lancar();" name="input_box" id="input_box" placeholder="" style="font-size:1vw;font-weight: bold;text-align:right;color:red;" value="<?php //echo $data_tbl_neraca_data->utang_afiliasi;
 																																																																?>" width: 50px; /> -->
 
-												<input type="tel" pattern="[0-9(,)]{15}" name="input_box" id="input_box" onchange="setTwoNumberDecimal" min="0" max="10" step="0,25" value="<?php
+												<input type="tel" pattern="[0-9(,)]{15}" name="input_box" id="utang_afiliasi" onchange="setTwoNumberDecimal" min="0" max="10" step="0,25" value="<?php
 																																															// echo str_replace('.', ',', $data_tbl_neraca_data->utang_afiliasi);
 
 																																															echo number_format($data_tbl_neraca_data->utang_afiliasi, 2, ',', '.');
@@ -1379,22 +1349,24 @@
 
 								<th style="font-size:0.550em; text-align:left; width: 10px;border: 1px solid black;border-top:none;border-bottom:none;  border-right:none;  border-collapse: collapse;" colspan="25" class="neraca-col-gap"></th>
 
-								<th style="font-size: 0.550em;text-align:left; width: 300px;border: 1px solid black;border-top:none;border-bottom:none;  border-right:none;border-left:none;  border-collapse: collapse;" colspan="250" class="neraca-col-label">Total Utang</th>
+								<th style="font-size: 0.550em;text-align:left; width: 300px;border: 1px solid black;border-top:none;border-bottom:none;  border-right:none;border-left:none;  border-collapse: collapse;" colspan="250" class="neraca-col-label"><?php echo neraca_render_label_keterangan('utang_bank'); ?></th>
 
 								<th style="font-size:0.550em; text-align:left; width: 20px;border: 1px solid black;  border-right:none;border-left:none;  border-collapse: collapse;" colspan="25" class="neraca-col-rp">Rp.</th>
 
 								<th style="font-size:0.550em; text-align:right; width: 150px;border: 1px solid black;  border-right:none;border-left:none;  border-collapse: collapse;" colspan="195" class="neraca-col-input">
-									<strong>
-										<?php //echo nominal($TOTAL_Utang_Lancar + $TOTAL_Utang_Jangka_Panjang) 
-										?>
-									</strong>
-
-									<!-- <input type="text" class="form-control uang" onkeyup="sum_total_aktiva_lancar();" name="TOTAL_Utang_Lancar_dan_jangka_panjang" id="TOTAL_Utang_Lancar_dan_jangka_panjang" placeholder="" style="font-size:1.1vw;font-weight: bold;text-align:right;color:black;" value="" ; /> -->
-
-									<input type="tel" pattern="[0-9(,)]{15}" name="input_box" id="input_box" onchange="setTwoNumberDecimal" min="0" max="10" step="0,25" value="<?php
-																																												// echo $TOTAL_UTANG_LANCAR_PLUS_AFILIASI; 
-																																												echo number_format($TOTAL_UTANG_LANCAR_PLUS_AFILIASI, 2, ',', '.');
-																																												?>" style="font-size:1.1vw;font-weight: bold;text-align:right;color:red;" />
+									<div class="row" align="left" style="color:#f9032f;text-align:left;">
+										<div class="neraca-calc-legacy" style="display:none;"><?php echo neraca_system_total_value('utang_bank', isset($neraca_system_totals) ? $neraca_system_totals : array()); ?></div>
+										<div class="sm-4">
+											<form action="<?php echo $action . '/utang_bank'; ?>" method="post" class="neraca-kode-akun-form" data-field-neraca="utang_bank">
+												<input type="tel" pattern="[0-9(,)]{15}" name="input_box" id="utang_bank" onchange="setTwoNumberDecimal" min="0" max="10" step="0,25" value="<?php
+																																															echo number_format($data_tbl_neraca_data->utang_bank, 2, ',', '.');
+																																															$TOTAL_UTANG_LANCAR_PLUS_AFILIASI += $data_tbl_neraca_data->utang_bank;
+																																															?>" style="font-size:1.1vw;font-weight: bold;text-align:right;color:black;" />
+												<button type="button" class="btn btn-warning btn-xs btn-neraca-get-kode-akun-form" style="white-space:nowrap;margin-left:2px;" onclick="return (window.neracaOpenSettingKodeAkun ? neracaOpenSettingKodeAkun(this) : false);"><i class="fa fa-cog"></i> Setting Kode Akun</button>
+												<button type="submit" class="btn btn-success btn-xs">Simpan</button>
+											</form>
+										</div>
+									</div>
 
 								</th>
 
@@ -1436,11 +1408,13 @@
 
 								<th style="font-size:0.550em; text-align:left; width: 10px;border: 1px solid black;border-top:none;border-bottom:none;  border-right:none;  border-collapse: collapse;" colspan="25" class="neraca-col-gap"></th>
 
-								<th style="font-size: 0.550em;text-align:left; width: 300px;border: 1px solid black;border-top:none;border-bottom:none;  border-right:none;border-left:none;  border-collapse: collapse;" colspan="250" class="neraca-col-label"></th>
+								<th style="font-size: 0.550em;text-align:left; width: 300px;border: 1px solid black;border-top:none;border-bottom:none;  border-right:none;border-left:none;  border-collapse: collapse;" colspan="250" class="neraca-col-label">Total Utang</th>
 
-								<th style="font-size:0.550em; text-align:left; width: 20px;border: 1px solid black; border-top:none;border-bottom:none; border-right:none;border-left:none;  border-collapse: collapse;" colspan="25" class="neraca-col-center"></th>
+								<th style="font-size:0.550em; text-align:left; width: 20px;border: 1px solid black; border-top:none;border-bottom:none; border-right:none;border-left:none;  border-collapse: collapse;" colspan="25" class="neraca-col-rp">Rp.</th>
 
-								<th style="font-size:0.550em; text-align:right; border-top:none;border-bottom:none; width: 150px;border: 1px solid black;border-top:none;border-bottom:none;  border-right:none;border-left:none;  border-collapse: collapse;" colspan="195" class="neraca-col-input"></th>
+								<th style="font-size:0.550em; text-align:right; border-top:none;border-bottom:none; width: 150px;border: 1px solid black;border-top:none;border-bottom:none;  border-right:none;border-left:none;  border-collapse: collapse;" colspan="195" class="neraca-col-input">
+									<input type="tel" pattern="[0-9(,)]{15}" name="input_box" id="TOTAL_Utang_Lancar_dan_jangka_panjang" onchange="setTwoNumberDecimal" min="0" max="10" step="0,25" value="<?php echo number_format($TOTAL_UTANG_LANCAR_PLUS_AFILIASI, 2, ',', '.'); ?>" style="font-size:1.1vw;font-weight: bold;text-align:right;color:red;" />
+								</th>
 
 								<th style="font-size:0.550em; text-align:left; width: 20px;border: 1px solid black;  border-left:none; border-top:none;border-bottom:none; border-collapse: collapse;" colspan="5" class="neraca-col-center"></th>
 
@@ -3416,15 +3390,7 @@ function terbilang($nilai)
 			$va_utang_pajak = 0;
 		}
 
-		if (!isNaN(parseInt(document.getElementById('utang_lain_lain').value.replace(/[^0-9]/g, '')))) {
-			$va_utang_lain_lain = parseInt(document.getElementById('utang_lain_lain').value.replace(/[^0-9]/g, ''));
-		} else {
-			$va_utang_lain_lain = 0;
-		}
-
-
-
-		var result = parseInt($va_utang_usaha) + parseInt($va_utang_pajak) + parseInt($va_utang_lain_lain);
+		var result = parseInt($va_utang_usaha) + parseInt($va_utang_pajak);
 
 		if (!isNaN(result)) {
 			document.getElementById('total_utang_lancar').value = result;
@@ -3439,9 +3405,15 @@ function terbilang($nilai)
 			$va_utang_afiliasi = 0;
 		}
 
-		var result_utang = parseInt($va_utang_afiliasi);
+		if (!isNaN(parseInt(document.getElementById('utang_bank').value.replace(/[^0-9]/g, '')))) {
+			$va_utang_bank = parseInt(document.getElementById('utang_bank').value.replace(/[^0-9]/g, ''));
+		} else {
+			$va_utang_bank = 0;
+		}
 
-		if (!isNaN(result)) {
+		var result_utang = parseInt($va_utang_afiliasi) + parseInt($va_utang_bank);
+
+		if (!isNaN(result_utang)) {
 			document.getElementById('TOTAL_Utang_Lancar_dan_jangka_panjang').value = result + result_utang;
 		}
 

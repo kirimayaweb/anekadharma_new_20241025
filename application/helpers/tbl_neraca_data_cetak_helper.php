@@ -169,15 +169,15 @@ function tbl_neraca_data_compute_cetak_excel_rows($data)
 	$push('section', 'Aktiva Lancar', '', 'Utang Lancar', '');
 	$push('data', 'Kas', $add_aktiva_lancar('kas'), 'Utang Usaha', $add_utang_lancar('utang_usaha'));
 	$push('data', 'Bank', $add_aktiva_lancar('bank'), 'Utang Pajak', $add_utang_lancar('utang_pajak'));
-	$push('data', 'Piutang Usaha', $add_aktiva_lancar('piutang_usaha'), 'Utang Lain-lain', $add_utang_lancar('utang_lain_lain'));
-	$push('data', 'Piutang Non Usaha', $add_aktiva_lancar('piutang_non_usaha'), '', $TOTAL_Utang_Lancar);
+	$push('data', 'Piutang Usaha', $add_aktiva_lancar('piutang_usaha'), '', $TOTAL_Utang_Lancar);
+	$push('data', 'Piutang Non Usaha', $add_aktiva_lancar('piutang_non_usaha'), '', null);
 	$push('data', 'Persediaan', $add_aktiva_lancar('persediaan'), '', null);
 	$push('data', 'Uang Muka Pajak', $add_aktiva_lancar('uang_muka_pajak'), '', null);
 	$push('data', 'Total Aktiva Lancar', $TOTAL_AKIVA_LANCAR, 'Utang Jangka Panjang', '', true);
 	$push('blank');
 	$push('subsection', 'Aktiva Tetap', '', '', '');
 	$push('data', 'Aktiva Tetap Berwujud', $add_berwujud('aktiva_tetap_berwujud'), 'Utang Afiliasi', $add_utang_jp('utang_afiliasi'));
-	$push('data', 'Akumulasi Depresiasi ATB', $add_berwujud('akumulasi_depresiasi_atb', true), '', null);
+	$push('data', 'Akumulasi Depresiasi ATB', $add_berwujud('akumulasi_depresiasi_atb', true), 'Utang Bank', $add_utang_jp('utang_bank'));
 	$push('data', 'Total Aktiva Tetap Bersih', $TOTAL_Aktiva_Tetap_Berwujud_Bersih, '', null, true);
 	$push('subsection', 'Aktiva tetap tidak berwujud', '', '', '');
 	$push('data', 'Aktiva Tetap Tidak Berwujud', $add_tidak_berwujud('aktiva_tetap_tidak_berwujud'), '', null);

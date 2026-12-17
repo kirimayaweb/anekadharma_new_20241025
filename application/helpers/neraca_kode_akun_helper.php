@@ -22,6 +22,7 @@ function neraca_field_labels()
         'utang_pajak' => 'Utang Pajak',
         'utang_lain_lain' => 'Utang Lain-lain',
         'utang_afiliasi' => 'Utang Afiliasi',
+        'utang_bank' => 'Utang Bank',
         'modal_dasar_dan_penyertaan' => 'Modal Dasar dan Penyertaan',
         'cadangan_umum' => 'Cadangan Umum',
         'laba_bumd_pad' => 'Laba BUMD PAD',
@@ -117,6 +118,7 @@ function neraca_field_fallback_groups()
         'uang_muka_pajak' => 'uang_muka_pajak',
         'aktiva_tetap_berwujud' => 'aktiva_tetap_berwujud',
         'aktiva_tetap_tidak_berwujud' => 'aktiva_tetap_tidak_berwujud',
+        'utang_bank' => 'utang_bank',
         'utang_afiliasi' => 'utang_afiliasi',
         'akumulasi_depresiasi_atb' => 'akumulasi_depresiasi_atb',
         'akumulasi_depresiasi_attb' => 'akumulasi_depresiasi_attb',
@@ -247,7 +249,7 @@ function neraca_calc_from_neraca_saldo($CI, $field_neraca, $tahun_neraca, $bulan
 function neraca_is_pasiva_field($field_neraca)
 {
     $pasiva_fields = array(
-        'utang_usaha', 'utang_pajak', 'utang_lain_lain', 'utang_afiliasi',
+        'utang_usaha', 'utang_pajak', 'utang_lain_lain', 'utang_afiliasi', 'utang_bank',
         'modal_dasar_dan_penyertaan', 'cadangan_umum', 'laba_bumd_pad',
         'ljpj_taman_gedung_kesenian_gabusan', 'ljpj_kompleks_gedung_kesenian',
         'ljpj_radio', 'laba_rugi_tahun_lalu', 'ljpj_kerjasama_operasi_apotek_dharma_usaha',
