@@ -65,7 +65,7 @@ $grid_id = 'labarugiGrid_' . htmlspecialchars($labarugi_tab_key, ENT_QUOTES, 'UT
         <table class="labarugi-unit-grid-table" id="<?php echo $grid_id; ?>">
             <thead>
                 <tr>
-                    <th class="labarugi-grid-col-ket sticky-col">Keterangan</th>
+                    <th class="labarugi-grid-col-ket sticky-col" rowspan="2">Keterangan</th>
                     <?php foreach ($list_unit as $unit_row) {
                         $unit_key = labarugi_detail_unit_key($unit_row);
                         $unit_label = isset($unit_row->nama_unit) ? $unit_row->nama_unit : $unit_key;
@@ -73,6 +73,7 @@ $grid_id = 'labarugiGrid_' . htmlspecialchars($labarugi_tab_key, ENT_QUOTES, 'UT
                         $unit_col_class = $is_published ? 'labarugi-unit-col-published' : 'labarugi-unit-col-unpublished';
                     ?>
                         <th class="labarugi-grid-col-unit <?php echo $unit_col_class; ?>"
+                            colspan="2"
                             data-unit-key="<?php echo htmlspecialchars($unit_key, ENT_QUOTES, 'UTF-8'); ?>"
                             title="<?php echo htmlspecialchars($unit_label, ENT_QUOTES, 'UTF-8'); ?>">
                             <div class="labarugi-grid-unit-head">
@@ -89,6 +90,16 @@ $grid_id = 'labarugiGrid_' . htmlspecialchars($labarugi_tab_key, ENT_QUOTES, 'UT
                                 </label>
                             </div>
                         </th>
+                    <?php } ?>
+                </tr>
+                <tr>
+                    <?php foreach ($list_unit as $unit_row) {
+                        $unit_key = labarugi_detail_unit_key($unit_row);
+                        $is_published = labarugi_unit_merge_is_published($publish_map, $unit_key);
+                        $unit_col_class = $is_published ? 'labarugi-unit-col-published' : 'labarugi-unit-col-unpublished';
+                    ?>
+                        <th class="labarugi-grid-col-side <?php echo $unit_col_class; ?>" data-unit-key="<?php echo htmlspecialchars($unit_key, ENT_QUOTES, 'UTF-8'); ?>" data-posisi="debet">Debet</th>
+                        <th class="labarugi-grid-col-side <?php echo $unit_col_class; ?>" data-unit-key="<?php echo htmlspecialchars($unit_key, ENT_QUOTES, 'UTF-8'); ?>" data-posisi="kredit">Kredit</th>
                     <?php } ?>
                 </tr>
             </thead>
@@ -142,29 +153,31 @@ $grid_id = 'labarugiGrid_' . htmlspecialchars($labarugi_tab_key, ENT_QUOTES, 'UT
                             $unit_label = isset($unit_row->nama_unit) ? $unit_row->nama_unit : $unit_key;
                             $is_published = labarugi_unit_merge_is_published($publish_map, $unit_key);
                             $unit_col_class = $is_published ? 'labarugi-unit-col-published' : 'labarugi-unit-col-unpublished';
+                            foreach (array('debet', 'kredit') as $posisi) {
+                                $posisi_class = 'labarugi-grid-col-' . $posisi;
                             if ($is_title) {
                         ?>
-                            <td class="labarugi-grid-cell labarugi-grid-title-cell <?php echo $unit_col_class; ?>"
-                                data-unit-key="<?php echo htmlspecialchars($unit_key, ENT_QUOTES, 'UTF-8'); ?>">
+                            <td class="labarugi-grid-cell labarugi-grid-title-cell <?php echo $unit_col_class; ?> <?php echo $posisi_class; ?>"
+                                data-unit-key="<?php echo htmlspecialchars($unit_key, ENT_QUOTES, 'UTF-8'); ?>"
+                                data-posisi="<?php echo $posisi; ?>">
                                 <span class="text-muted">&mdash;</span>
                             </td>
                         <?php
                                 continue;
                             }
                             $saved = labarugi_unit_tab_sync_detail_saved_row($labarugi_detail_maps, $jenis_tab, $ket_key, $unit_key);
+                            $side_nominal = labarugi_detail_side_nominal($saved, $posisi);
                             $val = '';
                             if ($is_rinci_derived_sederhana) {
-                                $val = labarugi_detail_format_nominal(labarugi_unit_tab_sync_rinci_derived_nominal($labarugi_detail_maps, $ket_key, $unit_key));
+                                $val = labarugi_detail_format_nominal(labarugi_unit_tab_sync_rinci_derived_nominal($labarugi_detail_maps, $ket_key, $unit_key, $posisi));
                             } elseif ($is_calc) {
-                                if ($saved && $saved->nominal_update !== null) {
-                                    $val = labarugi_detail_format_nominal($saved->nominal_update);
-                                } elseif ($saved && $saved->nominal !== null) {
-                                    $val = labarugi_detail_format_nominal($saved->nominal);
+                                if ($side_nominal !== null) {
+                                    $val = labarugi_detail_format_nominal($side_nominal);
                                 } else {
-                                    $val = labarugi_detail_format_nominal(labarugi_unit_tab_sync_detail_nominal($labarugi_detail_maps, $jenis_tab, $ket_key, $unit_key));
+                                    $val = labarugi_detail_format_nominal(labarugi_unit_tab_sync_detail_nominal($labarugi_detail_maps, $jenis_tab, $ket_key, $unit_key, $posisi));
                                 }
                             } else {
-                                $sync_auto = labarugi_unit_merge_row_sync_auto($detail_map, $ket_key, $unit_key);
+                                $sync_auto = labarugi_unit_merge_row_sync_auto($detail_map, $ket_key, $unit_key, $posisi);
                                 if ($is_rinci_derived_sederhana) {
                                     $sync_auto = 0;
                                 }
@@ -173,20 +186,19 @@ $grid_id = 'labarugiGrid_' . htmlspecialchars($labarugi_tab_key, ENT_QUOTES, 'UT
                                 $ns_formatted = labarugi_kode_akun_format_nominal($ns_nominal);
                                 if ($sync_auto === 1) {
                                     $val = $ns_formatted;
-                                } elseif ($saved && $saved->nominal_update !== null) {
-                                    $val = labarugi_detail_format_nominal($saved->nominal_update);
-                                } elseif ($saved && $saved->nominal !== null) {
-                                    $val = labarugi_detail_format_nominal($saved->nominal);
+                                } elseif ($side_nominal !== null) {
+                                    $val = labarugi_detail_format_nominal($side_nominal);
                                 } else {
-                                    $val = labarugi_detail_format_nominal(labarugi_unit_tab_sync_detail_nominal($labarugi_detail_maps, $jenis_tab, $ket_key, $unit_key));
+                                    $val = labarugi_detail_format_nominal(labarugi_unit_tab_sync_detail_nominal($labarugi_detail_maps, $jenis_tab, $ket_key, $unit_key, $posisi));
                                 }
                             }
-                            $input_id = $grid_id . '_' . $ket_key . '_' . preg_replace('/[^a-zA-Z0-9_]/', '_', $unit_key);
+                            $input_id = $grid_id . '_' . $ket_key . '_' . preg_replace('/[^a-zA-Z0-9_]/', '_', $unit_key) . '_' . $posisi;
                             if ($is_calc) {
                                 $calc_tier_class = labarugi_keterangan_calc_display_tier_class($ket_key);
                         ?>
-                            <td class="labarugi-grid-cell labarugi-grid-calc-cell <?php echo htmlspecialchars($calc_tier_class, ENT_QUOTES, 'UTF-8'); ?> <?php echo $unit_col_class; ?>"
-                                data-unit-key="<?php echo htmlspecialchars($unit_key, ENT_QUOTES, 'UTF-8'); ?>">
+                            <td class="labarugi-grid-cell labarugi-grid-calc-cell <?php echo htmlspecialchars($calc_tier_class, ENT_QUOTES, 'UTF-8'); ?> <?php echo $unit_col_class; ?> <?php echo $posisi_class; ?>"
+                                data-unit-key="<?php echo htmlspecialchars($unit_key, ENT_QUOTES, 'UTF-8'); ?>"
+                                data-posisi="<?php echo $posisi; ?>">
                                 <div class="labarugi-grid-input-group labarugi-calc-input-group <?php echo htmlspecialchars($calc_tier_class, ENT_QUOTES, 'UTF-8'); ?>"
                                     data-is-calculated="1"
                                     data-calc-key="<?php echo htmlspecialchars($ket_key, ENT_QUOTES, 'UTF-8'); ?>"
@@ -197,6 +209,7 @@ $grid_id = 'labarugiGrid_' . htmlspecialchars($labarugi_tab_key, ENT_QUOTES, 'UT
                                     data-nama-laba-rugi="<?php echo htmlspecialchars($ket_key, ENT_QUOTES, 'UTF-8'); ?>"
                                     data-nama-label="<?php echo htmlspecialchars($ket_label, ENT_QUOTES, 'UTF-8'); ?>"
                                     data-unit="<?php echo htmlspecialchars($unit_key, ENT_QUOTES, 'UTF-8'); ?>"
+                                    data-posisi="<?php echo $posisi; ?>"
                                     data-uuid="<?php echo htmlspecialchars($uuid_laba_rugi, ENT_QUOTES, 'UTF-8'); ?>"
                                     data-sync-auto="0">
                                     <input type="tel"
@@ -221,7 +234,7 @@ $grid_id = 'labarugiGrid_' . htmlspecialchars($labarugi_tab_key, ENT_QUOTES, 'UT
                         <?php
                                 continue;
                             }
-                            $sync_auto = labarugi_unit_merge_row_sync_auto($detail_map, $ket_key, $unit_key);
+                            $sync_auto = labarugi_unit_merge_row_sync_auto($detail_map, $ket_key, $unit_key, $posisi);
                             if ($is_rinci_derived_sederhana) {
                                 $sync_auto = 0;
                             }
@@ -229,8 +242,9 @@ $grid_id = 'labarugiGrid_' . htmlspecialchars($labarugi_tab_key, ENT_QUOTES, 'UT
                             $ns_nominal = labarugi_unit_merge_kode_akun_nominal($this, $bb_merged_rows, $ket_kodes, $unit_key, $unit_label);
                             $ns_formatted = labarugi_kode_akun_format_nominal($ns_nominal);
                         ?>
-                            <td class="labarugi-grid-cell <?php echo $unit_col_class; ?><?php echo $is_rinci_derived_sederhana ? ' labarugi-grid-cell-rinci-derived' : ''; ?>"
-                                data-unit-key="<?php echo htmlspecialchars($unit_key, ENT_QUOTES, 'UTF-8'); ?>">
+                            <td class="labarugi-grid-cell <?php echo $unit_col_class; ?> <?php echo $posisi_class; ?><?php echo $is_rinci_derived_sederhana ? ' labarugi-grid-cell-rinci-derived' : ''; ?>"
+                                data-unit-key="<?php echo htmlspecialchars($unit_key, ENT_QUOTES, 'UTF-8'); ?>"
+                                data-posisi="<?php echo $posisi; ?>">
                                 <div class="labarugi-grid-input-group"
                                     data-save-url="<?php echo htmlspecialchars($save_url, ENT_QUOTES, 'UTF-8'); ?>"
                                     data-sync-auto-url="<?php echo htmlspecialchars($sync_auto_url, ENT_QUOTES, 'UTF-8'); ?>"
@@ -240,6 +254,7 @@ $grid_id = 'labarugiGrid_' . htmlspecialchars($labarugi_tab_key, ENT_QUOTES, 'UT
                                     data-nama-laba-rugi="<?php echo htmlspecialchars($ket_key, ENT_QUOTES, 'UTF-8'); ?>"
                                     data-nama-label="<?php echo htmlspecialchars($ket_label, ENT_QUOTES, 'UTF-8'); ?>"
                                     data-unit="<?php echo htmlspecialchars($unit_key, ENT_QUOTES, 'UTF-8'); ?>"
+                                    data-posisi="<?php echo $posisi; ?>"
                                     data-uuid="<?php echo htmlspecialchars($uuid_laba_rugi, ENT_QUOTES, 'UTF-8'); ?>"
                                     data-sync-auto="<?php echo $sync_auto === 1 ? '1' : '0'; ?>"
                                     <?php echo $is_rinci_derived_sederhana ? ' data-rinci-derived="1"' : ''; ?>>
@@ -288,6 +303,7 @@ $grid_id = 'labarugiGrid_' . htmlspecialchars($labarugi_tab_key, ENT_QUOTES, 'UT
                                     <span class="labarugi-grid-status"></span>
                                 </div>
                             </td>
+                        <?php } ?>
                         <?php } ?>
                     </tr>
                 <?php } ?>

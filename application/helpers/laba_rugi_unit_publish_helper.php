@@ -144,7 +144,7 @@ function labarugi_unit_publish_published_units($list_unit, $publish_map)
     return $out;
 }
 
-function labarugi_unit_publish_detail_nominal($detail_map, $ket_key, $unit_key)
+function labarugi_unit_publish_detail_nominal($detail_map, $ket_key, $unit_key, $posisi = 'debet')
 {
     if (!isset($detail_map[$ket_key])) {
         return 0.0;
@@ -161,11 +161,6 @@ function labarugi_unit_publish_detail_nominal($detail_map, $ket_key, $unit_key)
     if ($row === null) {
         return 0.0;
     }
-    if ($row->nominal_update !== null && $row->nominal_update !== '') {
-        return (float) $row->nominal_update;
-    }
-    if ($row->nominal !== null && $row->nominal !== '') {
-        return (float) $row->nominal;
-    }
-    return 0.0;
+    $nominal = labarugi_detail_side_nominal($row, $posisi);
+    return $nominal === null ? 0.0 : $nominal;
 }

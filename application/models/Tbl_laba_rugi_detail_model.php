@@ -47,21 +47,42 @@ class Tbl_laba_rugi_detail_model extends CI_Model
         );
 
         $now = date('Y-m-d H:i:s');
+        $posisi = labarugi_detail_normalize_position(isset($data['posisi']) ? $data['posisi'] : 'debet');
+        $is_kredit = $posisi === 'kredit';
 
         if ($existing) {
             $update = array(
                 'tanggal' => $data['tanggal'],
-                'nominal_update' => $data['nominal_update'],
                 'date_update' => $now,
             );
-            if (isset($data['nominal']) && $existing->nominal === null) {
-                $update['nominal'] = $data['nominal'];
-            }
-            if (array_key_exists('auto_sistem', $data)) {
-                $update['auto_sistem'] = $data['auto_sistem'];
-            }
-            if (array_key_exists('status_sync_auto', $data)) {
-                $update['status_sync_auto'] = (int) $data['status_sync_auto'] === 1 ? 1 : 0;
+            if ($is_kredit) {
+                $update['nominal_kredit_update'] = $data['nominal_update'];
+                if (isset($data['nominal']) && $existing->nominal_kredit === null) {
+                    $update['nominal_kredit'] = $data['nominal'];
+                }
+                if (array_key_exists('auto_sistem', $data)) {
+                    $update['auto_sistem_kredit'] = $data['auto_sistem'];
+                }
+                if (array_key_exists('status_sync_auto', $data)) {
+                    $update['status_sync_auto_kredit'] = (int) $data['status_sync_auto'] === 1 ? 1 : 0;
+                }
+            } else {
+                $update['nominal_update'] = $data['nominal_update'];
+                $update['nominal_debet_update'] = $data['nominal_update'];
+                if (isset($data['nominal']) && $existing->nominal === null) {
+                    $update['nominal'] = $data['nominal'];
+                }
+                if (isset($data['nominal']) && $existing->nominal_debet === null) {
+                    $update['nominal_debet'] = $data['nominal'];
+                }
+                if (array_key_exists('auto_sistem', $data)) {
+                    $update['auto_sistem'] = $data['auto_sistem'];
+                    $update['auto_sistem_debet'] = $data['auto_sistem'];
+                }
+                if (array_key_exists('status_sync_auto', $data)) {
+                    $update['status_sync_auto'] = (int) $data['status_sync_auto'] === 1 ? 1 : 0;
+                    $update['status_sync_auto_debet'] = (int) $data['status_sync_auto'] === 1 ? 1 : 0;
+                }
             }
             if (array_key_exists('keterangan_data', $data)) {
                 $update['keterangan_data'] = $data['keterangan_data'];
@@ -76,10 +97,6 @@ class Tbl_laba_rugi_detail_model extends CI_Model
             'uuid_laba_rugi' => $data['uuid_laba_rugi'],
             'nama_laba_rugi' => $data['nama_laba_rugi'],
             'unit' => ($data['unit'] === '' ? null : $data['unit']),
-            'nominal' => $data['nominal'],
-            'nominal_update' => $data['nominal_update'],
-            'auto_sistem' => isset($data['auto_sistem']) ? $data['auto_sistem'] : null,
-            'status_sync_auto' => isset($data['status_sync_auto']) ? ((int) $data['status_sync_auto'] === 1 ? 1 : 0) : 0,
             'keterangan_data' => isset($data['keterangan_data']) ? $data['keterangan_data'] : null,
             'jenis_tab' => $data['jenis_tab'],
             'tahun_transaksi' => (int) $data['tahun_transaksi'],
@@ -87,6 +104,21 @@ class Tbl_laba_rugi_detail_model extends CI_Model
             'date_input' => $now,
             'date_update' => $now,
         );
+        if ($is_kredit) {
+            $insert['nominal_kredit'] = $data['nominal'];
+            $insert['nominal_kredit_update'] = $data['nominal_update'];
+            $insert['auto_sistem_kredit'] = isset($data['auto_sistem']) ? $data['auto_sistem'] : null;
+            $insert['status_sync_auto_kredit'] = isset($data['status_sync_auto']) ? ((int) $data['status_sync_auto'] === 1 ? 1 : 0) : 0;
+        } else {
+            $insert['nominal'] = $data['nominal'];
+            $insert['nominal_update'] = $data['nominal_update'];
+            $insert['nominal_debet'] = $data['nominal'];
+            $insert['nominal_debet_update'] = $data['nominal_update'];
+            $insert['auto_sistem'] = isset($data['auto_sistem']) ? $data['auto_sistem'] : null;
+            $insert['auto_sistem_debet'] = isset($data['auto_sistem']) ? $data['auto_sistem'] : null;
+            $insert['status_sync_auto'] = isset($data['status_sync_auto']) ? ((int) $data['status_sync_auto'] === 1 ? 1 : 0) : 0;
+            $insert['status_sync_auto_debet'] = isset($data['status_sync_auto']) ? ((int) $data['status_sync_auto'] === 1 ? 1 : 0) : 0;
+        }
         $this->db->insert($this->table, $insert);
         return (int) $this->db->insert_id();
     }

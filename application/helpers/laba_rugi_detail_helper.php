@@ -22,8 +22,16 @@ function labarugi_detail_ensure_table($CI)
         `unit` varchar(128) DEFAULT NULL,
         `nominal` double(15,2) DEFAULT NULL,
         `nominal_update` double(15,2) DEFAULT NULL,
+        `nominal_debet` double(15,2) DEFAULT NULL,
+        `nominal_debet_update` double(15,2) DEFAULT NULL,
+        `nominal_kredit` double(15,2) DEFAULT NULL,
+        `nominal_kredit_update` double(15,2) DEFAULT NULL,
         `auto_sistem` double(15,2) DEFAULT NULL,
+        `auto_sistem_debet` double(15,2) DEFAULT NULL,
+        `auto_sistem_kredit` double(15,2) DEFAULT NULL,
         `status_sync_auto` tinyint(1) NOT NULL DEFAULT 0,
+        `status_sync_auto_debet` tinyint(1) NOT NULL DEFAULT 0,
+        `status_sync_auto_kredit` tinyint(1) NOT NULL DEFAULT 0,
         `keterangan_data` text DEFAULT NULL,
         `jenis_tab` varchar(20) NOT NULL DEFAULT 'rinci',
         `tahun_transaksi` int(4) NOT NULL,
@@ -66,6 +74,24 @@ function labarugi_detail_ensure_columns($CI)
     if (!$CI->db->field_exists('status_sync_auto', $table)) {
         $after = $CI->db->field_exists('auto_sistem', $table) ? 'auto_sistem' : 'nominal_update';
         $CI->db->query("ALTER TABLE `" . $table . "` ADD `status_sync_auto` tinyint(1) NOT NULL DEFAULT 0 AFTER `" . $after . "`");
+        labarugi_detail_clear_field_cache($CI, $table);
+    }
+
+    $side_columns = array(
+        'nominal_debet' => 'double(15,2) DEFAULT NULL',
+        'nominal_debet_update' => 'double(15,2) DEFAULT NULL',
+        'nominal_kredit' => 'double(15,2) DEFAULT NULL',
+        'nominal_kredit_update' => 'double(15,2) DEFAULT NULL',
+        'auto_sistem_debet' => 'double(15,2) DEFAULT NULL',
+        'auto_sistem_kredit' => 'double(15,2) DEFAULT NULL',
+        'status_sync_auto_debet' => 'tinyint(1) NOT NULL DEFAULT 0',
+        'status_sync_auto_kredit' => 'tinyint(1) NOT NULL DEFAULT 0',
+    );
+    foreach ($side_columns as $field => $definition) {
+        if ($CI->db->field_exists($field, $table)) {
+            continue;
+        }
+        $CI->db->query("ALTER TABLE `" . $table . "` ADD `" . $field . "` " . $definition);
         labarugi_detail_clear_field_cache($CI, $table);
     }
 
@@ -185,6 +211,45 @@ function labarugi_detail_row_sync_auto($row)
         return 0;
     }
     return (int) $row->status_sync_auto === 1 ? 1 : 0;
+}
+
+function labarugi_detail_normalize_position($posisi)
+{
+    return strtolower(trim((string) $posisi)) === 'kredit' ? 'kredit' : 'debet';
+}
+
+function labarugi_detail_side_nominal($row, $posisi = 'debet')
+{
+    if (!$row) {
+        return null;
+    }
+    $posisi = labarugi_detail_normalize_position($posisi);
+    $fields = $posisi === 'kredit'
+        ? array('nominal_kredit_update', 'nominal_kredit')
+        : array('nominal_debet_update', 'nominal_debet', 'nominal_update', 'nominal');
+    foreach ($fields as $field) {
+        if (isset($row->{$field}) && $row->{$field} !== null && $row->{$field} !== '') {
+            return (float) $row->{$field};
+        }
+    }
+    return null;
+}
+
+function labarugi_detail_row_sync_auto_side($row, $posisi = 'debet')
+{
+    if (!$row) {
+        return 0;
+    }
+    $posisi = labarugi_detail_normalize_position($posisi);
+    $fields = $posisi === 'kredit'
+        ? array('status_sync_auto_kredit')
+        : array('status_sync_auto_debet', 'status_sync_auto');
+    foreach ($fields as $field) {
+        if (isset($row->{$field})) {
+            return (int) $row->{$field} === 1 ? 1 : 0;
+        }
+    }
+    return 0;
 }
 
 function labarugi_detail_keterangan_rinci()

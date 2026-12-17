@@ -342,6 +342,7 @@ class Tbl_laba_rugi extends CI_Controller
         $jenis_tab = trim((string) $this->input->post('jenis_tab'));
         $nama_laba_rugi = trim((string) $this->input->post('nama_laba_rugi'));
         $unit = trim((string) $this->input->post('unit'));
+        $posisi = labarugi_detail_normalize_position($this->input->post('posisi'));
         $nominal_raw = (string) $this->input->post('nominal', FALSE);
         $keterangan_data = trim((string) $this->input->post('keterangan_data'));
 
@@ -396,6 +397,7 @@ class Tbl_laba_rugi extends CI_Controller
             'jenis_tab' => $jenis_tab,
             'tahun_transaksi' => $tahun,
             'bulan_transaksi' => $bulan,
+            'posisi' => $posisi,
         ));
 
         labarugi_unit_tab_sync_mirror_detail(
@@ -407,7 +409,9 @@ class Tbl_laba_rugi extends CI_Controller
             $nama_laba_rugi,
             $unit,
             $nominal,
-            $keterangan_data
+            $keterangan_data,
+            array(),
+            $posisi
         );
 
         $derived_peer_values = array();
@@ -423,11 +427,12 @@ class Tbl_laba_rugi extends CI_Controller
                 $bulan,
                 $unit,
                 $detail_maps,
-                $keterangan_data
+                $keterangan_data,
+                $posisi
             );
             foreach (labarugi_unit_tab_sync_rinci_derived_keys() as $derived_key) {
                 $derived_peer_values[$derived_key] = labarugi_detail_format_nominal(
-                    labarugi_unit_tab_sync_rinci_derived_nominal($detail_maps, $derived_key, $unit)
+                    labarugi_unit_tab_sync_rinci_derived_nominal($detail_maps, $derived_key, $unit, $posisi)
                 );
             }
         }
@@ -460,6 +465,7 @@ class Tbl_laba_rugi extends CI_Controller
         $nama_laba_rugi = trim((string) $this->input->post('nama_laba_rugi'));
         $unit = trim((string) $this->input->post('unit'));
         $status_sync_auto = (int) $this->input->post('status_sync_auto') === 1 ? 1 : 0;
+        $posisi = labarugi_detail_normalize_position($this->input->post('posisi'));
         $auto_sistem_raw = (string) $this->input->post('auto_sistem', FALSE);
         $keterangan_data = trim((string) $this->input->post('keterangan_data'));
 
@@ -502,10 +508,7 @@ class Tbl_laba_rugi extends CI_Controller
         }
 
         $existing = $this->Tbl_laba_rugi_detail_model->find_existing($uuid_laba_rugi, $nama_laba_rugi, $unit, $jenis_tab);
-        $nominal_update = ($existing && $existing->nominal_update !== null) ? (float) $existing->nominal_update : null;
-        if ($nominal_update === null && $existing && $existing->nominal !== null) {
-            $nominal_update = (float) $existing->nominal;
-        }
+        $nominal_update = labarugi_detail_side_nominal($existing, $posisi);
         if ($nominal_update === null) {
             $nominal_update = 0.0;
         }
@@ -527,6 +530,7 @@ class Tbl_laba_rugi extends CI_Controller
             'jenis_tab' => $jenis_tab,
             'tahun_transaksi' => $tahun,
             'bulan_transaksi' => $bulan,
+            'posisi' => $posisi,
         ));
 
         labarugi_unit_tab_sync_mirror_detail(
@@ -542,7 +546,8 @@ class Tbl_laba_rugi extends CI_Controller
             array(
                 'auto_sistem' => $auto_sistem,
                 'status_sync_auto' => $status_sync_auto,
-            )
+            ),
+            $posisi
         );
 
         echo json_encode(array(

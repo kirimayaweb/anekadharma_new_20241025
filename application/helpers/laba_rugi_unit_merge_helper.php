@@ -133,37 +133,37 @@ function labarugi_unit_merge_detail_saved_row($detail_map, $ket_key, $unit_key)
     return null;
 }
 
-function labarugi_unit_merge_detail_nominal($detail_map, $ket_key, $unit_key)
+function labarugi_unit_merge_detail_nominal($detail_map, $ket_key, $unit_key, $posisi = 'debet')
 {
     $key = labarugi_unit_merge_normalize_key($unit_key);
     if (!labarugi_unit_merge_is_merged_key($key)) {
-        return labarugi_unit_publish_detail_nominal($detail_map, $ket_key, $unit_key);
+        return labarugi_unit_publish_detail_nominal($detail_map, $ket_key, $unit_key, $posisi);
     }
 
     $saved = labarugi_unit_merge_detail_saved_row($detail_map, $ket_key, $key);
     if ($saved !== null) {
-        return labarugi_unit_publish_detail_nominal($detail_map, $ket_key, $key);
+        return labarugi_unit_publish_detail_nominal($detail_map, $ket_key, $key, $posisi);
     }
 
     $total = 0.0;
     foreach (labarugi_unit_merge_source_keys_for($key) as $src) {
-        $total += labarugi_unit_publish_detail_nominal($detail_map, $ket_key, $src);
+        $total += labarugi_unit_publish_detail_nominal($detail_map, $ket_key, $src, $posisi);
     }
     return $total;
 }
 
-function labarugi_unit_merge_row_sync_auto($detail_map, $ket_key, $unit_key)
+function labarugi_unit_merge_row_sync_auto($detail_map, $ket_key, $unit_key, $posisi = 'debet')
 {
     $key = labarugi_unit_merge_normalize_key($unit_key);
     $saved = labarugi_unit_merge_detail_saved_row($detail_map, $ket_key, $key);
     if ($saved !== null) {
-        return labarugi_detail_row_sync_auto($saved);
+        return labarugi_detail_row_sync_auto_side($saved, $posisi);
     }
     if (!labarugi_unit_merge_is_merged_key($key)) {
         return 0;
     }
     foreach (labarugi_unit_merge_source_keys_for($key) as $src) {
-        if (isset($detail_map[$ket_key][$src]) && labarugi_detail_row_sync_auto($detail_map[$ket_key][$src]) === 1) {
+        if (isset($detail_map[$ket_key][$src]) && labarugi_detail_row_sync_auto_side($detail_map[$ket_key][$src], $posisi) === 1) {
             return 1;
         }
     }

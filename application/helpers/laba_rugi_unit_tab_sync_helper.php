@@ -84,10 +84,10 @@ function labarugi_unit_tab_sync_load_helpers($CI)
     $CI->load->helper(array('laba_rugi_keterangan', 'laba_rugi_detail', 'laba_rugi_unit_merge', 'laba_rugi_unit_publish'));
 }
 
-function labarugi_unit_tab_sync_rinci_derived_nominal($detail_maps, $ket_key, $unit_key)
+function labarugi_unit_tab_sync_rinci_derived_nominal($detail_maps, $ket_key, $unit_key, $posisi = 'debet')
 {
     if (!labarugi_unit_tab_sync_is_rinci_derived_key($ket_key)) {
-        return labarugi_unit_tab_sync_detail_nominal($detail_maps, 'rinci', $ket_key, $unit_key);
+        return labarugi_unit_tab_sync_detail_nominal($detail_maps, 'rinci', $ket_key, $unit_key, $posisi);
     }
 
     $rinci_map = isset($detail_maps['rinci']) ? $detail_maps['rinci'] : array();
@@ -99,11 +99,9 @@ function labarugi_unit_tab_sync_rinci_derived_nominal($detail_maps, $ket_key, $u
     }
 
     if ($saved !== null) {
-        if ($saved->nominal_update !== null && $saved->nominal_update !== '') {
-            return (float) $saved->nominal_update;
-        }
-        if ($saved->nominal !== null && $saved->nominal !== '') {
-            return (float) $saved->nominal;
+        $saved_nominal = labarugi_detail_side_nominal($saved, $posisi);
+        if ($saved_nominal !== null) {
+            return $saved_nominal;
         }
     }
 
@@ -117,21 +115,21 @@ function labarugi_unit_tab_sync_rinci_derived_nominal($detail_maps, $ket_key, $u
         $total = 0.0;
         foreach ($defs[$ket_key]['parts'] as $part_key) {
             if (function_exists('labarugi_unit_merge_detail_nominal')) {
-                $total += labarugi_unit_merge_detail_nominal($rinci_map, $part_key, $unit_key);
+                $total += labarugi_unit_merge_detail_nominal($rinci_map, $part_key, $unit_key, $posisi);
             } else {
-                $total += labarugi_unit_publish_detail_nominal($rinci_map, $part_key, $unit_key);
+                $total += labarugi_unit_publish_detail_nominal($rinci_map, $part_key, $unit_key, $posisi);
             }
         }
         return $total;
     }
 
     if (function_exists('labarugi_unit_merge_detail_nominal')) {
-        return labarugi_unit_merge_detail_nominal($rinci_map, $ket_key, $unit_key);
+        return labarugi_unit_merge_detail_nominal($rinci_map, $ket_key, $unit_key, $posisi);
     }
-    return labarugi_unit_publish_detail_nominal($rinci_map, $ket_key, $unit_key);
+    return labarugi_unit_publish_detail_nominal($rinci_map, $ket_key, $unit_key, $posisi);
 }
 
-function labarugi_unit_tab_sync_push_derived_to_sederhana($CI, $uuid_laba_rugi, $tahun, $bulan, $unit, $detail_maps, $keterangan_data = '')
+function labarugi_unit_tab_sync_push_derived_to_sederhana($CI, $uuid_laba_rugi, $tahun, $bulan, $unit, $detail_maps, $keterangan_data = '', $posisi = 'debet')
 {
     if ($uuid_laba_rugi === '' || $unit === '') {
         return;
@@ -147,7 +145,7 @@ function labarugi_unit_tab_sync_push_derived_to_sederhana($CI, $uuid_laba_rugi, 
     }
 
     foreach (labarugi_unit_tab_sync_rinci_derived_keys() as $derived_key) {
-        $nominal = labarugi_unit_tab_sync_rinci_derived_nominal($detail_maps, $derived_key, $unit);
+        $nominal = labarugi_unit_tab_sync_rinci_derived_nominal($detail_maps, $derived_key, $unit, $posisi);
         labarugi_unit_tab_sync_mirror_detail(
             $CI,
             $uuid_laba_rugi,
@@ -157,7 +155,9 @@ function labarugi_unit_tab_sync_push_derived_to_sederhana($CI, $uuid_laba_rugi, 
             $derived_key,
             $unit,
             $nominal,
-            $keterangan_data !== '' ? $keterangan_data : $derived_key
+            $keterangan_data !== '' ? $keterangan_data : $derived_key,
+            array(),
+            $posisi
         );
     }
 }
@@ -176,7 +176,9 @@ function labarugi_unit_tab_sync_reconcile_derived_maps($CI, $uuid_laba_rugi, $ta
     $display_units = labarugi_unit_merge_display_units($list_unit);
     foreach ($display_units as $unit_row) {
         $unit_key = labarugi_detail_unit_key($unit_row);
-        labarugi_unit_tab_sync_push_derived_to_sederhana($CI, $uuid_laba_rugi, $tahun, $bulan, $unit_key, $detail_maps, '');
+        foreach (array('kredit', 'debet') as $posisi) {
+            labarugi_unit_tab_sync_push_derived_to_sederhana($CI, $uuid_laba_rugi, $tahun, $bulan, $unit_key, $detail_maps, '', $posisi);
+        }
     }
 
     $detail_maps['sederhana'] = labarugi_detail_load_map($CI, $uuid_laba_rugi, 'sederhana');
@@ -189,7 +191,7 @@ function labarugi_unit_tab_sync_should_refresh_derived_after_rinci_save($nama_la
         || labarugi_unit_tab_sync_is_rinci_derived_key($nama_laba_rugi);
 }
 
-function labarugi_unit_tab_sync_mirror_detail($CI, $uuid_laba_rugi, $tahun, $bulan, $source_jenis_tab, $nama_laba_rugi, $unit, $nominal, $keterangan_data, $extra = array())
+function labarugi_unit_tab_sync_mirror_detail($CI, $uuid_laba_rugi, $tahun, $bulan, $source_jenis_tab, $nama_laba_rugi, $unit, $nominal, $keterangan_data, $extra = array(), $posisi = 'debet')
 {
     if (!labarugi_unit_tab_sync_should_mirror($nama_laba_rugi, $source_jenis_tab)) {
         return;
@@ -211,6 +213,7 @@ function labarugi_unit_tab_sync_mirror_detail($CI, $uuid_laba_rugi, $tahun, $bul
         'jenis_tab' => $peer_tab,
         'tahun_transaksi' => $tahun,
         'bulan_transaksi' => $bulan,
+        'posisi' => $posisi,
     );
 
     if (array_key_exists('auto_sistem', $extra)) {
@@ -223,17 +226,17 @@ function labarugi_unit_tab_sync_mirror_detail($CI, $uuid_laba_rugi, $tahun, $bul
     $CI->Tbl_laba_rugi_detail_model->upsert($payload);
 }
 
-function labarugi_unit_tab_sync_detail_nominal($detail_maps, $jenis_tab, $ket_key, $unit_key)
+function labarugi_unit_tab_sync_detail_nominal($detail_maps, $jenis_tab, $ket_key, $unit_key, $posisi = 'debet')
 {
     if ($jenis_tab === 'sederhana' && labarugi_unit_tab_sync_is_rinci_derived_key($ket_key)) {
-        return labarugi_unit_tab_sync_rinci_derived_nominal($detail_maps, $ket_key, $unit_key);
+        return labarugi_unit_tab_sync_rinci_derived_nominal($detail_maps, $ket_key, $unit_key, $posisi);
     }
 
     $detail_map = isset($detail_maps[$jenis_tab]) ? $detail_maps[$jenis_tab] : array();
     if (function_exists('labarugi_unit_merge_detail_nominal')) {
-        return labarugi_unit_merge_detail_nominal($detail_map, $ket_key, $unit_key);
+        return labarugi_unit_merge_detail_nominal($detail_map, $ket_key, $unit_key, $posisi);
     }
-    return labarugi_unit_publish_detail_nominal($detail_map, $ket_key, $unit_key);
+    return labarugi_unit_publish_detail_nominal($detail_map, $ket_key, $unit_key, $posisi);
 }
 
 function labarugi_unit_tab_sync_detail_saved_row($detail_maps, $jenis_tab, $ket_key, $unit_key)

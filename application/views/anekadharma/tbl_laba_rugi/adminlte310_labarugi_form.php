@@ -1091,6 +1091,12 @@
 					width: 180px;
 				}
 
+				.labarugi-grid-col-side {
+					min-width: 140px;
+					width: 140px;
+					text-align: center;
+				}
+
 				.labarugi-grid-input-group {
 					display: flex;
 					flex-direction: column;
@@ -1101,6 +1107,15 @@
 					border: 1px solid #f1d778;
 					border-radius: 8px;
 					background: #b0b0b0;
+				}
+
+				.labarugi-grid-col-kredit .labarugi-grid-input-group,
+				.labarugi-grid-input-group[data-posisi="kredit"] {
+					background: #d8d8d8;
+				}
+
+				.labarugi-grid-input-group[data-posisi="debet"] {
+					border-color: #1b5e20;
 				}
 
 				.labarugi-grid-input {
@@ -1153,6 +1168,28 @@
 					color: #adb5bd;
 					cursor: not-allowed;
 					opacity: 0.75;
+				}
+
+				.labarugi-save-progress {
+					width: 100%;
+					height: 8px;
+					margin-top: 10px;
+					overflow: hidden;
+					border-radius: 999px;
+					background: #e9ecef;
+				}
+
+				.labarugi-save-progress-bar {
+					width: 45%;
+					height: 100%;
+					border-radius: inherit;
+					background: linear-gradient(90deg, #0d6efd, #5aa2ff);
+					animation: labarugiSaveProgressMove 1s ease-in-out infinite alternate;
+				}
+
+				@keyframes labarugiSaveProgressMove {
+					from { transform: translateX(-35%); }
+					to { transform: translateX(145%); }
 				}
 
 				.labarugi-grid-status {
@@ -1329,12 +1366,13 @@
 				return true;
 			}
 
-			function labarugiUnitTabSyncFindPeerGroup(ketKey, unitKey, sourceTab) {
+			function labarugiUnitTabSyncFindPeerGroup(ketKey, unitKey, sourceTab, posisi) {
 				var peerTab = labarugiUnitTabSyncPeerTab(sourceTab);
 				if (!peerTab) { return null; }
 				var peerWrap = document.querySelector('.labarugi-unit-grid-wrap[data-jenis-tab="' + peerTab + '"]');
 				if (!peerWrap) { return null; }
-				var selector = '.labarugi-grid-input-group[data-nama-laba-rugi="' + labarugiEscSelector(ketKey) + '"][data-unit="' + labarugiEscSelector(unitKey) + '"]';
+				posisi = posisi || 'debet';
+				var selector = '.labarugi-grid-input-group[data-nama-laba-rugi="' + labarugiEscSelector(ketKey) + '"][data-unit="' + labarugiEscSelector(unitKey) + '"][data-posisi="' + posisi + '"]';
 				return peerWrap.querySelector(selector);
 			}
 
@@ -1362,13 +1400,13 @@
 				}
 			}
 
-			function labarugiUnitTabSyncApplyDerivedPeerValues(unitKey, derivedValues) {
+			function labarugiUnitTabSyncApplyDerivedPeerValues(unitKey, derivedValues, posisi) {
 				if (!unitKey || !derivedValues) { return; }
 				var sederhanaWrap = document.querySelector('.labarugi-unit-grid-wrap[data-jenis-tab="sederhana"]');
 				if (!sederhanaWrap) { return; }
 				Object.keys(derivedValues).forEach(function(ketKey) {
 					var peerGroup = sederhanaWrap.querySelector(
-						'.labarugi-grid-input-group[data-nama-laba-rugi="' + labarugiEscSelector(ketKey) + '"][data-unit="' + labarugiEscSelector(unitKey) + '"]'
+						'.labarugi-grid-input-group[data-nama-laba-rugi="' + labarugiEscSelector(ketKey) + '"][data-unit="' + labarugiEscSelector(unitKey) + '"][data-posisi="' + (posisi || 'debet') + '"]'
 					);
 					labarugiUnitTabSyncApplyPeerValue(peerGroup, derivedValues[ketKey], { skipRecalc: false });
 				});
@@ -1382,12 +1420,13 @@
 				var jenisTab = group.getAttribute('data-jenis-tab');
 				var ketKey = group.getAttribute('data-nama-laba-rugi');
 				var unitKey = group.getAttribute('data-unit');
+				var posisi = group.getAttribute('data-posisi') || 'debet';
 				if (!labarugiUnitTabSyncShouldMirror(ketKey, jenisTab)) { return; }
-				var peerGroup = labarugiUnitTabSyncFindPeerGroup(ketKey, unitKey, jenisTab);
+				var peerGroup = labarugiUnitTabSyncFindPeerGroup(ketKey, unitKey, jenisTab, posisi);
 				labarugiUnitTabSyncApplyPeerValue(peerGroup, formattedValue, { fromServerSave: true });
 			}
 
-			function labarugiUnitTabSyncRinciDerivedToSederhana(rinciWrap, values, unitKey) {
+			function labarugiUnitTabSyncRinciDerivedToSederhana(rinciWrap, values, unitKey, posisi) {
 				if (!rinciWrap || rinciWrap.getAttribute('data-jenis-tab') !== 'rinci') { return; }
 				var sederhanaWrap = document.querySelector('.labarugi-unit-grid-wrap[data-jenis-tab="sederhana"]');
 				if (!sederhanaWrap || !values) { return; }
@@ -1397,6 +1436,7 @@
 					if (unitKey) {
 						selector += '[data-unit="' + labarugiEscSelector(unitKey) + '"]';
 					}
+					selector += '[data-posisi="' + (posisi || 'debet') + '"]';
 					sederhanaWrap.querySelectorAll(selector).forEach(function(peerGroup) {
 						labarugiUnitTabSyncApplyPeerValue(peerGroup, labarugiGridFormatNominal(values[ketKey]), { skipRecalc: false });
 					});
@@ -1482,10 +1522,10 @@
 				}
 			}
 
-			function labarugiCollectSourceValuesForUnit(table, unitSel) {
+			function labarugiCollectSourceValuesForUnit(table, unitSel, posisi) {
 				var values = {};
 				if (!table) { return values; }
-				table.querySelectorAll('.labarugi-grid-cell' + unitSel + ' .labarugi-grid-input-group[data-nama-laba-rugi]').forEach(function(group) {
+				table.querySelectorAll('.labarugi-grid-cell' + unitSel + '[data-posisi="' + (posisi || 'debet') + '"] .labarugi-grid-input-group[data-nama-laba-rugi]').forEach(function(group) {
 					if (group.getAttribute('data-is-calculated') === '1') { return; }
 					var key = group.getAttribute('data-nama-laba-rugi');
 					if (key) {
@@ -1495,7 +1535,7 @@
 				return values;
 			}
 
-			function labarugiApplyCalcChainForUnit(table, unitSel, values) {
+			function labarugiApplyCalcChainForUnit(table, unitSel, values, posisi) {
 				if (!table || !values) { return values; }
 				var wrap = table.closest('.labarugi-unit-grid-wrap');
 				var calcOrder = labarugiGetCalcOrder(wrap || table);
@@ -1505,7 +1545,7 @@
 					if (!def) { return; }
 					var result = labarugiCalcValue(def, values);
 					values[calcKey] = result;
-					var groupSel = '.labarugi-grid-cell' + unitSel + ' .labarugi-grid-input-group[data-nama-laba-rugi="' + labarugiEscSelector(calcKey) + '"]';
+					var groupSel = '.labarugi-grid-cell' + unitSel + '[data-posisi="' + (posisi || 'debet') + '"] .labarugi-grid-input-group[data-nama-laba-rugi="' + labarugiEscSelector(calcKey) + '"]';
 					labarugiApplyCalcToGroup(table.querySelector(groupSel), result);
 				});
 				if (wrap && wrap.getAttribute('data-jenis-tab') === 'rinci') {
@@ -1514,7 +1554,7 @@
 					if (unitMatch) {
 						unitKey = unitMatch[1].replace(/\\"/g, '"').replace(/\\\\/g, '\\');
 					}
-					labarugiUnitTabSyncRinciDerivedToSederhana(wrap, values, unitKey);
+					labarugiUnitTabSyncRinciDerivedToSederhana(wrap, values, unitKey, posisi);
 				}
 				return values;
 			}
@@ -1585,9 +1625,23 @@
 				});
 				unitKeys.forEach(function(unitKey) {
 					var unitSel = '[data-unit-key="' + labarugiEscSelector(unitKey) + '"]';
-					var values = labarugiCollectSourceValuesForUnit(table, unitSel);
-					labarugiApplyCalcChainForUnit(table, unitSel, values);
+					['kredit', 'debet'].forEach(function(posisi) {
+						var values = labarugiCollectSourceValuesForUnit(table, unitSel, posisi);
+						labarugiApplyCalcChainForUnit(table, unitSel, values, posisi);
+					});
 				});
+			}
+
+			function labarugiRecalcUnitGridForGroup(group) {
+				if (!group) { return; }
+				var wrap = group.closest('.labarugi-unit-grid-wrap');
+				var table = wrap ? wrap.querySelector('.labarugi-unit-grid-table') : null;
+				var unitKey = group.getAttribute('data-unit');
+				var posisi = group.getAttribute('data-posisi') || 'debet';
+				if (!table || !unitKey) { return; }
+				var unitSel = '[data-unit-key="' + labarugiEscSelector(unitKey) + '"]';
+				var values = labarugiCollectSourceValuesForUnit(table, unitSel, posisi);
+				labarugiApplyCalcChainForUnit(table, unitSel, values, posisi);
 			}
 
 			function labarugiTriggerRecalcFromGroup(group) {
@@ -1597,7 +1651,7 @@
 				if (utamaScope) {
 					labarugiRecalcUtama(utamaScope);
 				} else if (gridWrap) {
-					labarugiRecalcUnitGrid(gridWrap);
+					labarugiRecalcUnitGridForGroup(group);
 				}
 			}
 
@@ -1649,6 +1703,7 @@
 				formData.append('jenis_tab', group.getAttribute('data-jenis-tab'));
 				formData.append('nama_laba_rugi', group.getAttribute('data-nama-laba-rugi'));
 				formData.append('unit', group.getAttribute('data-unit'));
+				formData.append('posisi', group.getAttribute('data-posisi') || 'debet');
 				formData.append('keterangan_data', group.getAttribute('data-nama-label'));
 				formData.append('status_sync_auto', isChecked ? '1' : '0');
 				formData.append('auto_sistem', String(autoNominal));
@@ -1787,29 +1842,138 @@
 				btn.disabled = !labarugiGridHasValue(input.value);
 			}
 
+			function labarugiCaptureSaveView(input, focusTarget) {
+				var state = {
+					x: window.scrollX,
+					y: window.scrollY,
+					scrolls: [],
+					start: input.selectionStart,
+					end: input.selectionEnd,
+					focusTarget: focusTarget || null
+				};
+				var shell = input.closest('.labarugi-unit-grid-scroll-shell');
+				if (shell) {
+					shell.querySelectorAll('.labarugi-unit-grid-scroll, .labarugi-unit-grid-scroll-top').forEach(function(el) {
+						state.scrolls.push({ el: el, left: el.scrollLeft, top: el.scrollTop });
+					});
+				}
+				return state;
+			}
+
+			function labarugiRestoreSaveView(input, state) {
+				if (!state) { return; }
+				state.scrolls.forEach(function(scroll) {
+					scroll.el.scrollLeft = scroll.left;
+					scroll.el.scrollTop = scroll.top;
+				});
+				window.scrollTo(state.x, state.y);
+				var focusTarget = state.focusTarget;
+				try {
+					(focusTarget || input).focus({ preventScroll: true });
+				} catch (e) {
+					(focusTarget || input).focus();
+				}
+				if (typeof state.start === 'number' && typeof state.end === 'number') {
+					try {
+						input.setSelectionRange(state.start, state.end);
+					} catch (e) {}
+				}
+				window.scrollTo(state.x, state.y);
+			}
+
+			function labarugiFindNextInput(input) {
+				var table = input.closest('table');
+				if (!table) { return null; }
+				var inputs = Array.prototype.slice.call(table.querySelectorAll('.labarugi-grid-input:not([readonly])'));
+				var index = inputs.indexOf(input);
+				return index >= 0 && index + 1 < inputs.length ? inputs[index + 1] : null;
+			}
+
+			function labarugiShowSaveProgress() {
+				if (typeof Swal === 'undefined') { return false; }
+				Swal.fire({
+					title: 'Menyimpan...',
+					html: '<div class="labarugi-save-progress"><div class="labarugi-save-progress-bar"></div></div>',
+					showConfirmButton: false,
+					allowOutsideClick: false,
+					allowEscapeKey: false,
+					returnFocus: false
+				});
+				return true;
+			}
+
+			function labarugiShowSaveSuccess(input, state) {
+				if (typeof Swal === 'undefined') {
+					labarugiRestoreSaveView(input, state);
+					return;
+				}
+				Swal.fire({
+					icon: 'success',
+					title: 'Berhasil',
+					text: 'Data berhasil disimpan.',
+					timer: 1000,
+					timerProgressBar: true,
+					showConfirmButton: true,
+					confirmButtonText: 'OK',
+					returnFocus: false
+				}).then(function() {
+					labarugiRestoreSaveView(input, state);
+				});
+			}
+
 			document.querySelectorAll('.labarugi-grid-input-group').forEach(function(group) {
 				var input = group.querySelector('.labarugi-grid-input');
 				var btn = group.querySelector('.labarugi-grid-btn-save');
 				var status = group.querySelector('.labarugi-grid-status');
 				if (!input || !btn) { return; }
+				var isDirty = false;
+				var isSaving = false;
+				var pendingFocusTarget = null;
 
 				labarugiGridToggleSave(group);
 				labarugiGridRefreshMatch(group);
 
 				input.addEventListener('input', onSourceInputChange);
-				input.addEventListener('keyup', onSourceInputChange);
-				input.addEventListener('change', onSourceInputChange);
+				var recalcFrame = 0;
 
 				function onSourceInputChange() {
 					if (group.getAttribute('data-is-calculated') === '1') { return; }
+					isDirty = true;
 					labarugiGridToggleSave(group);
 					labarugiGridRefreshMatch(group);
-					labarugiTriggerRecalcFromGroup(group);
+					if (recalcFrame) {
+						cancelAnimationFrame(recalcFrame);
+					}
+					recalcFrame = requestAnimationFrame(function() {
+						labarugiTriggerRecalcFromGroup(group);
+						recalcFrame = 0;
+					});
 					if (status) {
 						status.textContent = '';
 						status.className = 'labarugi-grid-status';
 					}
 				}
+
+				input.addEventListener('keydown', function(ev) {
+					if (ev.key !== 'Enter' && ev.keyCode !== 13) { return; }
+					ev.preventDefault();
+					ev.stopPropagation();
+					if (isDirty && !isSaving && !btn.disabled) {
+						pendingFocusTarget = labarugiFindNextInput(input);
+						btn.click();
+					} else if (!isSaving) {
+						var nextInput = labarugiFindNextInput(input);
+						if (nextInput) {
+							nextInput.focus();
+						}
+					}
+				});
+
+				input.addEventListener('blur', function(ev) {
+					if (!isDirty || isSaving || btn.disabled) { return; }
+					pendingFocusTarget = ev.relatedTarget;
+					btn.click();
+				});
 
 				var syncCb = group.querySelector('.labarugi-grid-sync-auto-cb');
 				var syncLabel = group.querySelector('.labarugi-grid-sync-auto-check');
@@ -1828,8 +1992,20 @@
 				}
 
 				btn.addEventListener('click', function() {
-					if (btn.disabled) { return; }
+					if (btn.disabled || isSaving) { return; }
 
+					isSaving = true;
+					var focusTarget = pendingFocusTarget;
+					pendingFocusTarget = null;
+					if (focusTarget === btn) {
+						focusTarget = null;
+					}
+					var saveViewState = labarugiCaptureSaveView(input, focusTarget);
+					if (recalcFrame) {
+						cancelAnimationFrame(recalcFrame);
+						recalcFrame = 0;
+					}
+					labarugiTriggerRecalcFromGroup(group);
 					var saveUrl = group.getAttribute('data-save-url');
 					var formData = new FormData();
 					formData.append('tahun', group.getAttribute('data-tahun'));
@@ -1837,6 +2013,7 @@
 					formData.append('jenis_tab', group.getAttribute('data-jenis-tab'));
 					formData.append('nama_laba_rugi', group.getAttribute('data-nama-laba-rugi'));
 					formData.append('unit', group.getAttribute('data-unit'));
+					formData.append('posisi', group.getAttribute('data-posisi') || 'debet');
 					formData.append('nominal', input.value);
 					formData.append('keterangan_data', group.getAttribute('data-nama-label'));
 					if (group.getAttribute('data-jenis-tab') === 'utama') {
@@ -1849,6 +2026,7 @@
 						status.textContent = 'Menyimpan...';
 						status.className = 'labarugi-grid-status is-loading';
 					}
+					labarugiShowSaveProgress();
 
 					fetch(saveUrl, {
 						method: 'POST',
@@ -1871,29 +2049,45 @@
 								status.textContent = 'Tersimpan';
 								status.className = 'labarugi-grid-status is-ok';
 							}
+							isDirty = false;
+							isSaving = false;
 							labarugiGridToggleSave(group);
 							labarugiGridRefreshMatch(group);
 							if (data.peer_synced) {
 								labarugiUnitTabSyncAfterSave(group, data.nominal_formatted || input.value);
 							}
 							if (data.derived_peer_values && group.getAttribute('data-unit')) {
-								labarugiUnitTabSyncApplyDerivedPeerValues(group.getAttribute('data-unit'), data.derived_peer_values);
+								labarugiUnitTabSyncApplyDerivedPeerValues(group.getAttribute('data-unit'), data.derived_peer_values, group.getAttribute('data-posisi') || 'debet');
 							}
 							labarugiTriggerRecalcFromGroup(group);
+							if (typeof Swal !== 'undefined') {
+								Swal.close();
+							}
+							labarugiShowSaveSuccess(input, saveViewState);
 						} else {
+							isSaving = false;
+							if (typeof Swal !== 'undefined') {
+								Swal.close();
+							}
 							if (status) {
 								status.textContent = (data && data.message) ? data.message : 'Gagal simpan';
 								status.className = 'labarugi-grid-status is-error';
 							}
 							labarugiGridToggleSave(group);
+							labarugiRestoreSaveView(input, saveViewState);
 						}
 					})
 					.catch(function() {
+						isSaving = false;
+						if (typeof Swal !== 'undefined') {
+							Swal.close();
+						}
 						if (status) {
 							status.textContent = 'Gagal koneksi';
 							status.className = 'labarugi-grid-status is-error';
 						}
 						labarugiGridToggleSave(group);
+						labarugiRestoreSaveView(input, saveViewState);
 					});
 				});
 			});
