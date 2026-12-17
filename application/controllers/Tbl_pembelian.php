@@ -128,7 +128,7 @@ class Tbl_pembelian extends CI_Controller
 
 	private function _get_pembelian_active_tab($can_view_verifikasi)
 	{
-		$allowed = array('tab-pembelian-data', 'tab-pembelian-verifikasi');
+		$allowed = array('tab-pembelian-data', 'tab-pembelian-verifikasi', 'tab-kode-barang');
 		if (!$can_view_verifikasi) {
 			$allowed = array('tab-pembelian-data');
 		}
@@ -173,6 +173,25 @@ class Tbl_pembelian extends CI_Controller
 			$bulan_referensi = date('Y-m', $ts_bulan);
 		}
 
+		$rekap_kode_barang = array(
+			'jumlah_sudah_kode' => 0,
+			'jumlah_belum_kode' => 0,
+			'total_record' => 0,
+			'last_calculated_at' => '',
+		);
+		$this->_ensure_rekap_kode_barang_table();
+		$rekap_row = $this->db->select(
+			'jumlah_sudah_kode, jumlah_belum_kode, total_record, last_calculated_at'
+		)->where('id', 1)->limit(1)->get('rekap_kode_barang')->row();
+		if ($rekap_row) {
+			$rekap_kode_barang = array(
+				'jumlah_sudah_kode' => (int) $rekap_row->jumlah_sudah_kode,
+				'jumlah_belum_kode' => (int) $rekap_row->jumlah_belum_kode,
+				'total_record' => (int) $rekap_row->total_record,
+				'last_calculated_at' => (string) $rekap_row->last_calculated_at,
+			);
+		}
+
 		return array(
 			'Tbl_pembelian_data' => $Tbl_pembelian_data,
 			'Tbl_pembelian_data_belum_persediaan' => $belum_display,
@@ -188,6 +207,7 @@ class Tbl_pembelian extends CI_Controller
 			'pembelian_want_jasa_referensi' => false,
 			'url_pembelian_referensi_list' => site_url('Tbl_pembelian/ajax_pembelian_referensi_persediaan_list'),
 			'url_pembelian_referensi_apply' => site_url('Tbl_pembelian/ajax_pembelian_referensi_persediaan_apply'),
+			'rekap_kode_barang' => $rekap_kode_barang,
 			'pembelian_active_tab' => $this->_get_pembelian_active_tab($can_view_verifikasi),
 			'date_awal' => $Get_date_awal,
 			'date_akhir' => $Get_date_akhir,
@@ -3623,6 +3643,241 @@ class Tbl_pembelian extends CI_Controller
 			return strcasecmp($left['nama_barang'], $right['nama_barang']);
 		});
 		echo json_encode(array('success' => true, 'data' => $items));
+	}
+
+	private function _ensure_rekap_kode_barang_table()
+	{
+		$this->db->query(
+			"CREATE TABLE IF NOT EXISTS `rekap_kode_barang` (
+				`id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+				`jumlah_sudah_kode` INT UNSIGNED NOT NULL DEFAULT 0,
+				`jumlah_belum_kode` INT UNSIGNED NOT NULL DEFAULT 0,
+				`total_record` INT UNSIGNED NOT NULL DEFAULT 0,
+				`last_calculated_at` DATETIME NULL,
+				PRIMARY KEY (`id`)
+			) ENGINE=InnoDB DEFAULT CHARSET=utf8"
+		);
+		if (!$this->db->field_exists('jumlah_sudah_kode', 'rekap_kode_barang')) {
+			$this->db->query("ALTER TABLE `rekap_kode_barang` ADD `jumlah_sudah_kode` INT UNSIGNED NOT NULL DEFAULT 0");
+		}
+		if (!$this->db->field_exists('jumlah_belum_kode', 'rekap_kode_barang')) {
+			$this->db->query("ALTER TABLE `rekap_kode_barang` ADD `jumlah_belum_kode` INT UNSIGNED NOT NULL DEFAULT 0");
+		}
+		if (!$this->db->field_exists('total_record', 'rekap_kode_barang')) {
+			$this->db->query("ALTER TABLE `rekap_kode_barang` ADD `total_record` INT UNSIGNED NOT NULL DEFAULT 0");
+		}
+		if (!$this->db->field_exists('last_calculated_at', 'rekap_kode_barang')) {
+			$this->db->query("ALTER TABLE `rekap_kode_barang` ADD `last_calculated_at` DATETIME NULL");
+		}
+		$row = $this->db->select('id')->where('id', 1)->limit(1)->get('rekap_kode_barang')->row();
+		if (!$row) {
+			$this->db->insert('rekap_kode_barang', array(
+				'id' => 1,
+				'jumlah_sudah_kode' => 0,
+				'jumlah_belum_kode' => 0,
+				'total_record' => 0,
+				'last_calculated_at' => date('Y-m-d H:i:s'),
+			));
+		}
+	}
+
+	private function _build_daftar_kode_barang_rows()
+	{
+		$groups = array();
+		$add_group = function ($nama, $unit, $code) use (&$groups) {
+			$nama = trim((string) $nama);
+			$unit = trim((string) $unit);
+			$code = trim((string) $code);
+			if ($nama === '' || $unit === '') {
+				return;
+			}
+			$key = (function_exists('mb_strtolower') ? mb_strtolower($nama, 'UTF-8') : strtolower($nama))
+				. '|'
+				. (function_exists('mb_strtolower') ? mb_strtolower($unit, 'UTF-8') : strtolower($unit));
+			if (!isset($groups[$key])) {
+				$groups[$key] = array('nama_barang' => $nama, 'satuan' => $unit, 'kode_barang' => $code);
+			} elseif ($groups[$key]['kode_barang'] === '' && $code !== '') {
+				$groups[$key]['kode_barang'] = $code;
+			}
+		};
+
+		if ($this->db->table_exists('persediaan')) {
+			$select = array();
+			foreach (array('namabarang', 'nama_barang') as $field) {
+				if ($this->db->field_exists($field, 'persediaan')) { $select[] = '`' . $field . '`'; break; }
+			}
+			if ($this->db->field_exists('satuan', 'persediaan')) { $select[] = '`satuan`'; }
+			foreach (array('kode_barang', 'kode') as $field) {
+				if ($this->db->field_exists($field, 'persediaan')) { $select[] = '`' . $field . '`'; break; }
+			}
+			if (!empty($select)) {
+				$rows = $this->db->select(implode(', ', $select), false)->get('persediaan')->result();
+				foreach ($rows as $row) {
+					$nama = isset($row->namabarang) ? $row->namabarang : (isset($row->nama_barang) ? $row->nama_barang : '');
+					$code = isset($row->kode_barang) ? $row->kode_barang : (isset($row->kode) ? $row->kode : '');
+					$add_group($nama, isset($row->satuan) ? $row->satuan : '', $code);
+				}
+			}
+		}
+
+		$sources = array(
+			'tbl_pembelian' => array('uraian', 'nama_barang'),
+			'tbl_penjualan' => array('nama_barang', 'uraian'),
+			'sys_unit_produk' => array('nama_barang', 'nama_unit'),
+		);
+		foreach ($sources as $table => $name_fields) {
+			if (!$this->db->table_exists($table) || !$this->db->field_exists('satuan', $table) || !$this->db->field_exists('kode_barang', $table)) {
+				continue;
+			}
+			$name_field = '';
+			foreach ($name_fields as $field) {
+				if ($this->db->field_exists($field, $table)) { $name_field = $field; break; }
+			}
+			if ($name_field === '') { continue; }
+			$rows = $this->db->select('`' . $name_field . '` AS nama_barang, `satuan`, `kode_barang`', false)->get($table)->result();
+			foreach ($rows as $row) { $add_group($row->nama_barang, $row->satuan, $row->kode_barang); }
+		}
+
+		if ($this->db->table_exists('tbl_pembelian_pecah_satuan')) {
+			$table = 'tbl_pembelian_pecah_satuan';
+			$name_field = $this->db->field_exists('uraian', $table) ? 'uraian' : ($this->db->field_exists('nama_barang', $table) ? 'nama_barang' : '');
+			if ($name_field !== '' && $this->db->field_exists('satuan', $table) && $this->db->field_exists('kode_barang', $table)) {
+				$rows = $this->db->select('`' . $name_field . '` AS nama_barang, `satuan`, `kode_barang`', false)->get($table)->result();
+				foreach ($rows as $row) { $add_group($row->nama_barang, $row->satuan, $row->kode_barang); }
+			}
+			if ($this->db->field_exists('nama_barang_baru', $table) && $this->db->field_exists('satuan_barang_baru', $table) && $this->db->field_exists('kode_barang_baru', $table)) {
+				$rows = $this->db->select('`nama_barang_baru` AS nama_barang, `satuan_barang_baru` AS satuan, `kode_barang_baru` AS kode_barang', false)->get($table)->result();
+				foreach ($rows as $row) { $add_group($row->nama_barang, $row->satuan, $row->kode_barang); }
+			}
+		}
+
+		$items = array_values($groups);
+		usort($items, function ($a, $b) {
+			$name_cmp = strcasecmp($a['nama_barang'], $b['nama_barang']);
+			return $name_cmp !== 0 ? $name_cmp : strcasecmp($a['satuan'], $b['satuan']);
+		});
+		foreach ($items as $index => &$item) { $item['nomor'] = $index + 1; }
+		unset($item);
+		return $items;
+	}
+
+	private function _refresh_rekap_kode_barang()
+	{
+		$this->_ensure_rekap_kode_barang_table();
+		$items = $this->_build_daftar_kode_barang_rows();
+		$sudah = 0;
+		foreach ($items as $item) {
+			if (trim((string) $item['kode_barang']) !== '') { $sudah++; }
+		}
+		$belum = count($items) - $sudah;
+		$now = date('Y-m-d H:i:s');
+		$this->db->where('id', 1)->update('rekap_kode_barang', array(
+			'jumlah_sudah_kode' => $sudah,
+			'jumlah_belum_kode' => $belum,
+			'total_record' => count($items),
+			'last_calculated_at' => $now,
+		));
+		return array(
+			'sudah' => $sudah,
+			'belum' => $belum,
+			'total' => count($items),
+			'last_calculated_at' => $now,
+		);
+	}
+
+	public function daftar_kode_barang_ajax()
+	{
+		if (!$this->input->is_ajax_request()) {
+			show_404();
+			return;
+		}
+
+		header('Content-Type: application/json; charset=utf-8');
+		if (!$this->_pembelian_user_can_scan()) {
+			$this->output->set_status_header(403);
+			echo json_encode(array('success' => false, 'message' => 'Daftar kode barang hanya tersedia untuk pengguna yang berwenang.'));
+			return;
+		}
+
+		$items = $this->_build_daftar_kode_barang_rows();
+		$summary = $this->_refresh_rekap_kode_barang();
+		echo json_encode(array(
+			'success' => true,
+			'data' => $items,
+			'summary' => $summary,
+		));
+	}
+
+	public function update_kode_barang_list_ajax()
+	{
+		if (!$this->input->is_ajax_request()) {
+			show_404();
+			return;
+		}
+		header('Content-Type: application/json; charset=utf-8');
+		if (!$this->_pembelian_user_can_scan()) {
+			$this->output->set_status_header(403);
+			echo json_encode(array('success' => false, 'message' => 'Fitur setting kode barang hanya tersedia untuk pengguna yang berwenang.'));
+			return;
+		}
+
+		$nama_barang = trim((string) $this->input->post('nama_barang', TRUE));
+		$satuan = trim((string) $this->input->post('satuan', TRUE));
+		$kode_barang = trim((string) $this->input->post('kode_barang', TRUE));
+		if ($nama_barang === '' || $satuan === '' || $kode_barang === '' ||
+			strlen($kode_barang) > 128 || preg_match('/[\x00-\x1F\x7F]/', $kode_barang)) {
+			$this->output->set_status_header(400);
+			echo json_encode(array('success' => false, 'message' => 'Nama barang, satuan, atau kode barang tidak valid.'));
+			return;
+		}
+
+		$this->db->trans_begin();
+		$ok = true;
+
+		if ($this->db->table_exists('persediaan') && $this->db->field_exists('namabarang', 'persediaan') && $this->db->field_exists('satuan', 'persediaan')) {
+			$set = array();
+			if ($this->db->field_exists('kode_barang', 'persediaan')) { $set['kode_barang'] = $kode_barang; }
+			if ($this->db->field_exists('kode', 'persediaan')) { $set['kode'] = $kode_barang; }
+			if (!empty($set)) {
+				$ok = $ok && ($this->db->where('namabarang', $nama_barang)->where('satuan', $satuan)->update('persediaan', $set) !== false);
+			}
+		}
+		if ($ok && $this->db->table_exists('tbl_pembelian') && $this->db->field_exists('uraian', 'tbl_pembelian') && $this->db->field_exists('satuan', 'tbl_pembelian') && $this->db->field_exists('kode_barang', 'tbl_pembelian')) {
+			$ok = $this->db->where('uraian', $nama_barang)->where('satuan', $satuan)->update('tbl_pembelian', array('kode_barang' => $kode_barang)) !== false;
+		}
+		if ($ok && $this->db->table_exists('tbl_penjualan') && $this->db->field_exists('nama_barang', 'tbl_penjualan') && $this->db->field_exists('satuan', 'tbl_penjualan') && $this->db->field_exists('kode_barang', 'tbl_penjualan')) {
+			$ok = $this->db->where('nama_barang', $nama_barang)->where('satuan', $satuan)->update('tbl_penjualan', array('kode_barang' => $kode_barang)) !== false;
+		}
+		if ($ok && $this->db->table_exists('sys_unit_produk') && $this->db->field_exists('nama_barang', 'sys_unit_produk') && $this->db->field_exists('satuan', 'sys_unit_produk') && $this->db->field_exists('kode_barang', 'sys_unit_produk')) {
+			$ok = $this->db->where('nama_barang', $nama_barang)->where('satuan', $satuan)->update('sys_unit_produk', array('kode_barang' => $kode_barang)) !== false;
+		}
+		if ($ok && $this->db->table_exists('tbl_pembelian_pecah_satuan')) {
+			if ($this->db->field_exists('uraian', 'tbl_pembelian_pecah_satuan') && $this->db->field_exists('satuan', 'tbl_pembelian_pecah_satuan') && $this->db->field_exists('kode_barang', 'tbl_pembelian_pecah_satuan')) {
+				$ok = $this->db->where('uraian', $nama_barang)->where('satuan', $satuan)->update('tbl_pembelian_pecah_satuan', array('kode_barang' => $kode_barang)) !== false;
+			}
+			if ($ok && $this->db->field_exists('nama_barang_baru', 'tbl_pembelian_pecah_satuan') && $this->db->field_exists('satuan_barang_baru', 'tbl_pembelian_pecah_satuan') && $this->db->field_exists('kode_barang_baru', 'tbl_pembelian_pecah_satuan')) {
+				$ok = $this->db->where('nama_barang_baru', $nama_barang)->where('satuan_barang_baru', $satuan)->update('tbl_pembelian_pecah_satuan', array('kode_barang_baru' => $kode_barang)) !== false;
+			}
+		}
+
+		if (!$ok || !$this->db->trans_status()) {
+			$this->db->trans_rollback();
+			$this->output->set_status_header(500);
+			echo json_encode(array('success' => false, 'message' => 'Kode barang gagal diperbarui.'));
+			return;
+		}
+		$this->db->trans_commit();
+		$summary = $this->_refresh_rekap_kode_barang();
+		echo json_encode(array(
+			'success' => true,
+			'message' => 'Kode barang berhasil diupdate.',
+			'data' => array(
+				'nama_barang' => $nama_barang,
+				'satuan' => $satuan,
+				'kode_barang' => $kode_barang,
+			),
+			'summary' => $summary,
+		));
 	}
 
 	public function hubungkan_kode_barang_by_nama_ajax()

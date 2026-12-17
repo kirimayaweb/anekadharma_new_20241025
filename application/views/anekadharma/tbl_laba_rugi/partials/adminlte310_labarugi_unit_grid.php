@@ -182,7 +182,9 @@ $grid_id = 'labarugiGrid_' . htmlspecialchars($labarugi_tab_key, ENT_QUOTES, 'UT
                                     $sync_auto = 0;
                                 }
                                 $ket_kodes = isset($ka_selected_map[$ket_key]) ? $ka_selected_map[$ket_key] : array();
-                                $ns_nominal = labarugi_unit_merge_kode_akun_nominal($this, $bb_merged_rows, $ket_kodes, $unit_key, $unit_label);
+                                $ns_nominal = ((string) $ket_key === 'penjualan')
+                                    ? labarugi_penjualan_period_nominal($this, $tahun_neraca, $bulan_transaksi, $unit_key, $unit_label)
+                                    : labarugi_unit_merge_kode_akun_nominal($this, $bb_merged_rows, $ket_kodes, $unit_key, $unit_label);
                                 $ns_formatted = labarugi_kode_akun_format_nominal($ns_nominal);
                                 if ($sync_auto === 1) {
                                     $val = $ns_formatted;
@@ -239,7 +241,9 @@ $grid_id = 'labarugiGrid_' . htmlspecialchars($labarugi_tab_key, ENT_QUOTES, 'UT
                                 $sync_auto = 0;
                             }
                             $ket_kodes = isset($ka_selected_map[$ket_key]) ? $ka_selected_map[$ket_key] : array();
-                            $ns_nominal = labarugi_unit_merge_kode_akun_nominal($this, $bb_merged_rows, $ket_kodes, $unit_key, $unit_label);
+                            $ns_nominal = ((string) $ket_key === 'penjualan')
+                                ? labarugi_penjualan_period_nominal($this, $tahun_neraca, $bulan_transaksi, $unit_key, $unit_label)
+                                : labarugi_unit_merge_kode_akun_nominal($this, $bb_merged_rows, $ket_kodes, $unit_key, $unit_label);
                             $ns_formatted = labarugi_kode_akun_format_nominal($ns_nominal);
                         ?>
                             <td class="labarugi-grid-cell <?php echo $unit_col_class; ?> <?php echo $posisi_class; ?><?php echo $is_rinci_derived_sederhana ? ' labarugi-grid-cell-rinci-derived' : ''; ?>"

@@ -1072,6 +1072,7 @@ class Tbl_laba_rugi extends CI_Controller
         $unit_label = trim((string) $this->input->get('unit_label'));
         $tahun = (int) $this->input->get('tahun');
         $bulan = (int) $this->input->get('bulan');
+        $ket_key = trim((string) $this->input->get('ket_key'));
 
         if ($uuid === '') {
             echo json_encode(array('ok' => false, 'message' => 'Parameter keterangan tidak lengkap.'));
@@ -1081,13 +1082,17 @@ class Tbl_laba_rugi extends CI_Controller
         $view_mode = trim((string) $this->input->get('view_mode'));
         if ($view_mode === 'utama') {
             $jenis_tab = 'utama';
-            $nominal = labarugi_kode_akun_unit_nominal($this, $uuid, $jenis_tab, '', '', $tahun, $bulan, 'utama');
+            $nominal = ($ket_key === 'penjualan')
+                ? labarugi_penjualan_period_nominal($this, $tahun, $bulan)
+                : labarugi_kode_akun_unit_nominal($this, $uuid, $jenis_tab, '', '', $tahun, $bulan, 'utama');
         } else {
             if ($unit_key === '') {
                 echo json_encode(array('ok' => false, 'message' => 'Parameter unit tidak lengkap.'));
                 return;
             }
-            if (labarugi_unit_merge_is_merged_key($unit_key)) {
+            if ($ket_key === 'penjualan') {
+                $nominal = labarugi_penjualan_period_nominal($this, $tahun, $bulan, $unit_key, $unit_label);
+            } elseif (labarugi_unit_merge_is_merged_key($unit_key)) {
                 $kodes = labarugi_kode_akun_selected_kodes($this, $uuid, $jenis_tab);
                 $nominal = labarugi_unit_merge_kode_akun_nominal(
                     $this,

@@ -81,6 +81,12 @@
     if (!isset($pembelian_active_tab) || $pembelian_active_tab === '') {
         $pembelian_active_tab = 'tab-pembelian-data';
     }
+    if (!isset($rekap_kode_barang) || !is_array($rekap_kode_barang)) {
+        $rekap_kode_barang = array(
+            'jumlah_sudah_kode' => 0,
+            'jumlah_belum_kode' => 0,
+        );
+    }
 
     $pembelian_main_tabs = array(
         array(
@@ -100,6 +106,15 @@
             'badge_class' => 'badge-warning',
         );
     }
+    $pembelian_main_tabs[] = array(
+        'tab_id' => 'tab-kode-barang',
+        'link_id' => 'tab-kode-barang-link',
+        'label' => 'Kode Barang',
+        'count' => '',
+        'badge_class' => 'badge-success',
+        'kode_sudah' => 0,
+        'kode_belum' => 0,
+    );
 
     ?>
 
@@ -196,7 +211,12 @@
                                     <a class="nav-link<?php echo $tab_nav_active; ?>" id="<?php echo htmlspecialchars($tab_cfg['link_id'], ENT_QUOTES, 'UTF-8'); ?>"
                                         data-toggle="tab" href="#<?php echo htmlspecialchars($tab_cfg['tab_id'], ENT_QUOTES, 'UTF-8'); ?>" role="tab">
                                         <?php echo htmlspecialchars($tab_cfg['label'], ENT_QUOTES, 'UTF-8'); ?>
+                                        <?php if ($tab_cfg['tab_id'] === 'tab-kode-barang') : ?>
+                                            <span class="badge badge-success badge-count ml-1" id="kode-barang-count-sudah"><?php echo (int) $rekap_kode_barang['jumlah_sudah_kode']; ?></span>
+                                            <span class="badge badge-danger badge-count ml-1" id="kode-barang-count-belum"><?php echo (int) $rekap_kode_barang['jumlah_belum_kode']; ?></span>
+                                        <?php else : ?>
                                         <span class="badge <?php echo htmlspecialchars($tab_cfg['badge_class'], ENT_QUOTES, 'UTF-8'); ?> badge-count ml-1"><?php echo (int) $tab_cfg['count']; ?></span>
+                                        <?php endif; ?>
                                     </a>
                                 </li>
                             <?php endforeach; ?>
@@ -666,6 +686,25 @@
                                 ?>
                             </div>
                             <?php endif; ?>
+                            <div class="tab-pane fade<?php echo ($pembelian_active_tab === 'tab-kode-barang') ? ' show active' : ''; ?>" id="tab-kode-barang" role="tabpanel">
+                                <div id="kode-barang-loading" class="text-center py-4 text-muted" style="display:none;">
+                                    <i class="fa fa-spinner fa-spin fa-2x"></i>
+                                    <div class="mt-2">Memuat daftar kode barang...</div>
+                                </div>
+                                <table id="tbl-kode-barang" class="display nowrap" style="width:100%">
+                                    <thead>
+                                        <tr>
+                                            <th class="text-center">Nomor</th>
+                                            <th class="text-center">Kode Barang</th>
+                                            <th>Nama Barang</th>
+                                            <th>Satuan</th>
+                                            <th class="text-center">Kode Barcode</th>
+                                            <th class="text-center">QR Code</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody></tbody>
+                                </table>
+                            </div>
                         </div>
                     </div>
                     <!-- /.card-body -->
@@ -677,6 +716,114 @@
 <?php if ($pembelian_can_view_verifikasi) : ?>
 <?php include __DIR__ . '/_adminlte310_pembelian_verifikasi_referensi_modals.php'; ?>
 <?php endif; ?>
+
+<div class="modal fade" id="modal-detail-kode-barang" tabindex="-1" role="dialog" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="fa fa-barcode mr-2"></i>Detail Barang</h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="kode-barang-detail-row-key">
+                <div class="form-row">
+                    <div class="form-group col-md-6">
+                        <label>Nama Barang</label>
+                        <input type="text" id="kode-barang-detail-nama" class="form-control" readonly>
+                    </div>
+                    <div class="form-group col-md-3">
+                        <label>Satuan</label>
+                        <input type="text" id="kode-barang-detail-satuan" class="form-control" readonly>
+                    </div>
+                    <div class="form-group col-md-3">
+                        <label>Kode</label>
+                        <input type="text" id="kode-barang-detail-kode" class="form-control" maxlength="128" autocomplete="off">
+                    </div>
+                </div>
+                <div class="row" id="kode-barang-detail-preview-row" style="display:none;">
+                    <div class="col-md-6 text-center">
+                        <label>Barcode</label>
+                        <div id="kode-barang-detail-barcode" class="border rounded p-2 bg-white" style="display:none;"></div>
+                    </div>
+                    <div class="col-md-6 text-center">
+                        <label>QR Code</label>
+                        <div id="kode-barang-detail-qrcode" class="border rounded p-2 bg-white" style="display:none;"></div>
+                    </div>
+                </div>
+                <hr>
+                <div class="pembelian-scan-card">
+                    <label for="kode-barang-detail-kode-scan" class="mb-2 font-weight-bold">
+                        <i class="fa fa-barcode mr-1"></i> Scan Barcode / QR Code
+                    </label>
+                    <div class="input-group">
+                        <input type="text" id="kode-barang-detail-kode-scan" class="form-control" placeholder="Pindai atau ketik kode barang" autocomplete="off" maxlength="128">
+                        <div class="input-group-append">
+                            <button type="button" class="btn btn-primary" id="kode-barang-scan-cari">Cari</button>
+                            <button type="button" class="btn btn-outline-primary" id="kode-barang-start-camera"><i class="fa fa-camera mr-1"></i> Kamera</button>
+                        </div>
+                    </div>
+                    <small id="kode-barang-camera-status" class="form-text text-muted" aria-live="polite">Arahkan kamera ke kode atau masukkan kode barang.</small>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-dismiss="modal">Tutup</button>
+                <button type="button" class="btn btn-success" id="kode-barang-save"><i class="fa fa-save mr-1"></i>Update Kode</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade pembelian-camera-modal" id="kode-barang-camera-modal" tabindex="-1" role="dialog" aria-labelledby="kode-barang-camera-modal-title" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="kode-barang-camera-modal-title">Scan Barcode / QR Code</h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Tutup kamera"><span aria-hidden="true">&times;</span></button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group mb-2">
+                    <label for="kode-barang-camera-facing" class="small mb-1">Sumber kamera</label>
+                    <select id="kode-barang-camera-facing" class="form-control form-control-sm">
+                        <option value="environment" selected>Kamera belakang</option>
+                        <option value="user">Kamera depan</option>
+                    </select>
+                </div>
+                <small id="kode-barang-camera-modal-status" class="form-text text-muted">Arahkan kamera ke kode atau masukkan kode barang.</small>
+                <div id="kode-barang-camera-panel" class="pembelian-camera-panel" style="display:none;">
+                    <div class="pembelian-camera-toolbar">
+                        <span class="pembelian-camera-instruction">Posisikan barcode atau QR di dalam kotak</span>
+                        <div>
+                            <button type="button" class="btn btn-sm btn-light" id="kode-barang-stop-camera">Tutup kamera</button>
+                            <button type="button" class="btn btn-sm btn-light" id="kode-barang-camera-fullscreen">Fullscreen</button>
+                        </div>
+                    </div>
+                    <div class="pembelian-camera-viewport">
+                        <video id="kode-barang-camera-video" autoplay muted playsinline></video>
+                        <div class="pembelian-camera-guide" aria-hidden="true"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="modal-preview-kode-barang" tabindex="-1" role="dialog" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="preview-kode-barang-title">Preview Kode</h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+            </div>
+            <div class="modal-body text-center bg-light">
+                <img id="preview-kode-barang-image" alt="Preview kode" style="max-width:100%; max-height:70vh; width:auto; height:auto;">
+            </div>
+            <div class="modal-footer">
+                <a id="preview-kode-barang-download" class="btn btn-success" download="kode-barang.svg"><i class="fa fa-download mr-1"></i>Download SVG</a>
+                <button type="button" class="btn btn-secondary" data-dismiss="modal">Tutup</button>
+            </div>
+        </div>
+    </div>
+</div>
 
 </div>
 
@@ -1183,3 +1330,511 @@
 <?php if ($pembelian_can_view_verifikasi) : ?>
 <?php include __DIR__ . '/_adminlte310_pembelian_verifikasi_referensi_init.php'; ?>
 <?php endif; ?>
+<style type="text/css">
+    #tbl-kode-barang img.kode-barang-thumb { width: 92px; max-height: 58px; object-fit: contain; cursor: zoom-in; }
+    #tbl-kode-barang td { vertical-align: middle !important; }
+    #tbl-kode-barang th:nth-child(1),
+    #tbl-kode-barang td:nth-child(1),
+    #tbl-kode-barang th:nth-child(2),
+    #tbl-kode-barang td:nth-child(2) {
+        position: sticky;
+        z-index: 3;
+        background: #fff;
+    }
+    #tbl-kode-barang th:nth-child(1),
+    #tbl-kode-barang td:nth-child(1) { left: 0; }
+    #tbl-kode-barang th:nth-child(2),
+    #tbl-kode-barang td:nth-child(2) { left: 48px; }
+    #kode-barang-detail-barcode img, #kode-barang-detail-qrcode img { max-width: 100%; max-height: 150px; }
+    #tbl-kode-barang .kode-barang-edit { min-width: 78px; }
+    .pembelian-scan-card {
+        padding: 1rem;
+        border: 1px solid #dbe5f0;
+        border-radius: 0.85rem;
+        background: linear-gradient(145deg, #f8fbff, #eef5ff);
+        box-shadow: 0 8px 20px rgba(28, 57, 91, 0.08);
+    }
+    .pembelian-scan-card .input-group { flex-wrap: nowrap; }
+    .pembelian-scan-card .form-control { min-width: 0; height: 42px; }
+    .pembelian-scan-card .input-group-append { display: flex; }
+    .pembelian-scan-card .btn { white-space: nowrap; }
+    .pembelian-camera-modal { z-index: 1065; }
+    .pembelian-camera-modal .modal-dialog {
+        width: calc(100% - 1rem);
+        max-width: min(98vw, 1600px);
+        height: calc(100dvh - 1rem);
+        margin: 0.5rem auto;
+    }
+    .pembelian-camera-modal .modal-content {
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+        border: 0;
+        border-radius: 0.75rem;
+    }
+    .pembelian-camera-modal .modal-body {
+        display: flex;
+        flex: 1 1 auto;
+        flex-direction: column;
+        min-height: 0;
+        overflow: hidden;
+        padding: 0.75rem;
+    }
+    .pembelian-camera-panel {
+        margin-top: 0.75rem;
+        padding: 0.75rem;
+        border: 1px solid #cbd5e1;
+        border-radius: 0.7rem;
+        background: #111827;
+        color: #fff;
+    }
+    #kode-barang-camera-panel.is-open {
+        display: flex !important;
+        flex: 1 1 auto;
+        flex-direction: column;
+        min-height: 0;
+        margin-top: 0.5rem;
+    }
+    .pembelian-camera-toolbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        margin-bottom: 0.5rem;
+    }
+    .pembelian-camera-instruction { font-size: 0.75rem; font-weight: 600; }
+    .pembelian-camera-toolbar > div { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.35rem; }
+    .pembelian-camera-viewport {
+        position: relative;
+        width: 100%;
+        height: 320px;
+        max-height: 55vh;
+        min-height: 220px;
+        overflow: hidden;
+        border-radius: 0.45rem;
+        background: #000;
+    }
+    .pembelian-camera-viewport video {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: center center;
+        background: #000;
+    }
+    .pembelian-camera-guide {
+        position: absolute;
+        z-index: 2;
+        top: 50%;
+        left: 8%;
+        width: 84%;
+        height: 38%;
+        transform: translateY(-50%);
+        border: 2px solid #d9f36a;
+        border-radius: 12px;
+        box-shadow: 0 0 0 999px rgba(0, 0, 0, 0.16);
+        pointer-events: none;
+    }
+    #kode-barang-camera-panel:fullscreen {
+        position: fixed;
+        inset: 0;
+        z-index: 20000;
+        display: flex !important;
+        flex-direction: column;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        border-radius: 0;
+        background: #000;
+    }
+    #kode-barang-camera-panel:fullscreen .pembelian-camera-viewport {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        max-height: none;
+        min-height: 0;
+        border-radius: 0;
+    }
+    @media (max-width: 767.98px) {
+        .pembelian-scan-card { padding: 0.85rem; border-radius: 13px; }
+        .pembelian-scan-card .input-group { flex-wrap: wrap; }
+        .pembelian-scan-card .input-group > .form-control { flex: 1 1 100%; width: 100%; border-radius: 0.35rem; }
+        .pembelian-scan-card .input-group-append { width: 100%; margin-top: 0.5rem; gap: 0.35rem; }
+        .pembelian-scan-card .input-group-append .btn { flex: 1 1 auto; min-height: 44px; }
+        .pembelian-camera-modal .modal-dialog { width: 100%; height: 100vh; height: 100dvh; margin: 0; }
+        .pembelian-camera-modal .modal-content { border-radius: 0; }
+        .pembelian-camera-viewport { height: 250px; max-height: 45vh; min-height: 190px; }
+    }
+</style>
+<script>
+(function() {
+    var $ = window.jQuery;
+    if (!$) return;
+
+    var listUrl = <?php echo json_encode(site_url('Tbl_pembelian/daftar_kode_barang_ajax')); ?>;
+    var updateUrl = <?php echo json_encode(site_url('Tbl_pembelian/update_kode_barang_list_ajax')); ?>;
+    var previewUrl = <?php echo json_encode(site_url('Tbl_pembelian/barcode_barang_preview_ajax')); ?>;
+    var kodeTable = null;
+    var kodeLoaded = false;
+    var previewMap = {};
+    var zxingPromise = null;
+    var zxingReader = null;
+    var zxingControls = null;
+
+    function escapeHtml(value) {
+        return $('<div>').text(value == null ? '' : String(value)).html();
+    }
+
+    function rowKey(nama, satuan) {
+        return String(nama || '') + '\u0001' + String(satuan || '');
+    }
+
+    function svgDataUrl(base64) {
+        return 'data:image/svg+xml;base64,' + base64;
+    }
+
+    function updateKodeBarangCounts(summary) {
+        if (!summary) return;
+        $('#kode-barang-count-sudah').text(parseInt(summary.sudah || 0, 10));
+        $('#kode-barang-count-belum').text(parseInt(summary.belum || 0, 10));
+    }
+
+    function loadPreviewForRow(row) {
+        if (!row.kode_barang) {
+            return Promise.resolve(null);
+        }
+        var key = row.kode_barang + '|' + row.nama_barang;
+        if (previewMap[key]) return Promise.resolve(previewMap[key]);
+        return $.ajax({
+            url: previewUrl,
+            type: 'POST',
+            dataType: 'json',
+            headers: {'X-Requested-With': 'XMLHttpRequest'},
+            data: {kode_barang: row.kode_barang, nama_barang: row.nama_barang}
+        }).then(function(response) {
+            if (response && response.success) {
+                previewMap[key] = response;
+                return response;
+            }
+            return null;
+        });
+    }
+
+    function openSvgPreview(base64, title, downloadName) {
+        var url = svgDataUrl(base64);
+        $('#preview-kode-barang-title').text(title);
+        $('#preview-kode-barang-image').attr('src', url);
+        $('#preview-kode-barang-download').attr('href', url).attr('download', downloadName);
+        $('#modal-preview-kode-barang').modal('show');
+    }
+
+    function loadKodeBarangTable() {
+        if (kodeLoaded) return;
+        kodeLoaded = true;
+        $('#kode-barang-loading').show();
+        $('#tbl-kode-barang').hide();
+
+        $.ajax({
+            url: listUrl,
+            type: 'POST',
+            dataType: 'json',
+            headers: {'X-Requested-With': 'XMLHttpRequest'}
+        }).done(function(response) {
+            if (!response || !response.success) {
+                kodeLoaded = false;
+                $('#kode-barang-loading').html('<span class="text-danger">' + escapeHtml(response && response.message ? response.message : 'Daftar gagal dimuat.') + '</span>');
+                return;
+            }
+            updateKodeBarangCounts(response.summary);
+            var rows = response.data || [];
+            var tableBody = $('#tbl-kode-barang tbody');
+            tableBody.empty();
+            rows.forEach(function(row) {
+                var key = rowKey(row.nama_barang, row.satuan);
+                var barcodeImg = row.kode_barang
+                    ? '<img class="kode-barang-thumb kode-barang-barcode" data-key="' + escapeHtml(key) + '" data-kind="barcode" alt="Barcode">'
+                    : '<span class="text-muted">-</span>';
+                var qrImg = row.kode_barang
+                    ? '<img class="kode-barang-thumb kode-barang-qrcode" data-key="' + escapeHtml(key) + '" data-kind="qrcode" alt="QR Code">'
+                    : '<span class="text-muted">-</span>';
+                var buttonClass = row.kode_barang ? 'btn-success' : 'btn-danger';
+                var buttonText = row.kode_barang ? 'Ubah' : 'Setting Kode';
+                tableBody.append(
+                    '<tr data-row-key="' + escapeHtml(key) + '">' +
+                    '<td class="text-center">' + row.nomor + '</td>' +
+                    '<td class="text-center">' +
+                        '<div>' + escapeHtml(row.kode_barang || '') + '</div>' +
+                        '<button type="button" class="btn ' + buttonClass + ' btn-sm kode-barang-edit mt-1" data-nama="' + escapeHtml(row.nama_barang) + '" data-satuan="' + escapeHtml(row.satuan) + '" data-kode="' + escapeHtml(row.kode_barang || '') + '">' + buttonText + '</button>' +
+                    '</td>' +
+                    '<td>' + escapeHtml(row.nama_barang) + '</td>' +
+                    '<td>' + escapeHtml(row.satuan) + '</td>' +
+                    '<td class="text-center">' + barcodeImg + '</td>' +
+                    '<td class="text-center">' + qrImg + '</td>' +
+                    '</tr>'
+                );
+            });
+            $('#kode-barang-loading').hide();
+            $('#tbl-kode-barang').show();
+            if ($.fn.DataTable && !$.fn.DataTable.isDataTable('#tbl-kode-barang')) {
+                kodeTable = $('#tbl-kode-barang').DataTable({
+                    pageLength: 25,
+                    lengthMenu: [10, 25, 50, 100],
+                    order: [[0, 'asc']],
+                    scrollCollapse: true,
+                    autoWidth: false,
+                    language: {
+                        search: 'Cari:', lengthMenu: 'Tampilkan _MENU_ data',
+                        info: 'Menampilkan _START_ sampai _END_ dari _TOTAL_ data',
+                        infoEmpty: 'Tidak ada data', zeroRecords: 'Data tidak ditemukan',
+                        paginate: {first:'Pertama', last:'Terakhir', next:'Selanjutnya', previous:'Sebelumnya'}
+                    }
+                });
+            } else {
+                kodeTable = $('#tbl-kode-barang').DataTable();
+                kodeTable.draw(false);
+            }
+
+            $('#tbl-kode-barang tbody tr').each(function() {
+                var $tr = $(this);
+                var rowIndex = kodeTable ? kodeTable.row($tr).index() : null;
+                var rowData = rowIndex != null ? kodeTable.row(rowIndex).data() : null;
+                var nama = $tr.find('.kode-barang-edit').attr('data-nama') || '';
+                var satuan = $tr.find('.kode-barang-edit').attr('data-satuan') || '';
+                var kode = $tr.find('.kode-barang-edit').attr('data-kode') || '';
+                if (!kode) return;
+                loadPreviewForRow({nama_barang:nama, satuan:satuan, kode_barang:kode}).then(function(preview) {
+                    if (!preview) return;
+                    $tr.find('.kode-barang-barcode').attr('src', svgDataUrl(preview.barcode_svg));
+                    $tr.find('.kode-barang-qrcode').attr('src', svgDataUrl(preview.qrcode_svg));
+                });
+            });
+            restoreKodeBarangFocus();
+        }).fail(function(xhr) {
+            kodeLoaded = false;
+            $('#kode-barang-loading').html('<span class="text-danger">Daftar kode barang gagal dimuat.</span>');
+        });
+    }
+
+    function restoreKodeBarangFocus() {
+        var focusKey = localStorage.getItem('pembelianKodeBarangFocus');
+        if (!focusKey || !kodeTable) return;
+        var $tr = $('#tbl-kode-barang tbody tr[data-row-key="' + escapeHtml(focusKey) + '"]');
+        if (!$tr.length) {
+            var noIndex = 0;
+            $('#tbl-kode-barang tbody tr').each(function(index) {
+                if ($(this).attr('data-row-key') === focusKey) noIndex = index;
+            });
+        }
+        if ($tr.length) {
+            var row = kodeTable.row($tr);
+            var displayIndex = row.index();
+            var pageSize = kodeTable.page.info().length;
+            var targetPage = Math.floor(displayIndex / pageSize);
+            kodeTable.page(targetPage).draw(false);
+            setTimeout(function() {
+                $tr = $('#tbl-kode-barang tbody tr[data-row-key="' + escapeHtml(focusKey) + '"]');
+                if ($tr.length) {
+                    $tr[0].scrollIntoView({block:'center', behavior:'smooth'});
+                    $tr.addClass('table-success');
+                    localStorage.removeItem('pembelianKodeBarangFocus');
+                }
+            }, 150);
+        }
+    }
+
+    function loadDetailPreview() {
+        var kode = $.trim($('#kode-barang-detail-kode').val());
+        var nama = $.trim($('#kode-barang-detail-nama').val());
+        if (!kode) {
+            $('#kode-barang-detail-preview-row').hide();
+            $('#kode-barang-detail-barcode').hide().empty();
+            $('#kode-barang-detail-qrcode').hide().empty();
+            return;
+        }
+        $('#kode-barang-detail-preview-row').show();
+        $('#kode-barang-detail-barcode').show();
+        $('#kode-barang-detail-qrcode').show();
+        $('#kode-barang-detail-barcode').html('<i class="fa fa-spinner fa-spin"></i>');
+        $('#kode-barang-detail-qrcode').html('<i class="fa fa-spinner fa-spin"></i>');
+        $.ajax({url:previewUrl, type:'POST', dataType:'json',
+            headers:{'X-Requested-With':'XMLHttpRequest'},
+            data:{kode_barang:kode, nama_barang:nama}
+        }).done(function(response) {
+            if (!response || !response.success) return;
+            $('#kode-barang-detail-barcode').html('<img class="kode-detail-preview" data-kind="barcode" data-base64="' + escapeHtml(response.barcode_svg) + '" src="' + svgDataUrl(response.barcode_svg) + '" alt="Barcode">');
+            $('#kode-barang-detail-qrcode').html('<img class="kode-detail-preview" data-kind="qrcode" data-base64="' + escapeHtml(response.qrcode_svg) + '" src="' + svgDataUrl(response.qrcode_svg) + '" alt="QR Code">');
+        });
+    }
+
+    function stopCamera() {
+        if (zxingControls && zxingControls.stop) {
+            try { zxingControls.stop(); } catch(e) {}
+        }
+        zxingControls = null;
+        $('#kode-barang-camera-panel').hide().removeClass('is-open');
+        if (zxingReader && zxingReader.reset) {
+            try { zxingReader.reset(); } catch(e) {}
+        }
+        zxingReader = null;
+    }
+
+    function loadZXing() {
+        if (window.ZXingBrowser && window.ZXingBrowser.BrowserMultiFormatReader) return Promise.resolve();
+        if (zxingPromise) return zxingPromise;
+        zxingPromise = new Promise(function(resolve, reject) {
+            var script = document.createElement('script');
+            script.src = 'https://cdn.jsdelivr.net/npm/@zxing/browser@0.1.5/umd/zxing-browser.min.js';
+            script.onload = function() {
+                if (window.ZXingBrowser) resolve(); else reject(new Error('ZXing tidak tersedia'));
+            };
+            script.onerror = function() { reject(new Error('Library kamera gagal dimuat')); };
+            document.head.appendChild(script);
+        });
+        return zxingPromise;
+    }
+
+    function startCamera() {
+        $('#kode-barang-camera-modal').modal('show');
+        loadZXing().then(function() {
+            if (!window.ZXingBrowser.BrowserMultiFormatReader) throw new Error('Reader tidak tersedia');
+            stopCamera();
+            zxingReader = new window.ZXingBrowser.BrowserMultiFormatReader();
+            $('#kode-barang-camera-panel').show().addClass('is-open');
+            $('#kode-barang-camera-modal-status').text('Mengaktifkan kamera...');
+            return zxingReader.decodeFromConstraints(
+                {video:{facingMode:$('#kode-barang-camera-facing').val() || 'environment'}},
+                'kode-barang-camera-video',
+                function(result, error) {
+                    if (result) {
+                        var code = $.trim(result.getText());
+                        $('#kode-barang-detail-kode').val(code);
+                        $('#kode-barang-detail-kode-scan').val(code);
+                        $('#kode-barang-camera-modal-status').text('Kode berhasil dipindai: ' + code);
+                        stopCamera();
+                        loadDetailPreview();
+                        $('#kode-barang-camera-modal').modal('hide');
+                    }
+                }
+            );
+        }).then(function(controls) {
+            zxingControls = controls;
+        }).catch(function(error) {
+            $('#kode-barang-camera-status').text(error.message || 'Kamera tidak dapat digunakan.');
+            $('#kode-barang-camera-modal-status').text(error.message || 'Kamera tidak dapat digunakan.');
+            $('#kode-barang-camera-panel').hide().removeClass('is-open');
+        });
+    }
+
+    $(document).on('shown.bs.tab', '#pembelian-main-tabs a[data-toggle="tab"]', function(e) {
+        if ($(e.target).attr('href') === '#tab-kode-barang') {
+            loadKodeBarangTable();
+        } else {
+            stopCamera();
+        }
+    });
+
+    $(document).on('click', '.kode-barang-edit', function() {
+        var $button = $(this);
+        var nama = $button.attr('data-nama');
+        var satuan = $button.attr('data-satuan');
+        var kode = $button.attr('data-kode');
+        $('#kode-barang-detail-nama').val(nama);
+        $('#kode-barang-detail-satuan').val(satuan);
+        $('#kode-barang-detail-kode').val(kode);
+        $('#kode-barang-detail-kode-scan').val(kode);
+        $('#kode-barang-detail-row-key').val(rowKey(nama, satuan));
+        $('#modal-detail-kode-barang').modal('show');
+        loadDetailPreview();
+    });
+
+    $('#modal-detail-kode-barang').on('hidden.bs.modal', stopCamera);
+    $('#kode-barang-detail-kode').on('input', function() {
+        clearTimeout(window.__kodePreviewTimer);
+        window.__kodePreviewTimer = setTimeout(loadDetailPreview, 350);
+    });
+    $('#kode-barang-detail-kode-scan').on('input', function() {
+        $('#kode-barang-detail-kode').val($.trim($(this).val()));
+    }).on('keydown', function(event) {
+        if (event.key === 'Enter') {
+            event.preventDefault();
+            $('#kode-barang-scan-cari').trigger('click');
+        }
+    });
+    $('#kode-barang-scan-cari').on('click', function() {
+        var code = $.trim($('#kode-barang-detail-kode-scan').val());
+        if (!code) {
+            $('#kode-barang-camera-status').text('Masukkan atau scan kode barang terlebih dahulu.');
+            $('#kode-barang-detail-kode-scan').trigger('focus');
+            return;
+        }
+        $('#kode-barang-detail-kode').val(code);
+        $('#kode-barang-camera-status').text('Kode berhasil dipilih: ' + code);
+        loadDetailPreview();
+    });
+    $('#kode-barang-start-camera').on('click', startCamera);
+    $('#kode-barang-stop-camera').on('click', function() {
+        stopCamera();
+        $('#kode-barang-camera-modal').modal('hide');
+    });
+    $('#kode-barang-camera-modal').on('hidden.bs.modal', stopCamera);
+    $('#kode-barang-camera-facing').on('change', function() {
+        if ($('#kode-barang-camera-modal').hasClass('show')) startCamera();
+    });
+    $('#kode-barang-camera-fullscreen').on('click', function() {
+        var panel = document.getElementById('kode-barang-camera-panel');
+        if (panel && panel.requestFullscreen) panel.requestFullscreen();
+        else if (panel && panel.webkitRequestFullscreen) panel.webkitRequestFullscreen();
+    });
+
+    $(document).on('click', '.kode-barang-barcode, .kode-barang-qrcode, .kode-detail-preview', function() {
+        var $img = $(this);
+        var base64 = $img.attr('data-base64') || $img.attr('src').replace(/^.*base64,/, '');
+        var kind = $img.attr('data-kind');
+        var title = kind === 'barcode' ? 'Preview Barcode' : 'Preview QR Code';
+        openSvgPreview(base64, title, (kind === 'barcode' ? 'barcode-' : 'qrcode-') + 'kode-barang.svg');
+    });
+
+    $('#kode-barang-save').on('click', function() {
+        var nama = $.trim($('#kode-barang-detail-nama').val());
+        var satuan = $.trim($('#kode-barang-detail-satuan').val());
+        var kode = $.trim($('#kode-barang-detail-kode').val());
+        var focusKey = $('#kode-barang-detail-row-key').val();
+        if (!kode) {
+            Swal.fire({icon:'warning', title:'Kode belum diisi', text:'Masukkan atau scan kode barang terlebih dahulu.'});
+            return;
+        }
+        $(this).prop('disabled', true);
+        $.ajax({
+            url:updateUrl, type:'POST', dataType:'json',
+            headers:{'X-Requested-With':'XMLHttpRequest'},
+            data:{nama_barang:nama, satuan:satuan, kode_barang:kode}
+        }).done(function(response) {
+            if (!response || !response.success) {
+                Swal.fire({icon:'error', title:'Update gagal', text:response && response.message ? response.message : 'Silakan coba lagi.'});
+                return;
+            }
+            updateKodeBarangCounts(response.summary);
+            localStorage.setItem('pembelianKodeBarangFocus', focusKey);
+            $('#modal-detail-kode-barang').modal('hide');
+            Swal.fire({icon:'success', title:'Kode barang berhasil diupdate', timer:1000, timerProgressBar:true, showConfirmButton:false});
+            setTimeout(function() { window.location.reload(); }, 1000);
+        }).fail(function(xhr) {
+            var msg = xhr.responseJSON && xhr.responseJSON.message ? xhr.responseJSON.message : 'Kode barang gagal diperbarui.';
+            Swal.fire({icon:'error', title:'Update gagal', text:msg});
+        }).always(function() {
+            $('#kode-barang-save').prop('disabled', false);
+        });
+    });
+
+    var restoreTabKey = localStorage.getItem('pembelianKodeBarangFocus');
+    if (restoreTabKey) {
+        setTimeout(function() {
+            $('#tab-kode-barang-link').tab('show');
+            loadKodeBarangTable();
+        }, 100);
+    } else if ($('#tab-kode-barang').hasClass('active')) {
+        setTimeout(loadKodeBarangTable, 100);
+    }
+})();
+</script>

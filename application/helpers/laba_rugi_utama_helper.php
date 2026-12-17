@@ -65,6 +65,9 @@ function labarugi_utama_field_value($data_tbl_laba_rugi, $field_key, $sync_map =
 function labarugi_utama_system_nominal($CI, $field_key, $ka_map, $bb_rows, $tahun, $bulan)
 {
     $CI->load->helper('laba_rugi_kode_akun');
+    if ((string) $field_key === 'penjualan') {
+        return labarugi_penjualan_period_nominal($CI, $tahun, $bulan);
+    }
     $kodes = isset($ka_map[$field_key]) ? $ka_map[$field_key] : array();
     if ($bb_rows === null) {
         $bb_rows = labarugi_kode_akun_merged_rows($CI, $tahun, $bulan);

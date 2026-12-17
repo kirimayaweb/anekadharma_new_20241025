@@ -74,6 +74,9 @@ function labarugi_cetak_unit_editable_nominal($CI, array $detail_maps, $jenis_ta
     $sync_auto = labarugi_unit_merge_row_sync_auto($detail_map, $ket_key, $unit_key, $posisi);
 
     if ($sync_auto === 1) {
+        if ((string) $ket_key === 'penjualan') {
+            return labarugi_penjualan_period_nominal($CI, $tahun, $bulan, $unit_key, $unit_label);
+        }
         $ket_kodes = isset($ka_selected_map[$ket_key]) ? $ka_selected_map[$ket_key] : array();
         return labarugi_unit_merge_kode_akun_nominal($CI, $bb_merged_rows, $ket_kodes, $unit_key, $unit_label);
     }

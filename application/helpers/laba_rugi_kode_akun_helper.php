@@ -123,6 +123,48 @@ function labarugi_kode_akun_format_nominal($value)
     return number_format((float) $value, 2, ',', '.');
 }
 
+function labarugi_penjualan_period_nominal($CI, $tahun, $bulan, $unit_key = '', $unit_label = '')
+{
+    $tahun = (int) $tahun;
+    $bulan = (int) $bulan;
+    if ($tahun < 2000 || $bulan < 1 || $bulan > 12) {
+        return 0.0;
+    }
+    if (!$CI->db->table_exists('tbl_penjualan')) {
+        return 0.0;
+    }
+
+    $awal = sprintf('%04d-%02d-01 00:00:00', $tahun, $bulan);
+    $akhir = date('Y-m-t 23:59:59', strtotime($awal));
+
+    $CI->db->select('tgl_jual, unit, jumlah, harga_satuan, total_nominal, kategori, barang_jasa, kode_barang, nama_barang');
+    $CI->db->where('tgl_jual >=', $awal);
+    $CI->db->where('tgl_jual <=', $akhir);
+
+    if ($CI->db->field_exists('kategori', 'tbl_penjualan')) {
+        $CI->db->where("(LOWER(TRIM(COALESCE(kategori, ''))) <> 'jasa')", null, false);
+    }
+    if ($CI->db->field_exists('barang_jasa', 'tbl_penjualan')) {
+        $CI->db->where("(LOWER(TRIM(COALESCE(barang_jasa, ''))) <> 'jasa')", null, false);
+    }
+    $CI->db->where("(LOWER(TRIM(COALESCE(kode_barang, ''))) NOT LIKE '%jasa%')", null, false);
+    $CI->db->where("(LOWER(COALESCE(nama_barang, '')) NOT LIKE '%jasa%')", null, false);
+
+    $rows = $CI->db->get('tbl_penjualan')->result();
+    $total = 0.0;
+    foreach ($rows as $row) {
+        if ($unit_key !== '' || $unit_label !== '') {
+            if (!labarugi_kode_akun_unit_matches(isset($row->unit) ? $row->unit : '', $unit_key, $unit_label)) {
+                continue;
+            }
+        }
+        $jumlah = (float) (isset($row->jumlah) ? $row->jumlah : 0);
+        $harga = (float) (isset($row->harga_satuan) ? $row->harga_satuan : 0);
+        $total += ($jumlah * $harga);
+    }
+    return $total;
+}
+
 function labarugi_kode_akun_unit_matches($pl, $unit_key, $unit_label = '')
 {
     $pl_norm = strtoupper(trim((string) $pl));

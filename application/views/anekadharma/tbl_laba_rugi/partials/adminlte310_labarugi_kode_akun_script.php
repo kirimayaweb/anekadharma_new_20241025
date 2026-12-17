@@ -144,6 +144,7 @@
                     var viewMode = $el.attr('data-view-mode') || 'unit';
                     $.getJSON(labarugiKaUrls.nominal, {
                         uuid_nama_keterangan: $el.attr('data-ket-key'),
+                        ket_key: $el.attr('data-ket-key') || '',
                         jenis_tab: $el.attr('data-jenis-tab') || (viewMode === 'utama' ? 'utama' : 'rinci'),
                         view_mode: viewMode,
                         unit: $el.attr('data-unit') || '',
