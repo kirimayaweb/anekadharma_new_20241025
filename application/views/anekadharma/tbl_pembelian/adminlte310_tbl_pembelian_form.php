@@ -561,11 +561,12 @@ $get_list_data = $x_list_data;
                                             <table class="table table-bordered table-striped table-sm w-100" id="pembelian-link-existing-table">
                                                 <thead class="thead-light">
                                                     <tr>
+                                                        <th>Gunakan Kode</th>
                                                         <th>Nama Barang</th>
                                                         <th>Satuan</th>
                                                         <th>Harga Satuan</th>
+                                                        <th>Kode Barang</th>
                                                         <th>Sumber Data</th>
-                                                        <th>Gunakan Kode</th>
                                                     </tr>
                                                 </thead>
                                                 <tbody></tbody>
@@ -2863,9 +2864,17 @@ $get_list_data = $x_list_data;
                     var $tbody = $modal.find('#pembelian-link-existing-table tbody');
                     pembelianUnassignedNameRows.forEach(function(item, index) {
                         var $row = jQuery('<tr>');
+                        var $action = jQuery('<td>');
+                        jQuery('<button>', {
+                            type: 'button',
+                            class: 'btn btn-sm btn-success btn-gunakan-kode-scan-untuk-nama',
+                            'data-index': index
+                        }).text('Kode ' + code + ' digunakan untuk barang ini').appendTo($action);
+                        $row.append($action);
                         addPembelianLinkCell($row, item.nama_barang);
                         addPembelianLinkCell($row, item.satuan);
                         addPembelianLinkCell($row, formatHargaSatuanPembelian(item.harga_satuan || '', true));
+                        addPembelianLinkCell($row, code);
                         var sources = [];
                         if (Number(item.jumlah_persediaan) > 0) {
                             sources.push('Persediaan: ' + item.jumlah_persediaan);
@@ -2874,17 +2883,11 @@ $get_list_data = $x_list_data;
                             sources.push('Pembelian: ' + item.jumlah_pembelian);
                         }
                         addPembelianLinkCell($row, sources.join(' | '));
-                        var $action = jQuery('<td>');
-                        jQuery('<button>', {
-                            type: 'button',
-                            class: 'btn btn-sm btn-success btn-gunakan-kode-scan-untuk-nama',
-                            'data-index': index
-                        }).text('Kode ' + code + ' digunakan untuk barang ini').appendTo($action);
-                        $row.append($action).appendTo($tbody);
+                        $row.appendTo($tbody);
                     });
 
                     $modal.one('shown.bs.modal.pembelianGroupedLink', function() {
-                        initPembelianLinkTable('#pembelian-link-existing-table', 0);
+                        initPembelianLinkTable('#pembelian-link-existing-table', 1);
                     });
                     $modal.modal('show');
                 }).fail(function(xhr) {
