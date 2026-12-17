@@ -3528,6 +3528,7 @@ class Tbl_pembelian extends CI_Controller
 		$inventory_unit = $this->db->field_exists('satuan', 'persediaan')
 			? "MAX(TRIM(COALESCE(p.`satuan`, '')))"
 			: "''";
+		$inventory_code = "MAX(TRIM(COALESCE(p.`kode`, '')))";
 		$inventory_price = $this->db->field_exists('hpp', 'persediaan')
 			? 'MAX(p.`hpp`)'
 			: '0';
@@ -3536,6 +3537,7 @@ class Tbl_pembelian extends CI_Controller
 				MIN(TRIM(" . $inventory_name_expr . ")) AS `nama_barang`,
 				COUNT(*) AS `jumlah_persediaan`,
 				" . $inventory_unit . " AS `satuan`,
+				" . $inventory_code . " AS `kode_barang`,
 				" . $inventory_price . " AS `harga_satuan`
 			 FROM `persediaan` p
 			 WHERE TRIM(" . $inventory_name_expr . ") <> ''
@@ -3556,6 +3558,7 @@ class Tbl_pembelian extends CI_Controller
 			$groups[$key] = array(
 				'nama_barang' => trim((string) $row->nama_barang),
 				'satuan' => trim((string) $row->satuan),
+				'kode_barang' => trim((string) $row->kode_barang),
 				'harga_satuan' => $row->harga_satuan,
 				'jumlah_persediaan' => (int) $row->jumlah_persediaan,
 				'jumlah_pembelian' => 0,
@@ -3571,6 +3574,7 @@ class Tbl_pembelian extends CI_Controller
 			$purchase_unit = $this->db->field_exists('satuan', 'tbl_pembelian')
 				? "MAX(TRIM(COALESCE(p.`satuan`, '')))"
 				: "''";
+			$purchase_code = "MAX(TRIM(COALESCE(p.`kode_barang`, '')))";
 			$purchase_price = $this->db->field_exists('harga_satuan', 'tbl_pembelian')
 				? 'MAX(p.`harga_satuan`)'
 				: '0';
@@ -3579,6 +3583,7 @@ class Tbl_pembelian extends CI_Controller
 					MIN(TRIM(" . $purchase_name_expr . ")) AS `nama_barang`,
 					COUNT(*) AS `jumlah_pembelian`,
 					" . $purchase_unit . " AS `satuan`,
+					" . $purchase_code . " AS `kode_barang`,
 					" . $purchase_price . " AS `harga_satuan`
 				 FROM `tbl_pembelian` p
 				 WHERE TRIM(COALESCE(p.`kode_barang`, '')) = ''
@@ -3605,6 +3610,7 @@ class Tbl_pembelian extends CI_Controller
 				$groups[$key] = array(
 					'nama_barang' => trim((string) $row->nama_barang),
 					'satuan' => trim((string) $row->satuan),
+					'kode_barang' => trim((string) $row->kode_barang),
 					'harga_satuan' => $row->harga_satuan,
 					'jumlah_persediaan' => 0,
 					'jumlah_pembelian' => (int) $row->jumlah_pembelian,

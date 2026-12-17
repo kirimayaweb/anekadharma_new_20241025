@@ -593,11 +593,11 @@ $get_list_data = $x_list_data;
                                             <table class="table table-bordered table-striped table-sm w-100" id="pembelian-linked-items-table">
                                                 <thead class="thead-light">
                                                     <tr>
+                                                        <th>Proses</th>
                                                         <th>Nama Barang</th>
                                                         <th>Satuan</th>
                                                         <th>Harga Satuan</th>
                                                         <th>Kode</th>
-                                                        <th>Proses</th>
                                                     </tr>
                                                 </thead>
                                                 <tbody></tbody>
@@ -2874,7 +2874,7 @@ $get_list_data = $x_list_data;
                         addPembelianLinkCell($row, item.nama_barang);
                         addPembelianLinkCell($row, item.satuan);
                         addPembelianLinkCell($row, formatHargaSatuanPembelian(item.harga_satuan || '', true));
-                        addPembelianLinkCell($row, code);
+                        addPembelianLinkCell($row, item.kode_barang || '');
                         var sources = [];
                         if (Number(item.jumlah_persediaan) > 0) {
                             sources.push('Persediaan: ' + item.jumlah_persediaan);
@@ -2951,21 +2951,22 @@ $get_list_data = $x_list_data;
                 var $tbody = $modal.find('#pembelian-linked-items-table tbody');
                 pembelianLinkedInventoryRows.forEach(function(item, index) {
                     var $row = jQuery('<tr>');
-                    addPembelianLinkCell($row, item.nama_barang);
-                    addPembelianLinkCell($row, item.satuan);
-                    addPembelianLinkCell($row, formatHargaSatuanPembelian(item.harga_satuan || '', true));
-                    addPembelianLinkCell($row, item.kode_barang || code);
                     var $action = jQuery('<td>');
                     jQuery('<button>', {
                         type: 'button',
                         class: 'btn btn-sm btn-primary btn-proses-pembelian-kode-terhubung',
                         'data-index': index
                     }).text('Proses Pembelian').appendTo($action);
-                    $row.append($action).appendTo($tbody);
+                    $row.append($action);
+                    addPembelianLinkCell($row, item.nama_barang);
+                    addPembelianLinkCell($row, item.satuan);
+                    addPembelianLinkCell($row, formatHargaSatuanPembelian(item.harga_satuan || '', true));
+                    addPembelianLinkCell($row, item.kode_barang || code);
+                    $row.appendTo($tbody);
                 });
 
                 $modal.one('shown.bs.modal.pembelianLinkedItems', function() {
-                    initPembelianLinkTable('#pembelian-linked-items-table', 0);
+                    initPembelianLinkTable('#pembelian-linked-items-table', 1);
                 });
                 $modal.modal('show');
             }).fail(function(xhr) {
