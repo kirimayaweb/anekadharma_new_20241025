@@ -192,7 +192,7 @@ function tbl_neraca_data_compute_cetak_excel_rows($data)
 	$push('data', 'ljpj-Radio', $add_aktiva_lain('ljpj_radio'), 'Laba (Rugi) Tahun Lalu', $add_modal('laba_rugi_tahun_lalu'));
 	$push('data', 'ljpj-Kerjasama Operasi Apotek Dharma Usaha', $add_aktiva_lain('ljpj_kerjasama_operasi_apotek_dharma_usaha'), 'Laba (Rugi) Tahun Berjalan', $add_modal('laba_rugi_tahun_berjalan'));
 	$push('data', 'ljpj-Peternakan', $add_aktiva_lain('ljpj_peternakan'), '', null);
-	$push('data', 'ljpj-Kerjasama ADWM', $add_aktiva_lain('ljpj_kerjasama_adwm'), '', null);
+	$push('data', 'IJPJ - Kerjasama ITF Bawuran', $add_aktiva_lain('ijpj_kerjasama_itf_bawuran'), '', null);
 	$push('data', 'ljpj-Kerjasama PDU Cabean Panggungharjo', $add_aktiva_lain('ljpj_kerjasama_pdu_cabean_panggungharjo'), '', null);
 	$push('data', 'Aset Lain-lain', $add_aktiva_lain('aset_lain_lain'), '', null);
 	$push('data', '', $Aktiva_Lain_Lain, '', $TOTAL_Modal_dan_Laba_ditahan, true);

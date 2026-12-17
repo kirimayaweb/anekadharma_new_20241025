@@ -37,10 +37,15 @@ class Tbl_neraca_data_model extends CI_Model
             $this->db->query("ALTER TABLE `{$this->table}` ADD `aset_lain_lain` DOUBLE DEFAULT 0 AFTER `ljpj_kerjasama_pdu_cabean_panggungharjo`");
         }
 
-        foreach (array('aktiva_tetap_tidak_berwujud', 'akumulasi_depresiasi_attb') as $field) {
+        foreach (array('aktiva_tetap_tidak_berwujud', 'akumulasi_depresiasi_attb', 'ijpj_kerjasama_itf_bawuran') as $field) {
             if (!$this->db->field_exists($field, $this->table)) {
                 if ($this->db->query("ALTER TABLE `{$this->table}` ADD `{$field}` DOUBLE DEFAULT 0") === false) {
                     show_error('Unable to add neraca field: ' . $field);
+                }
+                if ($field === 'ijpj_kerjasama_itf_bawuran' && $this->db->field_exists('ljpj_kerjasama_adwm', $this->table)) {
+                    if ($this->db->query("UPDATE `{$this->table}` SET `{$field}` = COALESCE(`ljpj_kerjasama_adwm`, 0)") === false) {
+                        show_error('Unable to migrate legacy neraca field: ljpj_kerjasama_adwm');
+                    }
                 }
             }
         }

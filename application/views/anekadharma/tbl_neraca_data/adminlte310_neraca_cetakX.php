@@ -1008,14 +1008,14 @@ $TOTAL_Modal_dan_Laba_ditahan=0;
 
 									<th style="font-size:0.550em; text-align:left; width: 10px;border: 1px solid black;border-top:none;border-bottom:none;  border-right:none;  border-collapse: collapse;" colspan="10"></th>
 
-									<th style="font-size: 0.550em; width: 300px;border: 1px solid black;border-top:none;border-bottom:none;  border-right:none;border-left:none;  border-collapse: collapse; text-align:left;" colspan="300">ljpj-Kerjasama ADWM</th>
+									<th style="font-size: 0.550em; width: 300px;border: 1px solid black;border-top:none;border-bottom:none;  border-right:none;border-left:none;  border-collapse: collapse; text-align:left;" colspan="300">IJPJ - Kerjasama ITF Bawuran</th>
 
 									<th style="font-size:0.550em; text-align:left; width: 20px;border: 1px solid black;border-top:none;border-bottom:none;  border-right:none;border-left:none;  border-collapse: collapse;" colspan="20">Rp.</th>
 
 									<th style="font-size:0.550em; text-align:right; border-top:none;border-bottom:none; width: 150px;border: 1px solid black;border-top:none;border-bottom:none;  border-right:none;border-left:none;  border-collapse: collapse;" colspan="150">
-										<?php if (isset($data_detail->ljpj_kerjasama_adwm)) { 
-											echo nominal($data_detail->ljpj_kerjasama_adwm);
-											$Aktiva_Lain_Lain=$Aktiva_Lain_Lain+$data_detail->ljpj_kerjasama_adwm;
+										<?php if (isset($data_detail->ijpj_kerjasama_itf_bawuran)) {
+											echo nominal($data_detail->ijpj_kerjasama_itf_bawuran);
+											$Aktiva_Lain_Lain=$Aktiva_Lain_Lain+$data_detail->ijpj_kerjasama_itf_bawuran;
 											} ?>
 									</th>
 

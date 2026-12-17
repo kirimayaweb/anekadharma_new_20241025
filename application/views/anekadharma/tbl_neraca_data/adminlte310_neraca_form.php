@@ -2475,7 +2475,7 @@
 
 								<th style="font-size:0.550em; text-align:left; width: 10px;border: 1px solid black;border-top:none;border-bottom:none;  border-right:none;  border-collapse: collapse;" colspan="25" class="neraca-col-gap"></th>
 
-								<th style="font-size: 0.550em; width: 300px;border: 1px solid black;border-top:none;border-bottom:none;  border-right:none;border-left:none;  border-collapse: collapse; text-align:left;" colspan="250" class="neraca-col-label"><?php echo neraca_render_label_keterangan('ljpj_kerjasama_adwm', 'ljpj-Kerjasama ADWM'); ?></th>
+								<th style="font-size: 0.550em; width: 300px;border: 1px solid black;border-top:none;border-bottom:none;  border-right:none;border-left:none;  border-collapse: collapse; text-align:left;" colspan="250" class="neraca-col-label"><?php echo neraca_render_label_keterangan('ijpj_kerjasama_itf_bawuran'); ?></th>
 
 								<th style="font-size:0.550em; text-align:left; width: 20px;border: 1px solid black;border-top:none;border-bottom:none;  border-right:none;border-left:none;  border-collapse: collapse;" colspan="25" class="neraca-col-rp">Rp.</th>
 
@@ -2483,10 +2483,10 @@
 
 
 									<div class="row" align="left" style="color:#f9032f;text-align:left;">
-										<div class="neraca-calc-legacy" style="display:none;"><?php echo neraca_system_total_value('ljpj_kerjasama_adwm', isset($neraca_system_totals) ? $neraca_system_totals : array()); ?></div>
+										<div class="neraca-calc-legacy" style="display:none;"><?php echo neraca_system_total_value('ijpj_kerjasama_itf_bawuran', isset($neraca_system_totals) ? $neraca_system_totals : array()); ?></div>
 										<div class="sm-4">
 
-											<form action="<?php echo $action . '/ljpj_kerjasama_adwm'; ?>" method="post" class="neraca-kode-akun-form" data-field-neraca="ljpj_kerjasama_adwm">
+											<form action="<?php echo $action . '/ijpj_kerjasama_itf_bawuran'; ?>" method="post" class="neraca-kode-akun-form" data-field-neraca="ijpj_kerjasama_itf_bawuran">
 
 
 												<!-- <input type="text" class="form-control uang" onkeyup="sum_total_utang_lancar();" name="input_box" id="input_box" placeholder="" style="font-size:1vw;font-weight: bold;text-align:right;color:red;" value="<?php //echo $data_tbl_neraca_data->ljpj_kerjasama_adwm; 
@@ -2497,8 +2497,8 @@
 												<input type="tel" pattern="[0-9(,)]{15}" name="input_box" id="input_box" onchange="setTwoNumberDecimal" min="0" max="10" step="0,25" value="<?php
 																																															// echo str_replace('.', ',', $data_tbl_neraca_data->ljpj_kerjasama_adwm);
 														
-														echo number_format($data_tbl_neraca_data->ljpj_kerjasama_adwm, 2, ',', '.');
-																																															$GET_AKTIVA_LAIN_LAIN = $GET_AKTIVA_LAIN_LAIN + $data_tbl_neraca_data->ljpj_kerjasama_adwm;
+														echo number_format($data_tbl_neraca_data->ijpj_kerjasama_itf_bawuran, 2, ',', '.');
+																																															$GET_AKTIVA_LAIN_LAIN = $GET_AKTIVA_LAIN_LAIN + $data_tbl_neraca_data->ijpj_kerjasama_itf_bawuran;
 																																															?>" style="font-size:1.1vw;font-weight: bold;text-align:right;color:black;" />
 
 

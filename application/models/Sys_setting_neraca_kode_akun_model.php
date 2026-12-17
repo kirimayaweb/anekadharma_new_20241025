@@ -13,6 +13,7 @@ class Sys_setting_neraca_kode_akun_model extends CI_Model
         parent::__construct();
         $this->ensure_table();
         $this->seed_default_data();
+        $this->migrate_legacy_adwm_settings();
     }
 
     public function ensure_table()
@@ -75,6 +76,28 @@ class Sys_setting_neraca_kode_akun_model extends CI_Model
         }
     }
 
+    private function migrate_legacy_adwm_settings()
+    {
+        if (!$this->db->table_exists($this->table)) {
+            return;
+        }
+
+        $legacy_rows = $this->get_by_field('ljpj_kerjasama_adwm');
+        foreach ($legacy_rows as $row) {
+            if ($this->exists('ijpj_kerjasama_itf_bawuran', $row->kode_akun)) {
+                continue;
+            }
+
+            $this->db->where('id', $row->id);
+            if ($this->db->update($this->table, array(
+                'field_neraca' => 'ijpj_kerjasama_itf_bawuran',
+                'label_neraca' => 'IJPJ - Kerjasama ITF Bawuran',
+            )) === false) {
+                show_error('Unable to migrate legacy neraca account settings.');
+            }
+        }
+    }
+
     private function _default_seed_map()
     {
         return array(
@@ -103,7 +126,7 @@ class Sys_setting_neraca_kode_akun_model extends CI_Model
             'ljpj_kerjasama_operasi_apotek_dharma_usaha' => array('label' => 'LJPJ Kerjasama Operasi Apotek Dharma Usaha', 'group' => 'ljpj_kerjasama_operasi_apotek_dharma_usaha'),
             'laba_rugi_tahun_berjalan' => array('label' => 'Laba Rugi Tahun Berjalan', 'group' => 'laba_rugi_tahun_berjalan'),
             'ljpj_peternakan' => array('label' => 'LJPJ Peternakan', 'group' => 'ljpj_peternakan'),
-            'ljpj_kerjasama_adwm' => array('label' => 'LJPJ Kerjasama ADWM', 'group' => 'ljpj_kerjasama_adwm'),
+            'ijpj_kerjasama_itf_bawuran' => array('label' => 'IJPJ - Kerjasama ITF Bawuran', 'group' => 'ljpj_kerjasama_adwm'),
             'ljpj_kerjasama_pdu_cabean_panggungharjo' => array('label' => 'LJPJ Kerjasama PDU Cabean Panggung Harjo', 'group' => 'ljpj_kerjasama_pdu_cabean_panggungharjo'),
             'aset_lain_lain' => array('label' => 'Aset Lain-lain', 'group' => 'aset_lain_lain'),
         );

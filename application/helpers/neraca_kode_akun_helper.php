@@ -32,7 +32,7 @@ function neraca_field_labels()
         'ljpj_kerjasama_operasi_apotek_dharma_usaha' => 'LJPJ Kerjasama Operasi Apotek Dharma Usaha',
         'laba_rugi_tahun_berjalan' => 'Laba Rugi Tahun Berjalan',
         'ljpj_peternakan' => 'LJPJ Peternakan',
-        'ljpj_kerjasama_adwm' => 'LJPJ Kerjasama ADWM',
+        'ijpj_kerjasama_itf_bawuran' => 'IJPJ - Kerjasama ITF Bawuran',
         'ljpj_kerjasama_pdu_cabean_panggungharjo' => 'LJPJ Kerjasama PDU Cabean Panggung Harjo',
         'aset_lain_lain' => 'Aset Lain-lain',
     );
@@ -132,7 +132,7 @@ function neraca_field_fallback_groups()
         'ljpj_kerjasama_operasi_apotek_dharma_usaha' => 'ljpj_kerjasama_operasi_apotek_dharma_usaha',
         'laba_rugi_tahun_berjalan' => 'laba_rugi_tahun_berjalan',
         'ljpj_peternakan' => 'ljpj_peternakan',
-        'ljpj_kerjasama_adwm' => 'ljpj_kerjasama_adwm',
+        'ijpj_kerjasama_itf_bawuran' => 'ljpj_kerjasama_adwm',
         'ljpj_kerjasama_pdu_cabean_panggungharjo' => 'ljpj_kerjasama_pdu_cabean_panggungharjo',
         'aset_lain_lain' => 'aset_lain_lain',
     );
@@ -251,7 +251,7 @@ function neraca_is_pasiva_field($field_neraca)
         'modal_dasar_dan_penyertaan', 'cadangan_umum', 'laba_bumd_pad',
         'ljpj_taman_gedung_kesenian_gabusan', 'ljpj_kompleks_gedung_kesenian',
         'ljpj_radio', 'laba_rugi_tahun_lalu', 'ljpj_kerjasama_operasi_apotek_dharma_usaha',
-        'laba_rugi_tahun_berjalan', 'ljpj_peternakan', 'ljpj_kerjasama_adwm',
+        'laba_rugi_tahun_berjalan', 'ljpj_peternakan',
         'ljpj_kerjasama_pdu_cabean_panggungharjo',
     );
     return in_array($field_neraca, $pasiva_fields, true);
