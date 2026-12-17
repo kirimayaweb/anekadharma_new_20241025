@@ -691,6 +691,10 @@
                                     <i class="fa fa-spinner fa-spin fa-2x"></i>
                                     <div class="mt-2">Memuat daftar kode barang...</div>
                                 </div>
+                                <div class="pembelian-list-table-hint d-md-none">
+                                    <i class="fa fa-arrows-alt-h" aria-hidden="true"></i>
+                                    Geser tabel ke samping untuk melihat barcode dan QR Code.
+                                </div>
                                 <table id="tbl-kode-barang" class="display nowrap" style="width:100%">
                                     <thead>
                                         <tr>
@@ -1333,6 +1337,21 @@
 <style type="text/css">
     #tbl-kode-barang img.kode-barang-thumb { width: 92px; max-height: 58px; object-fit: contain; cursor: zoom-in; }
     #tbl-kode-barang td { vertical-align: middle !important; }
+    #tab-kode-barang { min-width: 0; overflow: visible; }
+    #tab-kode-barang .dataTables_wrapper,
+    #tab-kode-barang .dataTables_scroll,
+    #tab-kode-barang .dataTables_scrollBody {
+        max-width: 100%;
+    }
+    #tab-kode-barang .dataTables_scroll {
+        width: 100%;
+    }
+    #tab-kode-barang .dataTables_scrollBody {
+        overflow-x: auto !important;
+        overflow-y: visible;
+        -webkit-overflow-scrolling: touch;
+        touch-action: pan-x pan-y;
+    }
     #tbl-kode-barang th:nth-child(1),
     #tbl-kode-barang td:nth-child(1),
     #tbl-kode-barang th:nth-child(2),
@@ -1457,6 +1476,20 @@
         border-radius: 0;
     }
     @media (max-width: 767.98px) {
+        #tab-kode-barang .dataTables_wrapper {
+            width: 100%;
+            max-width: calc(100vw - 24px);
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+        #tab-kode-barang table.dataTable {
+            min-width: 760px;
+            width: 760px !important;
+        }
+        #tbl-kode-barang th,
+        #tbl-kode-barang td {
+            white-space: nowrap;
+        }
         .pembelian-scan-card { padding: 0.85rem; border-radius: 13px; }
         .pembelian-scan-card .input-group { flex-wrap: wrap; }
         .pembelian-scan-card .input-group > .form-control { flex: 1 1 100%; width: 100%; border-radius: 0.35rem; }
@@ -1581,6 +1614,8 @@
                     pageLength: 25,
                     lengthMenu: [10, 25, 50, 100],
                     order: [[0, 'asc']],
+                    scrollX: true,
+                    scrollY: false,
                     scrollCollapse: true,
                     autoWidth: false,
                     language: {
