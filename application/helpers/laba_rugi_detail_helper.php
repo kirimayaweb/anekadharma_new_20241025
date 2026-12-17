@@ -73,6 +73,112 @@ function labarugi_detail_ensure_columns($CI)
     return true;
 }
 
+function labarugi_detail_unit_catalog()
+{
+    return array(
+        array('key' => 'sekretariat', 'label' => 'Sekretariat'),
+        array('key' => 'cetak', 'label' => 'CETAK'),
+        array('key' => 'grafikita', 'label' => 'GRAFIKITA'),
+        array('key' => 'pu_fc_parasamya', 'label' => 'PU-FC Parasamya'),
+        array('key' => 'pu_fc_gose', 'label' => 'PU-FC Gose'),
+        array('key' => 'pu_fc_manding', 'label' => 'PU-FC Manding'),
+        array('key' => 'pu_atk', 'label' => 'PU-ATK'),
+        array('key' => 'pu_ppbmp', 'label' => 'PU - PPBMP'),
+        array('key' => 'pu_persampahan', 'label' => 'PU-PERSAMPAHAN'),
+        array('key' => 'pu_medis', 'label' => 'PU-MEDIS'),
+        array('key' => 'penjualan_jasa_truk', 'label' => 'Penjualan Jasa Truk'),
+        array('key' => 'pu_sembako', 'label' => 'PU-SEMBAKO'),
+        array('key' => 'pu_outsourcing', 'label' => 'PU-Outsourcing'),
+        array('key' => 'penjualan_peternakan', 'label' => 'Penjualan Peternakan'),
+        array('key' => 'penjualan_apotek', 'label' => 'Penjualan Apotek'),
+    );
+}
+
+function labarugi_detail_normalize_unit_key($value)
+{
+    $value = strtolower(trim((string) $value));
+    $value = preg_replace('/[^a-z0-9]+/', '_', $value);
+    return trim($value, '_');
+}
+
+function labarugi_detail_ensure_unit_catalog($CI)
+{
+    $table = 'sys_unit';
+    if (!$CI->db->table_exists($table)) {
+        $CI->db->query("CREATE TABLE IF NOT EXISTS `" . $table . "` (
+            `id` int(11) NOT NULL AUTO_INCREMENT,
+            `uuid_unit` varchar(255) NOT NULL,
+            `kode_unit` text DEFAULT NULL,
+            `nama_unit` text DEFAULT NULL,
+            `alamat` text DEFAULT NULL,
+            `keterangan` text DEFAULT NULL,
+            `hapus_unit` tinyint(1) NOT NULL DEFAULT 0,
+            `urutan_labarugi` int(11) NOT NULL DEFAULT 0,
+            PRIMARY KEY (`id`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8");
+    }
+
+    if (!$CI->db->field_exists('hapus_unit', $table)) {
+        $CI->db->query("ALTER TABLE `" . $table . "` ADD `hapus_unit` tinyint(1) NOT NULL DEFAULT 0");
+    }
+    if (!$CI->db->field_exists('urutan_labarugi', $table)) {
+        $CI->db->query("ALTER TABLE `" . $table . "` ADD `urutan_labarugi` int(11) NOT NULL DEFAULT 0");
+    }
+
+    $rows = $CI->db->get($table)->result();
+    $row_map = array();
+    foreach ($rows as $row) {
+        $key = labarugi_detail_normalize_unit_key(isset($row->kode_unit) ? $row->kode_unit : $row->nama_unit);
+        if ($key !== '' && !isset($row_map[$key])) {
+            $row_map[$key] = $row;
+        }
+    }
+
+    foreach (labarugi_detail_unit_catalog() as $index => $unit) {
+        $key = labarugi_detail_normalize_unit_key($unit['key']);
+        $data = array(
+            'kode_unit' => $unit['label'],
+            'nama_unit' => $unit['label'],
+            'hapus_unit' => 0,
+            'urutan_labarugi' => $index + 1,
+        );
+
+        if (isset($row_map[$key])) {
+            $CI->db->where('id', (int) $row_map[$key]->id);
+            $CI->db->update($table, $data);
+            continue;
+        }
+
+        $CI->db->set('uuid_unit', "replace(uuid(),'-','')", false);
+        $CI->db->insert($table, $data);
+    }
+
+    return true;
+}
+
+function labarugi_detail_unit_catalog_load($CI)
+{
+    labarugi_detail_ensure_unit_catalog($CI);
+
+    $rows = $CI->db->get('sys_unit')->result();
+    $row_map = array();
+    foreach ($rows as $row) {
+        $key = labarugi_detail_normalize_unit_key(isset($row->kode_unit) ? $row->kode_unit : $row->nama_unit);
+        if ($key !== '' && !isset($row_map[$key])) {
+            $row_map[$key] = $row;
+        }
+    }
+
+    $out = array();
+    foreach (labarugi_detail_unit_catalog() as $unit) {
+        $key = labarugi_detail_normalize_unit_key($unit['key']);
+        if (isset($row_map[$key])) {
+            $out[] = $row_map[$key];
+        }
+    }
+    return $out;
+}
+
 function labarugi_detail_row_sync_auto($row)
 {
     if (!$row || !isset($row->status_sync_auto)) {

@@ -207,10 +207,9 @@ class Tbl_laba_rugi extends CI_Controller
             }
         }
 
-        $data['list_unit'] = $this->db->order_by('nama_unit', 'ASC')->get('sys_unit')->result();
-
         $this->load->helper('laba_rugi_detail');
         labarugi_detail_ensure_table($this);
+        $data['list_unit'] = labarugi_detail_unit_catalog_load($this);
         $this->load->helper('laba_rugi_unit_publish');
         labarugi_unit_publish_ensure_table($this);
         $uuid_laba_rugi = '';
@@ -792,7 +791,7 @@ class Tbl_laba_rugi extends CI_Controller
         }
 
         $uuid_laba_rugi = $data_detail->uuid_data_laba_rugi;
-        $list_unit = $this->db->order_by('nama_unit', 'ASC')->get('sys_unit')->result();
+        $list_unit = labarugi_detail_unit_catalog_load($this);
         $list_unit = labarugi_unit_merge_display_units($list_unit);
         $publish_map = labarugi_unit_publish_load_map($this, $uuid_laba_rugi, $jenis_tab, $Get_tahun, $Get_bulan);
         $published_units = labarugi_unit_merge_published_units($list_unit, $publish_map);
