@@ -36,6 +36,14 @@ class Tbl_neraca_data_model extends CI_Model
         if (!$this->db->field_exists('aset_lain_lain', $this->table)) {
             $this->db->query("ALTER TABLE `{$this->table}` ADD `aset_lain_lain` DOUBLE DEFAULT 0 AFTER `ljpj_kerjasama_pdu_cabean_panggungharjo`");
         }
+
+        foreach (array('aktiva_tetap_tidak_berwujud', 'akumulasi_depresiasi_attb') as $field) {
+            if (!$this->db->field_exists($field, $this->table)) {
+                if ($this->db->query("ALTER TABLE `{$this->table}` ADD `{$field}` DOUBLE DEFAULT 0") === false) {
+                    show_error('Unable to add neraca field: ' . $field);
+                }
+            }
+        }
     }
 
     // get all

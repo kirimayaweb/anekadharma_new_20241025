@@ -148,18 +148,20 @@ function tbl_neraca_data_compute_cetak_excel_rows($data)
 	};
 
 	$TOTAL_Aktiva_Tetap_Berwujud_Bersih = 0.0;
-	$add_berwujud = function ($field) use ($val_amount, &$TOTAL_Aktiva_Tetap_Berwujud_Bersih, &$Total_Aktiva_Tetap_Bersih) {
+	$add_berwujud = function ($field, $is_depreciation = false) use ($val_amount, &$TOTAL_Aktiva_Tetap_Berwujud_Bersih, &$Total_Aktiva_Tetap_Bersih) {
 		$amount = $val_amount($field);
-		$TOTAL_Aktiva_Tetap_Berwujud_Bersih += $amount;
-		$Total_Aktiva_Tetap_Bersih += $amount;
+		$net_amount = $is_depreciation ? -$amount : $amount;
+		$TOTAL_Aktiva_Tetap_Berwujud_Bersih += $net_amount;
+		$Total_Aktiva_Tetap_Bersih += $net_amount;
 		return $amount;
 	};
 
 	$TOTAL_Aktiva_Tetap_Tidak_Berwujud = 0.0;
-	$add_tidak_berwujud = function ($field) use ($val_amount, &$TOTAL_Aktiva_Tetap_Tidak_Berwujud, &$Total_Aktiva_Tetap_Bersih) {
+	$add_tidak_berwujud = function ($field, $is_depreciation = false) use ($val_amount, &$TOTAL_Aktiva_Tetap_Tidak_Berwujud, &$Total_Aktiva_Tetap_Bersih) {
 		$amount = $val_amount($field);
-		$TOTAL_Aktiva_Tetap_Tidak_Berwujud += $amount;
-		$Total_Aktiva_Tetap_Bersih += $amount;
+		$net_amount = $is_depreciation ? -$amount : $amount;
+		$TOTAL_Aktiva_Tetap_Tidak_Berwujud += $net_amount;
+		$Total_Aktiva_Tetap_Bersih += $net_amount;
 		return $amount;
 	};
 
@@ -175,11 +177,11 @@ function tbl_neraca_data_compute_cetak_excel_rows($data)
 	$push('blank');
 	$push('subsection', 'Aktiva Tetap', '', '', '');
 	$push('data', 'Aktiva Tetap Berwujud', $add_berwujud('aktiva_tetap_berwujud'), 'Utang Afiliasi', $add_utang_jp('utang_afiliasi'));
-	$push('data', 'Akumulasi Depresiasi ATB', $add_berwujud('akumulasi_depresiasi_atb'), '', null);
+	$push('data', 'Akumulasi Depresiasi ATB', $add_berwujud('akumulasi_depresiasi_atb', true), '', null);
 	$push('data', 'Total Aktiva Tetap Bersih', $TOTAL_Aktiva_Tetap_Berwujud_Bersih, '', null, true);
 	$push('subsection', 'Aktiva tetap tidak berwujud', '', '', '');
-	$push('data', 'Aktiva tetap tidak berwujud', $add_tidak_berwujud('aktiva_tetap'), '', null);
-	$push('data', 'Akumulasi Depresiasi ATTB', $add_tidak_berwujud('akumulasi_depresiasi_attb'), '', null);
+	$push('data', 'Aktiva Tetap Tidak Berwujud', $add_tidak_berwujud('aktiva_tetap_tidak_berwujud'), '', null);
+	$push('data', 'Akumulasi Depresiasi ATTB', $add_tidak_berwujud('akumulasi_depresiasi_attb', true), '', null);
 	$push('data', 'Total aktiva tetap bersih', $TOTAL_Aktiva_Tetap_Tidak_Berwujud, 'Total Utang', $TOTAL_Utang_Lancar + $TOTAL_Utang_Jangka_Panjang, true, array('indent_mid' => true));
 	$push('blank');
 	$push('section', 'Aktiva Lain-Lain', '', 'Modal dan Laba ditahan', '');

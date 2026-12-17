@@ -597,6 +597,7 @@
 
 							$GET_TOTAL_AKTIVA_LANCAR = 0;
 							$GET_Total_AKTIVA_TETAP_BERSIH = 0;
+							$GET_Total_AKTIVA_TETAP_TIDAK_BERWUJUD_BERSIH = 0;
 							$GET_AKTIVA_LAIN_LAIN = 0;
 
 							?>
@@ -1360,7 +1361,7 @@
 																																															// echo str_replace('.', ',', $data_tbl_neraca_data->akumulasi_depresiasi_atb);
 
 																																															echo number_format($data_tbl_neraca_data->akumulasi_depresiasi_atb, 2, ',', '.');
-																																															$GET_Total_AKTIVA_TETAP_BERSIH = $GET_Total_AKTIVA_TETAP_BERSIH + $data_tbl_neraca_data->akumulasi_depresiasi_atb;
+																																															$GET_Total_AKTIVA_TETAP_BERSIH = $GET_Total_AKTIVA_TETAP_BERSIH - $data_tbl_neraca_data->akumulasi_depresiasi_atb;
 																																															?>" style="font-size:1.1vw;font-weight: bold;text-align:right;color:black;" />
 
 
@@ -1530,7 +1531,7 @@
 
 								<th style="font-size:0.550em; text-align:left; width: 10px;border: 1px solid black;border-top:none;border-bottom:none;  border-right:none;  border-collapse: collapse;" colspan="25" class="neraca-col-gap"></th>
 
-								<th style="font-size: 0.550em; width: 300px;border: 1px solid black;border-top:none;border-bottom:none;  border-right:none;border-left:none;  border-collapse: collapse; text-align:left;" colspan="250" class="neraca-col-label"><?php echo neraca_render_label_keterangan('aktiva_tetap_berwujud'); ?></th>
+								<th style="font-size: 0.550em; width: 300px;border: 1px solid black;border-top:none;border-bottom:none;  border-right:none;border-left:none;  border-collapse: collapse; text-align:left;" colspan="250" class="neraca-col-label"><?php echo neraca_render_label_keterangan('aktiva_tetap_tidak_berwujud'); ?></th>
 
 								<th style="font-size:0.550em; text-align:left; width: 20px;border: 1px solid black;border-top:none;border-bottom:none;  border-right:none;border-left:none;  border-collapse: collapse;" colspan="25" class="neraca-col-rp">Rp.</th>
 
@@ -1540,12 +1541,12 @@
 
 
 									<div class="row" align="left" style="color:#f9032f;text-align:left;">
-										<div class="neraca-calc-legacy" style="display:none;"><?php echo neraca_system_total_value('aktiva_tetap_berwujud', isset($neraca_system_totals) ? $neraca_system_totals : array()); ?></div>
+										<div class="neraca-calc-legacy" style="display:none;"><?php echo neraca_system_total_value('aktiva_tetap_tidak_berwujud', isset($neraca_system_totals) ? $neraca_system_totals : array()); ?></div>
 										<div class="sm-4">
 
 
 
-											<form action="<?php echo $action . '/aktiva_tetap_berwujud'; ?>" method="post" class="neraca-kode-akun-form" data-field-neraca="aktiva_tetap_berwujud">
+											<form action="<?php echo $action . '/aktiva_tetap_tidak_berwujud'; ?>" method="post" class="neraca-kode-akun-form" data-field-neraca="aktiva_tetap_tidak_berwujud">
 
 												<!-- <input type="text" class="form-control uang" onkeyup="sum_total_utang_lancar();" name="input_box" id="input_box" placeholder="" style="font-size:1vw;font-weight: bold;text-align:right;color:red;" value="<?php //echo $data_tbl_neraca_data->aktiva_tetap_berwujud;
 																																																																?>" width: 50px; /> -->
@@ -1554,9 +1555,9 @@
 												<input type="tel" pattern="[0-9(,)]{15}" name="input_box" id="input_box" onchange="setTwoNumberDecimal" min="0" max="10" step="0,25" value="<?php
 																																															// echo str_replace('.', ',', $data_tbl_neraca_data->aktiva_tetap_berwujud);
 
-																																															echo number_format($data_tbl_neraca_data->aktiva_tetap_berwujud, 2, ',', '.');
+																																															echo number_format($data_tbl_neraca_data->aktiva_tetap_tidak_berwujud, 2, ',', '.');
 
-																																															$GET_Total_AKTIVA_TETAP_BERSIH = $GET_Total_AKTIVA_TETAP_BERSIH + $data_tbl_neraca_data->aktiva_tetap_berwujud;
+																																															$GET_Total_AKTIVA_TETAP_TIDAK_BERWUJUD_BERSIH = $GET_Total_AKTIVA_TETAP_TIDAK_BERWUJUD_BERSIH + $data_tbl_neraca_data->aktiva_tetap_tidak_berwujud;
 																																															?>" style="font-size:1.1vw;font-weight: bold;text-align:right;color:black;" />
 
 
@@ -1609,14 +1610,14 @@
 
 
 									<div class="row" align="left" style="color:#f9032f;text-align:left;">
-										<div class="neraca-calc-legacy" style="display:none;"><?php echo neraca_system_total_value('akumulasi_depresiasi_atb', isset($neraca_system_totals) ? $neraca_system_totals : array()); ?></div>
+										<div class="neraca-calc-legacy" style="display:none;"><?php echo neraca_system_total_value('akumulasi_depresiasi_attb', isset($neraca_system_totals) ? $neraca_system_totals : array()); ?></div>
 										<div class="sm-4">
 
 
 
 
 
-											<form action="<?php echo $action . '/akumulasi_depresiasi_atb'; ?>" method="post" class="neraca-kode-akun-form" data-field-neraca="akumulasi_depresiasi_atb">
+											<form action="<?php echo $action . '/akumulasi_depresiasi_attb'; ?>" method="post" class="neraca-kode-akun-form" data-field-neraca="akumulasi_depresiasi_attb">
 
 												<!-- <input type="text" class="form-control uang" onkeyup="sum_total_utang_lancar();" name="input_box" id="input_box" placeholder="" style="font-size:1vw;font-weight: bold;text-align:right;color:red;" value="<?php //echo $data_tbl_neraca_data->akumulasi_depresiasi_atb; 
 																																																																?>" width: 50px; /> -->
@@ -1625,8 +1626,8 @@
 												<input type="tel" pattern="[0-9(,)]{15}" name="input_box" id="input_box" onchange="setTwoNumberDecimal" min="0" max="10" step="0,25" value="<?php
 																																															// echo str_replace('.', ',', $data_tbl_neraca_data->akumulasi_depresiasi_atb);
 
-																																															echo number_format($data_tbl_neraca_data->akumulasi_depresiasi_atb, 2, ',', '.');
-																																															$GET_Total_AKTIVA_TETAP_BERSIH = $GET_Total_AKTIVA_TETAP_BERSIH + $data_tbl_neraca_data->akumulasi_depresiasi_atb;
+																																															echo number_format($data_tbl_neraca_data->akumulasi_depresiasi_attb, 2, ',', '.');
+																																															$GET_Total_AKTIVA_TETAP_TIDAK_BERWUJUD_BERSIH = $GET_Total_AKTIVA_TETAP_TIDAK_BERWUJUD_BERSIH - $data_tbl_neraca_data->akumulasi_depresiasi_attb;
 																																															?>" style="font-size:1.1vw;font-weight: bold;text-align:right;color:black;" />
 
 
@@ -1682,7 +1683,7 @@
 
 									<input type="tel" pattern="[0-9(,)]{15}" name="input_box" id="input_box" onchange="setTwoNumberDecimal" min="0" max="10" step="0,25" value="<?php
 																																												// echo $GET_Total_AKTIVA_TETAP_BERSIH; 
-																																												echo number_format($GET_Total_AKTIVA_TETAP_BERSIH, 2, ',', '.');
+																																												echo number_format($GET_Total_AKTIVA_TETAP_TIDAK_BERWUJUD_BERSIH, 2, ',', '.');
 																																												?>" style="font-size:1.1vw;font-weight: bold;text-align:right;color:red;" />
 
 
@@ -2756,7 +2757,7 @@ echo number_format(isset($data_tbl_neraca_data->aset_lain_lain) ? $data_tbl_nera
 
 									<input type="tel" pattern="[0-9(,)]{15}" name="input_box" id="input_box" onchange="setTwoNumberDecimal" min="0" max="10" step="0,25" value="<?php 
 									// echo $GET_TOTAL_AKTIVA_LANCAR + $GET_Total_AKTIVA_TETAP_BERSIH + $GET_AKTIVA_LAIN_LAIN; 
-									echo number_format($GET_TOTAL_AKTIVA_LANCAR + $GET_Total_AKTIVA_TETAP_BERSIH + $GET_AKTIVA_LAIN_LAIN, 2, ',', '.');
+									echo number_format($GET_TOTAL_AKTIVA_LANCAR + $GET_Total_AKTIVA_TETAP_BERSIH + $GET_Total_AKTIVA_TETAP_TIDAK_BERWUJUD_BERSIH + $GET_AKTIVA_LAIN_LAIN, 2, ',', '.');
 									?>" style="font-size:1.5vw;font-weight: bold;text-align:right;color:red;" />
 
 								</th>
