@@ -57,24 +57,22 @@ class Tbl_laba_rugi_detail_model extends CI_Model
             );
             if ($is_kredit) {
                 $update['nominal_kredit_update'] = $data['nominal_update'];
-                if (isset($data['nominal']) && $existing->nominal_kredit === null) {
-                    $update['nominal_kredit'] = $data['nominal'];
-                }
+                $update['nominal_kredit'] = $data['nominal'];
+                $update['nominal_update'] = $data['nominal_update'];
+                $update['nominal'] = $data['nominal'];
                 if (array_key_exists('auto_sistem', $data)) {
                     $update['auto_sistem_kredit'] = $data['auto_sistem'];
+                    $update['auto_sistem'] = $data['auto_sistem'];
                 }
                 if (array_key_exists('status_sync_auto', $data)) {
                     $update['status_sync_auto_kredit'] = (int) $data['status_sync_auto'] === 1 ? 1 : 0;
+                    $update['status_sync_auto'] = (int) $data['status_sync_auto'] === 1 ? 1 : 0;
                 }
             } else {
                 $update['nominal_update'] = $data['nominal_update'];
                 $update['nominal_debet_update'] = $data['nominal_update'];
-                if (isset($data['nominal']) && $existing->nominal === null) {
-                    $update['nominal'] = $data['nominal'];
-                }
-                if (isset($data['nominal']) && $existing->nominal_debet === null) {
-                    $update['nominal_debet'] = $data['nominal'];
-                }
+                $update['nominal'] = $data['nominal'];
+                $update['nominal_debet'] = $data['nominal'];
                 if (array_key_exists('auto_sistem', $data)) {
                     $update['auto_sistem'] = $data['auto_sistem'];
                     $update['auto_sistem_debet'] = $data['auto_sistem'];

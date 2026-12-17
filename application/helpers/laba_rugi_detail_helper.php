@@ -370,6 +370,14 @@ function labarugi_detail_load_map($CI, $uuid_laba_rugi, $jenis_tab)
             $map[$row->nama_laba_rugi] = array();
         }
         $map[$row->nama_laba_rugi][$unit_key] = $row;
+        $normalized_key = strtolower(trim((string) $unit_key));
+        $normalized_key = str_replace(array(' ', '-'), '_', $normalized_key);
+        while (strpos($normalized_key, '__') !== false) {
+            $normalized_key = str_replace('__', '_', $normalized_key);
+        }
+        if ($normalized_key !== '' && !isset($map[$row->nama_laba_rugi][$normalized_key])) {
+            $map[$row->nama_laba_rugi][$normalized_key] = $row;
+        }
     }
 
     return $map;

@@ -115,7 +115,8 @@
 			padding-bottom: 0.35em;
 		}
 		#customers tr.row-col-header .col-rp,
-		#customers tr.row-col-header .col-nominal {
+		#customers tr.row-col-header .col-debet,
+		#customers tr.row-col-header .col-kredit {
 			text-align: center;
 		}
 
@@ -149,9 +150,10 @@
 			color: #1b4332;
 		}
 
-		#customers .col-label { text-align: left; padding-left: 0.65em; width: 72%; }
+		#customers .col-label { text-align: left; padding-left: 0.65em; width: 64%; }
 		#customers .col-rp { text-align: left; width: 8%; white-space: nowrap; }
-		#customers .col-nominal { text-align: right; padding-right: 0.55em; width: 20%; white-space: nowrap; }
+		#customers .col-debet,
+		#customers .col-kredit { text-align: right; padding-right: 0.55em; width: 14%; white-space: nowrap; }
 		#customers .col-empty { text-align: center; color: #6b8f7a; }
 
 		#customers .cetak-label-title {
@@ -332,15 +334,17 @@ foreach ($published_units as $unit_row) {
 			<td>
 				<table id="customers" width="100%">
 					<colgroup>
-						<col style="width:72%">
+						<col style="width:64%">
 						<col style="width:8%">
-						<col style="width:20%">
+						<col style="width:14%">
+						<col style="width:14%">
 					</colgroup>
 
 					<tr class="row-col-header">
 						<th class="col-label">Uraian</th>
 						<th class="col-rp">&nbsp;</th>
-						<th class="col-nominal">Jumlah (Rp)</th>
+						<th class="col-debet">Debet (Rp)</th>
+						<th class="col-kredit">Kredit (Rp)</th>
 					</tr>
 
 					<?php
@@ -367,16 +371,19 @@ foreach ($published_units as $unit_row) {
                         }
                         $row_index++;
                         $nom_cell_class = labarugi_cetak_unit_nominal_cell_class($ket_key, $jenis_tab);
-                        $nom = isset($vals[$ket_key]) ? $vals[$ket_key] : 0;
+                        $nom_debet = isset($vals['debet'][$ket_key]) ? $vals['debet'][$ket_key] : 0;
+                        $nom_kredit = isset($vals['kredit'][$ket_key]) ? $vals['kredit'][$ket_key] : 0;
                     ?>
 					<tr class="<?php echo htmlspecialchars(trim($row_class), ENT_QUOTES, 'UTF-8'); ?>">
 						<th class="<?php echo htmlspecialchars(implode(' ', $label_classes), ENT_QUOTES, 'UTF-8'); ?>"><?php echo htmlspecialchars($ket_label, ENT_QUOTES, 'UTF-8'); ?></th>
 						<?php if ($is_title) { ?>
 						<th class="col-rp col-empty">&mdash;</th>
-						<th class="col-nominal col-empty">&mdash;</th>
+						<th class="col-debet col-empty">&mdash;</th>
+						<th class="col-kredit col-empty">&mdash;</th>
 						<?php } else { ?>
 						<th class="col-rp <?php echo htmlspecialchars($nom_cell_class, ENT_QUOTES, 'UTF-8'); ?>">Rp.</th>
-						<th class="col-nominal <?php echo htmlspecialchars($nom_cell_class, ENT_QUOTES, 'UTF-8'); ?>"><?php echo labarugi_cetak_unit_format_nominal($nom); ?></th>
+						<th class="col-debet <?php echo htmlspecialchars($nom_cell_class, ENT_QUOTES, 'UTF-8'); ?>"><?php echo labarugi_cetak_unit_format_nominal($nom_debet); ?></th>
+						<th class="col-kredit <?php echo htmlspecialchars($nom_cell_class, ENT_QUOTES, 'UTF-8'); ?>"><?php echo labarugi_cetak_unit_format_nominal($nom_kredit); ?></th>
 						<?php } ?>
 					</tr>
 					<?php } ?>
