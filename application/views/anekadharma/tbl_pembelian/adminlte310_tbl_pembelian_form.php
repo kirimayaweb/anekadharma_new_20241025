@@ -2744,11 +2744,13 @@ $get_list_data = $x_list_data;
             var $results = jQuery(ui.results).empty();
             var $box = jQuery('<div>', {class: 'pembelian-scan-not-found'});
             jQuery('<div>', {class: 'font-weight-bold mb-1'})
-                .text('Kode barang belum ada di aplikasi / sistem.')
+                .text('Kode barang belum ada di aplikasi/sistem.')
                 .appendTo($box);
             jQuery('<div>', {class: 'mb-2'})
-                .text('Apakah ingin menambahkan data barang baru dengan kode ' + kode +
-                    '? Klik tombol merah untuk menambahkan barang. Jika kode ini untuk barang yang sudah terdaftar, klik tombol hijau lalu pilih barang yang sesuai.')
+                .text('- Klik tombol merah untuk menambahkan barang baru dengan kode: ' + kode + '.')
+                .appendTo($box);
+            jQuery('<div>', {class: 'mb-2'})
+                .text('- Klik tombol hijau untuk memperbarui barang yang sudah ada di aplikasi dengan kode: ' + kode + '.')
                 .appendTo($box);
             jQuery('<button>', {
                 type: 'button',
@@ -2766,7 +2768,7 @@ $get_list_data = $x_list_data;
                 'data-scan-context': context
             }).text('Cancel').appendTo($box);
             $results.append($box);
-            setPembelianKodeStatus('Kode belum terdaftar. Klik tombol merah untuk input barang baru, atau tombol hijau untuk menghubungkan kode ke barang yang sudah ada.', 'warning', context);
+            setPembelianKodeStatus('Kode barang belum ada di aplikasi/sistem. Tombol merah: tambah barang baru dengan kode ' + kode + '. Tombol hijau: perbarui barang yang sudah ada dengan kode ' + kode + '.', 'warning', context);
         }
 
         jQuery(document).on('click', '.btn-scan-input-barang-baru', function() {

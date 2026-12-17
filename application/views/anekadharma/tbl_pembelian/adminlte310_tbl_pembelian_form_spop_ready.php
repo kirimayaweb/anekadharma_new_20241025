@@ -2371,10 +2371,13 @@ foreach ($data_ALL_per_SPOP as $list_data) {
             var ui = getPembelianScanUi(context);
             var $box = $('<div>', {class: 'pembelian-spop-scan-not-found'});
             $('<div>', {class: 'font-weight-bold mb-1'})
-                .text('Kode barang belum ada di aplikasi / sistem.')
+                .text('Kode barang belum ada di aplikasi/sistem.')
                 .appendTo($box);
             $('<div>', {class: 'mb-2'})
-                .text('Apakah ingin menambahkan data barang baru dengan kode ' + code + '?')
+                .text('- Klik tombol merah untuk menambahkan barang baru dengan kode: ' + code + '.')
+                .appendTo($box);
+            $('<div>', {class: 'mb-2'})
+                .text('- Klik tombol hijau untuk memperbarui barang yang sudah ada di aplikasi dengan kode: ' + code + '.')
                 .appendTo($box);
             $('<button>', {
                 type: 'button',
@@ -2392,7 +2395,7 @@ foreach ($data_ALL_per_SPOP as $list_data) {
                 'data-scan-context': context
             }).text('Cancel').appendTo($box);
             $(ui.results).empty().append($box);
-            setPembelianScanStatus('Kode belum terdaftar. Tambahkan barang baru atau hubungkan ke barang persediaan.', 'warning', context);
+            setPembelianScanStatus('Kode barang belum ada di aplikasi/sistem. Tombol merah: tambah barang baru dengan kode ' + code + '. Tombol hijau: perbarui barang yang sudah ada dengan kode ' + code + '.', 'warning', context);
         }
 
         function startLinkExistingScan(code, context) {

@@ -141,7 +141,7 @@ scratch. This page gets rid of all links and provides the needed markup only.
       }
     }
 
-    @media (max-width: <?php echo mobile_view_max_width(); ?>) {
+    @media (max-width: 1199.98px) {
       body.mobile-menu-page .main-header {
         padding: 8px 0;
         background: linear-gradient(135deg, #f8fbff 0%, #edf4ff 100%);
@@ -488,13 +488,14 @@ scratch. This page gets rid of all links and provides the needed markup only.
   );
   $is_accounting_mobile_page = isset($accounting_mobile_routes[$current_controller])
     && in_array($current_method, $accounting_mobile_routes[$current_controller], true);
-  $use_mobile_menu = $is_dashboard_page || $is_sys_unit_produk_page || $is_sys_unit_produk_create_produksi_page || $is_persediaan_page || $is_penjualan_list_page || $is_penjualan_jasa_list_page || $is_penjualan_jasa_create_page || $is_penjualan_jasa_input_jasa_page || $is_penjualan_create_page || $is_penjualan_input_barang_page || $is_pembelian_pecah_satuan_page || $is_pembelian_pecah_satuan_proses_page || $is_pembelian_pembayaran_supplier_page || $is_pembelian_uraian_page || $is_pembelian_create_page || $is_pembelian_list_page || $is_pembelian_jasa_list_page || $is_pembelian_jasa_create_page || $is_pembayaran_dari_konsumen_page || $is_bea_operasional_list_page || $is_pembelian_jasa_pembayaran_supplier_page || $is_pembelian_setting_kode_akun_page || $is_penjualan_setting_kode_akun_page || $is_accounting_mobile_page;
+  // This shared layout keeps navigation collapsible across all routes on tablets and phones.
+  $use_mobile_menu = true;
 ?>
 <body class="hold-transition layout-top-nav<?php echo $is_dashboard_page ? ' dashboard-page' : ''; ?><?php echo $is_sys_unit_produk_page ? ' sys-unit-produk-page' : ''; ?><?php echo $is_sys_unit_produk_create_produksi_page ? ' sys-unit-produk-create-page' : ''; ?><?php echo $is_persediaan_page ? ' persediaan-page' : ''; ?><?php echo $is_penjualan_list_page ? ' penjualan-list-page' : ''; ?><?php echo $is_penjualan_jasa_list_page ? ' penjualan-jasa-list-page' : ''; ?><?php echo $is_penjualan_jasa_create_page ? ' penjualan-jasa-create-page' : ''; ?><?php echo $is_penjualan_jasa_input_jasa_page ? ' penjualan-jasa-input-jasa-page' : ''; ?><?php echo $is_penjualan_create_page ? ' penjualan-create-page' : ''; ?><?php echo $is_penjualan_input_barang_page ? ' penjualan-input-barang-page' : ''; ?><?php echo $is_pembelian_pecah_satuan_page ? ' purchase-pecah-satuan-page' : ''; ?><?php echo $is_pembelian_pecah_satuan_proses_page ? ' purchase-pecah-satuan-proses-page' : ''; ?><?php echo $is_pembelian_pembayaran_supplier_page ? ' purchase-payment-supplier-page' : ''; ?><?php echo $is_pembelian_uraian_page ? ' purchase-uraian-page' : ''; ?><?php echo $is_pembelian_create_page ? ' purchase-create-page' : ''; ?><?php echo $is_pembelian_list_page ? ' purchase-list-page' : ''; ?><?php echo $is_pembelian_jasa_list_page ? ' purchase-jasa-list-page' : ''; ?><?php echo $is_pembelian_jasa_create_page ? ' purchase-jasa-create-page' : ''; ?><?php echo $is_pembayaran_dari_konsumen_page ? ' customer-payment-list-page' : ''; ?><?php echo $is_bea_operasional_list_page ? ' bea-operasional-list-page' : ''; ?><?php echo $is_pembelian_jasa_pembayaran_supplier_page ? ' purchase-jasa-payment-supplier-page' : ''; ?><?php echo $is_pembelian_setting_kode_akun_page ? ' purchase-setting-kode-akun-page' : ''; ?><?php echo $is_penjualan_setting_kode_akun_page ? ' sales-setting-kode-akun-page' : ''; ?><?php echo $is_accounting_mobile_page ? ' accounting-mobile-page' : ''; ?><?php echo $use_mobile_menu ? ' mobile-menu-page' : ''; ?>">
   <div class="wrapper">
 
     <!-- Navbar -->
-    <nav class="main-header navbar <?php echo $use_mobile_menu ? 'navbar-expand-md' : 'navbar-expand'; ?> navbar-white navbar-light">
+    <nav class="main-header navbar navbar-expand-xl navbar-white navbar-light">
       <div class="container-fluid px-3">
 
         <button class="navbar-toggler order-1 dashboard-mobile-menu-toggle" type="button" data-toggle="collapse" data-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Buka menu navigasi">
