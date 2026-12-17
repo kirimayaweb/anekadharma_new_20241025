@@ -1304,6 +1304,94 @@ scratch. This page gets rid of all links and provides the needed markup only.
     });
   </script>
 
+  <script>
+    (function() {
+      var scanAudioContext = null;
+      var scanAudioWarningShown = false;
+
+      function getScanAudioContext() {
+        var AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) {
+          return null;
+        }
+        if (!scanAudioContext) {
+          scanAudioContext = new AudioContextClass();
+        }
+        return scanAudioContext;
+      }
+
+      function warnScanAudio(error) {
+        if (scanAudioWarningShown) {
+          return;
+        }
+        scanAudioWarningShown = true;
+        console.warn('Bunyi konfirmasi scan barcode tidak tersedia:', error);
+      }
+
+      window.primeBarcodeScanAudio = function() {
+        try {
+          var context = getScanAudioContext();
+          if (!context || context.state === 'running') {
+            return;
+          }
+          var resume = context.resume();
+          if (resume && typeof resume.catch === 'function') {
+            resume.catch(warnScanAudio);
+          }
+        } catch (error) {
+          warnScanAudio(error);
+        }
+      };
+
+      window.playBarcodeScanBeep = function() {
+        var context;
+        try {
+          context = getScanAudioContext();
+        } catch (error) {
+          warnScanAudio(error);
+          return;
+        }
+        if (!context) {
+          return;
+        }
+
+        var playTone = function() {
+          if (context.state !== 'running') {
+            return;
+          }
+          try {
+            var oscillator = context.createOscillator();
+            var volume = context.createGain();
+            var now = context.currentTime;
+            oscillator.type = 'square';
+            oscillator.frequency.setValueAtTime(1200, now);
+            volume.gain.setValueAtTime(0.001, now);
+            volume.gain.exponentialRampToValueAtTime(0.3, now + 0.012);
+            volume.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+            oscillator.connect(volume);
+            volume.connect(context.destination);
+            oscillator.start(now);
+            oscillator.stop(now + 0.19);
+          } catch (error) {
+            warnScanAudio(error);
+          }
+        };
+
+        if (context.state === 'running') {
+          playTone();
+          return;
+        }
+        try {
+          var resume = context.resume();
+          if (resume && typeof resume.then === 'function') {
+            resume.then(playTone).catch(warnScanAudio);
+          }
+        } catch (error) {
+          warnScanAudio(error);
+        }
+      };
+    })();
+  </script>
 
 
 

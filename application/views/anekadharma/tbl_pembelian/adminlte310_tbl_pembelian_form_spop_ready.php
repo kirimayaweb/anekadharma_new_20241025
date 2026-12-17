@@ -2617,6 +2617,9 @@ foreach ($data_ALL_per_SPOP as $list_data) {
             if (!canScanPembelian) {
                 return;
             }
+            if (typeof window.primeBarcodeScanAudio === 'function') {
+                window.primeBarcodeScanAudio();
+            }
             context = context || 'page';
             if (cameraRunning) {
                 stopPembelianCamera(true, activeCameraContext);
@@ -2668,6 +2671,9 @@ foreach ($data_ALL_per_SPOP as $list_data) {
                     var code = $.trim(result.getText() || '');
                     if (!code) {
                         return;
+                    }
+                    if (typeof window.playBarcodeScanBeep === 'function') {
+                        window.playBarcodeScanBeep();
                     }
                     stopPembelianCamera(true, context);
                     if (document.fullscreenElement && document.exitFullscreen) {

@@ -3246,6 +3246,9 @@ $get_list_data = $x_list_data;
             if (!pembelianCanScanBarcode) {
                 return;
             }
+            if (typeof window.primeBarcodeScanAudio === 'function') {
+                window.primeBarcodeScanAudio();
+            }
             context = context || 'page';
             if (pembelianCameraRunning) {
                 stopPembelianBarcodeCamera(true, pembelianActiveCameraContext);
@@ -3317,6 +3320,9 @@ $get_list_data = $x_list_data;
                     }
                     pembelianLastCameraCode = code;
                     pembelianLastCameraCodeAt = now;
+                    if (typeof window.playBarcodeScanBeep === 'function') {
+                        window.playBarcodeScanBeep();
+                    }
                     stopPembelianBarcodeCamera(true, context);
                     if (document.fullscreenElement && document.exitFullscreen) {
                         document.exitFullscreen();

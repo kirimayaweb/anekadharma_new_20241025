@@ -2523,6 +2523,9 @@ function penjualanInitInputBarangScript() {
             if (!code) {
                 return;
             }
+            if (typeof window.playBarcodeScanBeep === 'function') {
+                window.playBarcodeScanBeep();
+            }
             scanLocked = true;
             stopScanner();
             $scanInput.val(code);
@@ -2533,6 +2536,9 @@ function penjualanInitInputBarangScript() {
         function startScanner() {
             if (scanning) {
                 return;
+            }
+            if (typeof window.primeBarcodeScanAudio === 'function') {
+                window.primeBarcodeScanAudio();
             }
             if (!window.isSecureContext || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
                 setStatus('Kamera memerlukan HTTPS atau localhost dan izin kamera dari browser.', true);
