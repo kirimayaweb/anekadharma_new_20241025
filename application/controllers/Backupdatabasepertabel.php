@@ -42,6 +42,9 @@ class Backupdatabasepertabel extends CI_Controller
 
     public function export_sql()
     {
+        @set_time_limit(0);
+        @ini_set('memory_limit', '512M');
+
         $table = $this->input->get('table', true);
         $offset = (int) $this->input->get('offset');
 

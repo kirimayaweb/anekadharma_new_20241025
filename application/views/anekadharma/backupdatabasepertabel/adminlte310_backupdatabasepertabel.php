@@ -12,8 +12,9 @@
                         file dibagi per <?php echo (int) $chunk_size; ?> record
                         (contoh: <code>tbl_user.sql</code>, <code>tbl_user_1001.sql</code>, <code>tbl_user_2001.sql</code>).<br>
                         <strong>Format file:</strong> Pilih <em>Asli</em> untuk menyimpan file <code>.sql</code> langsung,
-                        atau pilih <em>Zip</em> agar setiap tabel disimpan sebagai <code>nama_tabel.zip</code>
-                        (bisa diekstrak kembali menjadi file SQL asli).<br>
+                        atau pilih <em>Zip</em> agar setiap chunk 1.000 record disimpan sebagai
+                        <code>nama_tabel.zip</code>, <code>nama_tabel_1001.zip</code>, dan seterusnya.
+                        ZIP diproses satu per satu agar ukurannya tetap kecil dan backup lebih stabil.<br>
                         <strong>Folder:</strong> Sistem akan membuat subfolder
                         <code>BD_anekadharma_YYYYMMDD_HHMM</code> di dalam folder lokal yang Anda pilih.<br>
                         <strong>Browser:</strong> Gunakan Chrome atau Edge agar pemilihan folder lokal berfungsi.
@@ -198,14 +199,28 @@
     }
 
     function getFormatLabel(format) {
-        return format === 'zip' ? 'Zip (.zip per tabel)' : 'Asli (.sql)';
+        return format === 'zip' ? 'Zip (.zip per 1.000 record)' : 'Asli (.sql)';
     }
 
     async function writeBlobFile(dirHandle, filename, blobOrText) {
-        var fileHandle = await dirHandle.getFileHandle(filename, { create: true });
-        var writable = await fileHandle.createWritable();
-        await writable.write(blobOrText);
-        await writable.close();
+        var lastError = null;
+        for (var attempt = 1; attempt <= 3; attempt++) {
+            try {
+                var fileHandle = await dirHandle.getFileHandle(filename, { create: true });
+                var writable = await fileHandle.createWritable();
+                await writable.write(blobOrText);
+                await writable.close();
+                return;
+            } catch (err) {
+                lastError = err;
+                if (attempt < 3) {
+                    await new Promise(function (resolve) {
+                        setTimeout(resolve, 300 * attempt);
+                    });
+                }
+            }
+        }
+        throw lastError || new Error('Gagal menyimpan file ' + filename);
     }
 
     async function writeSqlFile(dirHandle, filename, sqlContent) {
@@ -219,7 +234,7 @@
     function countTasksForTable(table, format) {
         var rowCount = parseInt(table.row_count, 10) || 0;
         if (format === 'zip') {
-            return 1;
+            return rowCount <= 0 ? 1 : Math.ceil(rowCount / CHUNK_SIZE);
         }
         if (rowCount <= 0) {
             return 1;
@@ -246,10 +261,7 @@
 
         for (var oi = 0; oi < offsets.length; oi++) {
             var offset = offsets[oi];
-            var exportUrl = API.exportSql
-                + '?table=' + encodeURIComponent(table.name)
-                + '&offset=' + encodeURIComponent(offset);
-            var exportData = await fetchJson(exportUrl);
+            var exportData = await exportTableChunk(table, offset);
             files.push({
                 filename: exportData.filename,
                 sql: exportData.sql
@@ -257,6 +269,28 @@
         }
 
         return files;
+    }
+
+    async function exportTableChunk(table, offset) {
+        var exportUrl = API.exportSql
+            + '?table=' + encodeURIComponent(table.name)
+            + '&offset=' + encodeURIComponent(offset);
+
+        var lastError = null;
+        for (var attempt = 1; attempt <= 3; attempt++) {
+            try {
+                return await fetchJson(exportUrl);
+            } catch (err) {
+                lastError = err;
+                if (attempt < 3) {
+                    await new Promise(function (resolve) {
+                        setTimeout(resolve, 300 * attempt);
+                    });
+                }
+            }
+        }
+
+        throw lastError || new Error('Gagal mengekspor tabel ' + table.name);
     }
 
     async function backupTableAsli(backupDir, table, progressCallback) {
@@ -275,29 +309,39 @@
             throw new Error('Library JSZip belum dimuat. Muat ulang halaman lalu coba lagi.');
         }
 
-        var files = await exportTableChunks(table);
-        var zip = new JSZip();
+        var rowCount = parseInt(table.row_count, 10) || 0;
+        var offsets = buildOffsets(rowCount);
+        var savedCount = 0;
 
-        for (var i = 0; i < files.length; i++) {
+        for (var i = 0; i < offsets.length; i++) {
+            var offset = offsets[i];
+            var exportData = await exportTableChunk(table, offset);
+            var zip = new JSZip();
+
             if (progressCallback) {
-                progressCallback('Membuat zip: ' + table.name + ' / ' + files[i].filename);
+                progressCallback('Membuat zip: ' + exportData.filename);
             }
-            zip.file(files[i].filename, files[i].sql);
+            zip.file(exportData.filename, exportData.sql);
+
+            var zipFilename = exportData.filename.replace(/\.sql$/i, '.zip');
+            if (progressCallback) {
+                progressCallback('Mengompres dan menyimpan ' + zipFilename);
+            }
+
+            var zipBlob = await zip.generateAsync({
+                type: 'blob',
+                compression: 'DEFLATE',
+                compressionOptions: { level: 6 }
+            });
+
+            await writeZipFile(backupDir, zipFilename, zipBlob);
+            savedCount++;
+            if (progressCallback) {
+                progressCallback('Selesai ' + zipFilename, savedCount);
+            }
         }
 
-        var zipFilename = table.name + '.zip';
-        if (progressCallback) {
-            progressCallback('Menyimpan ' + zipFilename);
-        }
-
-        var zipBlob = await zip.generateAsync({
-            type: 'blob',
-            compression: 'DEFLATE',
-            compressionOptions: { level: 6 }
-        });
-
-        await writeZipFile(backupDir, zipFilename, zipBlob);
-        return 1;
+        return savedCount;
     }
 
     async function startBackup() {
@@ -375,11 +419,11 @@
 
                 var savedCount = 0;
                 if (fileFormat === 'zip') {
-                    savedCount = await backupTableZip(backupDir, table, function (detailText) {
+                    savedCount = await backupTableZip(backupDir, table, function (detailText, completedChunks) {
                         statusLabel.textContent = 'Backup: ' + table.name;
-                        setProgress(doneTasks, totalTasks, detailText);
+                        setProgress(doneTasks + (completedChunks || 0), totalTasks, detailText);
                     });
-                    doneTasks += 1;
+                    doneTasks += savedCount;
                 } else {
                     savedCount = await backupTableAsli(backupDir, table, function (detailText) {
                         statusLabel.textContent = 'Backup: ' + table.name;
