@@ -166,6 +166,17 @@ class Tbl_penjualan extends CI_Controller
 		return $email === 'iwanesia.id@gmail.com';
 	}
 
+	private function _penjualan_user_can_scan()
+	{
+		$user_id = trim((string) $this->session->userdata('sess_iduser'));
+		if ($user_id === '') {
+			$user_id = trim((string) $this->session->userdata('id_users'));
+		}
+		$username = trim((string) $this->session->userdata('sess_username'));
+		$email = trim((string) $this->session->userdata('sess_email_user'));
+		return $user_id !== '' || $username !== '' || $email !== '';
+	}
+
 	private function _get_penjualan_active_tab($can_view_belum_persediaan)
 	{
 		$allowed = array(
@@ -1819,7 +1830,7 @@ class Tbl_penjualan extends CI_Controller
 			'uuid_penjualan' => '',
 			'filter_bulan_penjualan' => $filter_bulan_penjualan,
 			'Data_stock' => array(),
-			'show_camera_scanner' => $this->_penjualan_user_can_view_belum_persediaan(),
+			'show_camera_scanner' => $this->_penjualan_user_can_scan(),
 			'action_ubah_detail_nomor_kirim' => site_url('tbl_penjualan/action_ubah_detail_nomor_kirim'),
 		);
 		// 		print_r($data);
@@ -1857,7 +1868,7 @@ class Tbl_penjualan extends CI_Controller
 			$result = penjualan_modal_datatable_persediaan($this, $request);
 			$data_rows = array();
 			$stock_data = array();
-			$can_use_camera_scanner = $this->_penjualan_user_can_view_belum_persediaan();
+			$can_use_camera_scanner = $this->_penjualan_user_can_scan();
 			foreach ($result['rows'] as $index => $row) {
 				$stock = isset($row->stok_tersedia) ? (float) $row->stok_tersedia : 0;
 				$data_row = penjualan_modal_format_datatable_row(
@@ -2510,7 +2521,7 @@ class Tbl_penjualan extends CI_Controller
 			'uuid_penjualan' => $uuid_penjualan,
 			'action_ubah_per_id' => site_url('tbl_penjualan/create_action_nmrkirim_update_per_id_penjualan/'),
 			'action_ubah_detail_nomor_kirim' => site_url('tbl_penjualan/action_ubah_detail_nomor_kirim'),
-			'show_camera_scanner' => $this->_penjualan_user_can_view_belum_persediaan(),
+			'show_camera_scanner' => $this->_penjualan_user_can_scan(),
 			'filter_bulan_penjualan' => $filter_bulan_penjualan,
 			'Data_stock' => $Data_stock,
 			'jumlah_barang_penjualan' => is_array($data_penjualan_detail_raw) ? count($data_penjualan_detail_raw) : 0,

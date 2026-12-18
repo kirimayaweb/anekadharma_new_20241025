@@ -1710,7 +1710,13 @@
             restoreKodeBarangFocus();
         }).fail(function(xhr) {
             kodeLoaded = false;
-            $('#kode-barang-loading').html('<span class="text-danger">Daftar kode barang gagal dimuat.</span>');
+            var response = xhr && xhr.responseJSON ? xhr.responseJSON : null;
+            var message = response && response.message
+                ? response.message
+                : (xhr && xhr.status === 403
+                    ? 'Sesi login tidak memiliki akses daftar kode barang.'
+                    : 'Daftar kode barang gagal dimuat. Periksa sesi login atau hubungi administrator.');
+            $('#kode-barang-loading').html('<span class="text-danger">' + escapeHtml(message) + '</span>');
         });
     }
 
@@ -1786,11 +1792,21 @@
         if (zxingPromise) return zxingPromise;
         zxingPromise = new Promise(function(resolve, reject) {
             var script = document.createElement('script');
-            script.src = 'https://cdn.jsdelivr.net/npm/@zxing/browser@0.1.5/umd/zxing-browser.min.js';
+            var localUrl = <?php echo json_encode(base_url('assets/offline-vendor/zxing/0.1.5/zxing-browser.min.js')); ?>;
+            var cdnUrl = 'https://cdn.jsdelivr.net/npm/@zxing/browser@0.1.5/umd/zxing-browser.min.js';
+            script.src = localUrl;
             script.onload = function() {
                 if (window.ZXingBrowser) resolve(); else reject(new Error('ZXing tidak tersedia'));
             };
-            script.onerror = function() { reject(new Error('Library kamera gagal dimuat')); };
+            script.onerror = function() {
+                var fallback = document.createElement('script');
+                fallback.src = cdnUrl;
+                fallback.onload = function() {
+                    if (window.ZXingBrowser) resolve(); else reject(new Error('ZXing tidak tersedia'));
+                };
+                fallback.onerror = function() { reject(new Error('Library kamera gagal dimuat')); };
+                document.head.appendChild(fallback);
+            };
             document.head.appendChild(script);
         });
         return zxingPromise;

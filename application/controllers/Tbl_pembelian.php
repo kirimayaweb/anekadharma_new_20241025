@@ -126,11 +126,16 @@ class Tbl_pembelian extends CI_Controller
 		return $email === 'iwanesia.id@gmail.com';
 	}
 
-	private function _get_pembelian_active_tab($can_view_verifikasi)
+	private function _get_pembelian_active_tab($can_view_verifikasi, $can_scan = false)
 	{
-		$allowed = array('tab-pembelian-data', 'tab-pembelian-verifikasi', 'tab-kode-barang');
+		$allowed = array('tab-pembelian-data');
 		if (!$can_view_verifikasi) {
-			$allowed = array('tab-pembelian-data');
+			if ($can_scan) {
+				$allowed[] = 'tab-kode-barang';
+			}
+		} else {
+			$allowed[] = 'tab-pembelian-verifikasi';
+			$allowed[] = 'tab-kode-barang';
 		}
 		$tab = trim((string) $this->input->get_post('pembelian_active_tab', TRUE));
 		if ($tab === '' || !in_array($tab, $allowed, true)) {
@@ -208,7 +213,7 @@ class Tbl_pembelian extends CI_Controller
 			'url_pembelian_referensi_list' => site_url('Tbl_pembelian/ajax_pembelian_referensi_persediaan_list'),
 			'url_pembelian_referensi_apply' => site_url('Tbl_pembelian/ajax_pembelian_referensi_persediaan_apply'),
 			'rekap_kode_barang' => $rekap_kode_barang,
-			'pembelian_active_tab' => $this->_get_pembelian_active_tab($can_view_verifikasi),
+			'pembelian_active_tab' => $this->_get_pembelian_active_tab($can_view_verifikasi, $this->_pembelian_user_can_scan()),
 			'date_awal' => $Get_date_awal,
 			'date_akhir' => $Get_date_akhir,
 			'start' => 0,
@@ -3054,8 +3059,13 @@ class Tbl_pembelian extends CI_Controller
 
 	private function _pembelian_user_can_scan()
 	{
-		$email = strtolower(trim((string) $this->session->userdata('sess_email_user')));
-		return $email === 'iwanesia.id@gmail.com';
+		$user_id = trim((string) $this->session->userdata('sess_iduser'));
+		if ($user_id === '') {
+			$user_id = trim((string) $this->session->userdata('id_users'));
+		}
+		$username = trim((string) $this->session->userdata('sess_username'));
+		$email = trim((string) $this->session->userdata('sess_email_user'));
+		return $user_id !== '' || $username !== '' || $email !== '';
 	}
 
 	private function _update_kode_barang_by_uuid_persediaan($uuid_persediaan, $kode_barang)
@@ -3795,7 +3805,7 @@ class Tbl_pembelian extends CI_Controller
 		header('Content-Type: application/json; charset=utf-8');
 		if (!$this->_pembelian_user_can_scan()) {
 			$this->output->set_status_header(403);
-			echo json_encode(array('success' => false, 'message' => 'Daftar kode barang hanya tersedia untuk pengguna yang berwenang.'));
+			echo json_encode(array('success' => false, 'message' => 'Silakan login untuk membuka daftar kode barang.'));
 			return;
 		}
 
@@ -3817,7 +3827,7 @@ class Tbl_pembelian extends CI_Controller
 		header('Content-Type: application/json; charset=utf-8');
 		if (!$this->_pembelian_user_can_scan()) {
 			$this->output->set_status_header(403);
-			echo json_encode(array('success' => false, 'message' => 'Fitur setting kode barang hanya tersedia untuk pengguna yang berwenang.'));
+			echo json_encode(array('success' => false, 'message' => 'Silakan login untuk menggunakan setting kode barang.'));
 			return;
 		}
 
@@ -4158,7 +4168,7 @@ class Tbl_pembelian extends CI_Controller
 			$this->output->set_status_header(403);
 			echo json_encode(array(
 				'success' => false,
-				'message' => 'Preview barcode hanya tersedia untuk pengguna yang berwenang.'
+				'message' => 'Silakan login untuk menggunakan preview barcode.'
 			));
 			return;
 		}
