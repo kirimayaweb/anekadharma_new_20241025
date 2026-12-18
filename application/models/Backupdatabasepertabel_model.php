@@ -72,10 +72,12 @@ class Backupdatabasepertabel_model extends CI_Model
             }
             $count_row = $this->db->query('SELECT COUNT(*) AS cnt FROM ' . $this->db->protect_identifiers($table))->row();
             $row_count = $count_row ? (int) $count_row->cnt : 0;
+            $chunk_size = $this->get_export_chunk_size($table);
             $tables[] = array(
                 'name' => $table,
                 'row_count' => $row_count,
-                'chunk_count' => max(1, (int) ceil($row_count / self::CHUNK_SIZE)),
+                'chunk_size' => $chunk_size,
+                'chunk_count' => max(1, (int) ceil($row_count / $chunk_size)),
             );
         }
 
@@ -84,6 +86,28 @@ class Backupdatabasepertabel_model extends CI_Model
         });
 
         return $tables;
+    }
+
+    public function get_export_chunk_size($table)
+    {
+        if (!$this->db->table_exists($table)) {
+            return self::CHUNK_SIZE;
+        }
+
+        $columns = $this->db->query(
+            'SHOW COLUMNS FROM ' . $this->db->protect_identifiers($table)
+        );
+
+        if ($columns) {
+            foreach ($columns->result_array() as $column) {
+                $type = strtolower(isset($column['Type']) ? $column['Type'] : '');
+                if (preg_match('/^(text|mediumtext|longtext|blob|mediumblob|longblob)(\b|\(|$)/', $type)) {
+                    return 100;
+                }
+            }
+        }
+
+        return self::CHUNK_SIZE;
     }
 
     public function chunk_filename($table, $offset)

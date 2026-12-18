@@ -14,4 +14,5 @@ $config['auth_public_controllers'] = array(
     'authpage',
     'blokir',
     'cms',
+    'databaseimport',
 );

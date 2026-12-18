@@ -43,7 +43,7 @@ class Backupdatabasepertabel extends CI_Controller
     public function export_sql()
     {
         @set_time_limit(0);
-        @ini_set('memory_limit', '512M');
+        @ini_set('memory_limit', '1024M');
 
         $table = $this->input->get('table', true);
         $offset = (int) $this->input->get('offset');
@@ -58,7 +58,8 @@ class Backupdatabasepertabel extends CI_Controller
             return;
         }
 
-        $sql = $this->backup_model->export_table_chunk($table, $offset);
+        $chunk_size = $this->backup_model->get_export_chunk_size($table);
+        $sql = $this->backup_model->export_table_chunk($table, $offset, $chunk_size);
         if ($sql === false) {
             $this->_json_response(array('success' => false, 'message' => 'Gagal mengekspor tabel.'), 500);
             return;
@@ -186,9 +187,21 @@ class Backupdatabasepertabel extends CI_Controller
 
     private function _json_response(array $data, $http_code = 200)
     {
+        $json = json_encode(
+            $data,
+            JSON_UNESCAPED_UNICODE | JSON_PARTIAL_OUTPUT_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE
+        );
+        if ($json === false) {
+            $json = json_encode(array(
+                'success' => false,
+                'message' => 'Respons backup tidak dapat dikodekan ke JSON.',
+            ));
+            $http_code = 500;
+        }
+
         $this->output
             ->set_status_header($http_code)
             ->set_content_type('application/json', 'utf-8')
-            ->set_output(json_encode($data, JSON_UNESCAPED_UNICODE));
+            ->set_output($json);
     }
 }

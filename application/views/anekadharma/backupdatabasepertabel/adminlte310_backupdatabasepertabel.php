@@ -10,11 +10,14 @@
                         <strong>Database aktif:</strong> <?php echo html_escape($database_name); ?><br>
                         <strong>Format SQL:</strong> Satu file SQL per tabel. Jika data &gt; <?php echo (int) $chunk_size; ?> baris,
                         file dibagi per <?php echo (int) $chunk_size; ?> record
-                        (contoh: <code>tbl_user.sql</code>, <code>tbl_user_1001.sql</code>, <code>tbl_user_2001.sql</code>).<br>
+                        (contoh: <code>tbl_user.sql</code>, <code>tbl_user_1001.sql</code>, <code>tbl_user_2001.sql</code>);
+                        tabel dengan kolom teks besar otomatis memakai chunk 100 record.<br>
                         <strong>Format file:</strong> Pilih <em>Asli</em> untuk menyimpan file <code>.sql</code> langsung,
                         atau pilih <em>Zip</em> agar setiap chunk 1.000 record disimpan sebagai
                         <code>nama_tabel.zip</code>, <code>nama_tabel_1001.zip</code>, dan seterusnya.
-                        ZIP diproses satu per satu agar ukurannya tetap kecil dan backup lebih stabil.<br>
+                        Untuk tabel yang berisi kolom teks besar (JSON, teks, atau BLOB),
+                        chunk otomatis diperkecil menjadi 100 record agar respons tetap ringan dan stabil.
+                        ZIP diproses satu per satu.<br>
                         <strong>Folder:</strong> Sistem akan membuat subfolder
                         <code>BD_anekadharma_YYYYMMDD_HHMM</code> di dalam folder lokal yang Anda pilih.<br>
                         <strong>Browser:</strong> Gunakan Chrome atau Edge agar pemilihan folder lokal berfungsi.
@@ -186,7 +189,23 @@
 
     async function fetchJson(url, options) {
         var resp = await fetch(url, options || {});
-        var data = await resp.json();
+        var text = await resp.text();
+        var data;
+
+        if (!text) {
+            throw new Error('Server mengembalikan respons kosong (' + resp.status + ' ' + resp.statusText + ').');
+        }
+
+        try {
+            data = JSON.parse(text);
+        } catch (parseError) {
+            var preview = text.replace(/\s+/g, ' ').trim().substring(0, 300);
+            throw new Error(
+                'Respons server tidak valid (HTTP ' + resp.status + ').'
+                + (preview ? ' Isi: ' + preview : '')
+            );
+        }
+
         if (!resp.ok || !data.success) {
             throw new Error(data.message || 'Permintaan gagal.');
         }
@@ -199,7 +218,7 @@
     }
 
     function getFormatLabel(format) {
-        return format === 'zip' ? 'Zip (.zip per 1.000 record)' : 'Asli (.sql)';
+        return format === 'zip' ? 'Zip (.zip per chunk)' : 'Asli (.sql)';
     }
 
     async function writeBlobFile(dirHandle, filename, blobOrText) {
@@ -233,21 +252,25 @@
 
     function countTasksForTable(table, format) {
         var rowCount = parseInt(table.row_count, 10) || 0;
-        if (format === 'zip') {
-            return rowCount <= 0 ? 1 : Math.ceil(rowCount / CHUNK_SIZE);
-        }
+        var tableChunkSize = getTableChunkSize(table);
         if (rowCount <= 0) {
             return 1;
         }
-        return Math.ceil(rowCount / CHUNK_SIZE);
+        return Math.ceil(rowCount / tableChunkSize);
     }
 
-    function buildOffsets(rowCount) {
+    function getTableChunkSize(table) {
+        var chunkSize = parseInt(table.chunk_size, 10);
+        return chunkSize > 0 ? chunkSize : CHUNK_SIZE;
+    }
+
+    function buildOffsets(rowCount, tableChunkSize) {
         var offsets = [];
+        var chunkSize = tableChunkSize > 0 ? tableChunkSize : CHUNK_SIZE;
         if (rowCount <= 0) {
             offsets.push(0);
         } else {
-            for (var off = 0; off < rowCount; off += CHUNK_SIZE) {
+            for (var off = 0; off < rowCount; off += chunkSize) {
                 offsets.push(off);
             }
         }
@@ -256,7 +279,7 @@
 
     async function exportTableChunks(table) {
         var rowCount = parseInt(table.row_count, 10) || 0;
-        var offsets = buildOffsets(rowCount);
+        var offsets = buildOffsets(rowCount, getTableChunkSize(table));
         var files = [];
 
         for (var oi = 0; oi < offsets.length; oi++) {
@@ -310,7 +333,7 @@
         }
 
         var rowCount = parseInt(table.row_count, 10) || 0;
-        var offsets = buildOffsets(rowCount);
+        var offsets = buildOffsets(rowCount, getTableChunkSize(table));
         var savedCount = 0;
 
         for (var i = 0; i < offsets.length; i++) {
