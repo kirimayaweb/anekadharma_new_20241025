@@ -57,6 +57,329 @@ function login_csrf_verify()
     return hash_equals($session_hash, $posted_hash);
 }
 
+function login_access_table_ensure()
+{
+    $CI = &get_instance();
+    $table = 'check_history_akses_login';
+    if ($CI->db->table_exists($table)) {
+        return true;
+    }
+
+    $sql = "CREATE TABLE IF NOT EXISTS `{$table}` (
+        `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+        `accessed_at` DATETIME NOT NULL,
+        `accessed_at_local` VARCHAR(40) NOT NULL DEFAULT '',
+        `ip_address` VARCHAR(45) NOT NULL DEFAULT '',
+        `forwarded_for` VARCHAR(255) NOT NULL DEFAULT '',
+        `remote_addr` VARCHAR(45) NOT NULL DEFAULT '',
+        `host` VARCHAR(255) NOT NULL DEFAULT '',
+        `request_method` VARCHAR(10) NOT NULL DEFAULT '',
+        `request_uri` VARCHAR(500) NOT NULL DEFAULT '',
+        `referrer` VARCHAR(1000) NOT NULL DEFAULT '',
+        `origin` VARCHAR(500) NOT NULL DEFAULT '',
+        `user_agent` TEXT NULL,
+        `browser` VARCHAR(100) NOT NULL DEFAULT '',
+        `browser_version` VARCHAR(50) NOT NULL DEFAULT '',
+        `os` VARCHAR(100) NOT NULL DEFAULT '',
+        `platform` VARCHAR(100) NOT NULL DEFAULT '',
+        `device_type` VARCHAR(30) NOT NULL DEFAULT '',
+        `device_name` VARCHAR(150) NOT NULL DEFAULT '',
+        `device_token` VARCHAR(64) NOT NULL DEFAULT '',
+        `screen_width` INT UNSIGNED NULL,
+        `screen_height` INT UNSIGNED NULL,
+        `available_width` INT UNSIGNED NULL,
+        `available_height` INT UNSIGNED NULL,
+        `color_depth` SMALLINT UNSIGNED NULL,
+        `pixel_ratio` DECIMAL(5,2) NULL,
+        `cpu_cores` SMALLINT UNSIGNED NULL,
+        `cpu_architecture` VARCHAR(30) NOT NULL DEFAULT '',
+        `touch_support` TINYINT(1) NOT NULL DEFAULT 0,
+        `max_touch_points` SMALLINT UNSIGNED NULL,
+        `languages` VARCHAR(500) NOT NULL DEFAULT '',
+        `timezone` VARCHAR(100) NOT NULL DEFAULT '',
+        `timezone_offset` INT NULL,
+        `network_info` VARCHAR(500) NOT NULL DEFAULT '',
+        `user_agent_brands` TEXT NULL,
+        `mobile_device_hint` TINYINT(1) NOT NULL DEFAULT 0,
+        `browser_account_available` TINYINT(1) NOT NULL DEFAULT 0,
+        `browser_account_name` VARCHAR(255) NOT NULL DEFAULT '',
+        `username_entered` VARCHAR(20) NOT NULL DEFAULT '',
+        `password_fingerprint` VARCHAR(64) NOT NULL DEFAULT '',
+        `password_length` SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+        `action` VARCHAR(30) NOT NULL DEFAULT 'page_access',
+        `attempt_status` VARCHAR(30) NOT NULL DEFAULT '',
+        `elapsed_page_seconds` DECIMAL(8,3) NULL,
+        `suspicious_reason` VARCHAR(255) NOT NULL DEFAULT '',
+        `all_device_properties` LONGTEXT NULL,
+        `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        PRIMARY KEY (`id`),
+        KEY `idx_accessed_at` (`accessed_at`),
+        KEY `idx_ip_address` (`ip_address`),
+        KEY `idx_device_token` (`device_token`),
+        KEY `idx_action_status` (`action`, `attempt_status`)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4";
+
+    return (bool) $CI->db->query($sql);
+}
+
+function login_access_browser_parse($user_agent)
+{
+    $ua = (string) $user_agent;
+    $browser = 'Unknown';
+    $browser_version = '';
+    $os = 'Unknown';
+
+    $browsers = array(
+        'Edg/' => 'Microsoft Edge',
+        'OPR/' => 'Opera',
+        'Firefox/' => 'Firefox',
+        'Chrome/' => 'Chrome',
+        'CriOS/' => 'Chrome iOS',
+        'Safari/' => 'Safari',
+        'MSIE ' => 'Internet Explorer',
+        'Trident/' => 'Internet Explorer',
+    );
+    foreach ($browsers as $marker => $name) {
+        if (strpos($ua, $marker) !== false) {
+            $browser = $name;
+            $pos = strpos($ua, $marker);
+            $browser_version = preg_replace('/[^0-9.].*$/', '', substr($ua, $pos + strlen($marker), 20));
+            break;
+        }
+    }
+
+    if (stripos($ua, 'Android') !== false) {
+        $os = 'Android';
+    } elseif (stripos($ua, 'iPhone') !== false || stripos($ua, 'iPad') !== false) {
+        $os = 'iOS';
+    } elseif (stripos($ua, 'Windows') !== false) {
+        $os = 'Windows';
+    } elseif (stripos($ua, 'Mac OS X') !== false) {
+        $os = 'macOS';
+    } elseif (stripos($ua, 'Linux') !== false) {
+        $os = 'Linux';
+    }
+
+    return array($browser, $browser_version, $os);
+}
+
+function login_access_device_key()
+{
+    $CI = &get_instance();
+    $token = trim((string) $CI->input->post('device_token', TRUE));
+    if (!preg_match('/^[a-f0-9]{32,64}$/i', $token)) {
+        $token = '';
+    }
+    if ($token === '') {
+        $token = (string) $CI->session->userdata('login_device_token');
+    }
+    if ($token === '') {
+        $token = bin2hex(random_bytes(16));
+        $CI->session->set_userdata('login_device_token', $token);
+    }
+    return strtolower($token);
+}
+
+function login_access_log($action, $username = '', $password = '', $status = '', $suspicious = '', $elapsed = null)
+{
+    $CI = &get_instance();
+    login_access_table_ensure();
+
+    $raw_properties = (string) $CI->input->post('device_properties', FALSE);
+    $properties = array();
+    if ($raw_properties !== '') {
+        $decoded = json_decode($raw_properties, true);
+        if (is_array($decoded)) {
+            $properties = $decoded;
+        }
+    }
+
+    $user_agent = isset($_SERVER['HTTP_USER_AGENT']) ? (string) $_SERVER['HTTP_USER_AGENT'] : '';
+    list($browser, $browser_version, $os) = login_access_browser_parse($user_agent);
+    $device_token = login_access_device_key();
+    $device_type = isset($properties['deviceType']) ? (string) $properties['deviceType'] : '';
+    if ($device_type === '') {
+        $device_type = preg_match('/Mobile|Android|iPhone|iPad/i', $user_agent) ? 'mobile' : 'desktop';
+    }
+
+    $password_fingerprint = '';
+    if ($password !== '') {
+        $password_fingerprint = hash('sha256', (string) $password);
+    }
+
+    $brands = isset($properties['userAgentBrands']) ? json_encode($properties['userAgentBrands'], JSON_UNESCAPED_SLASHES) : '';
+    $network = isset($properties['connection']) ? json_encode($properties['connection'], JSON_UNESCAPED_SLASHES) : '';
+
+    $data = array(
+        'accessed_at' => date('Y-m-d H:i:s'),
+        'accessed_at_local' => date('c'),
+        'ip_address' => login_client_ip(),
+        'forwarded_for' => isset($_SERVER['HTTP_X_FORWARDED_FOR']) ? substr((string) $_SERVER['HTTP_X_FORWARDED_FOR'], 0, 255) : '',
+        'remote_addr' => isset($_SERVER['REMOTE_ADDR']) ? substr((string) $_SERVER['REMOTE_ADDR'], 0, 45) : '',
+        'host' => isset($_SERVER['HTTP_HOST']) ? substr((string) $_SERVER['HTTP_HOST'], 0, 255) : '',
+        'request_method' => isset($_SERVER['REQUEST_METHOD']) ? substr((string) $_SERVER['REQUEST_METHOD'], 0, 10) : '',
+        'request_uri' => isset($_SERVER['REQUEST_URI']) ? substr((string) $_SERVER['REQUEST_URI'], 0, 500) : '',
+        'referrer' => isset($_SERVER['HTTP_REFERER']) ? substr((string) $_SERVER['HTTP_REFERER'], 0, 1000) : '',
+        'origin' => isset($_SERVER['HTTP_ORIGIN']) ? substr((string) $_SERVER['HTTP_ORIGIN'], 0, 500) : '',
+        'user_agent' => substr($user_agent, 0, 65535),
+        'browser' => $browser,
+        'browser_version' => $browser_version,
+        'os' => isset($properties['os']) ? substr((string) $properties['os'], 0, 100) : $os,
+        'platform' => isset($properties['platform']) ? substr((string) $properties['platform'], 0, 100) : '',
+        'device_type' => substr($device_type, 0, 30),
+        'device_name' => isset($properties['deviceName']) ? substr((string) $properties['deviceName'], 0, 150) : '',
+        'device_token' => $device_token,
+        'screen_width' => isset($properties['screenWidth']) ? (int) $properties['screenWidth'] : null,
+        'screen_height' => isset($properties['screenHeight']) ? (int) $properties['screenHeight'] : null,
+        'available_width' => isset($properties['availableWidth']) ? (int) $properties['availableWidth'] : null,
+        'available_height' => isset($properties['availableHeight']) ? (int) $properties['availableHeight'] : null,
+        'color_depth' => isset($properties['colorDepth']) ? (int) $properties['colorDepth'] : null,
+        'pixel_ratio' => isset($properties['pixelRatio']) ? (float) $properties['pixelRatio'] : null,
+        'cpu_cores' => isset($properties['hardwareConcurrency']) ? (int) $properties['hardwareConcurrency'] : null,
+        'cpu_architecture' => isset($properties['architecture']) ? substr((string) $properties['architecture'], 0, 30) : '',
+        'touch_support' => !empty($properties['touchSupport']) ? 1 : 0,
+        'max_touch_points' => isset($properties['maxTouchPoints']) ? (int) $properties['maxTouchPoints'] : null,
+        'languages' => isset($properties['languages']) ? substr((string) $properties['languages'], 0, 500) : '',
+        'timezone' => isset($properties['timezone']) ? substr((string) $properties['timezone'], 0, 100) : '',
+        'timezone_offset' => isset($properties['timezoneOffset']) ? (int) $properties['timezoneOffset'] : null,
+        'network_info' => substr($network, 0, 500),
+        'user_agent_brands' => substr($brands, 0, 65535),
+        'mobile_device_hint' => !empty($properties['mobile']) ? 1 : 0,
+        'browser_account_available' => isset($properties['credentialStoreAvailable']) ? (int) $properties['credentialStoreAvailable'] : 0,
+        'browser_account_name' => isset($properties['credentialAccountName']) ? substr((string) $properties['credentialAccountName'], 0, 255) : '',
+        'username_entered' => substr(trim((string) $username), 0, 20),
+        'password_fingerprint' => $password_fingerprint,
+        'password_length' => strlen((string) $password),
+        'action' => substr((string) $action, 0, 30),
+        'attempt_status' => substr((string) $status, 0, 30),
+        'elapsed_page_seconds' => $elapsed,
+        'suspicious_reason' => substr((string) $suspicious, 0, 255),
+        'all_device_properties' => $raw_properties !== '' ? substr($raw_properties, 0, 65535) : '',
+    );
+
+    $CI->db->insert('check_history_akses_login', $data);
+}
+
+function login_access_get_block($device_token = '')
+{
+    $CI = &get_instance();
+    login_access_table_ensure();
+    $device_token = trim((string) $device_token);
+    if ($device_token === '') {
+        $device_token = (string) $CI->session->userdata('login_device_token');
+    }
+
+    if ($device_token !== '') {
+        $row = $CI->db->select('accessed_at, suspicious_reason')
+            ->where('device_token', $device_token)
+            ->where_in('attempt_status', array('device_blocked_24h', 'device_too_fast'))
+            ->order_by('accessed_at', 'DESC')
+            ->limit(1)
+            ->get('check_history_akses_login')
+            ->row();
+        if ($row && strtotime($row->accessed_at) + 86400 > time()) {
+            $remaining = strtotime($row->accessed_at) + 86400 - time();
+            return array(
+                'blocked' => true,
+                'remaining_seconds' => $remaining,
+                'reason' => (string) $row->suspicious_reason,
+            );
+        }
+    }
+
+    $user_agent = isset($_SERVER['HTTP_USER_AGENT']) ? (string) $_SERVER['HTTP_USER_AGENT'] : '';
+    $fallback = $CI->db->select('accessed_at, suspicious_reason')
+        ->where('ip_address', login_client_ip())
+        ->where('user_agent', $user_agent)
+        ->where_in('attempt_status', array('device_blocked_24h', 'device_too_fast'))
+        ->order_by('accessed_at', 'DESC')
+        ->limit(1)
+        ->get('check_history_akses_login')
+        ->row();
+    if ($fallback && strtotime($fallback->accessed_at) + 86400 > time()) {
+        $remaining = strtotime($fallback->accessed_at) + 86400 - time();
+        return array(
+            'blocked' => true,
+            'remaining_seconds' => $remaining,
+            'reason' => (string) $fallback->suspicious_reason,
+        );
+    }
+
+    return array('blocked' => false, 'remaining_seconds' => 0, 'reason' => '');
+}
+
+function login_access_apply_block($device_token, $reason)
+{
+    login_access_log('login_attempt', '', '', 'device_blocked_24h', $reason);
+}
+
+function login_access_wrong_attempt_count($device_token)
+{
+    $CI = &get_instance();
+    $device_token = trim((string) $device_token);
+    $this_token = $device_token !== ''
+        ? $device_token
+        : (string) $CI->session->userdata('login_device_token');
+
+    $query = $CI->db->select('attempt_status')
+        ->where('action', 'login_attempt')
+        ->where('accessed_at >=', date('Y-m-d H:i:s', time() - 86400));
+    if ($this_token !== '') {
+        $query->group_start()
+            ->where('device_token', $this_token)
+            ->or_group_start()
+                ->where('ip_address', login_client_ip())
+                ->where('user_agent', isset($_SERVER['HTTP_USER_AGENT']) ? (string) $_SERVER['HTTP_USER_AGENT'] : '')
+            ->group_end()
+        ->group_end();
+    } else {
+        $query->where('ip_address', login_client_ip())
+            ->where('user_agent', isset($_SERVER['HTTP_USER_AGENT']) ? (string) $_SERVER['HTTP_USER_AGENT'] : '');
+    }
+    $rows = $query
+        ->order_by('accessed_at', 'DESC')
+        ->limit(5)
+        ->get('check_history_akses_login')
+        ->result();
+
+    $count = 0;
+    foreach ($rows as $row) {
+        if ($row->attempt_status === 'login_failed') {
+            $count++;
+        } else {
+            break;
+        }
+    }
+    return $count;
+}
+
+function login_origin_is_valid()
+{
+    $origin = isset($_SERVER['HTTP_ORIGIN']) ? trim((string) $_SERVER['HTTP_ORIGIN']) : '';
+    $referer = isset($_SERVER['HTTP_REFERER']) ? trim((string) $_SERVER['HTTP_REFERER']) : '';
+    $source = $origin !== '' ? $origin : $referer;
+
+    if ($source === '') {
+        return true;
+    }
+
+    $source_parts = parse_url($source);
+    $host = isset($_SERVER['HTTP_HOST']) ? strtolower((string) $_SERVER['HTTP_HOST']) : '';
+    $host = preg_replace('/:\d+$/', '', $host);
+    $source_host = isset($source_parts['host']) ? strtolower((string) $source_parts['host']) : '';
+    $source_scheme = isset($source_parts['scheme']) ? strtolower((string) $source_parts['scheme']) : '';
+
+    if ($source_host === '' || $source_host !== $host) {
+        return false;
+    }
+
+    if (login_is_https_request() && $source_scheme !== 'https') {
+        return false;
+    }
+
+    return true;
+}
+
 function login_csrf_rotate()
 {
     $CI = &get_instance();
@@ -69,11 +392,17 @@ function login_security_headers()
         return;
     }
 
-    header('X-Frame-Options: SAMEORIGIN');
+    header('X-Frame-Options: DENY');
     header('X-Content-Type-Options: nosniff');
-    header('Referrer-Policy: strict-origin-when-cross-origin');
+    header('Referrer-Policy: no-referrer');
     header('X-XSS-Protection: 1; mode=block');
     header('Permissions-Policy: geolocation=(), microphone=(), camera=()');
+    header("Content-Security-Policy: default-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'");
+    header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+    header('Pragma: no-cache');
+    if (login_is_https_request()) {
+        header('Strict-Transport-Security: max-age=31536000; includeSubDomains');
+    }
 }
 
 function login_flash_message($default = '')
@@ -194,15 +523,20 @@ function login_force_https_if_required()
     exit;
 }
 
-function login_rate_limit_bucket($scope)
+function login_rate_limit_bucket($scope, $identity = '')
 {
     $ip = login_client_ip();
-    return APPPATH . 'cache/login_rl_' . $scope . '_' . md5($ip) . '.json';
+    $identity = strtolower(trim((string) $identity));
+    $key = $ip;
+    if ($identity !== '') {
+        $key .= '|' . $identity;
+    }
+    return APPPATH . 'cache/login_rl_' . $scope . '_' . hash('sha256', $key) . '.json';
 }
 
-function login_rate_limit_read($scope)
+function login_rate_limit_read($scope, $identity = '')
 {
-    $file = login_rate_limit_bucket($scope);
+    $file = login_rate_limit_bucket($scope, $identity);
     if (!is_file($file)) {
         return array('attempts' => 0, 'locked_until' => 0);
     }
@@ -223,9 +557,9 @@ function login_rate_limit_read($scope)
     );
 }
 
-function login_rate_limit_write($scope, array $data)
+function login_rate_limit_write($scope, array $data, $identity = '')
 {
-    $file = login_rate_limit_bucket($scope);
+    $file = login_rate_limit_bucket($scope, $identity);
     $dir = dirname($file);
     if (!is_dir($dir)) {
         @mkdir($dir, 0755, true);
@@ -234,15 +568,15 @@ function login_rate_limit_write($scope, array $data)
     @file_put_contents($file, json_encode($data), LOCK_EX);
 }
 
-function login_rate_limit_is_locked($scope)
+function login_rate_limit_is_locked($scope, $identity = '')
 {
-    $data = login_rate_limit_read($scope);
+    $data = login_rate_limit_read($scope, $identity);
     return ($data['locked_until'] > time());
 }
 
-function login_rate_limit_lockout_message($scope)
+function login_rate_limit_lockout_message($scope, $identity = '')
 {
-    $data = login_rate_limit_read($scope);
+    $data = login_rate_limit_read($scope, $identity);
     $remaining = max(0, $data['locked_until'] - time());
     $minutes = (int) ceil($remaining / 60);
 
@@ -253,16 +587,16 @@ function login_rate_limit_lockout_message($scope)
     return 'Terlalu banyak percobaan login. Coba lagi sekitar ' . $minutes . ' menit.';
 }
 
-function login_rate_limit_check($scope = 'login')
+function login_rate_limit_check($scope = 'login', $identity = '')
 {
-    if (login_rate_limit_is_locked($scope)) {
+    if (login_rate_limit_is_locked($scope, $identity)) {
         return false;
     }
 
     return true;
 }
 
-function login_rate_limit_record_failure($scope = 'login')
+function login_rate_limit_record_failure($scope = 'login', $identity = '')
 {
     $max = ($scope === 'forgot')
         ? (int) login_security_cfg('login_forgot_max_attempts', 5)
@@ -272,7 +606,7 @@ function login_rate_limit_record_failure($scope = 'login')
         ? (int) login_security_cfg('login_forgot_lockout_minutes', 30)
         : (int) login_security_cfg('login_lockout_minutes', 15);
 
-    $data = login_rate_limit_read($scope);
+    $data = login_rate_limit_read($scope, $identity);
 
     if ($data['locked_until'] > time()) {
         return;
@@ -285,12 +619,12 @@ function login_rate_limit_record_failure($scope = 'login')
         $data['attempts'] = 0;
     }
 
-    login_rate_limit_write($scope, $data);
+    login_rate_limit_write($scope, $data, $identity);
 }
 
-function login_rate_limit_clear($scope = 'login')
+function login_rate_limit_clear($scope = 'login', $identity = '')
 {
-    $file = login_rate_limit_bucket($scope);
+    $file = login_rate_limit_bucket($scope, $identity);
     if (is_file($file)) {
         @unlink($file);
     }

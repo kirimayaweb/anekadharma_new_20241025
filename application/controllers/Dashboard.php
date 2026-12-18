@@ -12,6 +12,7 @@ class Dashboard extends CI_Controller
         $this->load->model(array('User_model', 'Tbl_user_model'));
         $this->load->library('form_validation');
         $this->load->library('datatables');
+        $this->load->helper(array('dashboard', 'dashboard_laporan_publish', 'jurnal_kas_list'));
     }
 
     public function index()
@@ -44,15 +45,6 @@ class Dashboard extends CI_Controller
         }
 
 
-        // LABA-RUGI, NERACA, JURNAL KAS — Jan 2026 s/d bulan aktif (list bulan sama)
-        $this->load->helper(array('dashboard', 'jurnal_kas_list'));
-
-        $Tbl_BULAN_labarugi_data = dashboard_laba_rugi_bulan_list($this);
-        $Tbl_BULAN_neraca_data = dashboard_neraca_bulan_list($this);
-        $Data_group_by_month_Jurnal_kas = dashboard_filter_jurnal_kas_bulan_rows(
-            dashboard_jurnal_kas_bulan_list($this)
-        );
-
         $start = 0;
 
 
@@ -68,7 +60,7 @@ class Dashboard extends CI_Controller
 
 
             // Laba-rugi
-            'Tbl_BULAN_labarugi_data' => $Tbl_BULAN_labarugi_data,
+            'Tbl_BULAN_labarugi_data' => array(),
             'start' => $start,
             'status_laporan' => $status_laporan,
             'action_input_labarugi_baru' => site_url('Tbl_laba_rugi/labarugi_form_input/'),
@@ -79,12 +71,12 @@ class Dashboard extends CI_Controller
 
 
             // NERACA
-            'Tbl_BULAN_neraca_data' => $Tbl_BULAN_neraca_data,
+            'Tbl_BULAN_neraca_data' => array(),
             'action_input_neraca_baru' => site_url('Tbl_neraca_data/neraca_form_input/'),
             'action_input_neraca_baru_bulanan' => site_url('Tbl_neraca_data/neraca_form_input_bulanan/'),
 
             // JURNAL KAS
-            'Data_group_by_month_Jurnal_kas' => $Data_group_by_month_Jurnal_kas,
+            'Data_group_by_month_Jurnal_kas' => array(),
 
 
         );
@@ -96,6 +88,72 @@ class Dashboard extends CI_Controller
     private function _dashboard_chart_user_can_view()
     {
         return in_array((int) $this->session->userdata('id_user_level'), array(1, 2, 3, 444, 9, 99, 999), true);
+    }
+
+    public function ajax_dashboard_laporan()
+    {
+        header('Content-Type: text/html; charset=utf-8');
+        $this->load->helper(array('dashboard', 'jurnal_kas_list'));
+
+        $report_type = strtolower((string) $this->input->get('type', TRUE));
+        $can_edit_laporan = dashboard_user_can_update_laporan_bulanan($this);
+        $can_edit_jurnal = in_array((int) $this->session->userdata('id_user_level'), array(1, 2, 9, 99), true);
+
+        if ($report_type === 'laba_rugi') {
+            $this->load->view('anekadharma/dashboard/partials/laporan_bulan_datatable', array(
+                'table_id' => 'example_labarugi',
+                'card_title' => 'LABA-RUGI BULANAN',
+                'card_icon' => 'fa-chart-line',
+                'theme_class' => 'dashboard-dt-theme-green',
+                'rows' => dashboard_laba_rugi_bulan_list($this),
+                'can_edit' => $can_edit_laporan,
+                'can_publish' => $can_edit_laporan,
+                'report_type' => 'laba_rugi',
+                'publish_ajax_url' => site_url('Dashboard/ajax_laporan_publish_toggle'),
+                'update_label' => 'Update',
+                'cetak_label' => 'Cetak',
+                'col_class' => 'col-lg-6 col-xs-12',
+                'yellow_border' => true,
+            ));
+            return;
+        }
+
+        if ($report_type === 'neraca') {
+            $this->load->view('anekadharma/dashboard/partials/laporan_bulan_datatable', array(
+                'table_id' => 'example_neraca',
+                'card_title' => 'NERACA BULANAN',
+                'card_icon' => 'fa-balance-scale',
+                'theme_class' => 'dashboard-dt-theme-purple',
+                'rows' => dashboard_neraca_bulan_list($this),
+                'can_edit' => $can_edit_laporan,
+                'can_publish' => $can_edit_laporan,
+                'report_type' => 'neraca',
+                'publish_ajax_url' => site_url('Dashboard/ajax_laporan_publish_toggle'),
+                'update_label' => 'Update',
+                'cetak_label' => 'Cetak',
+                'col_class' => 'col-lg-6 col-xs-12',
+                'yellow_border' => true,
+            ));
+            return;
+        }
+
+        if ($report_type === 'jurnal_kas') {
+            $this->load->view('anekadharma/dashboard/partials/laporan_bulan_datatable', array(
+                'table_id' => 'example_jurnal_kas',
+                'card_title' => 'JURNAL KAS',
+                'card_icon' => 'fa-cash-register',
+                'theme_class' => 'dashboard-dt-theme-blue',
+                'rows' => dashboard_filter_jurnal_kas_bulan_rows(dashboard_jurnal_kas_bulan_list($this)),
+                'can_edit' => $can_edit_jurnal,
+                'update_label' => 'Update',
+                'cetak_label' => 'Cetak',
+                'col_class' => 'col-lg-10 offset-lg-1 col-xs-12',
+            ));
+            return;
+        }
+
+        $this->output->set_status_header(400);
+        echo 'Jenis laporan tidak valid.';
     }
 
     public function ajax_ringkasan_transaksi()

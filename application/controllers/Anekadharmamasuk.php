@@ -10,13 +10,20 @@ class Anekadharmamasuk extends CI_Controller
         login_force_https_if_required();
         $this->load->model(array('KirimWa_model', 'Tbl_user_model'));
         login_security_headers();
+        login_access_table_ensure();
     }
 
     function index()
     {
         login_mfa_clear();
         login_csrf_get_hash();
-        $this->load->view('masukgo/masukgo');
+        $this->session->set_userdata('login_page_started_at', microtime(true));
+        login_access_log('page_access', '', '', 'page_view');
+        $device_token = login_access_device_key();
+        $block = login_access_get_block($device_token);
+        $this->load->view('masukgo/masukgo', array(
+            'login_device_block' => $block,
+        ));
     }
 
     function verifymfa()
@@ -36,23 +43,61 @@ class Anekadharmamasuk extends CI_Controller
             redirect('Anekadharmamasuk');
             return;
         }
-
        
         if (!$this->_guard_post_with_csrf()) {
             return;
         }
         
-        if (!login_rate_limit_check('login')) {
-            $this->session->set_flashdata('status_login', login_rate_limit_lockout_message('login'));
+        $email = trim((string) $this->input->post('email', TRUE));
+        $password = (string) $this->input->post('password', FALSE);
+        $device_token = login_access_device_key();
+        $block = login_access_get_block($device_token);
+        if ($block['blocked']) {
+            login_access_log('login_attempt', $email, $password, 'device_blocked_24h', 'Perangkat diblokir 24 jam');
+            $this->session->set_flashdata('status_login', 'Silahkan mencoba login setelah 24 jam lagi.');
+            redirect('Anekadharmamasuk');
+            return;
+        }
+
+        $started = (float) $this->session->userdata('login_page_started_at');
+        $elapsed = $started > 0 ? microtime(true) - $started : 999;
+        $client_elapsed = (float) $this->input->post('elapsed_seconds', TRUE);
+        if ($client_elapsed > 0) {
+            $elapsed = min($elapsed, $client_elapsed);
+        }
+
+        if ($elapsed < 5) {
+            login_access_apply_block($device_token, 'Pengisian login terlalu cepat: kurang dari 5 detik');
+            login_access_log('login_attempt', $email, $password, 'device_too_fast', 'Pengisian login kurang dari 5 detik', $elapsed);
+            $this->session->set_flashdata('status_login', 'Aktivitas berbahaya terdeteksi. Login dan lupa password dinonaktifkan selama 24 jam.');
+            redirect('Anekadharmamasuk');
+            return;
+        }
+
+        if (strlen($email) > 20 || strlen($password) > 20) {
+            $confirmed = (string) $this->input->post('long_input_confirmed', TRUE);
+            if ($confirmed !== '1') {
+                login_access_log('login_attempt', $email, $password, 'long_input_cancelled', 'Username atau password lebih dari 20 karakter', $elapsed);
+                $this->session->set_flashdata('status_login', 'Masukan ditolak. Konfirmasi login diperlukan untuk teks lebih dari 20 karakter.');
+                redirect('Anekadharmamasuk');
+                return;
+            }
+            login_access_log('login_attempt', $email, $password, 'long_input_confirmed', 'Username atau password lebih dari 20 karakter', $elapsed);
+        }
+
+        if (!login_rate_limit_check('login', $email)) {
+            $this->session->set_flashdata('status_login', login_rate_limit_lockout_message('login', $email));
             redirect('Anekadharmamasuk');
             return;
         }
         
-        $email = trim((string) $this->input->post('email', TRUE));
-        $password = (string) $this->input->post('password', FALSE);
-        
         if (!login_validate_email($email) || !login_validate_password_input($password)) {
-            login_rate_limit_record_failure('login');
+            login_rate_limit_record_failure('login', $email);
+            login_access_log('login_attempt', $email, $password, 'login_failed', 'Format username/password tidak valid', $elapsed);
+            $wrong_count = login_access_wrong_attempt_count($device_token);
+            if ($wrong_count >= 5) {
+                login_access_apply_block($device_token, '5 percobaan login gagal berturut-turut');
+            }
             $this->_flash_generic_login_error();
             return;
         }
@@ -60,12 +105,21 @@ class Anekadharmamasuk extends CI_Controller
         $auth = $this->_authenticate_user($email, $password);
 
         if ($auth === null) {
-            login_rate_limit_record_failure('login');
+            login_rate_limit_record_failure('login', $email);
+            login_access_log('login_attempt', $email, $password, 'login_failed', 'Username atau password salah', $elapsed);
+            $wrong_count = login_access_wrong_attempt_count($device_token);
+            if ($wrong_count >= 5) {
+                login_access_apply_block($device_token, '5 percobaan login gagal berturut-turut');
+                $this->session->set_flashdata('status_login', 'Silahkan mencoba login setelah 24 jam lagi.');
+                redirect('Anekadharmamasuk');
+                return;
+            }
             $this->_flash_generic_login_error();
             return;
         }
        
-        login_rate_limit_clear('login');
+        login_rate_limit_clear('login', $email);
+        login_access_log('login_attempt', $email, $password, 'login_success', '', $elapsed);
 
         if (login_mfa_is_required($auth['id_user_level'])) {
             $this->_start_mfa_challenge($auth);
@@ -132,16 +186,27 @@ class Anekadharmamasuk extends CI_Controller
             return;
         }
 
-        if (!login_rate_limit_check('forgot')) {
-            $this->session->set_flashdata('status_login', login_rate_limit_lockout_message('forgot'));
+        $device_token = login_access_device_key();
+        $block = login_access_get_block($device_token);
+        if ($block['blocked']) {
+            login_access_log('forgot_attempt', '', '', 'device_blocked_24h', 'Lupa password diblokir untuk 24 jam');
+            $this->session->set_flashdata('status_login', 'Silahkan mencoba login setelah 24 jam lagi.');
+            redirect('Anekadharmamasuk');
+            return;
+        }
+
+        $whatsapp_identity = preg_replace('/\D+/', '', (string) $this->input->post('whatsappnumber', TRUE));
+        $whatsappnumber = login_sanitize_whatsapp($whatsapp_identity);
+
+        if (!login_rate_limit_check('forgot', $whatsapp_identity)) {
+            $this->session->set_flashdata('status_login', login_rate_limit_lockout_message('forgot', $whatsapp_identity));
             redirect('Anekadharmamasuk/forgotpassword');
             return;
         }
 
-        $whatsappnumber = login_sanitize_whatsapp($this->input->post('whatsappnumber', TRUE));
-
         if ($whatsappnumber === '') {
-            login_rate_limit_record_failure('forgot');
+            login_rate_limit_record_failure('forgot', $whatsapp_identity);
+            login_access_log('forgot_attempt', $whatsapp_identity, '', 'forgot_failed', 'Format nomor WhatsApp tidak valid');
             $this->session->set_flashdata('status_login', 'Format nomor WhatsApp tidak valid.');
             redirect('Anekadharmamasuk/forgotpassword');
             return;
@@ -149,7 +214,8 @@ class Anekadharmamasuk extends CI_Controller
 
         $this->_process_forgot_password_request($whatsappnumber);
 
-        login_rate_limit_record_failure('forgot');
+        login_rate_limit_record_failure('forgot', $whatsappnumber);
+        login_access_log('forgot_attempt', $whatsappnumber, '', 'forgot_requested', 'Permintaan lupa password diproses');
         $this->session->set_flashdata('status_login', login_forgot_generic_success_message());
         redirect('Anekadharmamasuk');
     }
@@ -186,7 +252,7 @@ class Anekadharmamasuk extends CI_Controller
 
         if ($users->num_rows() > 0) {
             $user = $users->row_array();
-            if ($this->_verify_user_password($password, $user['password'])) {
+            if ($this->_verify_user_password($password, $user['password'], 'tbl_user')) {
                 return $user;
             }
             return null;
@@ -198,11 +264,6 @@ class Anekadharmamasuk extends CI_Controller
         $user = null;
         if ($users->num_rows() > 0) {
             $user = $users->row_array();
-        } else {
-            $sql = "select * from tbl_user_lupapassword order by date_input desc limit 1";
-            if ($this->db->query($sql)->num_rows() > 0) {
-                $user = $this->db->query($sql)->row_array();
-            }
         }
 
         if ($user === null) {
@@ -215,9 +276,11 @@ class Anekadharmamasuk extends CI_Controller
             return null;
         }
 
-        if (!$this->_verify_user_password($password, $user['password'])) {
+        if (!$this->_verify_user_password($password, $user['password'], 'tbl_user_lupapassword')) {
             return null;
         }
+        $this->db->where('email', $user['email']);
+        $this->db->delete('tbl_user_lupapassword');
 
         $this->db->where('id_user_level', $user['id_user_level']);
         $this->db->where('email', $user['email']);
@@ -244,11 +307,16 @@ class Anekadharmamasuk extends CI_Controller
 
     protected function _start_mfa_challenge(array $user)
     {
+        $this->session->sess_regenerate(true);
         $nomor = isset($user['no_hp']) ? trim((string) $user['no_hp']) : '';
         if ($nomor === '') {
             log_message('error', 'Anekadharmamasuk MFA skipped: no_hp kosong user ' . $user['id_users']);
-            $darurat = !empty($user['_login_darurat']);
-            $this->_complete_successful_login($user, $darurat);
+            login_mfa_clear();
+            $this->session->set_flashdata(
+                'status_login',
+                'Login ditolak karena akun belum memiliki nomor WhatsApp aktif. Hubungi administrator.'
+            );
+            redirect('Anekadharmamasuk');
             return;
         }
 
@@ -287,7 +355,7 @@ class Anekadharmamasuk extends CI_Controller
     protected function _process_forgot_password_request($whatsappnumber)
     {
         $date_request = date('Y-m-d H:i:s');
-        $b = $this->random_str(5, '1234567890');
+        $b = $this->random_str(12);
 
         $this->db->where('no_hp', $whatsappnumber);
         $users = $this->db->get('tbl_user');
@@ -360,6 +428,16 @@ class Anekadharmamasuk extends CI_Controller
             return false;
         }
 
+        if (!login_origin_is_valid()) {
+            login_csrf_rotate();
+            $this->session->set_flashdata(
+                'status_login',
+                'Permintaan login ditolak oleh perlindungan keamanan.'
+            );
+            redirect($redirect_to);
+            return false;
+        }
+
         if (!login_csrf_verify()) {
             login_csrf_rotate();
             $this->session->set_flashdata(
@@ -428,7 +506,7 @@ class Anekadharmamasuk extends CI_Controller
         redirect('Anekadharmamasuk');
     }
 
-    protected function _verify_user_password($plain, $stored)
+    protected function _verify_user_password($plain, $stored, $table = 'tbl_user')
     {
         $plain = (string) $plain;
         $stored = (string) $stored;
@@ -436,13 +514,18 @@ class Anekadharmamasuk extends CI_Controller
             return false;
         }
         if (password_verify($plain, $stored)) {
+            if (password_needs_rehash($stored, PASSWORD_DEFAULT)) {
+                $this->db->where('password', $stored);
+                $this->db->update($table, array('password' => password_hash($plain, PASSWORD_DEFAULT)));
+            }
             return true;
         }
         if (strlen($stored) === 32 && ctype_xdigit($stored) && md5($plain) === strtolower($stored)) {
+            $this->db->where('password', $stored);
+            $this->db->update($table, array('password' => password_hash($plain, PASSWORD_DEFAULT)));
             return true;
         }
-
-        return hash_equals($stored, $plain);
+        return false;
     }
 
     protected function _notify_login_whatsapp(array $user, $darurat = false)

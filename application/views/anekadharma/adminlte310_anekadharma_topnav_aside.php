@@ -412,6 +412,33 @@ scratch. This page gets rid of all links and provides the needed markup only.
     }
   </style>
   <script src="<?php echo base_url();?>assets/offline-vendor/jquery/3.5.1/jquery.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', function() {
+      var collapseButton = document.querySelector('.dashboard-mobile-menu-toggle');
+      var collapseTarget = document.getElementById('navbarCollapse');
+      if (collapseButton && collapseTarget) {
+        collapseButton.addEventListener('click', function(event) {
+          if (window.jQuery && window.jQuery.fn && window.jQuery.fn.collapse) return;
+          event.preventDefault();
+          var open = collapseTarget.classList.toggle('show');
+          collapseButton.setAttribute('aria-expanded', open ? 'true' : 'false');
+        });
+      }
+      document.addEventListener('click', function(event) {
+        var dropdownLink = event.target.closest('[data-toggle="dropdown"]');
+        if (!dropdownLink) return;
+        if (window.jQuery && window.jQuery.fn && window.jQuery.fn.dropdown) return;
+        event.preventDefault();
+        var parent = dropdownLink.parentElement;
+        var menu = parent.querySelector('.dropdown-menu');
+        if (menu) {
+          var open = parent.classList.toggle('show');
+          menu.classList.toggle('show', open);
+          dropdownLink.setAttribute('aria-expanded', open ? 'true' : 'false');
+        }
+      });
+    });
+  </script>
 </head>
 
 

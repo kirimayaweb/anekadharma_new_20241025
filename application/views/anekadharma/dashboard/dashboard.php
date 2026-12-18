@@ -455,7 +455,11 @@
                                 $month.add($year).on('change', function() {
                                     refreshChart(false);
                                 });
-                                refreshChart(false);
+                                window.addEventListener('load', function() {
+                                    window.setTimeout(function() {
+                                        refreshChart(false);
+                                    }, 800);
+                                }, { once: true });
                             })(jQuery);
                         </script>
                     <?php } ?>
@@ -1112,37 +1116,8 @@
                                 <div class="row">
 
                                     <?php
-                                    $this->load->view('anekadharma/dashboard/partials/laporan_bulan_datatable', array(
-                                        'table_id' => 'example_labarugi',
-                                        'card_title' => 'LABA-RUGI BULANAN',
-                                        'card_icon' => 'fa-chart-line',
-                                        'theme_class' => 'dashboard-dt-theme-green',
-                                        'rows' => $Tbl_BULAN_labarugi_data,
-                                        'can_edit' => !empty($can_edit_laporan_dashboard),
-                                        'can_publish' => !empty($can_edit_laporan_dashboard),
-                                        'report_type' => 'laba_rugi',
-                                        'publish_ajax_url' => site_url('Dashboard/ajax_laporan_publish_toggle'),
-                                        'update_label' => 'Update',
-                                        'cetak_label' => 'Cetak',
-                                        'col_class' => 'col-lg-6 col-xs-12',
-                                        'yellow_border' => true,
-                                    ));
-
-                                    $this->load->view('anekadharma/dashboard/partials/laporan_bulan_datatable', array(
-                                        'table_id' => 'example_neraca',
-                                        'card_title' => 'NERACA BULANAN',
-                                        'card_icon' => 'fa-balance-scale',
-                                        'theme_class' => 'dashboard-dt-theme-purple',
-                                        'rows' => $Tbl_BULAN_neraca_data,
-                                        'can_edit' => !empty($can_edit_laporan_dashboard),
-                                        'can_publish' => !empty($can_edit_laporan_dashboard),
-                                        'report_type' => 'neraca',
-                                        'publish_ajax_url' => site_url('Dashboard/ajax_laporan_publish_toggle'),
-                                        'update_label' => 'Update',
-                                        'cetak_label' => 'Cetak',
-                                        'col_class' => 'col-lg-6 col-xs-12',
-                                        'yellow_border' => true,
-                                    ));
+                                        echo '<div class="col-lg-6 col-xs-12" id="dashboard-lazy-labarugi"><div class="card"><div class="card-body text-center">Memuat laporan laba-rugi...</div></div></div>';
+                                        echo '<div class="col-lg-6 col-xs-12" id="dashboard-lazy-neraca"><div class="card"><div class="card-body text-center">Memuat laporan neraca...</div></div></div>';
                                     ?>
 
                                 </div>
@@ -1151,17 +1126,7 @@
                                 <div class="row">
 
                                     <?php
-                                    $this->load->view('anekadharma/dashboard/partials/laporan_bulan_datatable', array(
-                                        'table_id' => 'example_jurnal_kas',
-                                        'card_title' => 'JURNAL KAS',
-                                        'card_icon' => 'fa-cash-register',
-                                        'theme_class' => 'dashboard-dt-theme-blue',
-                                        'rows' => $Data_group_by_month_Jurnal_kas,
-                                        'can_edit' => !empty($can_edit_jurnal_kas_dashboard),
-                                        'update_label' => 'Update',
-                                        'cetak_label' => 'Cetak',
-                                        'col_class' => 'col-lg-10 offset-lg-1 col-xs-12',
-                                    ));
+                                    echo '<div class="col-lg-10 offset-lg-1 col-xs-12" id="dashboard-lazy-jurnal-kas"><div class="card"><div class="card-body text-center">Memuat jurnal kas...</div></div></div>';
                                     ?>
 
                                 </div>
@@ -1322,7 +1287,37 @@
     }
 
     $(document).ready(function() {
-        initDashboardLaporanDt('.dashboard-laporan-dt');
+        function loadDashboardLazySection(type, targetSelector) {
+            $.ajax({
+                url: <?php echo json_encode(site_url('Dashboard/ajax_dashboard_laporan')); ?>,
+                type: 'GET',
+                dataType: 'html',
+                data: { type: type },
+                timeout: 30000
+            }).done(function(html) {
+                $(targetSelector).replaceWith(html);
+                if ($.fn.DataTable) {
+                    var tableId = type === 'laba_rugi' ? '#example_labarugi'
+                        : type === 'neraca' ? '#example_neraca'
+                        : '#example_jurnal_kas';
+                    initDashboardLaporanDt(tableId);
+                }
+            }).fail(function() {
+                $(targetSelector).find('.card-body').text('Data belum dapat dimuat. Klik refresh atau muat ulang halaman.');
+            });
+        }
+
+        window.addEventListener('load', function() {
+            window.setTimeout(function() {
+                loadDashboardLazySection('laba_rugi', '#dashboard-lazy-labarugi');
+                window.setTimeout(function() {
+                    loadDashboardLazySection('neraca', '#dashboard-lazy-neraca');
+                }, 500);
+                window.setTimeout(function() {
+                    loadDashboardLazySection('jurnal_kas', '#dashboard-lazy-jurnal-kas');
+                }, 1000);
+            }, 1200);
+        }, { once: true });
 
         $(document).on('click', '.dashboard-dt-btn-publish, .dashboard-dt-btn-cancel-publish', function(e) {
             e.preventDefault();
