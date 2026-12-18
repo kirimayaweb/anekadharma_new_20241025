@@ -6,6 +6,8 @@
     <title>Import Database - Aneka Dharma</title>
     <link rel="stylesheet" href="<?php echo base_url('assets/AdminLTE310/plugins/fontawesome-free/css/all.min.css'); ?>">
     <link rel="stylesheet" href="<?php echo base_url('assets/AdminLTE310/dist/css/adminlte.min.css'); ?>">
+    <link rel="stylesheet" href="<?php echo base_url('assets/offline-vendor/sweetalert2/11.26.25/sweetalert2.min.css'); ?>">
+    <script src="<?php echo base_url('assets/offline-vendor/sweetalert2/11.26.25/sweetalert2.all.min.js'); ?>"></script>
 </head>
 <body class="hold-transition">
 <div class="wrapper">
@@ -49,7 +51,7 @@
 
                         <div class="form-group">
                             <div class="custom-control custom-checkbox">
-                                <input type="checkbox" class="custom-control-input" id="createDatabase" name="create_database" value="1">
+                                <input type="checkbox" class="custom-control-input" id="createDatabase" name="create_database" value="1" checked>
                                 <label class="custom-control-label" for="createDatabase">
                                     Buat database otomatis jika belum ada
                                 </label>
@@ -58,15 +60,19 @@
 
                         <div class="form-group">
                             <label for="backupFiles"><strong>File SQL atau ZIP hasil backup</strong></label>
+                            <button type="button" id="btnChooseFolder" class="btn btn-outline-primary mb-2">
+                                <i class="fas fa-folder-open"></i> Pilih Folder Backup
+                            </button>
+                            <div id="folderSelection" class="mb-2 text-muted" style="display:none;"></div>
                             <input type="file"
                                 class="form-control-file"
                                 id="backupFiles"
                                 name="backup_files[]"
                                 accept=".sql,.zip,application/sql,text/plain,application/zip"
-                                multiple
-                                required>
+                                multiple>
                             <small class="text-muted">
-                                Pilih seluruh file SQL hasil backup, atau pilih ZIP per chunk. Urutan import akan disusun otomatis berdasarkan nama file.
+                                Pilih folder yang berisi file SQL/ZIP hasil backup, atau pilih berkas manual.
+                                Urutan import disusun otomatis berdasarkan nama file.
                             </small>
                         </div>
 
@@ -93,6 +99,11 @@
                             </div>
                         </div>
                     </div>
+
+                    <div id="importErrors" class="mt-3" style="display:none;">
+                        <h6 class="text-danger"><i class="fas fa-exclamation-triangle"></i> File yang tidak berhasil diimport</h6>
+                        <ul id="importErrorList" class="mb-0"></ul>
+                    </div>
                 </div>
             </div>
         </div>
@@ -105,12 +116,157 @@
     var btn = document.getElementById('btnImportDatabase');
     var progress = document.getElementById('importProgress');
     var alertBox = document.getElementById('importAlert');
+    var progressBar = progress.querySelector('.progress-bar');
+    var folderSelection = document.getElementById('folderSelection');
+    var btnChooseFolder = document.getElementById('btnChooseFolder');
+    var importErrors = document.getElementById('importErrors');
+    var importErrorList = document.getElementById('importErrorList');
+    var folderFiles = [];
+    var folderName = '';
     var isRunning = false;
+    var checkNotificationClosed = false;
 
     function showAlert(type, message) {
         alertBox.className = 'alert alert-' + type;
         alertBox.style.display = 'block';
         alertBox.textContent = message;
+    }
+
+    function naturalCompare(a, b) {
+        return a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' });
+    }
+
+    function getFileName(item) {
+        return (item.name || '').replace(/\\/g, '/').split('/').pop();
+    }
+
+    function isChunkFile(item) {
+        return /_(\d+)\.(sql|zip)$/i.test(getFileName(item));
+    }
+
+    function prepareImportFiles(files) {
+        var zipStems = {};
+        var prepared = [];
+
+        for (var i = 0; i < files.length; i++) {
+            var name = getFileName(files[i]).toLowerCase();
+            if (name.endsWith('.zip')) {
+                zipStems[name.substring(0, name.length - 4)] = true;
+            }
+        }
+
+        for (var j = 0; j < files.length; j++) {
+            var sqlName = getFileName(files[j]).toLowerCase();
+            if (sqlName.endsWith('.sql')) {
+                var sqlStem = sqlName.substring(0, sqlName.length - 4);
+                if (zipStems[sqlStem]) {
+                    continue;
+                }
+            }
+            prepared.push(files[j]);
+        }
+
+        prepared.sort(function (a, b) {
+            var aChunk = isChunkFile(a);
+            var bChunk = isChunkFile(b);
+            if (aChunk !== bChunk) {
+                return aChunk ? 1 : -1;
+            }
+            return naturalCompare(a, b);
+        });
+
+        return prepared;
+    }
+
+    async function collectFolderFiles(directoryHandle, relativePath) {
+        var collected = [];
+        for await (var entry of directoryHandle.values()) {
+            if (entry.kind === 'file') {
+                var lowerName = entry.name.toLowerCase();
+                if (lowerName.endsWith('.sql') || lowerName.endsWith('.zip')) {
+                    var file = await entry.getFile();
+                    collected.push({
+                        name: relativePath ? relativePath + '/' + entry.name : entry.name,
+                        file: file
+                    });
+                }
+            } else if (entry.kind === 'directory') {
+                var childPath = relativePath ? relativePath + '/' + entry.name : entry.name;
+                var childFiles = await collectFolderFiles(entry, childPath);
+                collected = collected.concat(childFiles);
+            }
+        }
+        return collected;
+    }
+
+    btnChooseFolder.addEventListener('click', async function () {
+        if (!window.showDirectoryPicker) {
+            showAlert('warning', 'Pemilihan folder membutuhkan Chrome atau Edge. Gunakan pilih file sebagai alternatif.');
+            return;
+        }
+
+        try {
+            var rootHandle = await window.showDirectoryPicker({ mode: 'read' });
+            folderName = rootHandle.name || 'Folder backup';
+            btnChooseFolder.disabled = true;
+            folderSelection.style.display = 'block';
+            folderSelection.textContent = 'Membaca daftar file dari folder ' + folderName + '...';
+            folderFiles = await collectFolderFiles(rootHandle, '');
+            folderFiles.sort(naturalCompare);
+
+            if (folderFiles.length === 0) {
+                folderFiles = [];
+                folderSelection.textContent = 'Folder tidak berisi file .sql atau .zip.';
+                showAlert('warning', 'Folder tidak berisi file .sql atau .zip.');
+            } else {
+                folderSelection.textContent = folderFiles.length + ' file SQL/ZIP ditemukan di folder ' + folderName + '.';
+                showAlert('info', 'Folder siap diproses: ' + folderFiles.length + ' file SQL/ZIP.');
+            }
+        } catch (error) {
+            if (error.name !== 'AbortError') {
+                showAlert('danger', 'Gagal membuka folder: ' + (error.message || error.name));
+            }
+        } finally {
+            btnChooseFolder.disabled = false;
+        }
+    });
+
+    async function processSingleFile(file, fileName, targetDatabase, createDatabase) {
+        var formData = new FormData();
+        formData.append('target_database', targetDatabase);
+        if (createDatabase) {
+            formData.append('create_database', '1');
+        }
+        formData.append('backup_files[]', file, fileName);
+
+        var response = await fetch(<?php echo json_encode(site_url('databaseimport/process')); ?>, {
+            method: 'POST',
+            body: formData
+        });
+        var text = await response.text();
+        var data;
+
+        try {
+            data = JSON.parse(text);
+        } catch (error) {
+            return {
+                success: false,
+                message: 'Respons server tidak valid: ' + text.substring(0, 300)
+            };
+        }
+        return data;
+    }
+
+    function setProgress(current, total, detail) {
+        var percent = total > 0 ? Math.round((current / total) * 100) : 0;
+        progressBar.style.width = percent + '%';
+        progressBar.textContent = percent + '% - ' + detail;
+        if (!checkNotificationClosed) {
+            checkNotificationClosed = true;
+            if (window.Swal) {
+                Swal.close();
+            }
+        }
     }
 
     form.addEventListener('submit', function (event) {
@@ -119,9 +275,26 @@
             return;
         }
 
-        var files = document.getElementById('backupFiles').files;
-        if (!files || files.length === 0) {
-            showAlert('danger', 'Pilih file .sql atau .zip terlebih dahulu.');
+        var selectedFiles = [];
+        if (folderFiles.length > 0) {
+            for (var fi = 0; fi < folderFiles.length; fi++) {
+                selectedFiles.push({
+                    name: folderFiles[fi].name,
+                    file: folderFiles[fi].file
+                });
+            }
+        } else {
+            var fileInput = document.getElementById('backupFiles');
+            for (var ii = 0; ii < fileInput.files.length; ii++) {
+                selectedFiles.push({
+                    name: fileInput.files[ii].name,
+                    file: fileInput.files[ii]
+                });
+            }
+        }
+
+        if (selectedFiles.length === 0) {
+            showAlert('danger', 'Pilih folder atau file .sql/.zip terlebih dahulu.');
             return;
         }
 
@@ -129,33 +302,144 @@
         btn.disabled = true;
         progress.style.display = 'block';
         alertBox.style.display = 'none';
+        selectedFiles = prepareImportFiles(selectedFiles);
+        checkNotificationClosed = false;
 
-        var formData = new FormData(form);
-
-        fetch(<?php echo json_encode(site_url('databaseimport/process')); ?>, {
-            method: 'POST',
-            body: formData
-        }).then(function (response) {
-            return response.json().then(function (data) {
-                if (!response.ok || !data.success) {
-                    throw new Error(data.message || 'Import database gagal.');
+        if (window.Swal) {
+            Swal.fire({
+                title: 'Sedang memeriksa folder',
+                html: 'Memeriksa <strong>' + selectedFiles.length + '</strong> file backup sebelum proses import.',
+                icon: 'info',
+                allowOutsideClick: false,
+                allowEscapeKey: false,
+                showConfirmButton: false,
+                didOpen: function () {
+                    Swal.showLoading();
                 }
-                return data;
             });
-        }).then(function (data) {
-            showAlert('success',
-                data.message
-                + ' Database: ' + data.database
-                + '. File SQL diproses: ' + data.imported_files
-                + '. Query dieksekusi: ' + data.executed_queries + '.'
-            );
-        }).catch(function (error) {
-            showAlert('danger', error.message || 'Import database gagal.');
-        }).finally(function () {
-            isRunning = false;
-            btn.disabled = false;
-            progress.style.display = 'none';
-        });
+        }
+
+        var targetDatabase = document.getElementById('targetDatabase').value.trim();
+        var createDatabase = document.getElementById('createDatabase').checked;
+        var importedFiles = 0;
+        var executedQueries = 0;
+        var successfulFiles = 0;
+        var errors = [];
+        importErrors.style.display = 'none';
+        importErrorList.innerHTML = '';
+
+        (async function () {
+            try {
+                await new Promise(function (resolve) {
+                    setTimeout(resolve, 700);
+                });
+
+                for (var si = 0; si < selectedFiles.length; si++) {
+                    setProgress(si, selectedFiles.length, 'Memproses ' + selectedFiles[si].name);
+                    try {
+                        var result = await processSingleFile(
+                            selectedFiles[si].file,
+                            selectedFiles[si].name,
+                            targetDatabase,
+                            createDatabase
+                        );
+                        if (!result.success) {
+                            if (result.errors && result.errors.length > 0) {
+                                for (var ri = 0; ri < result.errors.length; ri++) {
+                                    errors.push({
+                                        name: selectedFiles[si].name + ' / ' + result.errors[ri].file,
+                                        message: result.errors[ri].message
+                                    });
+                                }
+                            } else {
+                                errors.push({
+                                    name: selectedFiles[si].name,
+                                    message: result.message || 'Gagal mengimpor file.'
+                                });
+                            }
+                        } else {
+                            successfulFiles++;
+                            importedFiles += parseInt(result.imported_files, 10) || 0;
+                            executedQueries += parseInt(result.executed_queries, 10) || 0;
+                        }
+                    } catch (error) {
+                        errors.push({
+                            name: selectedFiles[si].name,
+                            message: error.message || 'Gagal mengimpor file.'
+                        });
+                    }
+                }
+
+                setProgress(selectedFiles.length, selectedFiles.length, 'Selesai');
+
+                if (errors.length > 0) {
+                    importErrorList.innerHTML = '';
+                    for (var ei = 0; ei < errors.length; ei++) {
+                        var li = document.createElement('li');
+                        li.textContent = errors[ei].name + ': ' + errors[ei].message;
+                        importErrorList.appendChild(li);
+                    }
+                    importErrors.style.display = 'block';
+                    showAlert(
+                        errors.length === selectedFiles.length ? 'danger' : 'warning',
+                        'Import selesai dengan catatan. Database: ' + targetDatabase
+                            + '. Berkas berhasil: ' + successfulFiles
+                            + '. Berkas gagal: ' + errors.length
+                            + '. File SQL berhasil: ' + importedFiles
+                            + '. Query dieksekusi: ' + executedQueries + '.'
+                    );
+                    if (window.Swal) {
+                        Swal.fire({
+                            title: 'Import selesai dengan catatan',
+                            html:
+                                '<strong>Database:</strong> ' + targetDatabase
+                                + '<br><strong>Berkas berhasil:</strong> ' + successfulFiles
+                                + '<br><strong>Berkas gagal:</strong> ' + errors.length
+                                + '<br><strong>Query dieksekusi:</strong> ' + executedQueries,
+                            icon: 'warning',
+                            confirmButtonText: 'Lihat daftar error',
+                            confirmButtonColor: '#d33'
+                        });
+                    }
+                } else {
+                    showAlert(
+                        'success',
+                        'Import database selesai. Database: ' + targetDatabase
+                            + '. Berkas diproses: ' + selectedFiles.length
+                            + '. File SQL berhasil: ' + importedFiles
+                            + '. Query dieksekusi: ' + executedQueries + '.'
+                    );
+                    if (window.Swal) {
+                        Swal.fire({
+                            title: 'Import database berhasil',
+                            html:
+                                '<strong>Database:</strong> ' + targetDatabase
+                                + '<br><strong>Berkas diproses:</strong> ' + selectedFiles.length
+                                + '<br><strong>File SQL berhasil:</strong> ' + importedFiles
+                                + '<br><strong>Query dieksekusi:</strong> ' + executedQueries,
+                            icon: 'success',
+                            timer: 5000,
+                            timerProgressBar: true,
+                            showConfirmButton: false
+                        });
+                    }
+                }
+            } catch (error) {
+                showAlert('danger', error.message || 'Import database gagal.');
+                if (window.Swal) {
+                    Swal.fire({
+                        title: 'Import database gagal',
+                        text: error.message || 'Import database gagal.',
+                        icon: 'error',
+                        confirmButtonText: 'Tutup'
+                    });
+                }
+            } finally {
+                isRunning = false;
+                btn.disabled = false;
+                progress.style.display = 'none';
+            }
+        })();
     });
 })();
 </script>

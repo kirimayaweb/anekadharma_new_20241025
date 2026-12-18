@@ -105,6 +105,9 @@ class Databaseimport extends CI_Controller
             return;
         }
 
+        $mysqli->query('SET GLOBAL max_allowed_packet = 268435456');
+        $mysqli->query('SET SESSION max_allowed_packet = 268435456');
+
         $sql_files = array();
         $temp_dir = null;
         $extract_dir = null;
@@ -225,42 +228,94 @@ class Databaseimport extends CI_Controller
         }
 
         usort($sql_files, function ($a, $b) {
+            $a_chunk = preg_match('/_(\d+)\.sql$/i', $a['name']);
+            $b_chunk = preg_match('/_(\d+)\.sql$/i', $b['name']);
+            if ($a_chunk !== $b_chunk) {
+                return $a_chunk ? 1 : -1;
+            }
             return strnatcasecmp($a['name'], $b['name']);
         });
 
         $imported_files = 0;
         $executed_queries = 0;
-        $failed_file = null;
-        $failed_message = null;
+        $errors = array();
 
         foreach ($sql_files as $sql_file) {
             $sql = file_get_contents($sql_file['path']);
             if ($sql === false || trim($sql) === '') {
-                $failed_file = $sql_file['name'];
-                $failed_message = 'File SQL kosong atau tidak dapat dibaca.';
-                break;
+                $errors[] = array(
+                    'file' => $sql_file['name'],
+                    'message' => 'File SQL kosong atau tidak dapat dibaca.',
+                );
+                continue;
             }
 
-            if (!$mysqli->multi_query($sql)) {
-                $failed_file = $sql_file['name'];
-                $failed_message = $mysqli->error;
-                break;
-            }
+            $sql = preg_replace('/^\xEF\xBB\xBF/', '', $sql);
 
-            do {
-                if ($result = $mysqli->store_result()) {
-                    $result->free();
+            $mysqli->query('SET SESSION wait_timeout = 28800');
+            $mysqli->query('SET SESSION net_read_timeout = 600');
+            $mysqli->query('SET SESSION net_write_timeout = 600');
+            $mysqli->query('SET SESSION sql_mode = "NO_AUTO_VALUE_ON_ZERO"');
+
+            $statements = $this->_split_sql_statements($sql);
+            $file_failed = false;
+
+            foreach ($statements as $statement) {
+                $statement = trim($statement);
+                if ($statement === '') {
+                    continue;
                 }
-                $executed_queries++;
-            } while ($mysqli->more_results() && $mysqli->next_result());
 
-            if ($mysqli->errno) {
-                $failed_file = $sql_file['name'];
-                $failed_message = $mysqli->error;
-                break;
+                $attempt = 0;
+                $statement_success = false;
+
+                while ($attempt < 2 && !$statement_success) {
+                    $attempt++;
+                    if (!$mysqli->ping()) {
+                        $mysqli->close();
+                        $mysqli = $this->_connect_server();
+                        if ($mysqli === false) {
+                            $file_failed = true;
+                            break;
+                        }
+                        mysqli_set_charset($mysqli, 'utf8');
+                        if (!$mysqli->select_db($target_database)) {
+                            $file_failed = true;
+                            break;
+                        }
+                        $mysqli->query('SET SESSION wait_timeout = 28800');
+                        $mysqli->query('SET SESSION net_read_timeout = 600');
+                        $mysqli->query('SET SESSION net_write_timeout = 600');
+                    }
+
+                    if ($mysqli->query($statement)) {
+                        $statement_success = true;
+                        $executed_queries++;
+                        continue;
+                    }
+
+                    $errno = (int) $mysqli->errno;
+                    $error = $mysqli->error;
+                    if (in_array($errno, array(2006, 2013, 1927), true) && $attempt < 2) {
+                        continue;
+                    }
+
+                    $errors[] = array(
+                        'file' => $sql_file['name'],
+                        'message' => 'Statement gagal di offset/limit export: ' . substr($error, 0, 500),
+                    );
+                    $file_failed = true;
+                    break;
+                }
+
+                if ($file_failed) {
+                    break;
+                }
             }
 
-            $imported_files++;
+            if (!$file_failed) {
+                $imported_files++;
+            }
         }
 
         $this->_cleanup_sql_files($sql_files);
@@ -270,13 +325,14 @@ class Databaseimport extends CI_Controller
 
         $mysqli->close();
 
-        if ($failed_file !== null) {
+        if (!empty($errors)) {
             $this->_json(array(
                 'success' => false,
-                'message' => 'Import berhenti pada "' . $failed_file . '": ' . $failed_message,
+                'message' => 'Sebagian file gagal diimport. ' . count($errors) . ' file memiliki error.',
                 'database' => $target_database,
                 'imported_files' => $imported_files,
                 'executed_queries' => $executed_queries,
+                'errors' => $errors,
             ), 500);
             return;
         }
@@ -288,6 +344,91 @@ class Databaseimport extends CI_Controller
             'imported_files' => $imported_files,
             'executed_queries' => $executed_queries,
         ));
+    }
+
+    private function _split_sql_statements($sql)
+    {
+        $statements = array();
+        $buffer = '';
+        $quote = null;
+        $escaped = false;
+        $line_comment = false;
+        $block_comment = false;
+        $length = strlen($sql);
+
+        for ($i = 0; $i < $length; $i++) {
+            $char = $sql[$i];
+            $next = ($i + 1 < $length) ? $sql[$i + 1] : '';
+
+            if ($line_comment) {
+                $buffer .= $char;
+                if ($char === "\n" || $char === "\r") {
+                    $line_comment = false;
+                }
+                continue;
+            }
+
+            if ($block_comment) {
+                $buffer .= $char;
+                if ($char === '*' && $next === '/') {
+                    $buffer .= $next;
+                    $i++;
+                    $block_comment = false;
+                }
+                continue;
+            }
+
+            if ($quote !== null) {
+                $buffer .= $char;
+                if ($escaped) {
+                    $escaped = false;
+                } elseif ($char === '\\') {
+                    $escaped = true;
+                } elseif ($char === $quote) {
+                    if ($next === $quote) {
+                        $buffer .= $next;
+                        $i++;
+                    } else {
+                        $quote = null;
+                    }
+                }
+                continue;
+            }
+
+            if ($char === '-' && $next === '-') {
+                $buffer .= $char;
+                $line_comment = true;
+                continue;
+            }
+            if ($char === '/' && $next === '*') {
+                $buffer .= $char;
+                $block_comment = true;
+                continue;
+            }
+            if ($char === "'" || $char === '"' || $char === '`') {
+                $quote = $char;
+                $buffer .= $char;
+                continue;
+            }
+
+            if ($char === ';') {
+                $statement = trim($buffer);
+                if ($statement !== '') {
+                    $statements[] = $statement;
+                }
+                $buffer = '';
+                continue;
+            }
+
+            $buffer .= $char;
+        }
+
+        $statement = trim($buffer);
+        if ($statement !== '') {
+            $statements[] = $statement;
+        }
+
+        return $statements;
     }
 
     private function _get_databases()
