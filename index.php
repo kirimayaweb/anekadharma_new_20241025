@@ -56,6 +56,25 @@
 	define('ENVIRONMENT', isset($_SERVER['CI_ENV']) ? $_SERVER['CI_ENV'] : 'development');
 
 /*
+ * Harden native PHP session settings before CodeIgniter starts the session.
+ */
+if (PHP_SESSION_ACTIVE !== session_status() && function_exists('ini_set')) {
+	ini_set('session.use_strict_mode', '1');
+	ini_set('session.use_only_cookies', '1');
+	ini_set('session.cookie_httponly', '1');
+	ini_set('session.sid_length', '48');
+	ini_set('session.sid_bits_per_character', '6');
+	if (PHP_VERSION_ID >= 70300) {
+		ini_set('session.cookie_samesite', 'Lax');
+	}
+	if (ENVIRONMENT === 'production' && !empty($_SERVER['HTTPS']) && strtolower((string) $_SERVER['HTTPS']) !== 'off') {
+		ini_set('session.cookie_secure', '1');
+	} else {
+		ini_set('session.cookie_secure', '0');
+	}
+}
+
+/*
  *---------------------------------------------------------------
  * ERROR REPORTING
  *---------------------------------------------------------------
