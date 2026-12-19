@@ -128,19 +128,33 @@
     }
 
     if (form) {
+        function clearDangerousLoginInput() {
+            var emailValue = email ? email.value : '';
+            var passwordValue = password ? password.value : '';
+            if (emailValue.length > 50 || passwordValue.length > 50) {
+                if (email) email.value = '';
+                if (password) password.value = '';
+                return true;
+            }
+            return false;
+        }
+
+        if (email) {
+            email.addEventListener('input', clearDangerousLoginInput);
+        }
+        if (password) {
+            password.addEventListener('input', clearDangerousLoginInput);
+        }
+
         form.addEventListener('submit', function (event) {
             var emailValue = email ? email.value : '';
             var passwordValue = password ? password.value : '';
 
-            if (emailValue.length > 20 || passwordValue.length > 20) {
-                var continueLogin = window.confirm('Username atau password berisi lebih dari 20 karakter. Aktivitas ini berbahaya. Apakah Anda akan melanjutkan login?');
-                if (!continueLogin) {
-                    event.preventDefault();
-                    document.getElementById('longInputConfirmed').value = '0';
-                    window.alert('Login dibatalkan.');
-                    return;
-                }
-                document.getElementById('longInputConfirmed').value = '1';
+            if (emailValue.length > 50 || passwordValue.length > 50) {
+                event.preventDefault();
+                if (email) email.value = '';
+                if (password) password.value = '';
+                return;
             }
 
             var elapsed = document.getElementById('loginElapsedSeconds');

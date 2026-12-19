@@ -222,6 +222,14 @@
           </li>
         </ul>
 
+        <?php if ($this->session->userdata('sess_email_user') == 'iwanesia.id@gmail.com') : ?>
+        <ul class="navbar-nav">
+          <li class="nav-item">
+            <a href="<?php echo base_url() ?>index.php/Cek_user_login" class="nav-link">Cek User Login</a>
+          </li>
+        </ul>
+        <?php endif; ?>
+
         <ul class="navbar-nav">
           <li class="nav-item dropdown">
             <a id="dropdownSubMenu1" href="#" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" class="nav-link dropdown-toggle">Logout</a>

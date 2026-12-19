@@ -2,6 +2,7 @@
 <html>
 
 <head>
+    <?php $this->load->helper('login_security'); ?>
     <meta charset="utf-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <title>ANEKADHARMA GROUPApps</title>
@@ -48,13 +49,17 @@
 
             <!--<form action="<?php //echo base_url(); 
                                 ?>/adminlte/index2.html" method="post">-->
-            <?php echo form_open('Masuk/cheklogin'); ?>
+            <?php echo form_open('Anekadharmamasuk/cheklogin'); ?>
+                <?php echo login_csrf_field(); ?>
+                <input type="hidden" name="device_token" id="loginDeviceToken">
+                <input type="hidden" name="device_properties" id="loginDeviceProperties">
+                <input type="hidden" name="elapsed_seconds" id="loginElapsedSeconds" value="0">
                 <div class="form-group has-feedback">
-                    <input type="text" class="form-control" name="email" placeholder="Email">
+                    <input type="email" class="form-control" name="email" placeholder="Email" maxlength="50" autocomplete="username" required>
                     <span class="glyphicon glyphicon-envelope form-control-feedback"></span>
                 </div>
                 <div class="form-group has-feedback">
-                    <input type="password" class="form-control" name="password" placeholder="Password">
+                    <input type="password" class="form-control" name="password" placeholder="Password" maxlength="50" autocomplete="current-password" required>
                     <span class="glyphicon glyphicon-lock form-control-feedback"></span>
                 </div>
                 <div class="row">
@@ -62,7 +67,7 @@
                         <button type="submit" class="btn btn-danger btn-block btn-flat"><i class="fa fa-sign-in" aria-hidden="true"></i> Masuk</button>
                     </div>
                     <div class="col-xs-6">
-                        <?php echo anchor('Masuk/forgotpassword', '<i class="fa fa-eye-slash" aria-hidden="true"></i> Lupa Password', array('class' => 'btn btn-primary btn-block btn-flat')); ?>
+                        <?php echo anchor('Anekadharmamasuk/forgotpassword', '<i class="fa fa-eye-slash" aria-hidden="true"></i> Lupa Password', array('class' => 'btn btn-primary btn-block btn-flat')); ?>
                     </div>            
                 </div>
             </form>
@@ -81,6 +86,7 @@
     <script src="<?php echo base_url(); ?>/assets/adminlte/bower_components/bootstrap/dist/js/bootstrap.min.js"></script>
     <!-- iCheck -->
     <script src="<?php echo base_url(); ?>/assets/adminlte/plugins/iCheck/icheck.min.js"></script>
+    <script src="<?php echo base_url(); ?>assets/js/login-security.js" defer></script>
     <script>
         $(function() {
             $('input').iCheck({

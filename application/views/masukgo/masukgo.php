@@ -189,12 +189,11 @@ $login_is_blocked = !empty($login_device_block['blocked']);
             <input type="hidden" name="device_token" id="loginDeviceToken">
             <input type="hidden" name="device_properties" id="loginDeviceProperties">
             <input type="hidden" name="elapsed_seconds" id="loginElapsedSeconds" value="0">
-            <input type="hidden" name="long_input_confirmed" id="longInputConfirmed" value="0">
             <div class="form-group">
-                <input type="email" class="form-control" name="email" placeholder="Email" autocomplete="username" autocapitalize="none" required autofocus>
+                <input type="email" class="form-control" name="email" placeholder="Email" autocomplete="username" autocapitalize="none" maxlength="50" required autofocus>
             </div>
             <div class="form-group">
-                <input type="password" class="form-control" name="password" placeholder="Password" autocomplete="current-password" required>
+                <input type="password" class="form-control" name="password" placeholder="Password" autocomplete="current-password" maxlength="50" required>
             </div>
             <div class="login-actions">
                 <button type="submit" class="btn btn-danger">Masuk</button>
