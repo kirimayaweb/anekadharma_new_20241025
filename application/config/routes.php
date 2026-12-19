@@ -53,6 +53,8 @@ $route['default_controller'] = 'Anekadharmamasuk';
 $route['404_override'] = '';
 $route['translate_uri_dashes'] = FALSE;
 
+$route['kasir'] = 'Kasir/index';
+
 /*
 | -------------------------------------------------------------------------
 | CMS PUBLIKASI — ubah alias URL di sini

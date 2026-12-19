@@ -173,7 +173,13 @@
           </li>
           <?php } ?>
           <li class="nav-item">
-            <a href="<?php echo base_url('index.php/Kasir'); ?>" class="nav-link">Kasir</a>
+            <?php
+            $kasir_host = isset($_SERVER['HTTP_HOST']) ? strtolower(explode(':', $_SERVER['HTTP_HOST'])[0]) : '';
+            $kasir_url = in_array($kasir_host, array('localhost', '127.0.0.1'), true)
+              ? base_url('index.php/Kasir')
+              : base_url('kasir');
+            ?>
+            <a href="<?php echo $kasir_url; ?>" class="nav-link">Kasir</a>
           </li>
           <li class="nav-item">
             <a href="<?php echo base_url('index.php/Dashboard/ubah_password'); ?>" class="nav-link">Ubah Password</a>

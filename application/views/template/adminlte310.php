@@ -143,12 +143,6 @@
 
           <!-- CONFIG -->
           <ul class="navbar-nav">
-            <li class="nav-item">
-              <a href="<?php echo base_url() ?>index.php/Kasir" class="nav-link">Kasir</a>
-            </li>
-          </ul>
-
-          <ul class="navbar-nav">
             <li class="nav-item dropdown">
               <a id="dropdownSubMenu1" href="#" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" class="nav-link dropdown-toggle">CONFIG </a>
               <ul aria-labelledby="dropdownSubMenu1" class="dropdown-menu border-0 shadow">
@@ -231,6 +225,15 @@
         <?php endif; ?>
 
         <ul class="navbar-nav">
+          <li class="nav-item">
+            <?php
+            $kasir_host = isset($_SERVER['HTTP_HOST']) ? strtolower(explode(':', $_SERVER['HTTP_HOST'])[0]) : '';
+            $kasir_url = in_array($kasir_host, array('localhost', '127.0.0.1'), true)
+              ? base_url('index.php/Kasir')
+              : base_url('kasir');
+            ?>
+            <a href="<?php echo $kasir_url; ?>" class="nav-link">Kasir</a>
+          </li>
           <li class="nav-item dropdown">
             <a id="dropdownSubMenu1" href="#" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" class="nav-link dropdown-toggle">Logout</a>
             <ul aria-labelledby="dropdownSubMenu1" class="dropdown-menu border-0 shadow">

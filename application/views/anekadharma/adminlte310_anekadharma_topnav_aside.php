@@ -710,6 +710,15 @@ scratch. This page gets rid of all links and provides the needed markup only.
             </li>
             <?php endif; ?>
             <li class="nav-item">
+              <?php
+              $kasir_host = isset($_SERVER['HTTP_HOST']) ? strtolower(explode(':', $_SERVER['HTTP_HOST'])[0]) : '';
+              $kasir_url = in_array($kasir_host, array('localhost', '127.0.0.1'), true)
+                ? base_url('index.php/Kasir')
+                : base_url('kasir');
+              ?>
+              <a href="<?php echo $kasir_url; ?>" class="nav-link">KASIR</a>
+            </li>
+            <li class="nav-item">
               <a href="<?php echo base_url() ?>index.php/Anekadharmamasuk/logout" class="nav-link">LOGOUT</a>
             </li>
 
