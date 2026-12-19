@@ -19,12 +19,37 @@
             return;
         }
 
+        resetMenuLogoSize(button);
+
         var open = !document.body.classList.contains('menu-open');
         document.body.classList.toggle('menu-open', open);
         target.classList.toggle('show', open);
         target.style.display = open ? 'flex' : 'none';
         button.setAttribute('aria-expanded', open ? 'true' : 'false');
         button.setAttribute('aria-label', open ? 'Tutup menu navigasi' : 'Buka menu navigasi');
+    }
+
+    var menuLogoTimer = null;
+    var menuLogoIdleDelay = 5000;
+
+    function shrinkMenuLogo(button) {
+        if (!isDesktopViewport()) {
+            button.classList.add('mobile-menu-mini');
+        }
+    }
+
+    function resetMenuLogoSize(button) {
+        button.classList.remove('mobile-menu-mini');
+
+        if (menuLogoTimer) {
+            window.clearTimeout(menuLogoTimer);
+        }
+
+        if (!isDesktopViewport()) {
+            menuLogoTimer = window.setTimeout(function () {
+                shrinkMenuLogo(button);
+            }, menuLogoIdleDelay);
+        }
     }
 
     function initializeMobileMenu() {
@@ -41,6 +66,7 @@
             button.setAttribute('aria-expanded', 'false');
         } else {
             closeMenu(button, target);
+            resetMenuLogoSize(button);
         }
 
         button.addEventListener('click', function (event) {
@@ -48,6 +74,17 @@
             event.stopPropagation();
             toggleMenu(button, target);
         }, true);
+
+        window.addEventListener('resize', function () {
+            if (isDesktopViewport()) {
+                if (menuLogoTimer) {
+                    window.clearTimeout(menuLogoTimer);
+                }
+                button.classList.remove('mobile-menu-mini');
+            } else {
+                resetMenuLogoSize(button);
+            }
+        });
 
         Array.prototype.forEach.call(target.querySelectorAll('a.dropdown-item'), function (link) {
             link.addEventListener('click', function () {

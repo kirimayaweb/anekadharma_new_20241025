@@ -375,7 +375,7 @@ scratch. This page gets rid of all links and provides the needed markup only.
 
       body.mobile-menu-page .dashboard-mobile-menu-toggle {
         position: fixed !important;
-        z-index: 10001 !important;
+        z-index: 2147483647 !important;
         top: 8px;
         left: 12px;
         display: inline-flex !important;
@@ -388,6 +388,14 @@ scratch. This page gets rid of all links and provides the needed markup only.
         cursor: pointer;
         touch-action: manipulation;
         pointer-events: auto;
+        transform: scale(1);
+        transform-origin: top left;
+        transition: transform 0.28s ease, opacity 0.28s ease;
+      }
+
+      body.mobile-menu-page .dashboard-mobile-menu-toggle.mobile-menu-mini {
+        transform: scale(0.60);
+        opacity: 0.92;
       }
 
       body.mobile-menu-page.menu-open .content-wrapper {
