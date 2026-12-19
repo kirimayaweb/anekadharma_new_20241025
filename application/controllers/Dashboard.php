@@ -87,7 +87,7 @@ class Dashboard extends CI_Controller
 
     private function _dashboard_chart_user_can_view()
     {
-        return in_array((int) $this->session->userdata('id_user_level'), array(1, 2, 3, 444, 9, 99, 999), true);
+        return is_logged_in();
     }
 
     public function ajax_dashboard_laporan()

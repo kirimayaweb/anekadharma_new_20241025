@@ -30,5 +30,5 @@ $config['login_mfa_otp_expire'] = 300;
 $config['login_generic_error'] = 'Kredensial tidak valid. Silahkan coba lagi.';
 $config['login_forgot_generic_success'] = 'Jika nomor terdaftar, instruksi reset akan dikirim ke WhatsApp Anda.';
 
-$config['login_email_max_length'] = 190;
-$config['login_password_max_length'] = 128;
+$config['login_email_max_length'] = 50;
+$config['login_password_max_length'] = 50;

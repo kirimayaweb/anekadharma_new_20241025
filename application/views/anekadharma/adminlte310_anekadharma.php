@@ -130,122 +130,58 @@
 
       <div class="collapse navbar-collapse order-3" id="navbarCollapse">
         <!-- Left navbar links -->
-
-        <!-- </div> -->
-
         <?php
-        if (($this->session->userdata('sess_id_user_level') == 99) or ($this->session->userdata('sess_id_user_level') == 1)  or ($this->session->userdata('sess_id_user_level') == 2)) {
+        $parent_menus = $this->db
+          ->where('is_active', '1')
+          ->where('is_parent', 0)
+          ->order_by('id', 'ASC')
+          ->get('menu')
+          ->result();
         ?>
-
-          <!-- CONFIG -->
-          <ul class="navbar-nav">
-            <li class="nav-item dropdown">
-              <a id="dropdownSubMenu1" href="#" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" class="nav-link dropdown-toggle">CONFIG </a>
-              <ul aria-labelledby="dropdownSubMenu1" class="dropdown-menu border-0 shadow">
-                <li>
-                  <a href="<?php echo base_url() ?>index.php/Tbl_user" class="dropdown-item">Account User [DATA USER]</a>
-                </li>
-              </ul>
-            </li>
-          </ul>
-
-          <!-- LAPORAN -->
-          <ul class="navbar-nav">
-            <li class="nav-item dropdown">
-              <a id="dropdownSubMenu1" href="#" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" class="nav-link dropdown-toggle">Laporan</a>
-              <ul aria-labelledby="dropdownSubMenu1" class="dropdown-menu border-0 shadow">
-                <li><a href="<?php echo base_url() ?>index.php/Rekap_per_sales" class="dropdown-item">Rekap Per Sales</a></li>
-                <li><a href="<?php echo base_url() ?>index.php/Rekap_per_semester" class="dropdown-item">Rekap Per Semester</a></li>
-                <li><a href="#" class="dropdown-item">Group Sales</a></li>
-              </ul>
-            </li>
-          </ul>
-
-        <?php
-
-        } else {
-
-        ?>
-
-          <!-- Left navbar links -->
-          <ul class="navbar-nav">
-            <li class="nav-item dropdown">
-              <a id="dropdownSubMenu1" href="#" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" class="nav-link dropdown-toggle">Laporan</a>
-              <ul aria-labelledby="dropdownSubMenu1" class="dropdown-menu border-0 shadow">
-                <li><a href="<?php echo base_url() ?>index.php/Rekap_per_sales" class="dropdown-item">Rekap Per Sales</a></li>
-                <li><a href="<?php echo base_url() ?>index.php/Rekap_per_semester" class="dropdown-item">Rekap Per Semester</a></li>
-                <li><a href="#" class="dropdown-item">Group Sales</a></li>
-              </ul>
-            </li>
-          </ul>
-
-
-        <?php
-        }
-        ?>
-
-
         <ul class="navbar-nav">
+          <li class="nav-item">
+            <a href="<?php echo base_url('index.php/Dashboard'); ?>" class="nav-link">Dashboard</a>
+          </li>
+          <?php foreach ($parent_menus as $parent_menu) {
+            $submenus = $this->db
+              ->where('is_active', '1')
+              ->where('is_parent', (int) $parent_menu->id)
+              ->order_by('id', 'ASC')
+              ->get('menu')
+              ->result();
+            if (empty($submenus)) {
+              continue;
+            }
+          ?>
           <li class="nav-item dropdown">
-            <a id="dropdownSubMenu1" href="#" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" class="nav-link dropdown-toggle">DATA MAPEL</a>
-            <ul aria-labelledby="dropdownSubMenu1" class="dropdown-menu border-0 shadow">
-              <li><a href="<?php echo base_url() ?>index.php/Tbl_produk_mapel_referensi" class="dropdown-item">DATA MAPEL</a></li>
+            <a href="#" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" class="nav-link dropdown-toggle">
+              <?php echo htmlspecialchars($parent_menu->name, ENT_QUOTES, 'UTF-8'); ?>
+            </a>
+            <ul class="dropdown-menu border-0 shadow">
+              <?php foreach ($submenus as $submenu) {
+                if (empty($submenu->link) || trim($submenu->link) === '#') {
+                  continue;
+                }
+              ?>
+              <li>
+                <a href="<?php echo base_url('index.php' . $submenu->link); ?>" class="dropdown-item">
+                  <?php echo htmlspecialchars($submenu->name, ENT_QUOTES, 'UTF-8'); ?>
+                </a>
+              </li>
+              <?php } ?>
             </ul>
           </li>
-        </ul>
-
-        <ul class="navbar-nav">
-          <li class="nav-item dropdown">
-            <a id="dropdownSubMenu1" href="#" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" class="nav-link dropdown-toggle">COVER</a>
-            <ul aria-labelledby="dropdownSubMenu1" class="dropdown-menu border-0 shadow">
-              <li><a href="<?php echo base_url() ?>index.php/sys_cover" class="dropdown-item">COVER</a></li>
-            </ul>
+          <?php } ?>
+          <li class="nav-item">
+            <a href="<?php echo base_url('index.php/Kasir'); ?>" class="nav-link">Kasir</a>
+          </li>
+          <li class="nav-item">
+            <a href="<?php echo base_url('index.php/Dashboard/ubah_password'); ?>" class="nav-link">Ubah Password</a>
+          </li>
+          <li class="nav-item">
+            <a href="<?php echo base_url('index.php/Anekadharmamasuk/logout'); ?>" class="nav-link">Logout</a>
           </li>
         </ul>
-
-        <ul class="navbar-nav">
-          <li class="nav-item dropdown">
-            <a id="dropdownSubMenu1" href="#" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" class="nav-link dropdown-toggle">UBAH PASSWORD</a>
-            <ul aria-labelledby="dropdownSubMenu1" class="dropdown-menu border-0 shadow">
-              <li><a href="<?php echo base_url() ?>index.php/Dashboard/ubah_password" class="dropdown-item">UBAH PASSWORD</a></li>
-            </ul>
-          </li>
-        </ul>
-
-        <ul class="navbar-nav">
-          <li class="nav-item dropdown">
-            <a id="dropdownSubMenu1" href="#" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" class="nav-link dropdown-toggle">Logout</a>
-            <ul aria-labelledby="dropdownSubMenu1" class="dropdown-menu border-0 shadow">
-              <li><a href="<?php echo base_url() ?>index.php/masuk/logout" class="dropdown-item">Log out</a></li>
-            </ul>
-          </li>
-        </ul>
-
-
-        <?php
-        if ($this->session->userdata('sess_email_user') == "iwanesia.id@gmail.com") {
-        ?>
-
-          <ul class="navbar-nav">
-            <li class="nav-item dropdown">
-              <a id="dropdownSubMenu1" href="#" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" class="nav-link dropdown-toggle">REFRESH DATA</a>
-              <ul aria-labelledby="dropdownSubMenu1" class="dropdown-menu border-0 shadow">
-                <li><a href="<?php echo base_url() ?>index.php/tbl_sales/riwayat_per_sales3view/731f5119dd3f11ebab780242ac120004" class="dropdown-item">Riwayat Versi 2024 july</a></li>
-
-                <!-- <li><a href="<?php //echo base_url() 
-                                  ?>index.php/Trans_pesan_jual_retur_pivot/Refresh_data_sales/" class="dropdown-item">REFRESH DATA PIVOT</a></li> -->
-
-                <li><a href="<?php echo base_url() ?>index.php/Trans_pesan_jual_retur_pivot/Refresh_data_sales_ALL/" class="dropdown-item">REFRESH DATA PIVOT ALL SALES</a></li>
-              </ul>
-            </li>
-          </ul>
-
-
-        <?php
-        }
-        ?>
-
-
 
       </div>
 

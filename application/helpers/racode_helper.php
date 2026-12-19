@@ -64,6 +64,12 @@ function is_login()
 {
     $ci = get_instance();
 
+    if ($ci->session->userdata('app_session_identity') !== 'anekadharma') {
+        $ci->session->sess_destroy();
+        redirect('Anekadharmamasuk');
+        exit;
+    }
+
     if (!is_logged_in()) {
         $ci->session->set_flashdata('status_login', 'Silahkan login untuk masuk ke aplikasi.');
         redirect('Anekadharmamasuk');
@@ -90,17 +96,44 @@ function is_login()
         exit;
     }
 
-    if (!function_exists('login_is_cashier_penjualan_level')) {
-        $ci->load->helper('login_security');
-    }
-
-    if (login_is_cashier_penjualan_level($id_user_level)) {
-        $modul = strtolower((string) $ci->router->fetch_class());
-        if ($modul !== 'kasir') {
-            redirect('Kasir');
-            exit;
+    $modul = strtolower((string) $ci->router->fetch_class());
+    $always_allowed_moduls = array(
+        'dashboard',
+        'anekadharmamasuk',
+        'logout',
+    );
+    if (!in_array($modul, $always_allowed_moduls, true)
+        && function_exists('login_admin_bypass_level_ids')
+        && !in_array((int) $id_user_level, login_admin_bypass_level_ids(), true)) {
+        $menu_row = $ci->db->query(
+            "SELECT id, link FROM menu
+             WHERE is_active='1'
+               AND LOWER(link) LIKE ?
+             LIMIT 1",
+            array('/' . $ci->db->escape_like_str($modul) . '%')
+        )->row();
+        if ($menu_row) {
+            $id_user = (int) ($ci->session->userdata('sess_iduser')
+                ?: $ci->session->userdata('id_users'));
+            $grant = $ci->db->group_start()
+                ->where('id_user', $id_user)
+                ->or_group_start()
+                    ->where('id_user', 0)
+                    ->where('id_user_level', (int) $id_user_level)
+                ->group_end()
+                ->group_end()
+                ->where('id_menu', (int) $menu_row->id)
+                ->get('tbl_hak_akses', 1)
+                ->row();
+            if (!$grant) {
+                $ci->session->set_flashdata(
+                    'status_login',
+                    'Halaman tidak tersedia untuk akun Anda.'
+                );
+                redirect('Dashboard');
+                exit;
+            }
         }
-        return;
     }
 
     return;

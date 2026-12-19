@@ -319,6 +319,114 @@ scratch. This page gets rid of all links and provides the needed markup only.
       }
     }
 
+    /* Desktop: header menu tetap normal dan logo tidak menggantikan menu. */
+    @media (min-width: 1200px) {
+      body.mobile-menu-page .main-header {
+        position: relative !important;
+        z-index: 1030;
+        height: auto;
+        min-height: 57px;
+        padding: 0 !important;
+        margin: 0 !important;
+        background: #fff !important;
+        border: 0 !important;
+        box-shadow: 0 1px 4px rgba(34, 66, 112, 0.08) !important;
+        overflow: visible;
+      }
+
+      body.mobile-menu-page .dashboard-mobile-menu-toggle {
+        display: none !important;
+      }
+
+      body.mobile-menu-page #navbarCollapse {
+        display: flex !important;
+      }
+
+      body.mobile-menu-page .content-wrapper {
+        padding-top: 0;
+      }
+    }
+
+    /* Mobile/tablet: fixed Aneka Dharma logo and transparent closed header. */
+    @media (max-width: 1199.98px) {
+      body.mobile-menu-page .main-header {
+        position: fixed !important;
+        top: 0;
+        left: 0;
+        right: 0;
+        z-index: 1030;
+        height: 0;
+        min-height: 0;
+        padding: 0 !important;
+        margin: 0 !important;
+        background: transparent !important;
+        border: 0 !important;
+        box-shadow: none !important;
+        overflow: visible;
+      }
+
+      body.mobile-menu-page.menu-open .main-header {
+        height: auto;
+        min-height: 80px;
+        padding: 8px 0 !important;
+        background: #fff !important;
+        box-shadow: 0 4px 18px rgba(34, 66, 112, 0.12) !important;
+      }
+
+      body.mobile-menu-page .dashboard-mobile-menu-toggle {
+        position: fixed !important;
+        z-index: 10001 !important;
+        top: 8px;
+        left: 12px;
+        display: inline-flex !important;
+        width: 64px;
+        height: 64px;
+        align-items: center;
+        justify-content: center;
+        margin: 0;
+        padding: 0;
+        cursor: pointer;
+        touch-action: manipulation;
+        pointer-events: auto;
+      }
+
+      body.mobile-menu-page.menu-open .content-wrapper {
+        padding-top: 80px;
+      }
+
+      body.mobile-menu-page:not(.menu-open) .content-wrapper {
+        padding-top: 72px;
+      }
+
+      body.mobile-menu-page.menu-open #navbarCollapse {
+        position: fixed !important;
+        z-index: 10000 !important;
+        top: 72px;
+        left: 12px;
+        right: 12px;
+        display: flex !important;
+        flex-basis: auto;
+        width: auto;
+        max-height: calc(100vh - 84px);
+        margin: 0;
+        padding: 10px;
+        overflow-y: auto;
+        border: 1px solid rgba(112, 141, 183, 0.2);
+        border-radius: 16px;
+        background: rgba(255, 255, 255, 0.98);
+        box-shadow: 0 14px 30px rgba(34, 66, 112, 0.24);
+        visibility: visible !important;
+        opacity: 1 !important;
+        pointer-events: auto !important;
+      }
+
+      body.mobile-menu-page:not(.menu-open) #navbarCollapse {
+        display: none !important;
+        visibility: hidden !important;
+        pointer-events: none !important;
+      }
+    }
+
     @media (max-width: <?php echo mobile_view_max_width(); ?>) {
       body.accounting-mobile-page .content-wrapper {
         overflow-x: hidden;
@@ -412,33 +520,7 @@ scratch. This page gets rid of all links and provides the needed markup only.
     }
   </style>
   <script src="<?php echo base_url();?>assets/offline-vendor/jquery/3.5.1/jquery.js"></script>
-  <script>
-    document.addEventListener('DOMContentLoaded', function() {
-      var collapseButton = document.querySelector('.dashboard-mobile-menu-toggle');
-      var collapseTarget = document.getElementById('navbarCollapse');
-      if (collapseButton && collapseTarget) {
-        collapseButton.addEventListener('click', function(event) {
-          if (window.jQuery && window.jQuery.fn && window.jQuery.fn.collapse) return;
-          event.preventDefault();
-          var open = collapseTarget.classList.toggle('show');
-          collapseButton.setAttribute('aria-expanded', open ? 'true' : 'false');
-        });
-      }
-      document.addEventListener('click', function(event) {
-        var dropdownLink = event.target.closest('[data-toggle="dropdown"]');
-        if (!dropdownLink) return;
-        if (window.jQuery && window.jQuery.fn && window.jQuery.fn.dropdown) return;
-        event.preventDefault();
-        var parent = dropdownLink.parentElement;
-        var menu = parent.querySelector('.dropdown-menu');
-        if (menu) {
-          var open = parent.classList.toggle('show');
-          menu.classList.toggle('show', open);
-          dropdownLink.setAttribute('aria-expanded', open ? 'true' : 'false');
-        }
-      });
-    });
-  </script>
+  <script src="<?php echo base_url();?>assets/js/anekadharma-mobile-menu.js"></script>
 </head>
 
 
@@ -525,7 +607,7 @@ scratch. This page gets rid of all links and provides the needed markup only.
     <nav class="main-header navbar navbar-expand-xl navbar-white navbar-light">
       <div class="container-fluid px-3">
 
-        <button class="navbar-toggler order-1 dashboard-mobile-menu-toggle" type="button" data-toggle="collapse" data-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Buka menu navigasi">
+        <button class="navbar-toggler order-1 dashboard-mobile-menu-toggle" type="button" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Buka menu navigasi">
           <span class="dashboard-mobile-menu-orb" aria-hidden="true">
             <img src="<?php echo base_url(); ?>assets/anekadharma_macosstyle/anekadharma-mobile-logo.jpg" alt="">
           </span>
@@ -537,6 +619,7 @@ scratch. This page gets rid of all links and provides the needed markup only.
             <?php
             $this->load->helper('cms');
             $this->load->helper('login_security');
+            $this->load->helper('hak_akses_keuangan');
             $publikasi_url = function_exists('cms_public_url')
               ? cms_public_url()
               : rtrim(base_url(), '/') . '/publikasi';
@@ -544,9 +627,10 @@ scratch. This page gets rid of all links and provides the needed markup only.
             if ($id_user_level_active === null || $id_user_level_active === '') {
               $id_user_level_active = $this->session->userdata('id_user_level');
             }
+            $id_user_active = (int) ($this->session->userdata('sess_iduser')
+              ?: $this->session->userdata('id_users'));
             $is_cashier_penjualan = login_is_cashier_penjualan_level($id_user_level_active);
             ?>
-              <?php if (!$is_cashier_penjualan) { ?>
             <li class="nav-item nav-publikasi-wrap">
               <a href="<?php echo htmlspecialchars($publikasi_url, ENT_QUOTES, 'UTF-8'); ?>"
                 class="nav-link nav-publikasi"
@@ -561,26 +645,28 @@ scratch. This page gets rid of all links and provides the needed markup only.
             <li class="nav-item d-none d-sm-inline-block">
               <a href="<?php echo base_url("index.php/Dashboard")  ?>" class="nav-link">Dashboard</a>
             </li>
-            <?php } ?>
 
-            <?php if (!$is_cashier_penjualan) {
-            $sql_menu = "select * from menu where is_active='1' and is_parent=0 order by id asc";
-            foreach ($this->db->query($sql_menu)->result() as $menu) {
-              $topnav_submenus = array();
-                $this->db->where('is_parent', (int) $menu->id);
-                $this->db->where('is_active', '1');
-                $this->db->order_by('id', 'ASC');
-                $topnav_submenus = $this->db->get('menu')->result();
-
-              if (!empty($topnav_submenus)) {
-                $MAIN_menu = array(
-                  'name' => $menu->name,
-                );
-
+            <?php
+            $parent_menus = $this->db
+              ->where('is_active', '1')
+              ->where('is_parent', 0)
+              ->order_by('id', 'ASC')
+              ->get('menu')
+              ->result();
+            foreach ($parent_menus as $menu) {
+              $topnav_submenus = hak_akses_topnav_submenu_rows(
+                $this,
+                (int) $menu->id,
+                $id_user_active,
+                (int) $id_user_level_active
+              );
+              if (empty($topnav_submenus)) {
+                continue;
+              }
             ?>
 
                 <li class="nav-item dropdown">
-                  <a id="dropdownSubMenu1" href="#" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" class="nav-link dropdown-toggle"><?php echo htmlspecialchars($MAIN_menu['name'], ENT_QUOTES, 'UTF-8'); ?></a>
+                  <a id="dropdownSubMenu1" href="#" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" class="nav-link dropdown-toggle"><?php echo htmlspecialchars($menu->name, ENT_QUOTES, 'UTF-8'); ?></a>
 
                   <ul aria-labelledby="dropdownSubMenu2" class="dropdown-menu border-0 shadow">
 
@@ -617,13 +703,12 @@ scratch. This page gets rid of all links and provides the needed markup only.
             <?php
 
               }
-            }
-            }
-
             ?>
+            <?php if ($this->session->userdata('sess_email_user') == 'iwanesia.id@gmail.com') : ?>
             <li class="nav-item">
-              <a href="<?php echo base_url() ?>index.php/Kasir" class="nav-link">KASIR</a>
+              <a href="<?php echo base_url() ?>index.php/Cek_user_login" class="nav-link">CEK USER LOGIN</a>
             </li>
+            <?php endif; ?>
             <li class="nav-item">
               <a href="<?php echo base_url() ?>index.php/Anekadharmamasuk/logout" class="nav-link">LOGOUT</a>
             </li>

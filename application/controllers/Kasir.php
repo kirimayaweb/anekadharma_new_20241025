@@ -8,6 +8,7 @@ class Kasir extends CI_Controller
         parent::__construct();
         $this->load->model('Kasir_model');
         $this->load->helper('login_security');
+        is_login();
     }
 
     private function authorize()
@@ -68,7 +69,7 @@ class Kasir extends CI_Controller
             'cashier_name' => $this->session->userdata('sess_username'),
             'logout_url' => site_url('Anekadharmamasuk/logout'),
             'home_url' => site_url('Dashboard'),
-            'show_home_button' => !login_is_cashier_penjualan_level($user_level),
+            'show_home_button' => true,
             'units' => $units,
             'consumers' => $consumers,
         );

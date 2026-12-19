@@ -62,6 +62,11 @@ function login_access_table_ensure()
     $CI = &get_instance();
     $table = 'check_history_akses_login';
     if ($CI->db->table_exists($table)) {
+        $CI->db->query("ALTER TABLE `{$table}` MODIFY `username_entered` VARCHAR(50) NOT NULL DEFAULT ''");
+        $column = $CI->db->list_fields($table);
+        if (!in_array('reset_status', $column, true)) {
+            $CI->db->query("ALTER TABLE `{$table}` ADD COLUMN `reset_status` VARCHAR(20) NOT NULL DEFAULT '' AFTER `attempt_status`");
+        }
         return true;
     }
 
@@ -103,11 +108,12 @@ function login_access_table_ensure()
         `mobile_device_hint` TINYINT(1) NOT NULL DEFAULT 0,
         `browser_account_available` TINYINT(1) NOT NULL DEFAULT 0,
         `browser_account_name` VARCHAR(255) NOT NULL DEFAULT '',
-        `username_entered` VARCHAR(20) NOT NULL DEFAULT '',
+        `username_entered` VARCHAR(50) NOT NULL DEFAULT '',
         `password_fingerprint` VARCHAR(64) NOT NULL DEFAULT '',
         `password_length` SMALLINT UNSIGNED NOT NULL DEFAULT 0,
         `action` VARCHAR(30) NOT NULL DEFAULT 'page_access',
         `attempt_status` VARCHAR(30) NOT NULL DEFAULT '',
+        `reset_status` VARCHAR(20) NOT NULL DEFAULT '',
         `elapsed_page_seconds` DECIMAL(8,3) NULL,
         `suspicious_reason` VARCHAR(255) NOT NULL DEFAULT '',
         `all_device_properties` LONGTEXT NULL,
@@ -247,11 +253,12 @@ function login_access_log($action, $username = '', $password = '', $status = '',
         'mobile_device_hint' => !empty($properties['mobile']) ? 1 : 0,
         'browser_account_available' => isset($properties['credentialStoreAvailable']) ? (int) $properties['credentialStoreAvailable'] : 0,
         'browser_account_name' => isset($properties['credentialAccountName']) ? substr((string) $properties['credentialAccountName'], 0, 255) : '',
-        'username_entered' => substr(trim((string) $username), 0, 20),
+        'username_entered' => substr(trim((string) $username), 0, 50),
         'password_fingerprint' => $password_fingerprint,
         'password_length' => strlen((string) $password),
         'action' => substr((string) $action, 0, 30),
         'attempt_status' => substr((string) $status, 0, 30),
+        'reset_status' => '',
         'elapsed_page_seconds' => $elapsed,
         'suspicious_reason' => substr((string) $suspicious, 0, 255),
         'all_device_properties' => $raw_properties !== '' ? substr($raw_properties, 0, 65535) : '',
@@ -270,14 +277,14 @@ function login_access_get_block($device_token = '')
     }
 
     if ($device_token !== '') {
-        $row = $CI->db->select('accessed_at, suspicious_reason')
+        $row = $CI->db->select('accessed_at, suspicious_reason, reset_status')
             ->where('device_token', $device_token)
             ->where_in('attempt_status', array('device_blocked_24h', 'device_too_fast'))
             ->order_by('accessed_at', 'DESC')
             ->limit(1)
             ->get('check_history_akses_login')
             ->row();
-        if ($row && strtotime($row->accessed_at) + 86400 > time()) {
+        if ($row && !login_reset_status_is_reset($row->reset_status) && strtotime($row->accessed_at) + 86400 > time()) {
             $remaining = strtotime($row->accessed_at) + 86400 - time();
             return array(
                 'blocked' => true,
@@ -288,7 +295,7 @@ function login_access_get_block($device_token = '')
     }
 
     $user_agent = isset($_SERVER['HTTP_USER_AGENT']) ? (string) $_SERVER['HTTP_USER_AGENT'] : '';
-    $fallback = $CI->db->select('accessed_at, suspicious_reason')
+    $fallback = $CI->db->select('accessed_at, suspicious_reason, reset_status')
         ->where('ip_address', login_client_ip())
         ->where('user_agent', $user_agent)
         ->where_in('attempt_status', array('device_blocked_24h', 'device_too_fast'))
@@ -296,7 +303,7 @@ function login_access_get_block($device_token = '')
         ->limit(1)
         ->get('check_history_akses_login')
         ->row();
-    if ($fallback && strtotime($fallback->accessed_at) + 86400 > time()) {
+    if ($fallback && !login_reset_status_is_reset($fallback->reset_status) && strtotime($fallback->accessed_at) + 86400 > time()) {
         $remaining = strtotime($fallback->accessed_at) + 86400 - time();
         return array(
             'blocked' => true,
@@ -313,6 +320,28 @@ function login_access_apply_block($device_token, $reason)
     login_access_log('login_attempt', '', '', 'device_blocked_24h', $reason);
 }
 
+function login_reset_status_is_reset($reset_status)
+{
+    $reset_status = strtolower(trim((string) $reset_status));
+    return $reset_status === 'reset' || $reset_status === '0';
+}
+
+function login_access_reset_device($device_token)
+{
+    $CI = &get_instance();
+    login_access_table_ensure();
+    $device_token = trim((string) $device_token);
+    if ($device_token === '') {
+        return false;
+    }
+
+    $CI->db->where('device_token', $device_token)
+        ->where('action', 'login_attempt')
+        ->update('check_history_akses_login', array('reset_status' => 'reset'));
+
+    return true;
+}
+
 function login_access_wrong_attempt_count($device_token)
 {
     $CI = &get_instance();
@@ -321,7 +350,7 @@ function login_access_wrong_attempt_count($device_token)
         ? $device_token
         : (string) $CI->session->userdata('login_device_token');
 
-    $query = $CI->db->select('attempt_status')
+    $query = $CI->db->select('attempt_status, reset_status')
         ->where('action', 'login_attempt')
         ->where('accessed_at >=', date('Y-m-d H:i:s', time() - 86400));
     if ($this_token !== '') {
@@ -338,12 +367,15 @@ function login_access_wrong_attempt_count($device_token)
     }
     $rows = $query
         ->order_by('accessed_at', 'DESC')
-        ->limit(5)
+        ->limit(100)
         ->get('check_history_akses_login')
         ->result();
 
     $count = 0;
     foreach ($rows as $row) {
+        if (login_reset_status_is_reset($row->reset_status)) {
+            break;
+        }
         if ($row->attempt_status === 'login_failed') {
             $count++;
         } else {
@@ -355,6 +387,10 @@ function login_access_wrong_attempt_count($device_token)
 
 function login_origin_is_valid()
 {
+    if (login_is_local_host()) {
+        return true;
+    }
+
     $origin = isset($_SERVER['HTTP_ORIGIN']) ? trim((string) $_SERVER['HTTP_ORIGIN']) : '';
     $referer = isset($_SERVER['HTTP_REFERER']) ? trim((string) $_SERVER['HTTP_REFERER']) : '';
     $source = $origin !== '' ? $origin : $referer;
@@ -447,7 +483,7 @@ function login_sanitize_whatsapp($raw)
 function login_validate_email($email)
 {
     $email = trim((string) $email);
-    $max = (int) login_security_cfg('login_email_max_length', 190);
+    $max = (int) login_security_cfg('login_email_max_length', 50);
 
     if ($email === '' || strlen($email) > $max) {
         return false;
@@ -459,7 +495,7 @@ function login_validate_email($email)
 function login_validate_password_input($password)
 {
     $password = (string) $password;
-    $max = (int) login_security_cfg('login_password_max_length', 128);
+    $max = (int) login_security_cfg('login_password_max_length', 50);
 
     if ($password === '' || strlen($password) > $max) {
         return false;
@@ -570,6 +606,9 @@ function login_rate_limit_write($scope, array $data, $identity = '')
 
 function login_rate_limit_is_locked($scope, $identity = '')
 {
+    if (login_is_local_host()) {
+        return false;
+    }
     $data = login_rate_limit_read($scope, $identity);
     return ($data['locked_until'] > time());
 }

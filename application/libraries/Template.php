@@ -9,9 +9,11 @@ class Template {
 		}
 	
 		function load($template = '', $view = '' , $view_data = array(), $return = FALSE)
-		{               
+			{
 			$this->CI =& get_instance();
 			$this->CI->load->helper('hak_akses_keuangan');
+			$this->CI->load->helper('device_view');
+			$this->CI->load->database('default', TRUE);
 			$this->set('contents', $this->CI->load->view($view, $view_data, TRUE));			
 			return $this->CI->load->view($template, $this->template_data, $return);
 		}
