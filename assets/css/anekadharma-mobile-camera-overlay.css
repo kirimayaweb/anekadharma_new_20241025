@@ -1,0 +1,51 @@
+@media (max-width: 1024px) {
+    body.barcode-mobile-overlay-open {
+        overflow: hidden !important;
+    }
+
+    body.barcode-mobile-overlay-open::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        z-index: 2147482990;
+        background: rgba(0, 0, 0, 0.82);
+        backdrop-filter: blur(2px);
+    }
+
+    body > .barcode-mobile-overlay {
+        position: fixed !important;
+        left: 50% !important;
+        top: 50% !important;
+        width: calc(100vw - 24px) !important;
+        max-width: 620px !important;
+        height: min(72dvh, 620px) !important;
+        max-height: calc(100dvh - 24px) !important;
+        margin: 0 !important;
+        transform: translate(-50%, -50%) !important;
+        z-index: 2147483000 !important;
+        overflow: hidden !important;
+        border-radius: 14px !important;
+        display: flex !important;
+        flex-direction: column;
+    }
+
+    body > .barcode-mobile-overlay .pembelian-camera-viewport,
+    body > .barcode-mobile-overlay .pembelian-spop-camera-viewport,
+    body > .barcode-mobile-overlay .penjualan-barcode-viewport {
+        flex: 1 1 auto;
+        height: auto !important;
+        max-height: none !important;
+        min-height: 0;
+    }
+
+    body > .barcode-mobile-overlay.camera {
+        height: min(72dvh, 620px) !important;
+    }
+
+    body > .barcode-mobile-overlay.camera video {
+        width: 100% !important;
+        height: 100% !important;
+        min-height: 0;
+        object-fit: contain;
+    }
+}
