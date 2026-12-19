@@ -1,4 +1,0 @@
-Require all denied
-<Files "*">
-  Require all denied
-</Files>
