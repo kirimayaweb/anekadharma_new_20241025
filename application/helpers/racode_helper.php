@@ -101,6 +101,11 @@ function is_login()
         'dashboard',
         'anekadharmamasuk',
         'logout',
+        'menu',
+        'backupdatabasepertabel',
+        'persediaan',
+        'tbl_penjualan_accounting',
+        'lap_jurnal_kas',
     );
     if (!in_array($modul, $always_allowed_moduls, true)
         && function_exists('login_admin_bypass_level_ids')
