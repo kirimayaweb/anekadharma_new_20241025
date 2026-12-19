@@ -500,7 +500,10 @@ if (!function_exists('pecah_satuan_list_parse_angka')) {
 
                         <div class="tab-pane fade<?php echo $panel_verifikasi_show; ?>" id="panel-verifikasi-persediaan" role="tabpanel" aria-labelledby="tab-verifikasi-persediaan">
                             <div id="pecah-verifikasi-container">
-                                <?php $this->load->view('anekadharma/pecah_satuan/_adminlte310_pecah_satuan_verifikasi_fragment', $pecah_verifikasi_persediaan); ?>
+                                <div class="text-center py-4 text-muted">
+                                    <i class="fa fa-spinner fa-spin fa-2x"></i>
+                                    <div class="mt-2">Memuat data verifikasi persediaan...</div>
+                                </div>
                             </div>
                         </div>
 
@@ -1029,6 +1032,7 @@ window.addEventListener('load', function() {
             updateInfoPecahVerifikasi(res);
             pecahVerifikasiDtInitialized = false;
             if ($('#panel-verifikasi-persediaan').hasClass('active')) {
+                loadPecahVerifikasiByBulan($('#bulan_persediaan').val() || bulanPecahSatuanAktif);
                 initPecahVerifikasiDt();
             }
         }).fail(function() {
@@ -1103,6 +1107,7 @@ window.addEventListener('load', function() {
             $('#tab_aktif').val(tabKey);
         }
         if (panelId === '#panel-verifikasi-persediaan') {
+            loadPecahVerifikasiByBulan($('#bulan_persediaan').val() || bulanPecahSatuanAktif);
             if (!pecahVerifikasiDtInitialized) {
                 initPecahVerifikasiDt();
             } else {

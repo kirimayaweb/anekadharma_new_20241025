@@ -7568,16 +7568,18 @@ class Tbl_pembelian extends CI_Controller
 
 		// print_r($Data_stock);
 
-		$this->load->helper(array('pembelian_persediaan', 'persediaan_display'));
-		try {
-			$verifikasi_pecah = tbl_pembelian_pecah_satuan_verifikasi_persediaan_data($this, $bulan, false);
-		} catch (Throwable $e) {
-			log_message('error', 'Pecah satuan verifikasi gagal dimuat: ' . $e->getMessage());
-			$verifikasi_pecah = array(
-				'ok' => false,
-				'message' => 'Data verifikasi sementara tidak dapat dihitung.'
-			);
-		}
+		$verifikasi_pecah = array(
+			'ok' => true,
+			'rows_belum' => array(),
+			'rows_manual' => array(),
+			'rows_otomatis' => array(),
+			'count_belum' => 0,
+			'count_manual' => 0,
+			'count_otomatis' => 0,
+			'bulan_label' => date('m/Y', strtotime($bulan . '-01')),
+			'rekap' => array(),
+			'message' => 'Verifikasi akan dihitung saat tab dibuka.',
+		);
 
 		$data = array(
 			'action_cari_gudang' => site_url('Tbl_pembelian/pecah_satuan'),
@@ -7615,13 +7617,23 @@ class Tbl_pembelian extends CI_Controller
 			return;
 		}
 		header('Content-Type: application/json; charset=utf-8');
-		$this->load->helper(array('pembelian_persediaan', 'persediaan_display'));
 		$bulan_ym = trim((string) $this->input->get('bulan', TRUE));
 		if (!$bulan_ym || !preg_match('/^\d{4}-\d{2}$/', $bulan_ym)) {
 			echo json_encode(array('ok' => false, 'message' => 'Format bulan tidak valid (YYYY-MM).'));
 			return;
 		}
-		$view_data = tbl_pembelian_pecah_satuan_verifikasi_persediaan_data($this, $bulan_ym);
+		try {
+			$this->load->helper(array('pembelian_persediaan', 'persediaan_display'));
+			$view_data = tbl_pembelian_pecah_satuan_verifikasi_persediaan_data($this, $bulan_ym);
+		} catch (Throwable $e) {
+			log_message('error', 'AJAX verifikasi pecah satuan gagal: ' . $e->getMessage());
+			$this->output->set_status_header(500);
+			echo json_encode(array(
+				'ok' => false,
+				'message' => 'Verifikasi pecah satuan sementara tidak dapat dihitung.',
+			));
+			return;
+		}
 		if (empty($view_data['ok'])) {
 			echo json_encode($view_data);
 			return;
