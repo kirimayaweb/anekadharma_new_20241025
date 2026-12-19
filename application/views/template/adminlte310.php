@@ -29,7 +29,7 @@
 
 
   <!-- fixed column -->
-  <link rel="stylesheet" href="https://cdn.datatables.net/fixedcolumns/4.2.1/css/fixedColumns.bootstrap5.min.css">
+  <link rel="stylesheet" href="<?php echo base_url() ?>assets/AdminLTE310/plugins/datatables-fixedcolumns/css/fixedColumns.bootstrap4.min.css">
   <!-- end of fixed column -->
 
   <!-- SELECT2 && DATEPICKER -->
@@ -995,7 +995,7 @@
   <!-- <script src="<?php echo base_url() ?>assets/AdminLTE310/plugins/jquery/jquery.min.js"></script> -->
 
   <!-- JAQUERY CHAIN COMBOBOX -->
-  <script type="text/javascript" src="https://cdnjs.cloudflare.com/ajax/libs/jquery/2.2.3/jquery.min.js"></script>
+  <script type="text/javascript" src="<?php echo base_url();?>assets/offline-vendor/jquery/3.5.1/jquery.min.js"></script>
   <!-- END OF JAQUERY CHAIN COMBOBOX -->
 
 
@@ -1033,7 +1033,7 @@
 
 
   <!-- fixed column -->
-  <script src="https://cdn.datatables.net/fixedcolumns/4.2.1/js/dataTables.fixedColumns.min.js"></script>
+  <script src="<?php echo base_url() ?>assets/AdminLTE310/plugins/datatables-fixedcolumns/js/dataTables.fixedColumns.min.js"></script>
   <!-- end of fixed column -->
 
 
