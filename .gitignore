@@ -5,3 +5,8 @@ DARI MAS MIKO/
 DARI MBAK CICIK/
 DARI MBAK ENI/
 DARI MBAK INDAH/
+
+/application/cache/login_rl_*.json
+/application/cache/sessions/*
+!/application/cache/sessions/.htaccess
+!/application/cache/sessions/index.html
