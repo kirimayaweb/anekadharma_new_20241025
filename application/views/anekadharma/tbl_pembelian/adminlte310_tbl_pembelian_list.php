@@ -1906,6 +1906,15 @@
         }
     });
 
+    $(document).on('click', '#pembelian-main-tabs a[data-toggle="tab"]', function() {
+        var href = $(this).attr('href') || '';
+        if (href.indexOf('#') === 0) {
+            if (window.history && window.history.replaceState) {
+                window.history.replaceState(null, '', window.location.pathname + window.location.search + href);
+            }
+        }
+    });
+
     $(document).on('click', '.kode-barang-edit', function() {
         var $button = $(this);
         var nama = $button.attr('data-nama');
@@ -2023,7 +2032,13 @@
     });
 
     var restoreTabKey = localStorage.getItem('pembelianKodeBarangFocus');
-    if (restoreTabKey) {
+    var requestedHash = window.location.hash || '';
+    if (requestedHash === '#tab-kode-barang') {
+        setTimeout(function() {
+            $('#tab-kode-barang-link').tab('show');
+            loadKodeBarangTable();
+        }, 100);
+    } else if (restoreTabKey) {
         setTimeout(function() {
             $('#tab-kode-barang-link').tab('show');
             loadKodeBarangTable();

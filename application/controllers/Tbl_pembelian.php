@@ -184,17 +184,21 @@ class Tbl_pembelian extends CI_Controller
 			'total_record' => 0,
 			'last_calculated_at' => '',
 		);
-		$this->_ensure_rekap_kode_barang_table();
-		$rekap_row = $this->db->select(
-			'jumlah_sudah_kode, jumlah_belum_kode, total_record, last_calculated_at'
-		)->where('id', 1)->limit(1)->get('rekap_kode_barang')->row();
-		if ($rekap_row) {
-			$rekap_kode_barang = array(
-				'jumlah_sudah_kode' => (int) $rekap_row->jumlah_sudah_kode,
-				'jumlah_belum_kode' => (int) $rekap_row->jumlah_belum_kode,
-				'total_record' => (int) $rekap_row->total_record,
-				'last_calculated_at' => (string) $rekap_row->last_calculated_at,
-			);
+		try {
+			$this->_ensure_rekap_kode_barang_table();
+			$rekap_row = $this->db->select(
+				'jumlah_sudah_kode, jumlah_belum_kode, total_record, last_calculated_at'
+			)->where('id', 1)->limit(1)->get('rekap_kode_barang')->row();
+			if ($rekap_row) {
+				$rekap_kode_barang = array(
+					'jumlah_sudah_kode' => (int) $rekap_row->jumlah_sudah_kode,
+					'jumlah_belum_kode' => (int) $rekap_row->jumlah_belum_kode,
+					'total_record' => (int) $rekap_row->total_record,
+					'last_calculated_at' => (string) $rekap_row->last_calculated_at,
+				);
+			}
+		} catch (Throwable $e) {
+			log_message('error', 'Ringkasan kode barang gagal dimuat: ' . $e->getMessage());
 		}
 
 		return array(
@@ -3809,13 +3813,38 @@ class Tbl_pembelian extends CI_Controller
 			return;
 		}
 
-		$items = $this->_build_daftar_kode_barang_rows();
-		$summary = $this->_refresh_rekap_kode_barang();
-		echo json_encode(array(
-			'success' => true,
-			'data' => $items,
-			'summary' => $summary,
-		));
+		try {
+			$items = $this->_build_daftar_kode_barang_rows();
+			$summary = array(
+				'sudah' => 0,
+				'belum' => count($items),
+				'total' => count($items),
+				'last_calculated_at' => date('Y-m-d H:i:s'),
+			);
+			try {
+				$summary = $this->_refresh_rekap_kode_barang();
+			} catch (Throwable $summary_error) {
+				log_message('error', 'Ringkasan rekap kode barang gagal diperbarui: ' . $summary_error->getMessage());
+				foreach ($items as $item) {
+					if (trim((string) $item['kode_barang']) !== '') {
+						$summary['sudah']++;
+					}
+				}
+				$summary['belum'] = $summary['total'] - $summary['sudah'];
+			}
+			echo json_encode(array(
+				'success' => true,
+				'data' => $items,
+				'summary' => $summary,
+			));
+		} catch (Throwable $e) {
+			log_message('error', 'Daftar kode barang gagal dimuat: ' . $e->getMessage());
+			$this->output->set_status_header(500);
+			echo json_encode(array(
+				'success' => false,
+				'message' => 'Data kode barang tidak dapat dihitung. Silakan muat ulang halaman.',
+			));
+		}
 	}
 
 	public function update_kode_barang_list_ajax()
