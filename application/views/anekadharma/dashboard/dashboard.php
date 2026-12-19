@@ -455,11 +455,11 @@
                                 $month.add($year).on('change', function() {
                                     refreshChart(false);
                                 });
-                                window.addEventListener('load', function() {
-                                    window.setTimeout(function() {
-                                        refreshChart(false);
-                                    }, 800);
-                                }, { once: true });
+                                // Proses data segera setelah dashboard siap. Jangan menunggu window.load
+                                // karena resource eksternal yang lambat dapat menahan seluruh data.
+                                window.setTimeout(function() {
+                                    refreshChart(false);
+                                }, 50);
                             })(jQuery);
                         </script>
                     <?php } ?>
@@ -1307,17 +1307,17 @@
             });
         }
 
-        window.addEventListener('load', function() {
-            window.setTimeout(function() {
-                loadDashboardLazySection('laba_rugi', '#dashboard-lazy-labarugi');
-                window.setTimeout(function() {
-                    loadDashboardLazySection('neraca', '#dashboard-lazy-neraca');
-                }, 500);
-                window.setTimeout(function() {
-                    loadDashboardLazySection('jurnal_kas', '#dashboard-lazy-jurnal-kas');
-                }, 1000);
-            }, 1200);
-        }, { once: true });
+        // Mulai muat data segera setelah DOM/$(document).ready siap, dengan jeda
+        // kecil agar HTML, CSS, dan Chart dapat dirender dulu di perangkat mobile.
+        window.setTimeout(function() {
+            loadDashboardLazySection('laba_rugi', '#dashboard-lazy-labarugi');
+        }, 100);
+        window.setTimeout(function() {
+            loadDashboardLazySection('neraca', '#dashboard-lazy-neraca');
+        }, 300);
+        window.setTimeout(function() {
+            loadDashboardLazySection('jurnal_kas', '#dashboard-lazy-jurnal-kas');
+        }, 500);
 
         $(document).on('click', '.dashboard-dt-btn-publish, .dashboard-dt-btn-cancel-publish', function(e) {
             e.preventDefault();
