@@ -53,12 +53,20 @@
  *
  * NOTE: If you change these, also change the error_reporting() code below
  */
-	define('ENVIRONMENT', isset($_SERVER['CI_ENV']) ? $_SERVER['CI_ENV'] : 'development');
+	$ci_environment = isset($_SERVER['CI_ENV']) ? strtolower(trim((string) $_SERVER['CI_ENV'])) : '';
+	if ($ci_environment === '') {
+		$request_host = isset($_SERVER['HTTP_HOST']) ? strtolower(trim((string) $_SERVER['HTTP_HOST'])) : '';
+		$request_host = preg_replace('/:\d+$/', '', $request_host);
+		$ci_environment = in_array($request_host, array('anekadharma.my.id', 'www.anekadharma.my.id'), true)
+			? 'production'
+			: 'development';
+	}
+	define('ENVIRONMENT', $ci_environment);
 
 /*
  * Harden native PHP session settings before CodeIgniter starts the session.
  */
-if (PHP_SESSION_ACTIVE !== session_status() && function_exists('ini_set')) {
+if (PHP_SESSION_ACTIVE !== session_status() && function_exists('ini_set') && !headers_sent()) {
 	ini_set('session.use_strict_mode', '1');
 	ini_set('session.use_only_cookies', '1');
 	ini_set('session.cookie_httponly', '1');
@@ -85,7 +93,7 @@ if (PHP_SESSION_ACTIVE !== session_status() && function_exists('ini_set')) {
 switch (ENVIRONMENT)
 {
 	case 'development':
-		error_reporting(-1);
+		error_reporting(E_ALL & ~E_DEPRECATED & ~E_USER_DEPRECATED);
 		ini_set('display_errors', 1);
 	break;
 
