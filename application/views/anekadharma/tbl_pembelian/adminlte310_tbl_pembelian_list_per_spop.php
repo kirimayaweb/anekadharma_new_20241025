@@ -164,7 +164,7 @@
                                         ?>
                                             <td><?php echo ++$start ?></td>
                                             <td><?php
-                                                // echo date("d M Y", strtotime($list_data->tgl_po)); 
+                                                // echo date("d M Y", strtotime($list_data->tgl_po));
                                                 echo anchor(site_url('tbl_pembelian/update_per_spop/' . $list_data->id), '<i class="fa fa-pencil-square-o" aria-hidden="true">UBAH</i>', 'class="btn btn-warning btn-xs"');
 
                                                 echo anchor(site_url('tbl_pembelian/delete_per_spop/' . $list_data->id), '<i class="fa fa-pencil-square-o" aria-hidden="true">HAPUS</i>', 'class="btn btn-danger btn-xs"');
@@ -311,7 +311,7 @@
     }
 </style>
 
-<script src="<?php echo base_url();?>assets/offline-vendor/jquery/3.5.1/jquery.js"></script>
+
 <script src="<?php echo base_url();?>assets/offline-vendor/datatables/1.11.4/js/jquery.dataTables.min.js"></script>
 <script>
     $(document).ready(function() {

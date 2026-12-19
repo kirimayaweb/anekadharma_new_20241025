@@ -11,7 +11,7 @@
             <?php echo anchor(site_url('menu/pdf'), '<i class="fa fa-file-pdf-o"></i> PDF', 'class="btn btn-primary btn-sm"'); ?></h3>
         </div><!-- /.box-header -->
         <div class='box-body'>
-          
+
 
 
         <!-- ----------table -->
@@ -20,7 +20,7 @@
         <div class="box box-warning box-solid">
 
             <div class="col-md-12">
-                   
+
                     <div class="row">
                         <div class="col-6">
                             <div class="card card-primary">
@@ -42,7 +42,7 @@
                                                         ?>
 
                                                         <!-- <label for="konsumen_nama">Unit </label> -->
-                                                       
+
 
                                                     </div>
                                                     <div class="col-3" text-align="right">
@@ -249,7 +249,7 @@
 
 
 
-          <script src="<?php echo base_url('assets/js/jquery-1.11.2.min.js') ?>"></script>
+          
           <script src="<?php echo base_url('assets/datatables/jquery.dataTables.js') ?>"></script>
           <script src="<?php echo base_url('assets/datatables/dataTables.bootstrap.js') ?>"></script>
           <script type="text/javascript">
@@ -278,7 +278,7 @@
     }
 </style>
 
-<script src="<?php echo base_url();?>assets/offline-vendor/jquery/3.5.1/jquery.js"></script>
+
 <script src="<?php echo base_url();?>assets/offline-vendor/datatables/1.11.4/js/jquery.dataTables.min.js"></script>
 <script>
     $(document).ready(function() {

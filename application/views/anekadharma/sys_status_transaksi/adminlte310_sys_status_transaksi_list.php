@@ -33,10 +33,10 @@
                                 <div class="row">
                                     <div class="col-12">
                                         <div class="col-12" text-align="center"> <strong>DATA STATUS TRANSAKSI</strong></div>
-                                        <?php echo anchor(site_url('Sys_status_transaksi/create'), 'Tambah Status Baru', 'class="btn btn-danger"'); 
+                                        <?php echo anchor(site_url('Sys_status_transaksi/create'), 'Tambah Status Baru', 'class="btn btn-danger"');
                                         ?>
                                     </div>
-                                    
+
                                 </div>
                             </div>
 
@@ -66,7 +66,7 @@
                                                 <div class="row">
                                                     <!-- <div class="col-1"></div> -->
                                                     <div class="col-6">
-                                                        <?php //echo anchor(site_url('Sys_unit_produk/create_unit/'.$uuid_unit_selected), 'Input Hasil / Produk Unit: ' . $nama_unit, 'class="btn btn-success"'); 
+                                                        <?php //echo anchor(site_url('Sys_unit_produk/create_unit/'.$uuid_unit_selected), 'Input Hasil / Produk Unit: ' . $nama_unit, 'class="btn btn-success"');
                                                         ?>
                                                     </div>
                                                 </div>
@@ -77,7 +77,7 @@
                                                             <th style="text-align:center" width="80px">No</th>
                                                             <!-- <th>Uuid Gudang</th> -->
                                                             <th>Status</th>
-                                                            
+
 
                                                         </tr>
                                                     </thead>
@@ -89,7 +89,7 @@
                                                         ?>
                                                             <tr>
                                                                 <td style="text-align:center"><?php echo ++$start ?></td>
-                                                                <!-- <td style="text-align:center"><?php //echo $list_data->uuid_gudang 
+                                                                <!-- <td style="text-align:center"><?php //echo $list_data->uuid_gudang
                                                                                                     ?></td> -->
                                                                 <td style="text-align:left"><?php echo $list_data->status ?> </td>
 
@@ -155,7 +155,7 @@
     }
 </style>
 
-<script src="<?php echo base_url();?>assets/offline-vendor/jquery/3.5.1/jquery.js"></script>
+
 <script src="<?php echo base_url();?>assets/offline-vendor/datatables/1.11.4/js/jquery.dataTables.min.js"></script>
 <script>
     $(document).ready(function() {

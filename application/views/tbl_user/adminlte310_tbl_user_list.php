@@ -33,12 +33,12 @@
                                 <div class="col-8 card-title">
 
                                     <!-- <h3 class="card-title"> -->
-                                    DATA USER 
+                                    DATA USER
                                     <!-- </h3> -->
                                 </div>
                                 <div class="col-2 card-title">
 
-                                    
+
                                 </div>
                                 <!-- <div class="col-md-2  card-title"></div> -->
                                 <div class="col-2  card-title">
@@ -62,7 +62,7 @@
 
                     <!-- <div class="row"> -->
 
-                    
+
 
 
                     <!-- </div> -->
@@ -82,7 +82,7 @@
                         <!-- <div class="card-header"> -->
                         <!-- <div class="row"> -->
                         <div class="card-body">
-                           
+
                            <!-- <table id="dttable1" class="display nowrap" style="width:100%"> -->
                            <table id="exampleFreeze" class="display nowrap" style="width:100%">
                                 <tr>
@@ -96,7 +96,7 @@
                                     <th>Email</th>
                                     <!-- <th>Password</th>
                                     <th>Images</th> -->
-                                    
+
                                     <th>Is Aktif</th>
 
                                 </tr><?php
@@ -104,7 +104,7 @@
                                             if ($tbl_user->email == "iwanesia.id@gmail.com" or $tbl_user->email == "iwanesia.manager@gmail.com") {
                                             } elseif(($tbl_user->id_user_level==99) and  ($this->session->userdata('id_user_level')<>99) ){
                                             } elseif(($tbl_user->id_user_level==1) and  ($this->session->userdata('id_user_level')==1) and ($tbl_user->email <> $this->session->userdata('email')) ){
-                                            
+
                                             }else{
                                             ?>
 
@@ -119,13 +119,13 @@
                                                     // echo anchor(site_url('tbl_user/delete/' . $tbl_user->id_users), '<i class="fa fa-trash-o" aria-hidden="true">HAPUS USER</i>', 'class="btn btn-danger btn-sm" Delete', 'onclick="javasciprt: return confirm(\'Are You Sure ?\')"');
                                                     ?>
                                                 </td>
-                                                
-                                                <!-- <td><?php //echo $tbl_user->uuid_users 
+
+                                                <!-- <td><?php //echo $tbl_user->uuid_users
                                                             ?></td> -->
                                                 <!-- <td><?php //echo $tbl_user->date_input ?></td> -->
-                                                
+
                                                 <td>
-                                                    <?php 
+                                                    <?php
                                                         // echo $tbl_user->id_user_level;
                                                         print_r($this->Auto_load_model->get_level_name($tbl_user->id_user_level)->nama_level);
                                                     ?>
@@ -136,7 +136,7 @@
                                                 <td><?php echo $tbl_user->email ?></td>
                                                 <!-- <td><?php //echo $tbl_user->password ?></td> -->
                                                 <!-- <td><?php //echo $tbl_user->images ?></td> -->
-                                                
+
                                                 <td><?php echo $tbl_user->is_aktif ?></td>
 
                                             </tr>
@@ -183,7 +183,7 @@
 
 
 
-<script src="https://code.jquery.com/jquery-3.5.1.js"></script>
+
 <script src="https://cdn.datatables.net/1.11.4/js/jquery.dataTables.min.js"></script>
 <script>
     $(document).ready(function() {

@@ -67,7 +67,7 @@
                             //                                         '<i class="fa fa-file-excel-o" aria-hidden="true"></i> Export Ms Excel, REKAP CETAK :' .
                             //                                             $tingkat_selected . ' Tahun : ' . $_SESSION['thn_selected'] . ' Semester :' . $_SESSION['semester_selected'],
                             //                                         'class="btn btn-success btn-sm"'
-                            //                                     ); 
+                            //                                     );
                             ?>
                         </div>
                         <div class="col-2" align="left">
@@ -77,19 +77,19 @@
                         </div>
                         <div class="col-2" align="right">
                             <?php
-                            // echo anchor(site_url('Trans_cetakinput/create_setting'), '<i class="fa fa-file-excel-o" aria-hidden="true"></i> PO Cetak', 'class="btn btn-success btn-sm"'); 
+                            // echo anchor(site_url('Trans_cetakinput/create_setting'), '<i class="fa fa-file-excel-o" aria-hidden="true"></i> PO Cetak', 'class="btn btn-success btn-sm"');
                             ?>
                         </div>
                         <div class="col-2" align="left">
                             <?php
-                            // echo anchor(site_url('Trans_cetakinput/create_setting'), '<i class="fa fa-file-word-o" aria-hidden="true"></i> Finishing', 'class="btn btn-primary btn-sm"'); 
+                            // echo anchor(site_url('Trans_cetakinput/create_setting'), '<i class="fa fa-file-word-o" aria-hidden="true"></i> Finishing', 'class="btn btn-primary btn-sm"');
                             ?>
                         </div>
                         <div class="col-4"></div>
 
                     </div>
 
-                    
+
                     <hr>
 
                     <!-- LOOPING TABEL MAPEL , MAPEL BERDASARKAN TINGKAT & TAHUN & SEMESTER-->
@@ -110,7 +110,7 @@
                                 // print_r($_SESSION['thn_selected']);
                                 // print_r("<br/>");
 
-                                
+
 
                                 // print_r($x_tahun_session);
 
@@ -121,8 +121,8 @@
 
                         <!-- <form action="<?php //echo base_url('index.php/Trans_penjualan/update_harga_from_laporan_dynamic/' . $uuid_sales_selected . '/' . $data_penjualan_list->level_tingkat . '/' . $data_penjualan_list->status . '/' . $data_penjualan_list->title_jumlah_halaman); ?>" method="post"> -->
                         <form id="update_data" action="<?php echo base_url('index.php/Trans_penjualan/update_harga_from_laporan_dynamic/'.$uuid_sales_selected); ?>" method="post">
-                            
-                            <table class='table table-bordered>'> 
+
+                            <table class='table table-bordered>'>
 
                                 <div class="card-header">
                                     <tr>
@@ -148,29 +148,29 @@
 
                                                 // print_r($this->db->query($sql)->result());
                                             foreach ($this->db->query($sql)->result() as $m) {
-                                                
+
                                                 $this->db->where('tingkat_pesanan', $m->tingkat);
                                                 $this->db->group_by('tingkat_pesanan');
                                                 $this->db->group_by('jumlah_halaman_pesanan');
                                                 $this->db->order_by("tingkat_pesanan", "ASC");
                                                 $this->db->order_by("jumlah_halaman_pesanan", "ASC");
-                                                $get_data_persales_per_tingkat = $this->db->get('trans_penjualan_detail'); 
-                                                
+                                                $get_data_persales_per_tingkat = $this->db->get('trans_penjualan_detail');
+
                                                 // print_r($m->tingkat);
                                                 // print_r("<br/>");
                                                         // ====================  BARU  ==============================================
 
                                                         //LOOPING UNTUK TINGKAT ==> BARU ( SEMUA JMLH HALAMAN )
-                                                        foreach ($get_data_persales_per_tingkat->result() as $get_data_persales_per_tingkat_list) { 
-                                                                    
+                                                        foreach ($get_data_persales_per_tingkat->result() as $get_data_persales_per_tingkat_list) {
+
                                                                     $get_tingkat=$m->tingkat;
                                                                     $get_tingkat_baru=$m->tingkat . " BARU";
                                                                     $get_tingkat_baru_input_harga=$m->tingkat . "_BARU_HARGA";
                                                                     $get_tingkat_jmlh_halaman=$get_data_persales_per_tingkat_list->jumlah_halaman_pesanan;
-        
+
                                                                     // // $get_tingkat_lama=$m->tingkat . " LAMA";
                                                                     // // $get_tingkat_lama_input_harga=$m->tingkat . "_LAMA_HARGA";
-                                                                    
+
 
                                                                     // print_r($get_tingkat_baru);
                                                                     // print_r("<br/>");
@@ -179,41 +179,41 @@
                                                                     // print_r("<br/>");
 
                                                             ?>
-        
+
                                                             <!-- BARU -->
                                                             <tr>
-                                                                <td align="center"><?php  
+                                                                <td align="center"><?php
                                                                     $get_urutan_kelompok=++$start;
                                                                     echo $get_urutan_kelompok;  ?></td>
                                                                 <td align="left">
-                                                                    <?php 
-                                                                        echo $get_tingkat_baru; 
-                                                                
+                                                                    <?php
+                                                                        echo $get_tingkat_baru;
+
                                                                         // $get_urutan_kelompok = ++$jumlah_kelompok;
-                                                                        
-                                                                    ?> 
+
+                                                                    ?>
                                                                 </td>
                                                                 <td align="center"><?php echo $get_tingkat_jmlh_halaman; ?></td>
-        
-        
-        
+
+
+
                                                                 <td align="right" style="color:red;">
-                                                                    <?php 
+                                                                    <?php
 
 
 
 
                                                                     // BARU // BARU  =========================================   64   ====================================
-                                                        
+
                                                                     $tingkat_BARU = $m->tingkat . " BARU";
-                                                                
+
                                                                     //PENJUALAN Gabungan + looping DOWNLINE
                                                                         // get uuid downline
 
                                                                         // looping semua uuid downline
 
                                                                     $get_data_penjualan_by_sales_baru = $this->Trans_penjualan_detail_model->total_penjualan_by_uuid_sales_by_tingkat_BARU($uuid_sales_selected, $m->tingkat,$get_data_persales_per_tingkat_list->jumlah_halaman_pesanan);
-                                                                    
+
                                                                     $Total_penjualan = $get_data_penjualan_by_sales_baru->penjualan;
 
                                                                     //Get data downline , loop
@@ -221,7 +221,7 @@
                                                                     // query chek uuid downline
                                                                     $this->db->where('uuid_sales_rekomendasi', $uuid_sales_selected);
                                                                     $data_downline = $this->db->get('tbl_sales');
-                                                                    
+
                                                                     if ($data_downline->num_rows() > 0) {
 
                                                                         foreach ($data_downline->result() as $data_downline_list) {
@@ -233,24 +233,24 @@
                                                                             $Total_penjualan = $Total_penjualan + $get_data_penjualan_by_sales_downline->penjualan;
 
                                                                         }
-                                                            
+
                                                                     }
 
                                                                     $get_data_penjualan_by_sales_baru_harga_satuan = $this->Trans_penjualan_detail_model->total_penjualan_by_uuid_sales_by_tingkat_BARU_harga_satuan($uuid_sales_selected, $m->tingkat,$get_data_persales_per_tingkat_list->jumlah_halaman_pesanan);
-                                                                
-                                                                                                                                    
+
+
                                                                     ?>
-                                                                        <input type="text" class="form-control uang" name="jmlh_penjualan_<?php echo $get_urutan_kelompok; ?>" id="jmlh_penjualan_<?php echo $get_urutan_kelompok; ?>" placeholder="" value="<?php 
-                                                                        // print_r($Total_penjualan); 
+                                                                        <input type="text" class="form-control uang" name="jmlh_penjualan_<?php echo $get_urutan_kelompok; ?>" id="jmlh_penjualan_<?php echo $get_urutan_kelompok; ?>" placeholder="" value="<?php
+                                                                        // print_r($Total_penjualan);
                                                                         if(!empty($Total_penjualan)){
-                                                                            print_r($Total_penjualan); 
+                                                                            print_r($Total_penjualan);
                                                                         }else{
                                                                             print_r("");
                                                                         }
                                                                         ?>" style="font-size:0.9vw;font-weight: bold" disabled />
-            
+
                                                                 </td>
-        
+
 
                                                                 <?php
                                                                     // print_r($Total_penjualan);
@@ -258,31 +258,31 @@
                                                                     // print_r("------");
                                                                     // print_r("<br/>");
                                                                 ?>
-                                                                
+
                                                                 <!-- //harga baru -->
                                                                 <td align="right">
-                                                                   
-                                                                    <input type="text" class="form-control uang" onkeyup="sum();" name="harga_penjualan_<?php echo $get_urutan_kelompok; ?>" id="harga_penjualan_<?php echo $get_urutan_kelompok; ?>" placeholder="" value="<?php 
+
+                                                                    <input type="text" class="form-control uang" onkeyup="sum();" name="harga_penjualan_<?php echo $get_urutan_kelompok; ?>" id="harga_penjualan_<?php echo $get_urutan_kelompok; ?>" placeholder="" value="<?php
 
                                                                     if(!empty($Total_penjualan)){
                                                                         if(!empty($get_data_penjualan_by_sales_baru_harga_satuan->harga_jual_pesanan)){
-                                                                            print_r($get_data_penjualan_by_sales_baru_harga_satuan->harga_jual_pesanan); 
+                                                                            print_r($get_data_penjualan_by_sales_baru_harga_satuan->harga_jual_pesanan);
                                                                         }else{
                                                                             print_r("");
                                                                         }
                                                                     }
                                                                     ?>" style="font-size:0.9vw;font-weight: bold" />
                                                                 </td>
-                                                                
+
                                                                 <!-- TOTAL PENJUALAN BARU -->
                                                                 <td align="right" style="color:red;">
-                                                                    <input type="text" class="form-control uang" name="total_penjualan_<?php echo $get_urutan_kelompok; ?>" id="total_penjualan_<?php echo $get_urutan_kelompok; ?>" placeholder="" value="<?php 
+                                                                    <input type="text" class="form-control uang" name="total_penjualan_<?php echo $get_urutan_kelompok; ?>" id="total_penjualan_<?php echo $get_urutan_kelompok; ?>" placeholder="" value="<?php
                                                                     if($Total_penjualan > 0 AND $get_data_penjualan_by_sales_baru_harga_satuan->harga_jual_pesanan > 0){
-                                                                        print_r($Total_penjualan*$get_data_penjualan_by_sales_baru_harga_satuan->harga_jual_pesanan); 
+                                                                        print_r($Total_penjualan*$get_data_penjualan_by_sales_baru_harga_satuan->harga_jual_pesanan);
                                                                     }else{
                                                                         print_r("0");
                                                                     }
-                                                                    
+
 
 
 
@@ -293,11 +293,11 @@
 
 
                                                                     ?>" style="font-size:0.9vw;font-weight: bold; align:right"  />
-        
+
                                                                 </td>
-                                                                
+
                                                             </tr>
-        
+
                                                             <!-- PESAN WA BARU -->
                                                             <?php
                                                                 if ($Total_penjualan >= 1) {
@@ -315,66 +315,66 @@
 
                                                         //LOOPING UNTUK TINGKAT ==> LAMA ( SEMUA JMLH HALAMAN )
                                                         foreach ($get_data_persales_per_tingkat->result() as $get_data_persales_per_tingkat_list) {
-                                                                    $get_tingkat_jmlh_halaman=$get_data_persales_per_tingkat_list->jumlah_halaman_pesanan;        
+                                                                    $get_tingkat_jmlh_halaman=$get_data_persales_per_tingkat_list->jumlah_halaman_pesanan;
                                                                     $get_tingkat_lama=$m->tingkat . " LAMA";
                                                                     $get_tingkat_lama_input_harga=$m->tingkat . "_LAMA_HARGA";
-                                                                    
+
                                                                     // print_r($get_tingkat_lama);
                                                                     // print_r("<br/>");
                                                                     // print_r($get_data_persales_per_tingkat_list->jumlah_halaman_pesanan);
                                                                     // print_r("<br/>");
-                                                                   
+
                                                             ?>
-        
+
                                                             <!-- LAMA -->
                                                             <tr>
-                                                                <td align="center"><?php 
+                                                                <td align="center"><?php
                                                                     $get_urutan_kelompok = ++$start;
-                                                                    echo $get_urutan_kelompok; 
+                                                                    echo $get_urutan_kelompok;
                                                                 ?></td>
                                                                 <td align="left"><?php echo $get_tingkat_lama; ?> </td>
-                                                                <td align="center"><?php echo $get_tingkat_jmlh_halaman; ?></td>        
+                                                                <td align="center"><?php echo $get_tingkat_jmlh_halaman; ?></td>
                                                                 <td align="right" style="color:red;">
-                                                                    <?php 
-                                                                        
+                                                                    <?php
+
                                                                         $get_data_penjualan_by_sales_lama = $this->Trans_penjualan_detail_model->total_penjualan_by_uuid_sales_by_tingkat_LAMA($uuid_sales_selected, $m->tingkat,$get_data_persales_per_tingkat_list->jumlah_halaman_pesanan);
 
 
                                                                         $Total_penjualan_lama = $get_data_penjualan_by_sales_lama->penjualan;
 
                                                                         //Get data downline , loop
-    
+
                                                                         // query chek uuid downline
                                                                         $this->db->where('uuid_sales_rekomendasi', $uuid_sales_selected);
                                                                         $data_downline = $this->db->get('tbl_sales');
-                                                                        
+
                                                                         if ($data_downline->num_rows() > 0) {
-    
+
                                                                             foreach ($data_downline->result() as $data_downline_list) {
                                                                                 // print_r($data_downline_list->uuid_sales);
                                                                                 // print_r("<br/>");
-    
+
                                                                                 $get_data_penjualan_by_sales_lama = $this->Trans_penjualan_detail_model->total_penjualan_by_uuid_sales_by_tingkat_LAMA($data_downline_list->uuid_sales, $m->tingkat,$get_data_persales_per_tingkat_list->jumlah_halaman_pesanan);
-    
+
                                                                                 $Total_penjualan_lama = $Total_penjualan_lama + $get_data_penjualan_by_sales_lama->penjualan;
-    
+
                                                                             }
-                                                                
+
                                                                         }
 
 
 
                                                                         $get_data_penjualan_by_sales_lama_harga_satuan = $this->Trans_penjualan_detail_model->total_penjualan_by_uuid_sales_by_tingkat_LAMA_harga_satuan($uuid_sales_selected, $m->tingkat,$get_data_persales_per_tingkat_list->jumlah_halaman_pesanan);
                                                                     ?>
-                                                                        
+
                                                                     <!-- PENJUALAN EKSEMPLAR -->
                                                                         <input type="text" class="form-control uang" name="jmlh_penjualan_<?php echo $get_urutan_kelompok; ?>" id="jmlh_penjualan_<?php echo $get_urutan_kelompok; ?>" placeholder="" value="<?php if(!empty($Total_penjualan_lama)){
-                                                                            print_r($Total_penjualan_lama); 
+                                                                            print_r($Total_penjualan_lama);
                                                                         }else{
                                                                             print_r("");
                                                                         } ?>" style="font-size:0.9vw;font-weight: bold" disabled />
                                                                 </td>
-        
+
                                                                 <?php
                                                                     // print_r($get_data_penjualan_by_sales_lama);
                                                                     // print_r("<br/>");
@@ -386,32 +386,32 @@
 
                                                                 <!-- Harga SATUAN lama -->
                                                                 <td align="right">
-                                                                    <input type="text" class="form-control uang" onkeyup="sum();" name="harga_penjualan_<?php echo $get_urutan_kelompok; ?>" id="harga_penjualan_<?php echo $get_urutan_kelompok; ?>" placeholder="" value="<?php 
+                                                                    <input type="text" class="form-control uang" onkeyup="sum();" name="harga_penjualan_<?php echo $get_urutan_kelompok; ?>" id="harga_penjualan_<?php echo $get_urutan_kelompok; ?>" placeholder="" value="<?php
                                                                         if(!empty($Total_penjualan_lama)){
                                                                             if(!empty($get_data_penjualan_by_sales_lama_harga_satuan->harga_jual_pesanan)){
-                                                                                print_r($get_data_penjualan_by_sales_lama_harga_satuan->harga_jual_pesanan); 
+                                                                                print_r($get_data_penjualan_by_sales_lama_harga_satuan->harga_jual_pesanan);
                                                                             }else{
                                                                                 print_r("");
                                                                             }
                                                                         } ?>" style="font-size:0.9vw;font-weight: bold" />
                                                                 </td>
-                                                                
+
                                                                 <!-- Total Harga -->
                                                                         <!-- total_penjualan_lama_ -->
                                                                 <td align="right" style="color:red;">
                                                                     <?php //print_r($Total_penjualan_lama*$get_harga_jual_lama); ?>
-                                                                    <input type="text" class="form-control uang" name="total_penjualan_<?php echo $get_urutan_kelompok; ?>" id="total_penjualan_<?php echo $get_urutan_kelompok; ?>" placeholder="" value="<?php 
+                                                                    <input type="text" class="form-control uang" name="total_penjualan_<?php echo $get_urutan_kelompok; ?>" id="total_penjualan_<?php echo $get_urutan_kelompok; ?>" placeholder="" value="<?php
                                                                     if( !empty($Total_penjualan_lama) AND !empty($get_data_penjualan_by_sales_lama_harga_satuan->harga_jual_pesanan)){
                                                                         print_r($Total_penjualan_lama*$get_data_penjualan_by_sales_lama_harga_satuan->harga_jual_pesanan);
                                                                     }else{
                                                                         print_r("0");
                                                                     }
-                                                                    ; 
+                                                                    ;
                                                                     ?>" style="font-size:0.9vw;font-weight: bold" />
                                                                 </td>
-                                                                
+
                                                             </tr>
-        
+
                                                               <!-- PESAN WA LAMA -->
                                                               <?php
                                                                 if ($Total_penjualan_lama >= 1) {
@@ -425,14 +425,14 @@
                                                                     }
                                                                 }
                                                                 // $x_pesan_penjualan = $x_pesan_penjualan . $pesan_penjualan;
-                                                           
+
                                                         }
 
                                             }
                                     ?>
                                     <tr>
-                                        <td width='10' align="center"> 
-                                        
+                                        <td width='10' align="center">
+
                                         <input type="hidden" class="form-control uang"  name="jumlah_start" id="jumlah_start" placeholder="" value="<?php print_r($start); ?>" style="font-size:0.9vw;font-weight: bold" />
 
                                         </td>
@@ -441,12 +441,12 @@
                                         <td width='20' align="center"></td>
                                         <td width='40' align="center">
                                             <button type="submit" class="btn btn-outline-warning btn-block btn-flat" disabled>
-                                                <i class="fa fa-book"></i> <?php echo "SIMPAN";//echo $button ?> 
+                                                <i class="fa fa-book"></i> <?php echo "SIMPAN";//echo $button ?>
                                             </button>
                                         </td>
                                         <td width='60' align="center"></td>
                                     </tr>
-                           
+
                             </table>
 
                         </form>
@@ -467,7 +467,7 @@
                         <!-- DATA RETUR -->
                         <div class="col-6">
 
-                            
+
                             <div class="card-body">
                                 RETUR
                                 <table id="returtable" class="table table-bordered table-striped">
@@ -508,7 +508,7 @@
                                                     <?php
                                                     // echo "<strong>" . nominal($data_retur_list->exemplar_retur * $data_retur_list->harga_jual_pesanan) . "</strong>";
                                                     echo "<strong>" . nominal($value) . "</strong>";
-                                                    
+
                                                     // $x_harga_retur = $x_harga_retur + ($data_retur_list->exemplar_retur * $data_retur_list->harga_jual_pesanan);
                                                     // $x_detail_retur = $x_detail_retur . $start . ". Tgl. " . $DATE_DATA . " = " . nominal($data_retur_list->exemplar_retur * $data_retur_list->harga_jual_pesanan) . " \r\n ";
                                                     $x_harga_retur = $x_harga_retur + ($value);
@@ -517,7 +517,7 @@
                                                 </td>
 
 
-                                                
+
 
 
                                             </tr>
@@ -578,7 +578,7 @@
                                                     $x_detail_angsuran = $x_detail_angsuran . $start . ". Tgl. " . $DATE_DATA_ANGSURAN . " = " . nominal($data_pembayaran_list->nominal_bayar) . "\r\n" ;
                                                     ?>
                                                 </td>
-                                                
+
 
 
                                             </tr>
@@ -725,7 +725,7 @@
 
 
 
-<script src="https://code.jquery.com/jquery-3.5.1.js"></script>
+
 <script src="https://cdn.datatables.net/1.11.4/js/jquery.dataTables.min.js"></script>
 <script>
     $(document).ready(function() {
@@ -755,7 +755,7 @@
 
 
 <script>
-	function sum() 
+	function sum()
 	{
 
 	    // $x=0;
@@ -787,14 +787,14 @@
             // $x_harga_penjualan_lama = "harga_penjualan_lama_" + i;
             // $x_jmlh_penjualan_lama = "jmlh_penjualan_lama_" + i;
             // $x_total_penjualan_lama = "total_penjualan_lama_" + i;
-            
+
             // var harga_penjualan_lama_Value = document.getElementById($x_harga_penjualan_lama).value.replace(/[^0-9]/g, '');
             // var jmlh_penjualan_lama_Value = document.getElementById($x_jmlh_penjualan_lama).value.replace(/[^0-9]/g, '');
 
             // var total_harga_per_kelompok_LAMA = parseInt(harga_penjualan_lama_Value) * parseInt(jmlh_penjualan_lama_Value) ;
             //         // alert(total_harga_per_kelompok);
             //         // alert("lanjut");
-            
+
 
             // if (!isNaN(total_harga_per_kelompok_LAMA)) {
             //         document.getElementById($x_total_penjualan_lama).value = total_harga_per_kelompok_LAMA;
@@ -805,7 +805,7 @@
 
         }
 
-    
+
 	}
 </script>
 

@@ -153,8 +153,8 @@ $data_RIWAYAT = $this->db->get('trans_pesan_jual_retur_riwayat')->result();
                                                     // if (!empty($_SESSION['level_sekolah_selected'])) {
                                                     if (!is_null($data_tingkat)) {
                                                     ?>
-                                                        <!-- <option value="<?php //echo $_SESSION['level_sekolah_selected']; 
-                                                                            ?>"><?php //echo $_SESSION['level_sekolah_selected']; 
+                                                        <!-- <option value="<?php //echo $_SESSION['level_sekolah_selected'];
+                                                                            ?>"><?php //echo $_SESSION['level_sekolah_selected'];
                                                                                 ?></option> -->
                                                         <option value="<?php echo $data_tingkat; ?>"><?php echo $data_tingkat; ?></option>
                                                     <?php
@@ -215,7 +215,7 @@ $data_RIWAYAT = $this->db->get('trans_pesan_jual_retur_riwayat')->result();
 
 
                                     <div class="col-sm-1 card-title">
-                                        <!-- <div class="col-12" align="left"><?php //echo anchor(site_url('tbl_sales/excel_riwayat_persales/' . $uuid_sales_PROCESS . '/' . $tingkat_selected_X . '/' . $jenis_data_selected_PROCESS), '<i class="fa fa-file-excel-o" aria-hidden="true"></i> Cetak Excel', 'class="btn btn-success btn-sm"'); 
+                                        <!-- <div class="col-12" align="left"><?php //echo anchor(site_url('tbl_sales/excel_riwayat_persales/' . $uuid_sales_PROCESS . '/' . $tingkat_selected_X . '/' . $jenis_data_selected_PROCESS), '<i class="fa fa-file-excel-o" aria-hidden="true"></i> Cetak Excel', 'class="btn btn-success btn-sm"');
                                                                                 ?></div> -->
 
                                         <?php
@@ -285,18 +285,18 @@ $data_RIWAYAT = $this->db->get('trans_pesan_jual_retur_riwayat')->result();
                                             //    LAMA
 
                                             $sql = "SELECT trans_pesan_jual_retur_pivot_a.*,
-                                                    sys_cover_b.nama_cover as nama_cover,                            
-                                                    sys_cover_b.keterangan as keterangan_cover                            
-                                                    FROM trans_pesan_jual_retur_pivot trans_pesan_jual_retur_pivot_a 
+                                                    sys_cover_b.nama_cover as nama_cover,
+                                                    sys_cover_b.keterangan as keterangan_cover
+                                                    FROM trans_pesan_jual_retur_pivot trans_pesan_jual_retur_pivot_a
                                                     left join  sys_cover sys_cover_b ON sys_cover_b.uuid_cover = trans_pesan_jual_retur_pivot_a.uuid_cover
-                                            
-                                                    WHERE trans_pesan_jual_retur_pivot_a.uuid_sales = '$uuid_sales_PROCESS' 
+
+                                                    WHERE trans_pesan_jual_retur_pivot_a.uuid_sales = '$uuid_sales_PROCESS'
                                                     AND trans_pesan_jual_retur_pivot_a.tahun_pesanan = '$get_thn_selected'
-                                                    AND trans_pesan_jual_retur_pivot_a.semester_pesanan = '$get_semester_selected' 
-                                                    AND trans_pesan_jual_retur_pivot_a.tingkat_pesanan = '$data_tingkat' 
-                                                    AND trans_pesan_jual_retur_pivot_a.nama_process = '$proses_data' 
+                                                    AND trans_pesan_jual_retur_pivot_a.semester_pesanan = '$get_semester_selected'
+                                                    AND trans_pesan_jual_retur_pivot_a.tingkat_pesanan = '$data_tingkat'
+                                                    AND trans_pesan_jual_retur_pivot_a.nama_process = '$proses_data'
                                                     -- AND sys_cover_b.keterangan = '$keterangan_status_buku'
-                
+
                                                     ORDER BY trans_pesan_jual_retur_pivot_a.date_input ASC ";
 
                                             // print_r("sql LAMA");
@@ -310,18 +310,18 @@ $data_RIWAYAT = $this->db->get('trans_pesan_jual_retur_riwayat')->result();
 
                                             $sql = "SELECT trans_pesan_jual_retur_pivot_a.*,
                                                 sys_cover_b.nama_cover as nama_cover,
-                                                sys_cover_b.keterangan as keterangan_cover                            
-                                                
-                                                FROM trans_pesan_jual_retur_pivot trans_pesan_jual_retur_pivot_a 
+                                                sys_cover_b.keterangan as keterangan_cover
+
+                                                FROM trans_pesan_jual_retur_pivot trans_pesan_jual_retur_pivot_a
                                                 left join  sys_cover sys_cover_b ON sys_cover_b.uuid_cover = trans_pesan_jual_retur_pivot_a.uuid_cover
-                                        
-                                                WHERE trans_pesan_jual_retur_pivot_a.uuid_sales = '$uuid_sales_PROCESS' 
+
+                                                WHERE trans_pesan_jual_retur_pivot_a.uuid_sales = '$uuid_sales_PROCESS'
                                                 AND trans_pesan_jual_retur_pivot_a.tahun_pesanan = '$get_thn_selected'
-                                                AND trans_pesan_jual_retur_pivot_a.semester_pesanan = '$get_semester_selected' 
-                                                AND trans_pesan_jual_retur_pivot_a.tingkat_pesanan = '$data_tingkat' 
-                                                AND trans_pesan_jual_retur_pivot_a.nama_process = '$proses_data' 
+                                                AND trans_pesan_jual_retur_pivot_a.semester_pesanan = '$get_semester_selected'
+                                                AND trans_pesan_jual_retur_pivot_a.tingkat_pesanan = '$data_tingkat'
+                                                AND trans_pesan_jual_retur_pivot_a.nama_process = '$proses_data'
                                                 -- AND sys_cover_b.keterangan <> '$keterangan_status_buku'
-            
+
                                                 ORDER BY trans_pesan_jual_retur_pivot_a.date_input ASC ";
 
                                             // print_r("sql BARU 1");
@@ -336,18 +336,18 @@ $data_RIWAYAT = $this->db->get('trans_pesan_jual_retur_riwayat')->result();
 
                                         $sql = "SELECT trans_pesan_jual_retur_pivot_a.*,
                                             sys_cover_b.nama_cover as nama_cover,
-                                            sys_cover_b.keterangan as keterangan_cover                            
-                                            
-                                            FROM trans_pesan_jual_retur_pivot trans_pesan_jual_retur_pivot_a 
+                                            sys_cover_b.keterangan as keterangan_cover
+
+                                            FROM trans_pesan_jual_retur_pivot trans_pesan_jual_retur_pivot_a
                                             left join  sys_cover sys_cover_b ON sys_cover_b.uuid_cover = trans_pesan_jual_retur_pivot_a.uuid_cover
-                                    
-                                            WHERE trans_pesan_jual_retur_pivot_a.uuid_sales = '$uuid_sales_PROCESS' 
+
+                                            WHERE trans_pesan_jual_retur_pivot_a.uuid_sales = '$uuid_sales_PROCESS'
                                             AND trans_pesan_jual_retur_pivot_a.tahun_pesanan = '$get_thn_selected'
-                                            AND trans_pesan_jual_retur_pivot_a.semester_pesanan = '$get_semester_selected' 
-                                            AND trans_pesan_jual_retur_pivot_a.tingkat_pesanan = '$data_tingkat' 
-                                            AND trans_pesan_jual_retur_pivot_a.nama_process = '$proses_data' 
+                                            AND trans_pesan_jual_retur_pivot_a.semester_pesanan = '$get_semester_selected'
+                                            AND trans_pesan_jual_retur_pivot_a.tingkat_pesanan = '$data_tingkat'
+                                            AND trans_pesan_jual_retur_pivot_a.nama_process = '$proses_data'
                                             -- AND sys_cover_b.keterangan <> '$keterangan_status_buku'
-        
+
                                             ORDER BY trans_pesan_jual_retur_pivot_a.date_input ASC ";
 
                                         // print_r("sql BARU 2");
@@ -414,18 +414,18 @@ $data_RIWAYAT = $this->db->get('trans_pesan_jual_retur_riwayat')->result();
                                             //    LAMA
 
                                             $sql = "SELECT trans_pesan_jual_retur_pivot_a.*,
-                                                        sys_cover_b.nama_cover as nama_cover,                            
-                                                        sys_cover_b.keterangan as keterangan                            
-                                                        FROM trans_pesan_jual_retur_pivot trans_pesan_jual_retur_pivot_a 
+                                                        sys_cover_b.nama_cover as nama_cover,
+                                                        sys_cover_b.keterangan as keterangan
+                                                        FROM trans_pesan_jual_retur_pivot trans_pesan_jual_retur_pivot_a
                                                         left join  sys_cover sys_cover_b ON sys_cover_b.uuid_cover = trans_pesan_jual_retur_pivot_a.uuid_cover
-                                                
-                                                        WHERE trans_pesan_jual_retur_pivot_a.uuid_sales = '$uuid_sales_PROCESS' 
+
+                                                        WHERE trans_pesan_jual_retur_pivot_a.uuid_sales = '$uuid_sales_PROCESS'
                                                         AND trans_pesan_jual_retur_pivot_a.tahun_pesanan = '$get_thn_selected'
-                                                        AND trans_pesan_jual_retur_pivot_a.semester_pesanan = '$get_semester_selected' 
-                                                        AND trans_pesan_jual_retur_pivot_a.tingkat_pesanan = '$data_tingkat' 
-                                                        AND trans_pesan_jual_retur_pivot_a.nama_process = '$proses_data' 
+                                                        AND trans_pesan_jual_retur_pivot_a.semester_pesanan = '$get_semester_selected'
+                                                        AND trans_pesan_jual_retur_pivot_a.tingkat_pesanan = '$data_tingkat'
+                                                        AND trans_pesan_jual_retur_pivot_a.nama_process = '$proses_data'
                                                         -- AND sys_cover_b.keterangan = '$keterangan_status_buku'
-                    
+
                                                         ORDER BY trans_pesan_jual_retur_pivot_a.date_input ASC ";
                                         } else {
 
@@ -433,18 +433,18 @@ $data_RIWAYAT = $this->db->get('trans_pesan_jual_retur_riwayat')->result();
 
                                             $sql = "SELECT trans_pesan_jual_retur_pivot_a.*,
                                                     sys_cover_b.nama_cover as nama_cover,
-                                                    sys_cover_b.keterangan as keterangan                            
-                                                    
-                                                    FROM trans_pesan_jual_retur_pivot trans_pesan_jual_retur_pivot_a 
+                                                    sys_cover_b.keterangan as keterangan
+
+                                                    FROM trans_pesan_jual_retur_pivot trans_pesan_jual_retur_pivot_a
                                                     left join  sys_cover sys_cover_b ON sys_cover_b.uuid_cover = trans_pesan_jual_retur_pivot_a.uuid_cover
-                                            
-                                                    WHERE trans_pesan_jual_retur_pivot_a.uuid_sales = '$uuid_sales_PROCESS' 
+
+                                                    WHERE trans_pesan_jual_retur_pivot_a.uuid_sales = '$uuid_sales_PROCESS'
                                                     AND trans_pesan_jual_retur_pivot_a.tahun_pesanan = '$get_thn_selected'
-                                                    AND trans_pesan_jual_retur_pivot_a.semester_pesanan = '$get_semester_selected' 
-                                                    AND trans_pesan_jual_retur_pivot_a.tingkat_pesanan = '$data_tingkat' 
-                                                    AND trans_pesan_jual_retur_pivot_a.nama_process = '$proses_data' 
+                                                    AND trans_pesan_jual_retur_pivot_a.semester_pesanan = '$get_semester_selected'
+                                                    AND trans_pesan_jual_retur_pivot_a.tingkat_pesanan = '$data_tingkat'
+                                                    AND trans_pesan_jual_retur_pivot_a.nama_process = '$proses_data'
                                                     -- AND sys_cover_b.keterangan <> '$keterangan_status_buku'
-                
+
                                                     ORDER BY trans_pesan_jual_retur_pivot_a.date_input ASC ";
                                         }
                                     } else {
@@ -453,18 +453,18 @@ $data_RIWAYAT = $this->db->get('trans_pesan_jual_retur_riwayat')->result();
 
                                         $sql = "SELECT trans_pesan_jual_retur_pivot_a.*,
                                                 sys_cover_b.nama_cover as nama_cover,
-                                                sys_cover_b.keterangan as keterangan                            
-                                                
-                                                FROM trans_pesan_jual_retur_pivot trans_pesan_jual_retur_pivot_a 
+                                                sys_cover_b.keterangan as keterangan
+
+                                                FROM trans_pesan_jual_retur_pivot trans_pesan_jual_retur_pivot_a
                                                 left join  sys_cover sys_cover_b ON sys_cover_b.uuid_cover = trans_pesan_jual_retur_pivot_a.uuid_cover
-                                        
-                                                WHERE trans_pesan_jual_retur_pivot_a.uuid_sales = '$uuid_sales_PROCESS' 
+
+                                                WHERE trans_pesan_jual_retur_pivot_a.uuid_sales = '$uuid_sales_PROCESS'
                                                 AND trans_pesan_jual_retur_pivot_a.tahun_pesanan = '$get_thn_selected'
-                                                AND trans_pesan_jual_retur_pivot_a.semester_pesanan = '$get_semester_selected' 
-                                                AND trans_pesan_jual_retur_pivot_a.tingkat_pesanan = '$data_tingkat' 
-                                                AND trans_pesan_jual_retur_pivot_a.nama_process = '$proses_data' 
+                                                AND trans_pesan_jual_retur_pivot_a.semester_pesanan = '$get_semester_selected'
+                                                AND trans_pesan_jual_retur_pivot_a.tingkat_pesanan = '$data_tingkat'
+                                                AND trans_pesan_jual_retur_pivot_a.nama_process = '$proses_data'
                                                 -- AND sys_cover_b.keterangan <> '$keterangan_status_buku'
-            
+
                                                 ORDER BY trans_pesan_jual_retur_pivot_a.date_input ASC ";
                                     }
 
@@ -524,18 +524,18 @@ $data_RIWAYAT = $this->db->get('trans_pesan_jual_retur_riwayat')->result();
                                             //    LAMA
 
                                             $sql = "SELECT trans_pesan_jual_retur_pivot_a.*,
-                                                            sys_cover_b.nama_cover as nama_cover,                            
-                                                            sys_cover_b.keterangan as keterangan                            
-                                                            FROM trans_pesan_jual_retur_pivot trans_pesan_jual_retur_pivot_a 
+                                                            sys_cover_b.nama_cover as nama_cover,
+                                                            sys_cover_b.keterangan as keterangan
+                                                            FROM trans_pesan_jual_retur_pivot trans_pesan_jual_retur_pivot_a
                                                             left join  sys_cover sys_cover_b ON sys_cover_b.uuid_cover = trans_pesan_jual_retur_pivot_a.uuid_cover
-                                                    
-                                                            WHERE trans_pesan_jual_retur_pivot_a.uuid_sales = '$uuid_sales_PROCESS' 
+
+                                                            WHERE trans_pesan_jual_retur_pivot_a.uuid_sales = '$uuid_sales_PROCESS'
                                                             AND trans_pesan_jual_retur_pivot_a.tahun_pesanan = '$get_thn_selected'
-                                                            AND trans_pesan_jual_retur_pivot_a.semester_pesanan = '$get_semester_selected' 
-                                                            AND trans_pesan_jual_retur_pivot_a.tingkat_pesanan = '$data_tingkat' 
-                                                            AND trans_pesan_jual_retur_pivot_a.nama_process = '$proses_data' 
+                                                            AND trans_pesan_jual_retur_pivot_a.semester_pesanan = '$get_semester_selected'
+                                                            AND trans_pesan_jual_retur_pivot_a.tingkat_pesanan = '$data_tingkat'
+                                                            AND trans_pesan_jual_retur_pivot_a.nama_process = '$proses_data'
                                                             -- AND sys_cover_b.keterangan = '$keterangan_status_buku'
-                        
+
                                                             ORDER BY trans_pesan_jual_retur_pivot_a.date_input ASC ";
                                         } else {
 
@@ -543,18 +543,18 @@ $data_RIWAYAT = $this->db->get('trans_pesan_jual_retur_riwayat')->result();
 
                                             $sql = "SELECT trans_pesan_jual_retur_pivot_a.*,
                                                         sys_cover_b.nama_cover as nama_cover,
-                                                        sys_cover_b.keterangan as keterangan                            
-                                                        
-                                                        FROM trans_pesan_jual_retur_pivot trans_pesan_jual_retur_pivot_a 
+                                                        sys_cover_b.keterangan as keterangan
+
+                                                        FROM trans_pesan_jual_retur_pivot trans_pesan_jual_retur_pivot_a
                                                         left join  sys_cover sys_cover_b ON sys_cover_b.uuid_cover = trans_pesan_jual_retur_pivot_a.uuid_cover
-                                                
-                                                        WHERE trans_pesan_jual_retur_pivot_a.uuid_sales = '$uuid_sales_PROCESS' 
+
+                                                        WHERE trans_pesan_jual_retur_pivot_a.uuid_sales = '$uuid_sales_PROCESS'
                                                         AND trans_pesan_jual_retur_pivot_a.tahun_pesanan = '$get_thn_selected'
-                                                        AND trans_pesan_jual_retur_pivot_a.semester_pesanan = '$get_semester_selected' 
-                                                        AND trans_pesan_jual_retur_pivot_a.tingkat_pesanan = '$data_tingkat' 
-                                                        AND trans_pesan_jual_retur_pivot_a.nama_process = '$proses_data' 
+                                                        AND trans_pesan_jual_retur_pivot_a.semester_pesanan = '$get_semester_selected'
+                                                        AND trans_pesan_jual_retur_pivot_a.tingkat_pesanan = '$data_tingkat'
+                                                        AND trans_pesan_jual_retur_pivot_a.nama_process = '$proses_data'
                                                         -- AND sys_cover_b.keterangan <> '$keterangan_status_buku'
-                    
+
                                                         ORDER BY trans_pesan_jual_retur_pivot_a.date_input ASC ";
                                         }
                                     } else {
@@ -563,18 +563,18 @@ $data_RIWAYAT = $this->db->get('trans_pesan_jual_retur_riwayat')->result();
 
                                         $sql = "SELECT trans_pesan_jual_retur_pivot_a.*,
                                                     sys_cover_b.nama_cover as nama_cover,
-                                                    sys_cover_b.keterangan as keterangan                            
-                                                    
-                                                    FROM trans_pesan_jual_retur_pivot trans_pesan_jual_retur_pivot_a 
+                                                    sys_cover_b.keterangan as keterangan
+
+                                                    FROM trans_pesan_jual_retur_pivot trans_pesan_jual_retur_pivot_a
                                                     left join  sys_cover sys_cover_b ON sys_cover_b.uuid_cover = trans_pesan_jual_retur_pivot_a.uuid_cover
-                                            
-                                                    WHERE trans_pesan_jual_retur_pivot_a.uuid_sales = '$uuid_sales_PROCESS' 
+
+                                                    WHERE trans_pesan_jual_retur_pivot_a.uuid_sales = '$uuid_sales_PROCESS'
                                                     AND trans_pesan_jual_retur_pivot_a.tahun_pesanan = '$get_thn_selected'
-                                                    AND trans_pesan_jual_retur_pivot_a.semester_pesanan = '$get_semester_selected' 
-                                                    AND trans_pesan_jual_retur_pivot_a.tingkat_pesanan = '$data_tingkat' 
-                                                    AND trans_pesan_jual_retur_pivot_a.nama_process = '$proses_data' 
+                                                    AND trans_pesan_jual_retur_pivot_a.semester_pesanan = '$get_semester_selected'
+                                                    AND trans_pesan_jual_retur_pivot_a.tingkat_pesanan = '$data_tingkat'
+                                                    AND trans_pesan_jual_retur_pivot_a.nama_process = '$proses_data'
                                                     -- AND sys_cover_b.keterangan <> '$keterangan_status_buku'
-                
+
                                                     ORDER BY trans_pesan_jual_retur_pivot_a.date_input ASC ";
                                     }
 
@@ -638,18 +638,18 @@ $data_RIWAYAT = $this->db->get('trans_pesan_jual_retur_riwayat')->result();
                                             //    LAMA
 
                                             $sql = "SELECT trans_pesan_jual_retur_pivot_a.*,
-                                                            sys_cover_b.nama_cover as nama_cover,                            
-                                                            sys_cover_b.keterangan as keterangan                            
-                                                            FROM trans_pesan_jual_retur_pivot trans_pesan_jual_retur_pivot_a 
+                                                            sys_cover_b.nama_cover as nama_cover,
+                                                            sys_cover_b.keterangan as keterangan
+                                                            FROM trans_pesan_jual_retur_pivot trans_pesan_jual_retur_pivot_a
                                                             left join  sys_cover sys_cover_b ON sys_cover_b.uuid_cover = trans_pesan_jual_retur_pivot_a.uuid_cover
-                                                    
-                                                            WHERE trans_pesan_jual_retur_pivot_a.uuid_sales = '$uuid_sales_PROCESS' 
+
+                                                            WHERE trans_pesan_jual_retur_pivot_a.uuid_sales = '$uuid_sales_PROCESS'
                                                             AND trans_pesan_jual_retur_pivot_a.tahun_pesanan = '$get_thn_selected'
-                                                            AND trans_pesan_jual_retur_pivot_a.semester_pesanan = '$get_semester_selected' 
-                                                            AND trans_pesan_jual_retur_pivot_a.tingkat_pesanan = '$data_tingkat' 
-                                                            AND trans_pesan_jual_retur_pivot_a.nama_process = '$proses_data' 
+                                                            AND trans_pesan_jual_retur_pivot_a.semester_pesanan = '$get_semester_selected'
+                                                            AND trans_pesan_jual_retur_pivot_a.tingkat_pesanan = '$data_tingkat'
+                                                            AND trans_pesan_jual_retur_pivot_a.nama_process = '$proses_data'
                                                             -- AND sys_cover_b.keterangan = '$keterangan_status_buku'
-                        
+
                                                             ORDER BY trans_pesan_jual_retur_pivot_a.date_input ASC ";
                                         } else {
 
@@ -657,18 +657,18 @@ $data_RIWAYAT = $this->db->get('trans_pesan_jual_retur_riwayat')->result();
 
                                             $sql = "SELECT trans_pesan_jual_retur_pivot_a.*,
                                                         sys_cover_b.nama_cover as nama_cover,
-                                                        sys_cover_b.keterangan as keterangan                            
-                                                        
-                                                        FROM trans_pesan_jual_retur_pivot trans_pesan_jual_retur_pivot_a 
+                                                        sys_cover_b.keterangan as keterangan
+
+                                                        FROM trans_pesan_jual_retur_pivot trans_pesan_jual_retur_pivot_a
                                                         left join  sys_cover sys_cover_b ON sys_cover_b.uuid_cover = trans_pesan_jual_retur_pivot_a.uuid_cover
-                                                
-                                                        WHERE trans_pesan_jual_retur_pivot_a.uuid_sales = '$uuid_sales_PROCESS' 
+
+                                                        WHERE trans_pesan_jual_retur_pivot_a.uuid_sales = '$uuid_sales_PROCESS'
                                                         AND trans_pesan_jual_retur_pivot_a.tahun_pesanan = '$get_thn_selected'
-                                                        AND trans_pesan_jual_retur_pivot_a.semester_pesanan = '$get_semester_selected' 
-                                                        AND trans_pesan_jual_retur_pivot_a.tingkat_pesanan = '$data_tingkat' 
-                                                        AND trans_pesan_jual_retur_pivot_a.nama_process = '$proses_data' 
+                                                        AND trans_pesan_jual_retur_pivot_a.semester_pesanan = '$get_semester_selected'
+                                                        AND trans_pesan_jual_retur_pivot_a.tingkat_pesanan = '$data_tingkat'
+                                                        AND trans_pesan_jual_retur_pivot_a.nama_process = '$proses_data'
                                                         -- AND sys_cover_b.keterangan <> '$keterangan_status_buku'
-                    
+
                                                         ORDER BY trans_pesan_jual_retur_pivot_a.date_input ASC ";
                                         }
                                     } else {
@@ -677,18 +677,18 @@ $data_RIWAYAT = $this->db->get('trans_pesan_jual_retur_riwayat')->result();
 
                                         $sql = "SELECT trans_pesan_jual_retur_pivot_a.*,
                                                     sys_cover_b.nama_cover as nama_cover,
-                                                    sys_cover_b.keterangan as keterangan                            
-                                                    
-                                                    FROM trans_pesan_jual_retur_pivot trans_pesan_jual_retur_pivot_a 
+                                                    sys_cover_b.keterangan as keterangan
+
+                                                    FROM trans_pesan_jual_retur_pivot trans_pesan_jual_retur_pivot_a
                                                     left join  sys_cover sys_cover_b ON sys_cover_b.uuid_cover = trans_pesan_jual_retur_pivot_a.uuid_cover
-                                            
-                                                    WHERE trans_pesan_jual_retur_pivot_a.uuid_sales = '$uuid_sales_PROCESS' 
+
+                                                    WHERE trans_pesan_jual_retur_pivot_a.uuid_sales = '$uuid_sales_PROCESS'
                                                     AND trans_pesan_jual_retur_pivot_a.tahun_pesanan = '$get_thn_selected'
-                                                    AND trans_pesan_jual_retur_pivot_a.semester_pesanan = '$get_semester_selected' 
-                                                    AND trans_pesan_jual_retur_pivot_a.tingkat_pesanan = '$data_tingkat' 
-                                                    AND trans_pesan_jual_retur_pivot_a.nama_process = '$proses_data' 
+                                                    AND trans_pesan_jual_retur_pivot_a.semester_pesanan = '$get_semester_selected'
+                                                    AND trans_pesan_jual_retur_pivot_a.tingkat_pesanan = '$data_tingkat'
+                                                    AND trans_pesan_jual_retur_pivot_a.nama_process = '$proses_data'
                                                     -- AND sys_cover_b.keterangan <> '$keterangan_status_buku'
-                
+
                                                     ORDER BY trans_pesan_jual_retur_pivot_a.date_input ASC ";
                                     }
 
@@ -814,7 +814,7 @@ $data_RIWAYAT = $this->db->get('trans_pesan_jual_retur_riwayat')->result();
                                         <td style="text-align:right;font-size:0.7vw" width="10px"> <?php
                                                                                                     echo "<strong>" . nominal($Total_Pesanan_perMapel) . "</strong>";
                                                                                                     // $TOTAL_PESANAN_64 = $TOTAL_PESANAN_64 + $total_PERMAPEL_PESANAN_64;
-                                                                                                    // $TOTAL_PESANAN_96 = $TOTAL_PESANAN_96 + $total_PERMAPEL_PESANAN_96;                                                                                                
+                                                                                                    // $TOTAL_PESANAN_96 = $TOTAL_PESANAN_96 + $total_PERMAPEL_PESANAN_96;
                                                                                                     ?> </td>
 
                                         <!-- PENJUALAN PER TANGGAL INPUT -->
@@ -958,7 +958,7 @@ $data_RIWAYAT = $this->db->get('trans_pesan_jual_retur_riwayat')->result();
 
                                         <!-- KEKURANGAN PENGIRIMAN TOTAL -->
                                         <td style="text-align:right;font-size:0.7vw;color:red" width="10px"> <?php
-                                                                                                                // echo nominal(($total_PERMAPEL_PESANAN_64 + $total_PERMAPEL_PESANAN_96) - ($total_PERMAPEL_PENJUALAN_64 + $total_PERMAPEL_PENJUALAN_96)); 
+                                                                                                                // echo nominal(($total_PERMAPEL_PESANAN_64 + $total_PERMAPEL_PESANAN_96) - ($total_PERMAPEL_PENJUALAN_64 + $total_PERMAPEL_PENJUALAN_96));
 
                                                                                                                 if (($Total_Pesanan_perMapel - ($Total_Penjualan_perMapel + $Total_Tunai_perMapel)) > 0) {
                                                                                                                     echo "- " . nominal($Total_Pesanan_perMapel - ($Total_Penjualan_perMapel + $Total_Tunai_perMapel));
@@ -1349,7 +1349,7 @@ $data_RIWAYAT = $this->db->get('trans_pesan_jual_retur_riwayat')->result();
 
 
 
-<script src="https://code.jquery.com/jquery-3.5.1.js"></script>
+
 <script src="https://cdn.datatables.net/1.11.4/js/jquery.dataTables.min.js"></script>
 <script>
     $(document).ready(function() {

@@ -29,7 +29,7 @@
         $Get_year_Setahun_lalu = date("Y", strtotime('-1 year'));
 
 
-        // echo $date_awal; 
+        // echo $date_awal;
         // echo "<br/>";
 
         if (date("Y", strtotime($date_awal)) < 2020) {
@@ -43,7 +43,7 @@
         // echo "<br/>";
 
 
-        // echo $date_akhir; 
+        // echo $date_akhir;
         // echo "<br/>";
 
         if (date("Y", strtotime($date_akhir)) < 2020) {
@@ -133,7 +133,7 @@
                                                 // $action_cari_between_date = site_url('Jurnal_kas/cari_between_date');
                                                 ?>
 
-                                        <form action="<?php //echo $action_cari_between_date; 
+                                        <form action="<?php //echo $action_cari_between_date;
                                                         ?>" method="post">
                                             <div class="row">
 
@@ -265,17 +265,17 @@
                                         </td>
 
 
-                                        <td align="left"><?php //echo $list_data->user; 
+                                        <td align="left"><?php //echo $list_data->user;
                                                             ?></td>
-                                        <td align="left"><?php //echo $list_data->armorst_penyusutan_thn_lalu; 
+                                        <td align="left"><?php //echo $list_data->armorst_penyusutan_thn_lalu;
                                                             ?></td>
-                                        <td align="left"><?php //echo $list_data->nilai_buku_thn_lalu; 
+                                        <td align="left"><?php //echo $list_data->nilai_buku_thn_lalu;
                                                             ?></td>
-                                        <td align="left"><?php //echo $list_data->penyusutan_bulan_ini; 
+                                        <td align="left"><?php //echo $list_data->penyusutan_bulan_ini;
                                                             ?></td>
-                                        <td align="left"><?php //echo $list_data->armorst_penyusutan_bulan_ini; 
+                                        <td align="left"><?php //echo $list_data->armorst_penyusutan_bulan_ini;
                                                             ?></td>
-                                        <td align="left"><?php //echo $list_data->nilai_buku_bulan_ini; 
+                                        <td align="left"><?php //echo $list_data->nilai_buku_bulan_ini;
                                                             ?></td>
                                     </tr>
 
@@ -298,7 +298,7 @@
                                         <td align="left">
                                             <?php
                                             if ($list_data->tanggal_perolehan) {
-                                                // echo $list_data->tanggal_perolehan; 
+                                                // echo $list_data->tanggal_perolehan;
                                                 echo date("d-M-Y", strtotime($list_data->tanggal_perolehan));
                                             }
                                             ?>
@@ -340,7 +340,7 @@
                                             <td align="left">
                                                 <?php
                                                 if ($list_data->tanggal_perolehan) {
-                                                    // echo $list_data->tanggal_perolehan; 
+                                                    // echo $list_data->tanggal_perolehan;
                                                     echo date("d-M-Y", strtotime($list_data->tanggal_perolehan));
                                                 }
                                                 ?>
@@ -381,17 +381,17 @@
                                             </td>
 
 
-                                            <td align="left"><?php //echo $list_data->user; 
+                                            <td align="left"><?php //echo $list_data->user;
                                                                 ?></td>
-                                            <td align="left"><?php //echo $list_data->armorst_penyusutan_thn_lalu; 
+                                            <td align="left"><?php //echo $list_data->armorst_penyusutan_thn_lalu;
                                                                 ?></td>
-                                            <td align="left"><?php //echo $list_data->nilai_buku_thn_lalu; 
+                                            <td align="left"><?php //echo $list_data->nilai_buku_thn_lalu;
                                                                 ?></td>
-                                            <td align="left"><?php //echo $list_data->penyusutan_bulan_ini; 
+                                            <td align="left"><?php //echo $list_data->penyusutan_bulan_ini;
                                                                 ?></td>
-                                            <td align="left"><?php //echo $list_data->armorst_penyusutan_bulan_ini; 
+                                            <td align="left"><?php //echo $list_data->armorst_penyusutan_bulan_ini;
                                                                 ?></td>
-                                            <td align="left"><?php //echo $list_data->nilai_buku_bulan_ini; 
+                                            <td align="left"><?php //echo $list_data->nilai_buku_bulan_ini;
                                                                 ?></td>
                                         </tr>
 
@@ -411,7 +411,7 @@
                                             <td align="left">
                                                 <?php
                                                 if ($list_data->tanggal_perolehan) {
-                                                    // echo $list_data->tanggal_perolehan; 
+                                                    // echo $list_data->tanggal_perolehan;
                                                     echo date("d-M-Y", strtotime($list_data->tanggal_perolehan));
                                                 }
                                                 ?>
@@ -453,7 +453,7 @@
             </div>
         </div>
     </section>
-    
+
 </div>
 
 <link rel="stylesheet" href="<?php echo base_url();?>assets/offline-vendor/datatables/1.11.4/css/jquery.dataTables.min.css">
@@ -464,7 +464,7 @@
     }
 </style>
 
-<script src="<?php echo base_url();?>assets/offline-vendor/jquery/3.5.1/jquery.js"></script>
+
 <script src="<?php echo base_url();?>assets/offline-vendor/datatables/1.11.4/js/jquery.dataTables.min.js"></script>
 <script>
     $(document).ready(function() {

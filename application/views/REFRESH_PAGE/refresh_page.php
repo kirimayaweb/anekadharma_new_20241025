@@ -24,7 +24,7 @@
 <p> 
 	The page will be reloaded in 5 seconds. 
 </p> 
-<script src="https://code.jquery.com/jquery-3.3.1.min.js"> 
+ 
 </script> 
 
 <script type="text/javascript"> 

@@ -29,7 +29,7 @@
                         <div class="row">
                             <div class="col-8">
                                 <div class="row">
-                                    <div class="col-12"> <?php echo $title; ?> : <strong> <?php echo $nama_sales_selected; //echo $uuid_sales_selected; 
+                                    <div class="col-12"> <?php echo $title; ?> : <strong> <?php echo $nama_sales_selected; //echo $uuid_sales_selected;
                                                                                             ?> </strong></div>
                                 </div>
                             </div>
@@ -68,7 +68,7 @@
                             //                                         '<i class="fa fa-file-excel-o" aria-hidden="true"></i> Export Ms Excel, REKAP CETAK :' .
                             //                                             $tingkat_selected . ' Tahun : ' . $_SESSION['thn_selected'] . ' Semester :' . $_SESSION['semester_selected'],
                             //                                         'class="btn btn-success btn-sm"'
-                            //                                     ); 
+                            //                                     );
                             ?>
                         </div>
                         <div class="col-2" align="left">
@@ -78,12 +78,12 @@
                         </div>
                         <div class="col-2" align="right">
                             <?php
-                            // echo anchor(site_url('Trans_cetakinput/create_setting'), '<i class="fa fa-file-excel-o" aria-hidden="true"></i> PO Cetak', 'class="btn btn-success btn-sm"'); 
+                            // echo anchor(site_url('Trans_cetakinput/create_setting'), '<i class="fa fa-file-excel-o" aria-hidden="true"></i> PO Cetak', 'class="btn btn-success btn-sm"');
                             ?>
                         </div>
                         <div class="col-2" align="left">
                             <?php
-                            // echo anchor(site_url('Trans_cetakinput/create_setting'), '<i class="fa fa-file-word-o" aria-hidden="true"></i> Finishing', 'class="btn btn-primary btn-sm"'); 
+                            // echo anchor(site_url('Trans_cetakinput/create_setting'), '<i class="fa fa-file-word-o" aria-hidden="true"></i> Finishing', 'class="btn btn-primary btn-sm"');
                             ?>
                         </div>
                         <div class="col-4"></div>
@@ -120,7 +120,7 @@
                     ?>
 
 
-                    <!-- <form action="<?php //echo base_url('index.php/Trans_penjualan/update_harga_from_laporan_dynamic/' . $uuid_sales_selected . '/' . $data_penjualan_list->level_tingkat . '/' . $data_penjualan_list->status . '/' . $data_penjualan_list->title_jumlah_halaman); 
+                    <!-- <form action="<?php //echo base_url('index.php/Trans_penjualan/update_harga_from_laporan_dynamic/' . $uuid_sales_selected . '/' . $data_penjualan_list->level_tingkat . '/' . $data_penjualan_list->status . '/' . $data_penjualan_list->title_jumlah_halaman);
                                         ?>" method="post"> -->
                     <form id="update_data" action="<?php echo base_url('index.php/Trans_penjualan/update_harga_from_laporan_dynamic/' . $uuid_sales_selected); ?>" method="post">
 
@@ -228,10 +228,10 @@
                                                         ?>
                                                     </td>
                                                     <td align="center">
-                                                        <?php 
-                                                    
+                                                        <?php
+
                                                         $jmlh_halaman_process=$sql_get_detail_penjualan_SALES_TINGKAT_BARU_list->jumlah_halaman_pesanan;
-                                                        echo $jmlh_halaman_process; 
+                                                        echo $jmlh_halaman_process;
                                                         ?>
                                                     </td>
 
@@ -385,7 +385,7 @@
                                                     echo $m->tingkat . " LAMA";
                                                     ?>
                                                 </td>
-                                                <td align="center"><?php 
+                                                <td align="center"><?php
                                                 $jmlh_halaman_process=$sql_get_detail_penjualan_SALES_TINGKAT_LAMA_list->jumlah_halaman_pesanan;
                                                 echo $sql_get_detail_penjualan_SALES_TINGKAT_LAMA_list->jumlah_halaman_pesanan; ?></td>
 
@@ -528,7 +528,7 @@
                                 <td width='20' align="center"></td>
                                 <td width='40' align="center">
                                     <button type="submit" class="btn btn-outline-info btn-block btn-flat">
-                                        <i class="fa fa-book"></i> <?php echo "SIMPAN"; //echo $button 
+                                        <i class="fa fa-book"></i> <?php echo "SIMPAN"; //echo $button
                                                                     ?>
                                     </button>
                                 </td>
@@ -587,21 +587,21 @@
 
 
 
-                                        $sql = "SELECT 
+                                        $sql = "SELECT
                                         trans_retur_detail_a.tingkat_pesanan as tingkat_pesanan,
                                         trans_retur_detail_a.date_input as date_retur,
                                         trans_retur_detail_a.uuid_sales as uuid_sales_retur,
                                         sum(trans_retur_detail_a.exemplar_pesanan) as exemplar_retur,
                                         trans_retur_detail_a.harga_jual_pesanan as harga_jual_pesanan
-                                
+
                                         FROM trans_retur_detail trans_retur_detail_a
-                                
-                                        where trans_retur_detail_a.uuid_sales = '$uuid_sales_selected' AND trans_retur_detail_a.tahun_pesanan = '$tahun_selected' AND trans_retur_detail_a.semester_pesanan = '$semester_selected' 
-                                
+
+                                        where trans_retur_detail_a.uuid_sales = '$uuid_sales_selected' AND trans_retur_detail_a.tahun_pesanan = '$tahun_selected' AND trans_retur_detail_a.semester_pesanan = '$semester_selected'
+
                                         -- group by trans_retur_detail_a.date_input
                                         group by CAST(trans_retur_detail_a.date_input AS DATE) ,trans_retur_detail_a.harga_jual_pesanan
-                                        -- group by trans_retur_detail_a.tingkat_pesanan,trans_retur_detail_a.jumlah_halaman 
-                                
+                                        -- group by trans_retur_detail_a.tingkat_pesanan,trans_retur_detail_a.jumlah_halaman
+
                                         order by trans_retur_detail_a.date_input ASC
                                         ";
 
@@ -639,7 +639,7 @@
                                                         echo $retur_list->date_retur;
                                                         ?>
                                                     </td>
-                                                    
+
                                                     <td style="font-size:0.9vw" align="right">
                                                         <?php
                                                         // // echo "<strong>" . nominal($data_retur_list->exemplar_retur * $data_retur_list->harga_jual_pesanan) . "</strong>";
@@ -866,7 +866,7 @@
 
 
 
-<script src="https://code.jquery.com/jquery-3.5.1.js"></script>
+
 <script src="https://cdn.datatables.net/1.11.4/js/jquery.dataTables.min.js"></script>
 <script>
     $(document).ready(function() {

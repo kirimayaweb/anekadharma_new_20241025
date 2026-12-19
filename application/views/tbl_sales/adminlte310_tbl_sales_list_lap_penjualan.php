@@ -67,7 +67,7 @@
                             //                                         '<i class="fa fa-file-excel-o" aria-hidden="true"></i> Export Ms Excel, REKAP CETAK :' .
                             //                                             $tingkat_selected . ' Tahun : ' . $_SESSION['thn_selected'] . ' Semester :' . $_SESSION['semester_selected'],
                             //                                         'class="btn btn-success btn-sm"'
-                            //                                     ); 
+                            //                                     );
                             ?>
                         </div>
                         <div class="col-2" align="left">
@@ -77,12 +77,12 @@
                         </div>
                         <div class="col-2" align="right">
                             <?php
-                            // echo anchor(site_url('Trans_cetakinput/create_setting'), '<i class="fa fa-file-excel-o" aria-hidden="true"></i> PO Cetak', 'class="btn btn-success btn-sm"'); 
+                            // echo anchor(site_url('Trans_cetakinput/create_setting'), '<i class="fa fa-file-excel-o" aria-hidden="true"></i> PO Cetak', 'class="btn btn-success btn-sm"');
                             ?>
                         </div>
                         <div class="col-2" align="left">
                             <?php
-                            // echo anchor(site_url('Trans_cetakinput/create_setting'), '<i class="fa fa-file-word-o" aria-hidden="true"></i> Finishing', 'class="btn btn-primary btn-sm"'); 
+                            // echo anchor(site_url('Trans_cetakinput/create_setting'), '<i class="fa fa-file-word-o" aria-hidden="true"></i> Finishing', 'class="btn btn-primary btn-sm"');
                             ?>
                         </div>
                         <div class="col-4"></div>
@@ -130,7 +130,7 @@
                                         <td>
                                             <?php
                                             echo "<strong>" . $data_penjualan_list->title_jumlah_halaman . "</strong>";
-                                            
+
                                             if ($data_penjualan_list->penjualan >= 1) {
                                                 $x_pesan_penjualan = $x_pesan_penjualan . "Hal *" . $data_penjualan_list->title_jumlah_halaman . "*" . " \r\n ";
                                             }
@@ -156,7 +156,7 @@
                                                 ?>
                                                 <div class="row">
                                                     <div class="col-8">
-                                                        
+
                                                         <input type="number" max="9999999" maxlength="1" pattern="^[0-9]$" class="form-control" name="input_total_harga_kelompok_mapel" id="input_total_harga_kelompok_mapel" placeholder="" value="<?php echo $data_penjualan_list->harga_satuan; ?>" style="font-size:0.8vw;font-weight: bold;align='right';" align="right" ; />
                                                     </div>
                                                     <div class="col-4" align="left">
@@ -181,7 +181,7 @@
                                             if($data_penjualan_list->harga_satuan){
                                                 $x_pesan_penjualan = $x_pesan_penjualan . " Rp." . nominal($data_penjualan_list->harga_satuan) . " = Rp." . nominal($total_per_mapel) . " \r\n\r\n ";
                                             }
-                                            
+
                                             ?>
                                         </td>
                                         <td style="font-size:0.9vw" align="right">
@@ -222,7 +222,7 @@
                         <!-- DATA RETUR -->
                         <div class="col-6">
 
-                            
+
                             <div class="card-body">
                                 RETUR
                                 <table id="returtable" class="table table-bordered table-striped">
@@ -263,7 +263,7 @@
                                                     <?php
                                                     // echo "<strong>" . nominal($data_retur_list->exemplar_retur * $data_retur_list->harga_jual_pesanan) . "</strong>";
                                                     echo "<strong>" . nominal($value) . "</strong>";
-                                                    
+
                                                     // $x_harga_retur = $x_harga_retur + ($data_retur_list->exemplar_retur * $data_retur_list->harga_jual_pesanan);
                                                     // $x_detail_retur = $x_detail_retur . $start . ". Tgl. " . $DATE_DATA . " = " . nominal($data_retur_list->exemplar_retur * $data_retur_list->harga_jual_pesanan) . " \r\n ";
                                                     $x_harga_retur = $x_harga_retur + ($value);
@@ -272,7 +272,7 @@
                                                 </td>
 
 
-                                                
+
 
 
                                             </tr>
@@ -333,7 +333,7 @@
                                                     $x_detail_angsuran = $x_detail_angsuran . $start . ". Tgl. " . $DATE_DATA_ANGSURAN . " = " . nominal($data_pembayaran_list->nominal_bayar) . "\r\n" ;
                                                     ?>
                                                 </td>
-                                                
+
 
 
                                             </tr>
@@ -480,7 +480,7 @@
 
 
 
-<script src="https://code.jquery.com/jquery-3.5.1.js"></script>
+
 <script src="https://cdn.datatables.net/1.11.4/js/jquery.dataTables.min.js"></script>
 <script>
     $(document).ready(function() {

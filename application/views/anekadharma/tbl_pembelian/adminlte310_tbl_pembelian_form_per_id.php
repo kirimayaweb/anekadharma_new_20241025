@@ -66,7 +66,7 @@
                             <div class="form-group">
                                 <label for="datetime">Tgl Po <?php echo form_error('tgl_po') ?></label>
                                 <div class="col-3">
-                                    <!-- <input type="text" class="form-control" name="tgl_po" id="tgl_po" placeholder="Tgl Po" value="<?php //echo $tgl_po; 
+                                    <!-- <input type="text" class="form-control" name="tgl_po" id="tgl_po" placeholder="Tgl Po" value="<?php //echo $tgl_po;
                                                                                                                                         ?>" /> -->
                                     <?php
 
@@ -190,14 +190,14 @@
 
                                     <div class="col-4">
                                         <label for="nmrfakturkwitansi">Nomor faktur / kwitansi <?php echo form_error('nmrfakturkwitansi') ?></label>
-                                        <input type="text" class="form-control" rows="3" name="nmrfakturkwitansi" id="nmrfakturkwitansi" placeholder="Nmrfakturkwitansi" value="<?php echo $nmrfakturkwitansi; ?>"><?php //echo $nmrfakturkwitansi; 
+                                        <input type="text" class="form-control" rows="3" name="nmrfakturkwitansi" id="nmrfakturkwitansi" placeholder="Nmrfakturkwitansi" value="<?php echo $nmrfakturkwitansi; ?>"><?php //echo $nmrfakturkwitansi;
                                                                                                                                                                                                                     ?>
                                     </div>
 
                                     <div class="col-4">
-                                        <!-- <label for="int">Nomor bpb <?php //echo form_error('nmrbpb') 
+                                        <!-- <label for="int">Nomor bpb <?php //echo form_error('nmrbpb')
                                                                         ?></label>
-                                        <input type="text" class="form-control" name="nmrbpb" id="nmrbpb" placeholder="Nmrbpb" value="<?php //echo $nmrbpb; 
+                                        <input type="text" class="form-control" name="nmrbpb" id="nmrbpb" placeholder="Nmrbpb" value="<?php //echo $nmrbpb;
                                                                                                                                         ?>" /> -->
                                     </div>
 
@@ -284,8 +284,8 @@
                                     <div class="col-2">
                                         <label for="kas_bank">Harga Satuan <?php echo form_error('harga_satuan') ?></label>
 
-                                        <input type="text" class="form-control" rows="3" name="harga_satuan" id="harga_satuan" placeholder="harga_satuan" value="<?php 
-                                        // echo nominal($harga_satuan); 
+                                        <input type="text" class="form-control" rows="3" name="harga_satuan" id="harga_satuan" placeholder="harga_satuan" value="<?php
+                                        // echo nominal($harga_satuan);
                                     echo number_format($harga_satuan, 2, ',', '.');
                                         ?>">
 
@@ -293,8 +293,8 @@
                                     <div class="col-2">
                                         <label for="kas_bank">Total </label>
 
-                                        <input type="text" class="form-control" rows="3" name="total" id="total" placeholder="total" value="<?php 
-                                        // echo nominal($jumlah * $harga_satuan); 
+                                        <input type="text" class="form-control" rows="3" name="total" id="total" placeholder="total" value="<?php
+                                        // echo nominal($jumlah * $harga_satuan);
                                         echo number_format($jumlah * $harga_satuan, 2, ',', '.');
                                         ?>">
 
@@ -335,7 +335,7 @@
 
 
 
-<script src="<?php echo base_url();?>assets/offline-vendor/jquery/3.5.1/jquery.js"></script>
+
 <script src="<?php echo base_url();?>assets/offline-vendor/datatables/1.11.4/js/jquery.dataTables.min.js"></script>
 <script>
     $(document).ready(function() {

@@ -52,7 +52,7 @@
                                         Gudang
                                     </div>
                                     <div class="col-8">
-                                        <?php //echo " : " .  $nama_gudang 
+                                        <?php //echo " : " .  $nama_gudang
                                         ?>
                                     </div>
                                 </div> -->
@@ -83,7 +83,7 @@
                                         Persediaan (Stock)
                                     </div>
                                     <div class="col-8">
-                                        <?php 
+                                        <?php
                                         // $Get_Sisa_Stock = $jumlah_persediaan + $jumlah_beli - $jumlah_jual;
                                         $Get_Sisa_Stock = $jumlah_persediaan - ($jumlah_terjual + $jumlah_pecah_satuan + $jumlah_bahan_produksi);
 
@@ -153,7 +153,7 @@
                                                 </select>
                                                 <label style="color:red;font-size: 16px;text-align: right;" align="right">Unit Harus di pilih.</label>
                                             </div>
-                                          
+
 
                                             <div class="col-4">
                                                 <label for="nmrfakturkwitansi">Nama Barang Baru</label>
@@ -191,7 +191,7 @@
 
                                                 <input type="text" class="form-control uang" name="jumlah_barang_baru" id="jumlah_barang_baru" placeholder="" value="" style="font-size:1.5vw;font-weight: bold;text-align:right;color:red;"  required />
 
-                                                <!-- Max.: <?php //echo nominal($jumlah); 
+                                                <!-- Max.: <?php //echo nominal($jumlah);
                                                             ?> -->
 
                                             </div>
@@ -262,7 +262,7 @@
 
 
 
-<script src="<?php echo base_url();?>assets/offline-vendor/jquery/3.5.1/jquery.js"></script>
+
 <script src="<?php echo base_url();?>assets/offline-vendor/datatables/1.11.4/js/jquery.dataTables.min.js"></script>
 <script>
     $(document).ready(function() {

@@ -64,7 +64,7 @@
 
                                     <select name="level_sekolah" id="level_sekolah" class="form-control select2" style="width: 100%; height: 40px;">
 												<option value="">Pilih Tingkat</option>
-												<?php																								
+												<?php
                                                     // $sql = "select tingkat from  tbl_produk_mapel_referensi group by tingkat order by  tingkat asc";
                                                     // foreach ($this->db->query($sql)->result() as $m) {
                                                     foreach ($this->Auto_load_model->cek_tingkat_by_user() as $m) {
@@ -88,7 +88,7 @@
                     <br />
 
                     <div class="row">
-                        <div class="col-2"><?php //echo anchor(site_url('Trans_cetakinput/create_setting'), '<i class="fa fa-wpforms" aria-hidden="true"></i> Tambah Data STOCK', 'class="btn btn-danger btn-sm"'); 
+                        <div class="col-2"><?php //echo anchor(site_url('Trans_cetakinput/create_setting'), '<i class="fa fa-wpforms" aria-hidden="true"></i> Tambah Data STOCK', 'class="btn btn-danger btn-sm"');
                                             ?></div>
                         <div class="col-2" align="right"><?php echo anchor(
                                                                 site_url('tbl_stok_barang_detail/excel_stock_rekap/' . $tingkat_selected),
@@ -125,33 +125,33 @@
 
                                         $this->db->where('uuid_cover', $key);
                                         $get_sys_cover = $this->db->get('sys_cover')->row_array();
-                                        
+
                                         if($get_sys_cover['keterangan'] <> "buku_lama" ){
                                             echo "<th style='text-align:center;font-size:1vw'> STOCK MASUK : <br/>" . $value . "<br/>[BARU] </th>";
                                         }
-                                                                            
+
                                     }
                                     ?>
 
                                     <!-- <th style="text-align:center;font-size:1vw">RETUR <br /> [BARU] </th> -->
 
-                                    <?php 
+                                    <?php
                                     foreach ($cover_jual_retur_data as $key => $value) {
 
                                         $this->db->where('uuid_cover', $key);
                                         $get_sys_cover = $this->db->get('sys_cover')->row_array();
-                                        
+
                                         if($get_sys_cover['keterangan'] <> "buku_lama" ){
                                             echo "<th style='text-align:center;font-size:1vw'> RETUR : <br/>" . $value . "<br/>[BARU] </th>";
                                         }
-                                                                            
+
                                     }
                                     ?>
-                                    
-                                    
+
+
                                     <th style="text-align:center;font-size:1vw">TOTAL STOCK MASUK <br /> [BARU] </th>
 
-                                    <?php  
+                                    <?php
                                     // foreach ($tbl_gudang_buku_lama as $tbl_gudang_buku_lama_list) {
                                         ?>
                                         <!-- <th style="text-align:center;font-size:1vw"> STOCK MASUK : <br/> <?php //echo $tbl_gudang_buku_lama_list->nama_cover ?> <br /> [LAMA] </th> -->
@@ -165,26 +165,26 @@
 
                                         $this->db->where('uuid_cover', $key);
                                         $get_sys_cover = $this->db->get('sys_cover')->row_array();
-                                        
+
                                         if($get_sys_cover['keterangan'] == "buku_lama" ){
                                             echo "<th style='text-align:center;font-size:1vw'> STOCK MASUK : <br/>" . $value . "<br/>[LAMA] </th>";
                                         }
-                                                                            
+
                                     }
                                     ?>
 
                                     <!-- <th style="text-align:center;font-size:1vw">RETUR <br /> [LAMA] </th> -->
 
-                                    <?php 
+                                    <?php
                                     foreach ($cover_jual_retur_data as $key => $value) {
 
                                         $this->db->where('uuid_cover', $key);
                                         $get_sys_cover = $this->db->get('sys_cover')->row_array();
-                                        
+
                                         if($get_sys_cover['keterangan'] == "buku_lama" ){
                                             echo "<th style='text-align:center;font-size:1vw'> RETUR : <br/>" . $value . "<br/>[LAMA] </th>";
                                         }
-                                                                            
+
                                     }
                                     ?>
 
@@ -197,11 +197,11 @@
                                     $urutlama = 0;
                                     foreach ($cover_jual as $key=>$value) {
 
-                                        
-                                       
+
+
                                         $this->db->where('uuid_cover', $key);
                                         $get_sys_cover = $this->db->get('sys_cover')->row_array();
-                                        
+
                                         if($get_sys_cover['keterangan'] <> "buku_lama" ){
                                             echo "<th style='text-align:center;font-size:1vw'> STOCK KELUAR : <br/>" . $value . "<br/>[BARU] </th>";
                                         }
@@ -216,10 +216,10 @@
                                     //STOCK KELUAR LAMA
                                     $urutlama = 0;
                                     foreach ($cover_jual as $key=>$value) {
-                                                                               
+
                                         $this->db->where('uuid_cover', $key);
                                         $get_sys_cover = $this->db->get('sys_cover')->row_array();
-                                        
+
                                         if($get_sys_cover['keterangan'] == "buku_lama" ){
                                             echo "<th style='text-align:center;font-size:1vw'> STOCK KELUAR : <br/>" . $value . "<br/>[LAMA] </th>";
                                         }
@@ -340,9 +340,9 @@
 
                                             $this->db->where('uuid_cover', $key);
                                             $get_sys_cover = $this->db->get('sys_cover')->row_array();
-                                            
+
                                             if($get_sys_cover['keterangan'] <> "buku_lama" ){
-                                                                                            
+
                                                 $x = $tbl_stok_barang_detail->uuid_produk . "_" . $tbl_stok_barang_detail->jumlah_halaman_stock . "_" . $key . "_GUDANG";
 
                                                 if ($tbl_stok_barang_detail->$x) {
@@ -361,16 +361,16 @@
 
                                         ?>
 
-                                        <!-- RETUR BARU -->                                       
+                                        <!-- RETUR BARU -->
                                         <?php
                                         $total_retur_permapel_baru=0;
                                         foreach ($cover_jual_retur_data as $key => $value) {
 
                                                 $this->db->where('uuid_cover', $key);
                                                 $get_sys_cover = $this->db->get('sys_cover')->row_array();
-                                                
+
                                                 if($get_sys_cover['keterangan'] <> "buku_lama" ){
-                                                                                                
+
                                                     $x = $tbl_stok_barang_detail->uuid_produk . "_" . $tbl_stok_barang_detail->jumlah_halaman_stock . "_" . $key . "_RETUR";
 
                                                     if ($tbl_stok_barang_detail->$x) {
@@ -389,7 +389,7 @@
 
 
 
-                                     
+
                                         <!-- TOTAL STOCK MASUK BARU -->
                                         <td style="text-align:right;font-size:1vw"> <?php
                                                                                     echo "Total masuk baru: <strong>" . nominal($total_masuk_permapel_baru)."</strong>";
@@ -397,12 +397,12 @@
                                                                                     echo "Total Retur: <strong>" . nominal($total_retur_permapel_baru) . "</strong>";
                                                                                     echo "<br/>------<br/>";
                                                                                     echo  "<strong>" . nominal($total_masuk_permapel_baru + $total_retur_permapel_baru) . "</strong>";
-                                                                                    
+
                                                                                     $TOTAL_STOCK_MASUK_BARU = $total_masuk_permapel_baru + $total_retur_permapel_baru;
-                                                                                    
+
                                                                                     ?>
                                         </td>
-                                        
+
                                         <?php
                                         //DATA STOCK MASUK LAMA PER COVER
                                         $Data_masuk_lama=0;
@@ -410,9 +410,9 @@
 
                                             $this->db->where('uuid_cover', $key);
                                             $get_sys_cover = $this->db->get('sys_cover')->row_array();
-                                            
+
                                             if($get_sys_cover['keterangan'] == "buku_lama" ){
-                                                                                            
+
                                                 $x = $tbl_stok_barang_detail->uuid_produk . "_" . $tbl_stok_barang_detail->jumlah_halaman_stock . "_" . $key . "_GUDANG";
 
                                                 if ($tbl_stok_barang_detail->$x) {
@@ -431,16 +431,16 @@
 
                                         ?>
 
-                                        <!-- RETUR LAMA -->                                       
+                                        <!-- RETUR LAMA -->
                                         <?php
                                         $Data_retur_lama=0;
                                         foreach ($cover_jual_retur_data as $key => $value) {
 
                                                 $this->db->where('uuid_cover', $key);
                                                 $get_sys_cover = $this->db->get('sys_cover')->row_array();
-                                                
+
                                                 if($get_sys_cover['keterangan'] == "buku_lama" ){
-                                                                                                
+
                                                     $x = $tbl_stok_barang_detail->uuid_produk . "_" . $tbl_stok_barang_detail->jumlah_halaman_stock . "_" . $key . "_RETUR";
 
                                                     if ($tbl_stok_barang_detail->$x) {
@@ -467,9 +467,9 @@
                                                                                     echo "Total Retur: <strong>" . nominal($Data_retur_lama) . "</strong>";
                                                                                     echo "<br/>------<br/>";
                                                                                     echo  "<strong>" . nominal($Data_masuk_lama + $Data_retur_lama) . "</strong>";
-                                                                                    
+
                                                                                     $TOTAL_STOCK_MASUK_LAMA = $Data_masuk_lama + $Data_retur_lama;
-                                                                                    
+
                                                                                     ?>
                                         </td>
 
@@ -488,9 +488,9 @@
 
                                                 $this->db->where('uuid_cover', $key);
                                                 $get_sys_cover = $this->db->get('sys_cover')->row_array();
-                                                
+
                                                 if($get_sys_cover['keterangan'] <> "buku_lama" ){
-                                                                                                
+
                                                     $x_PENJUALAN_KREDIT = $tbl_stok_barang_detail->uuid_produk . "_" . $tbl_stok_barang_detail->jumlah_halaman_stock . "_" . $key . "_PENJUALAN_KREDIT";
                                                     $x_PENJUALAN_TUNAI = $tbl_stok_barang_detail->uuid_produk . "_" . $tbl_stok_barang_detail->jumlah_halaman_stock . "_" . $key . "_PENJUALAN_TUNAI";
 
@@ -527,15 +527,15 @@
                                         $urutlama = 0;
                                         $X_TOTAL_STOCK_KELUAR_64 = 0;
                                         $X_TOTAL_STOCK_KELUAR_96 = 0;
-                                        
+
                                         $Data_penjualan_lama=0;
                                         foreach ($cover_jual as $key => $value) {
 
                                                 $this->db->where('uuid_cover', $key);
                                                 $get_sys_cover = $this->db->get('sys_cover')->row_array();
-                                                
+
                                                 if($get_sys_cover['keterangan'] == "buku_lama" ){
-                                                                                                
+
                                                     $x_PENJUALAN_KREDIT = $tbl_stok_barang_detail->uuid_produk . "_" . $tbl_stok_barang_detail->jumlah_halaman_stock . "_" . $key . "_PENJUALAN_KREDIT";
                                                     $x_PENJUALAN_TUNAI = $tbl_stok_barang_detail->uuid_produk . "_" . $tbl_stok_barang_detail->jumlah_halaman_stock . "_" . $key . "_PENJUALAN_TUNAI";
 
@@ -552,7 +552,7 @@
 
                                             }
 
-                                
+
                                         ?>
 
                                         <!-- TOTAL STOCK KELUAR LAMA -->
@@ -608,16 +608,16 @@
                                     $urutlama = 0;
                                     $TOTAL_MASUK_64 = 0;
                                     $TOTAL_RETUR_64 = 0;
-                                    
+
                                     //DATA STOCK MASUK BARU PER COVER
                                     $total_masuk_permapel_baru_64=0;
                                     foreach ($cover_gudang_data as $key=>$value) {
 
                                         $this->db->where('uuid_cover', $key);
                                         $get_sys_cover = $this->db->get('sys_cover')->row_array();
-                                        
+
                                         if($get_sys_cover['keterangan'] <> "buku_lama" ){
-                                                                                        
+
                                             // $x = $tbl_stok_barang_detail->uuid_produk . "_" . $tbl_stok_barang_detail->jumlah_halaman_stock . "_" . $key . "_GUDANG";
 
                                             $z = "TOTAL_GUDANG_64_" .  $key;
@@ -643,9 +643,9 @@
 
                                                     $this->db->where('uuid_cover', $key);
                                                     $get_sys_cover = $this->db->get('sys_cover')->row_array();
-                                                    
+
                                                     if($get_sys_cover['keterangan'] <> "buku_lama" ){
-                                                                                                    
+
                                                         //$x = $tbl_stok_barang_detail->uuid_produk . "_" . $tbl_stok_barang_detail->jumlah_halaman_stock . "_" . $key . "_RETUR";
                                                         $z = "TOTAL_RETUR_64_" .  $key;
 
@@ -666,13 +666,13 @@
 
                                     <!-- RETUR [LAMA] -->
                                     <!-- <th style="text-align:right;font-size:1vw"> <?php //echo nominal($TOTAL_RETUR_LAMA_64) ?></th> -->
-                                    
+
                                     <!-- TOTAL STOCK MASUK <br /> [BARU] -->
-                                    <th style="text-align:right;font-size:1vw"> 
-                                        <?php 
-                                            echo nominal($total_masuk_permapel_baru_64 + $total_retur_permapel_baru_64); 
+                                    <th style="text-align:right;font-size:1vw">
+                                        <?php
+                                            echo nominal($total_masuk_permapel_baru_64 + $total_retur_permapel_baru_64);
                                             $TOTAL_STOCK_MASUK_BARU_64=$total_masuk_permapel_baru_64 + $total_retur_permapel_baru_64;
-                                        ?> 
+                                        ?>
                                     </th>
 
                                     <?php
@@ -682,9 +682,9 @@
 
                                         $this->db->where('uuid_cover', $key);
                                         $get_sys_cover = $this->db->get('sys_cover')->row_array();
-                                        
+
                                         if($get_sys_cover['keterangan'] == "buku_lama" ){
-                                                                                        
+
                                             // $x = $tbl_stok_barang_detail->uuid_produk . "_" . $tbl_stok_barang_detail->jumlah_halaman_stock . "_" . $key . "_GUDANG";
 
                                             $z = "TOTAL_GUDANG_64_" .  $key;
@@ -703,16 +703,16 @@
                                     }
                                     ?>
                                     <!-- RETUR <br /> [LAMA] -->
-                                    
+
                                     <?php
                                             $total_retur_permapel_lama_64=0;
                                             foreach ($cover_jual_retur_data as $key => $value) {
 
                                                     $this->db->where('uuid_cover', $key);
                                                     $get_sys_cover = $this->db->get('sys_cover')->row_array();
-                                                    
+
                                                     if($get_sys_cover['keterangan'] == "buku_lama" ){
-                                                                                                    
+
                                                         //$x = $tbl_stok_barang_detail->uuid_produk . "_" . $tbl_stok_barang_detail->jumlah_halaman_stock . "_" . $key . "_RETUR";
                                                         $z = "TOTAL_RETUR_64_" .  $key;
 
@@ -732,15 +732,15 @@
 
 
                                     <!-- TOTAL STOCK MASUK <br /> [LAMA] -->
-                                    <th style="text-align:right;font-size:1vw"> 
-                                        <?php  
-                                            echo nominal($total_masuk_permapel_lama_64 + $total_retur_permapel_lama_64); 
+                                    <th style="text-align:right;font-size:1vw">
+                                        <?php
+                                            echo nominal($total_masuk_permapel_lama_64 + $total_retur_permapel_lama_64);
                                             $TOTAL_STOCK_MASUK_LAMA_64=$total_masuk_permapel_lama_64 + $total_retur_permapel_lama_64;
-                                        ?> 
+                                        ?>
                                     </th>
 
-                                   
-                                
+
+
                                         <!-- STOCK KELUAR PER COVER -->
                                         <?php
                                             $x_totalStockKeluar_JUAL_LAMA = 0;
@@ -755,9 +755,9 @@
 
                                                     $this->db->where('uuid_cover', $key);
                                                     $get_sys_cover = $this->db->get('sys_cover')->row_array();
-                                                    
+
                                                     if($get_sys_cover['keterangan'] <> "buku_lama" ){
-                                                                                                    
+
                                                         // $x_PENJUALAN_KREDIT = $tbl_stok_barang_detail->uuid_produk . "_" . $tbl_stok_barang_detail->jumlah_halaman_stock . "_" . $key . "_PENJUALAN_KREDIT";
                                                         // $x_PENJUALAN_TUNAI = $tbl_stok_barang_detail->uuid_produk . "_" . $tbl_stok_barang_detail->jumlah_halaman_stock . "_" . $key . "_PENJUALAN_TUNAI";
 
@@ -765,7 +765,7 @@
 
                                                         $W = "TOTAL_PENJUALAN_KREDIT_64_" .  $key;
                                                         $Z = "TOTAL_PENJUALAN_TUNAI_64_" .  $key;
-                                                       
+
                                                         $x=$TOTAL_uuid_cover_penjualan_kredit_halaman->$W + $TOTAL_uuid_cover_penjualan_tunai_halaman->$Z;
 
                                                         if ($x) {
@@ -783,10 +783,10 @@
                                         ?>
 
                                     <!-- TOTAL STOCK KELUAR <br /> [BARU] -->
-                                    <th style="text-align:right;font-size:1vw"> 
-                                        <?php 
-                                            echo nominal($Data_penjualan_baru_64); 
-                                        ?> 
+                                    <th style="text-align:right;font-size:1vw">
+                                        <?php
+                                            echo nominal($Data_penjualan_baru_64);
+                                        ?>
                                     </th>
 
 
@@ -799,23 +799,23 @@
                                             $urutlama = 0;
                                             $X_TOTAL_STOCK_KELUAR_64 = 0;
                                             $X_TOTAL_STOCK_KELUAR_96 = 0;
-                                            
+
                                             $Data_penjualan_lama_64=0;
                                             foreach ($cover_jual as $key => $value) {
 
                                                     $this->db->where('uuid_cover', $key);
                                                     $get_sys_cover = $this->db->get('sys_cover')->row_array();
-                                                    
+
                                                     if($get_sys_cover['keterangan'] == "buku_lama" ){
-                                                                                                    
+
                                                         // $x_PENJUALAN_KREDIT = $tbl_stok_barang_detail->uuid_produk . "_" . $tbl_stok_barang_detail->jumlah_halaman_stock . "_" . $key . "_PENJUALAN_KREDIT";
                                                         // $x_PENJUALAN_TUNAI = $tbl_stok_barang_detail->uuid_produk . "_" . $tbl_stok_barang_detail->jumlah_halaman_stock . "_" . $key . "_PENJUALAN_TUNAI";
 
                                                         // $x=$tbl_stok_barang_detail->$x_PENJUALAN_KREDIT + $tbl_stok_barang_detail->$x_PENJUALAN_TUNAI;
-                                                        
+
                                                         $W = "TOTAL_PENJUALAN_KREDIT_64_" .  $key;
                                                         $Z = "TOTAL_PENJUALAN_TUNAI_64_" .  $key;
-                                                       
+
                                                         $Y=$TOTAL_uuid_cover_penjualan_kredit_halaman->$W + $TOTAL_uuid_cover_penjualan_tunai_halaman->$Z;
 
                                                         if ($Y) {
@@ -830,7 +830,7 @@
 
                                                 }
 
-                                    
+
                                     ?>
 
 
@@ -849,7 +849,7 @@
 
                                 <!-- =============================== 96 =========================== -->
 
-                           
+
 
 
                                 <tr>
@@ -862,16 +862,16 @@
                                         $urutlama = 0;
                                         $TOTAL_MASUK_96 = 0;
                                         $TOTAL_RETUR_96 = 0;
-                                        
+
                                         //DATA STOCK MASUK BARU PER COVER
                                         $total_masuk_permapel_baru_96=0;
                                         foreach ($cover_gudang_data as $key=>$value) {
 
                                             $this->db->where('uuid_cover', $key);
                                             $get_sys_cover = $this->db->get('sys_cover')->row_array();
-                                            
+
                                             if($get_sys_cover['keterangan'] <> "buku_lama" ){
-                                                                                            
+
                                                 // $x = $tbl_stok_barang_detail->uuid_produk . "_" . $tbl_stok_barang_detail->jumlah_halaman_stock . "_" . $key . "_GUDANG";
 
                                                 $z = "TOTAL_GUDANG_96_" .  $key;
@@ -897,9 +897,9 @@
 
                                                         $this->db->where('uuid_cover', $key);
                                                         $get_sys_cover = $this->db->get('sys_cover')->row_array();
-                                                        
+
                                                         if($get_sys_cover['keterangan'] <> "buku_lama" ){
-                                                                                                        
+
                                                             //$x = $tbl_stok_barang_detail->uuid_produk . "_" . $tbl_stok_barang_detail->jumlah_halaman_stock . "_" . $key . "_RETUR";
                                                             $z = "TOTAL_RETUR_96_" .  $key;
 
@@ -920,13 +920,13 @@
 
                                         <!-- RETUR [LAMA] -->
                                         <!-- <th style="text-align:right;font-size:1vw"> <?php //echo nominal($TOTAL_RETUR_LAMA_64) ?></th> -->
-                                        
+
                                         <!-- TOTAL STOCK MASUK <br /> [BARU] -->
-                                        <th style="text-align:right;font-size:1vw"> 
-                                            <?php 
-                                                echo nominal($total_masuk_permapel_baru_96 + $total_retur_permapel_baru_96); 
+                                        <th style="text-align:right;font-size:1vw">
+                                            <?php
+                                                echo nominal($total_masuk_permapel_baru_96 + $total_retur_permapel_baru_96);
                                                 $TOTAL_STOCK_MASUK_BARU_96=$total_masuk_permapel_baru_96 + $total_retur_permapel_baru_96;
-                                            ?> 
+                                            ?>
                                         </th>
 
                                         <?php
@@ -936,9 +936,9 @@
 
                                             $this->db->where('uuid_cover', $key);
                                             $get_sys_cover = $this->db->get('sys_cover')->row_array();
-                                            
+
                                             if($get_sys_cover['keterangan'] == "buku_lama" ){
-                                                                                            
+
                                                 // $x = $tbl_stok_barang_detail->uuid_produk . "_" . $tbl_stok_barang_detail->jumlah_halaman_stock . "_" . $key . "_GUDANG";
 
                                                 $z = "TOTAL_GUDANG_96_" .  $key;
@@ -957,16 +957,16 @@
                                         }
                                         ?>
                                         <!-- RETUR <br /> [LAMA] -->
-                                        
+
                                         <?php
                                                 $total_retur_permapel_lama_96=0;
                                                 foreach ($cover_jual_retur_data as $key => $value) {
 
                                                         $this->db->where('uuid_cover', $key);
                                                         $get_sys_cover = $this->db->get('sys_cover')->row_array();
-                                                        
+
                                                         if($get_sys_cover['keterangan'] == "buku_lama" ){
-                                                                                                        
+
                                                             //$x = $tbl_stok_barang_detail->uuid_produk . "_" . $tbl_stok_barang_detail->jumlah_halaman_stock . "_" . $key . "_RETUR";
                                                             $z = "TOTAL_RETUR_96_" .  $key;
 
@@ -986,15 +986,15 @@
 
 
                                         <!-- TOTAL STOCK MASUK <br /> [LAMA] -->
-                                        <th style="text-align:right;font-size:1vw"> 
-                                            <?php  
-                                                echo nominal($total_masuk_permapel_lama_96 + $total_retur_permapel_lama_96); 
+                                        <th style="text-align:right;font-size:1vw">
+                                            <?php
+                                                echo nominal($total_masuk_permapel_lama_96 + $total_retur_permapel_lama_96);
                                                 $TOTAL_STOCK_MASUK_LAMA_96=$total_masuk_permapel_lama_96 + $total_retur_permapel_lama_96;
-                                            ?> 
+                                            ?>
                                         </th>
 
-                                    
-                                    
+
+
                                             <!-- STOCK KELUAR PER COVER -->
                                             <?php
                                                 $x_totalStockKeluar_JUAL_LAMA = 0;
@@ -1009,9 +1009,9 @@
 
                                                         $this->db->where('uuid_cover', $key);
                                                         $get_sys_cover = $this->db->get('sys_cover')->row_array();
-                                                        
+
                                                         if($get_sys_cover['keterangan'] <> "buku_lama" ){
-                                                                                                        
+
                                                             // $x_PENJUALAN_KREDIT = $tbl_stok_barang_detail->uuid_produk . "_" . $tbl_stok_barang_detail->jumlah_halaman_stock . "_" . $key . "_PENJUALAN_KREDIT";
                                                             // $x_PENJUALAN_TUNAI = $tbl_stok_barang_detail->uuid_produk . "_" . $tbl_stok_barang_detail->jumlah_halaman_stock . "_" . $key . "_PENJUALAN_TUNAI";
 
@@ -1019,7 +1019,7 @@
 
                                                             $W = "TOTAL_PENJUALAN_KREDIT_96_" .  $key;
                                                             $Z = "TOTAL_PENJUALAN_TUNAI_96_" .  $key;
-                                                        
+
                                                             $x=$TOTAL_uuid_cover_penjualan_kredit_halaman->$W + $TOTAL_uuid_cover_penjualan_tunai_halaman->$Z;
 
                                                             if ($x) {
@@ -1037,10 +1037,10 @@
                                             ?>
 
                                         <!-- TOTAL STOCK KELUAR <br /> [BARU] -->
-                                        <th style="text-align:right;font-size:1vw"> 
-                                            <?php 
-                                                echo nominal($Data_penjualan_baru_96); 
-                                            ?> 
+                                        <th style="text-align:right;font-size:1vw">
+                                            <?php
+                                                echo nominal($Data_penjualan_baru_96);
+                                            ?>
                                         </th>
 
 
@@ -1053,23 +1053,23 @@
                                                 $urutlama = 0;
                                                 $X_TOTAL_STOCK_KELUAR_96 = 0;
                                                 $X_TOTAL_STOCK_KELUAR_96 = 0;
-                                                
+
                                                 $Data_penjualan_lama_96=0;
                                                 foreach ($cover_jual as $key => $value) {
 
                                                         $this->db->where('uuid_cover', $key);
                                                         $get_sys_cover = $this->db->get('sys_cover')->row_array();
-                                                        
+
                                                         if($get_sys_cover['keterangan'] == "buku_lama" ){
-                                                                                                        
+
                                                             // $x_PENJUALAN_KREDIT = $tbl_stok_barang_detail->uuid_produk . "_" . $tbl_stok_barang_detail->jumlah_halaman_stock . "_" . $key . "_PENJUALAN_KREDIT";
                                                             // $x_PENJUALAN_TUNAI = $tbl_stok_barang_detail->uuid_produk . "_" . $tbl_stok_barang_detail->jumlah_halaman_stock . "_" . $key . "_PENJUALAN_TUNAI";
 
                                                             // $x=$tbl_stok_barang_detail->$x_PENJUALAN_KREDIT + $tbl_stok_barang_detail->$x_PENJUALAN_TUNAI;
-                                                            
+
                                                             $W = "TOTAL_PENJUALAN_KREDIT_96_" .  $key;
                                                             $Z = "TOTAL_PENJUALAN_TUNAI_96_" .  $key;
-                                                        
+
                                                             $Y=$TOTAL_uuid_cover_penjualan_kredit_halaman->$W + $TOTAL_uuid_cover_penjualan_tunai_halaman->$Z;
 
                                                             if ($Y) {
@@ -1084,7 +1084,7 @@
 
                                                     }
 
-                                        
+
                                         ?>
 
 
@@ -1132,7 +1132,7 @@
 
 
 
-<script src="https://code.jquery.com/jquery-3.5.1.js"></script>
+
 <script src="https://cdn.datatables.net/1.11.4/js/jquery.dataTables.min.js"></script>
 <script>
     $(document).ready(function() {

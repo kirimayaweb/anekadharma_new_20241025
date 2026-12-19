@@ -14,19 +14,19 @@
             <div class="card card-primary">
                 <div class="card-header">
                     <div class="row">
-                        <div class="col-4" align="left"> DATA USER 
-                            <?php 
-                            
+                        <div class="col-4" align="left"> DATA USER
+                            <?php
+
                             $sess_id_user_level_active = $this->session->userdata('sess_id_user_level');
 
 
                             if ($sess_id_user_level_active == "1" or $sess_id_user_level_active == "2") {
-                                echo anchor(site_url('tbl_user/create'), '<i class="fa fa-wpforms" aria-hidden="true"></i> Tambah Data User Baru', 'class="btn btn-danger btn-sm"'); 
+                                echo anchor(site_url('tbl_user/create'), '<i class="fa fa-wpforms" aria-hidden="true"></i> Tambah Data User Baru', 'class="btn btn-danger btn-sm"');
                             }
-                            
-                            
-                            
-                            
+
+
+
+
                             ?>
                         </div>
                         <div class="col-8" align="right">
@@ -130,7 +130,7 @@
 
 
 
-<script src="<?php echo base_url();?>assets/offline-vendor/jquery/3.5.1/jquery.js"></script>
+
 <script src="<?php echo base_url();?>assets/offline-vendor/datatables/1.11.4/js/jquery.dataTables.min.js"></script>
 <script>
     $(document).ready(function() {

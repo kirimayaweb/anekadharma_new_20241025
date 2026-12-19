@@ -45,7 +45,7 @@
                                     </div>
                                     <div class="col-4" align="right">
 
-                                        <?php //echo anchor(site_url('jurnal_kas/excel'), 'Cetak ke Excel', 'class="btn btn-success"'); 
+                                        <?php //echo anchor(site_url('jurnal_kas/excel'), 'Cetak ke Excel', 'class="btn btn-success"');
                                         ?>
                                     </div>
                                 </div>
@@ -64,7 +64,7 @@
 
                                 <div class="col-3">
                                     <label for="supplier_nama">Atur Kode Akun : <strong><?php echo "SPOP:" . $spop; ?> </strong></label>
-                                    <!-- <textarea class="form-control" rows="3" name="supplier_nama" id="supplier_nama" placeholder="Supplier Nama"><?php //echo $supplier_nama; 
+                                    <!-- <textarea class="form-control" rows="3" name="supplier_nama" id="supplier_nama" placeholder="Supplier Nama"><?php //echo $supplier_nama;
                                                                                                                                                         ?></textarea> -->
 
 
@@ -110,7 +110,7 @@
                                 </div>
 
                                 <div class="col-2">
-                                    <?php //echo anchor(site_url('tbl_pembelian/excel'), 'Cetak ke Excel', 'class="btn btn-success"'); 
+                                    <?php //echo anchor(site_url('tbl_pembelian/excel'), 'Cetak ke Excel', 'class="btn btn-success"');
                                     ?>
 
 
@@ -328,7 +328,7 @@
     }
 </style>
 
-<script src="<?php echo base_url();?>assets/offline-vendor/jquery/3.5.1/jquery.js"></script>
+
 <script src="<?php echo base_url();?>assets/offline-vendor/datatables/1.11.4/js/jquery.dataTables.min.js"></script>
 <script>
     $(document).ready(function() {

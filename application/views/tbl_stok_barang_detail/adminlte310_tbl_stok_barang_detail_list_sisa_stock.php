@@ -48,7 +48,7 @@
 
                                     <!-- </h3> -->
                                 </div>
-                       
+
 
                             </form>
                         </div>
@@ -57,7 +57,7 @@
                     <br />
 
                     <div class="row">
-                        <div class="col-2"><?php //echo anchor(site_url('Trans_cetakinput/create_setting'), '<i class="fa fa-wpforms" aria-hidden="true"></i> Tambah Data STOCK', 'class="btn btn-danger btn-sm"'); 
+                        <div class="col-2"><?php //echo anchor(site_url('Trans_cetakinput/create_setting'), '<i class="fa fa-wpforms" aria-hidden="true"></i> Tambah Data STOCK', 'class="btn btn-danger btn-sm"');
                                             ?></div>
                         <div class="col-2" align="right">
                             <?php //echo anchor(
@@ -67,7 +67,7 @@
                                                                 // 'class="btn btn-success btn-sm"'
                                                             // ); ?>
                                                             </div>
-                        <!-- <div class="col-2" align="left"><?php 
+                        <!-- <div class="col-2" align="left"><?php
                               //                          echo anchor(site_url('tbl_stok_barang_detail/get_data_stock/' . $tingkat_selected), '<i class="fa fa-file-word-o" aria-hidden="true"></i> REKAP CETAK', 'class="btn btn-block btn-danger btn-sm"');
                                                         ?>
                         </div>-->
@@ -103,7 +103,7 @@
                                     ?>
 
                                     <?php echo "<th style='text-align:center;font-size:1vw'> RETUR : <br/>   <br/>[BARU]<br/>" . anchor(site_url('Tbl_stok_barang_detail/get_data_stock_rekap/'.$tingkat_selected.'/sisa_stock_baru/'), '<i class="fa fa-file-word-o" aria-hidden="true"></i> SIMPAN ke tahun = '.$X , 'class="btn btn-primary btn-sm"') . " </th>"; ?>
-                                    
+
 
 
                                 </tr>
@@ -138,7 +138,7 @@
                                 $TOTAL_RETUR_LAMA_64 = 0;
                                 $TOTAL_RETUR_LAMA_96 = 0;
 
-                                foreach ($tbl_stok_barang_detail_data as $tbl_stok_barang_detail) 
+                                foreach ($tbl_stok_barang_detail_data as $tbl_stok_barang_detail)
                                 {
                                 ?>
                                     <tr>
@@ -214,16 +214,16 @@
                                             $x_RETUR_BARU_96 = $tbl_stok_barang_detail_cover_list->nama_cover . "_" . $tbl_stok_barang_detail->uuid_produk . "_RETUR_BARU_96";
                                             $x_JUAL_BARU_96 = $tbl_stok_barang_detail_cover_list->nama_cover . "_" . $tbl_stok_barang_detail->uuid_produk . "_JUAL_BARU_96";
 
-                                           
+
 
                                             $x_GUDANG_LAMA_96 = $tbl_stok_barang_detail->uuid_produk . "_" . $tbl_stok_barang_detail_cover_list->uuid_cover_produk_stock . "_GUDANG_LAMA_96";
                                             $x_RETUR_LAMA_96 = $tbl_stok_barang_detail->uuid_produk . "_RETUR_LAMA_96";
                                             $x_JUAL_LAMA_96 = $tbl_stok_barang_detail->uuid_produk . "_JUAL_LAMA_96";
 
                                             if (!empty($tbl_stok_barang_detail->$x_GUDANG_BARU_64) or !empty($tbl_stok_barang_detail->$x_GUDANG_BARU_96)) {
-                                                
+
                                                 // echo "<td style='text-align:right;font-size:1vw'>" . nominal(($tbl_stok_barang_detail->$x_GUDANG_BARU_64) + ($tbl_stok_barang_detail->$x_GUDANG_BARU_96 )) . "</td>";
-                                                
+
                                                 $X_TOTAL_STOCK_MASUK = $X_TOTAL_STOCK_MASUK + (($tbl_stok_barang_detail->$x_GUDANG_BARU_64) + ($tbl_stok_barang_detail->$x_GUDANG_BARU_96));
                                                 $X_TOTAL_STOCK_MASUK_64 = $X_TOTAL_STOCK_MASUK_64 + ($tbl_stok_barang_detail->$x_GUDANG_BARU_64);
                                                 $X_TOTAL_STOCK_MASUK_96 = $X_TOTAL_STOCK_MASUK_96 + ($tbl_stok_barang_detail->$x_GUDANG_BARU_96);
@@ -289,11 +289,11 @@
                                             $x_JUAL_LAMA_96 = $tbl_stok_barang_detail->uuid_produk . "_JUAL_LAMA_96";
 
                                             if (!empty($tbl_stok_barang_detail->$x_JUAL_BARU_64) or !empty($tbl_stok_barang_detail->$x_JUAL_BARU_96)) {
-                                                
+
                                                 echo "<td style='text-align:right;font-size:1vw'>" . nominal( (($tbl_stok_barang_detail->$x_GUDANG_BARU_64) + ($tbl_stok_barang_detail->$x_GUDANG_BARU_96 )) - ($tbl_stok_barang_detail->$x_JUAL_BARU_64 + $tbl_stok_barang_detail->$x_JUAL_BARU_96)) . "</td>";
-                                                
-                                                
-                                                
+
+
+
                                                 $X_TOTAL_STOCK_KELUAR_64 = $X_TOTAL_STOCK_KELUAR_64 + $tbl_stok_barang_detail->$x_JUAL_BARU_64;
                                                 $X_TOTAL_STOCK_KELUAR_96 = $X_TOTAL_STOCK_KELUAR_96 + $tbl_stok_barang_detail->$x_JUAL_BARU_96;
                                             } else {
@@ -317,7 +317,7 @@
                                                                                     $TOTAL_RETUR_BARU_96 = $TOTAL_RETUR_BARU_96 + ($TOTAL_RETUR_MAPEL_BARU_96);
                                                                                     ?>
                                         </td>
-                                        
+
 
 
 
@@ -370,8 +370,8 @@
                                 ?>
                                 <!-- RETUR <br /> [BARU] -->
                                 <th style="text-align:right;font-size:1vw"> <?php echo nominal($TOTAL_RETUR_BARU_64) ?></th>
-                                
-                               
+
+
 
                                 </tr>
 
@@ -416,7 +416,7 @@
                                 ?>
                                 <!-- RETUR [BARU] -->
                                 <th style="text-align:right;font-size:1vw"><?php echo nominal($TOTAL_RETUR_BARU_96) ?> </th>
-                                
+
 
                                 </tr>
 
@@ -458,7 +458,7 @@
 
 
 
-<script src="https://code.jquery.com/jquery-3.5.1.js"></script>
+
 <script src="https://cdn.datatables.net/1.11.4/js/jquery.dataTables.min.js"></script>
 <script>
     $(document).ready(function() {

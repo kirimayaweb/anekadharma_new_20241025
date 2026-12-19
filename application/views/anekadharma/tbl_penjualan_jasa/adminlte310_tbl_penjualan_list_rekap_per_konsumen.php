@@ -44,7 +44,7 @@
 
 
                             <div class="col-2">
-                                <?php //echo anchor(site_url('tbl_penjualan_jasa/excel'), 'Cetak ke Excel', 'class="btn btn-success"'); 
+                                <?php //echo anchor(site_url('tbl_penjualan_jasa/excel'), 'Cetak ke Excel', 'class="btn btn-success"');
                                 ?>
                             </div>
 
@@ -115,7 +115,7 @@
 
                                         <?php
 
-                                        $sql_PENJUALAN_by_UUID_PERSEDIAAN = "SELECT 
+                                        $sql_PENJUALAN_by_UUID_PERSEDIAAN = "SELECT
                                                         tbl_penjualan.tgl_jual as tgl_jual_penjualan,
                                                         tbl_penjualan.id_persediaan_barang as id_persediaan_barang,
                                                         tbl_penjualan.nmrkirim as nmrkirim_penjualan,
@@ -146,7 +146,7 @@
                                                     $Query_data_persediaan_barang = $this->db->get('persediaan');
                                                     $Get_data_persediaan_barang = $Query_data_persediaan_barang->row();
 
-                                                    // echo "nomor spop : "; 
+                                                    // echo "nomor spop : ";
                                                     // if ($Get_data_persediaan_barang->spop) {
                                                     //     echo "SPOP: ";
                                                     // }
@@ -200,7 +200,7 @@
                                         <!-- TOTAL PER NAMA JASA -->
                                         <tr>
                                             <td><?php echo ++$start; ?></td>
-                                            <td><?php //echo $list_data_PERSEDIAAN->namabarang_persediaan; 
+                                            <td><?php //echo $list_data_PERSEDIAAN->namabarang_persediaan;
                                                 ?></td>
                                             <td></td><!-- SPOP Y kolom spop total -->
 
@@ -250,7 +250,7 @@
 
                                         <?php
 
-                                        $sql_PENJUALAN_by_UUID_PERSEDIAAN = "SELECT 
+                                        $sql_PENJUALAN_by_UUID_PERSEDIAAN = "SELECT
                                                         tbl_penjualan.tgl_jual as tgl_jual_penjualan,
                                                         tbl_penjualan.id_persediaan_barang as id_persediaan_barang,
                                                         tbl_penjualan.nmrkirim as nmrkirim_penjualan,
@@ -282,7 +282,7 @@
                                                     $Query_data_persediaan_barang = $this->db->get('persediaan');
                                                     $Get_data_persediaan_barang = $Query_data_persediaan_barang->row();
 
-                                                    // echo "nomor spop : "; 
+                                                    // echo "nomor spop : ";
 
 
                                                     // if ($Get_data_persediaan_barang->spop) {
@@ -337,7 +337,7 @@
                                         <!-- TOTAL PER NAMA JASA -->
                                         <tr>
                                             <td><?php echo ++$start; ?></td>
-                                            <td><?php //echo $list_data_PERSEDIAAN->namabarang_persediaan; 
+                                            <td><?php //echo $list_data_PERSEDIAAN->namabarang_persediaan;
                                                 ?></td>
                                             <td></td> <!-- SPOP B total NAMA JASA ke 2 dst -->
 
@@ -387,7 +387,7 @@
     }
 </style>
 
-<script src="<?php echo base_url();?>assets/offline-vendor/jquery/3.5.1/jquery.js"></script>
+
 <script src="<?php echo base_url();?>assets/offline-vendor/datatables/1.11.4/js/jquery.dataTables.min.js"></script>
 <script>
     $(document).ready(function() {

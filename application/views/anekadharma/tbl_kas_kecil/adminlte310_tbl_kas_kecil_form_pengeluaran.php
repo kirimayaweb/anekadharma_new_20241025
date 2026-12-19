@@ -56,9 +56,9 @@
 
                         <form action="<?php echo $action; ?>" method="post">
                             <!-- <div class="form-group">
-                                <label for="varchar">Uuid Kas Kecil <?php //echo form_error('uuid_kas_kecil') 
+                                <label for="varchar">Uuid Kas Kecil <?php //echo form_error('uuid_kas_kecil')
                                                                     ?></label>
-                                <input type="text" class="form-control" name="uuid_kas_kecil" id="uuid_kas_kecil" placeholder="Uuid Kas Kecil" value="<?php //echo $uuid_kas_kecil; 
+                                <input type="text" class="form-control" name="uuid_kas_kecil" id="uuid_kas_kecil" placeholder="Uuid Kas Kecil" value="<?php //echo $uuid_kas_kecil;
                                                                                                                                                         ?>" />
                             </div> -->
 
@@ -135,7 +135,7 @@
 
 
                                                                 <div class="col-12">
-                                                                    <!-- <span class="info-box-number"><?php //echo "PEMBELIAN: " . (nominal($Total_PEMBELIAN)); 
+                                                                    <!-- <span class="info-box-number"><?php //echo "PEMBELIAN: " . (nominal($Total_PEMBELIAN));
                                                                                                         ?></span> -->
 
 
@@ -146,7 +146,7 @@
                                                                             <span class="info-box-text">: <?php echo '<span style="color:#f30606;text-align:center;">TOTAL Pembelian: ' . nominal($Total_PEMBELIAN) . '</span>'; ?></span>
                                                                             <span class="info-box-text">: <?php echo '<span style="color:#059518;text-align:center;">Bayar Transfer: ' . nominal($Total_BAYAR_TRANSFER) . '</span>'; ?></span>
                                                                             <span class="info-box-text">: <?php echo '<span style="color:#059518;text-align:center;">Bayar dari Kas Kecil: ' . nominal($UUID_SPOP_KAS_KECIL) . '</span>'; ?></span>
-                                                                            <!-- <span class="info-box-number"><?php //echo "PEMBELIAN: " . (nominal($Total_PEMBELIAN)); 
+                                                                            <!-- <span class="info-box-number"><?php //echo "PEMBELIAN: " . (nominal($Total_PEMBELIAN));
                                                                                                                 ?></span> -->
                                                                         </div>
 
@@ -212,7 +212,7 @@
                                     </div>
                                     <div class="col-3">
                                         <label for="unit">Unit <?php echo form_error('unit') ?></label>
-                                        <!-- <textarea class="form-control" rows="3" name="unit" id="unit" placeholder="Unit"><?php //echo $unit; 
+                                        <!-- <textarea class="form-control" rows="3" name="unit" id="unit" placeholder="Unit"><?php //echo $unit;
                                                                                                                                 ?></textarea> -->
 
 
@@ -423,7 +423,7 @@
     }
 </style>
 
-<script src="<?php echo base_url();?>assets/offline-vendor/jquery/3.5.1/jquery.js"></script>
+
 <script src="<?php echo base_url();?>assets/offline-vendor/datatables/1.11.4/js/jquery.dataTables.min.js"></script>
 <script>
     $(document).ready(function() {

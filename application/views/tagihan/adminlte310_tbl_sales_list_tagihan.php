@@ -53,7 +53,7 @@
                         </div>
 
                     </div>
-                    
+
 
 
 
@@ -84,11 +84,11 @@
                                     <th style="text-align:center;font-size:1vw" width="10px">No</th>
                                     <th style="text-align:center" width="200px">Cek Tagihan</th>
                                     <th style="text-align:center" width="200px">Tagihan Gabungan</th>
-                                   
+
 
                                     <th>Kode Sales<br />Nama Sales</th>
 
-                                    
+
                                 </tr>
                             </thead>
                             <tbody>
@@ -118,8 +118,8 @@
 
                                             $get_id = $this->session->userdata('sess_iduser');
                                             $sql = "select * from tbl_user where id_users=$get_id";
-                                            $user = $this->db->query($sql)->row_array();    
-                                            if($user['status_tagihan'] == 1)                                                 
+                                            $user = $this->db->query($sql)->row_array();
+                                            if($user['status_tagihan'] == 1)
                                             {
                                                 echo anchor(site_url('Trans_bayar/bayar_by_sales/' . $tbl_sales->uuid_sales), '<i class="fa fa-pencil-square-o" aria-hidden="true">PEMBAYARAN</i>', 'class="btn btn-success btn-sm" target="_blank"');
                                                 echo "<br/>";
@@ -142,17 +142,17 @@
                                             //     $this->db->where('uuid_sales_rekomendasi', $tbl_sales->uuid_sales);
                                             //     $data_downline = $this->db->get('tbl_sales');
                                             //     if ($data_downline->num_rows() > 0) {
-                                            //         echo anchor(site_url('tbl_sales/lap_penjualan_dynamic_gabungan/' . $tbl_sales->uuid_sales), '<i class="fa fa-pencil-square-o" aria-hidden="true">CEK TAGIHAN GABUNGAN</i>', 'class="btn btn-danger btn-sm" target="_blank"');  
+                                            //         echo anchor(site_url('tbl_sales/lap_penjualan_dynamic_gabungan/' . $tbl_sales->uuid_sales), '<i class="fa fa-pencil-square-o" aria-hidden="true">CEK TAGIHAN GABUNGAN</i>', 'class="btn btn-danger btn-sm" target="_blank"');
                                             //     }
-                                                
+
                                             // }
 
-                                            if($user['status_tagihan'] == 1)                                                 
+                                            if($user['status_tagihan'] == 1)
                                             {
                                                 $this->db->where('uuid_sales_rekomendasi', $tbl_sales->uuid_sales);
                                                 $data_downline = $this->db->get('tbl_sales');
                                                 if ($data_downline->num_rows() > 0) {
-                                                    echo anchor(site_url('tbl_sales/lap_penjualan_dynamic_gabungan/' . $tbl_sales->uuid_sales), '<i class="fa fa-pencil-square-o" aria-hidden="true">CEK TAGIHAN GABUNGAN</i>', 'class="btn btn-danger btn-sm" target="_blank"');  
+                                                    echo anchor(site_url('tbl_sales/lap_penjualan_dynamic_gabungan/' . $tbl_sales->uuid_sales), '<i class="fa fa-pencil-square-o" aria-hidden="true">CEK TAGIHAN GABUNGAN</i>', 'class="btn btn-danger btn-sm" target="_blank"');
                                                 }
 
                                             }
@@ -181,7 +181,7 @@
                             </tbody>
 
 
-                           
+
                         </table>
 
 
@@ -197,7 +197,7 @@
 </div>
 
 
-<script src="https://code.jquery.com/jquery-3.5.1.js"></script>
+
 <script src="https://cdn.datatables.net/1.11.4/js/jquery.dataTables.min.js"></script>
 <script>
     $(document).ready(function() {

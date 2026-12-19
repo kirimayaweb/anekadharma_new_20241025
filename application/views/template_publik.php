@@ -9,7 +9,7 @@
 
 <link rel="stylesheet" href="https://cdn.datatables.net/1.10.19/css/jquery.dataTables.min.css">
 
-<script src="https://code.jquery.com/jquery-3.3.1.js"></script>
+
 <script src="https://cdn.datatables.net/1.10.19/js/jquery.dataTables.min.js"></script>
 
 
@@ -36,7 +36,7 @@
     </head>
     <body class="hold-transition skin-blue sidebar-mini">
 
-        
+
 
         <div class="wrapper">
 
@@ -75,7 +75,7 @@
                                             <?php
                                             echo anchor('Login','LOGIN',array('class'=>'btn btn-default btn-flat'));
                                             ?>
-                                            
+
                                         </div>
                                     </li>
                                 </ul>
@@ -110,13 +110,13 @@
                     <h1>
                         <div class='row' align="text-center">
                             <div class="col-sm-1">
-                                
+
                             </div>
                             <div class="col-sm-10" align="text-center">
                                 <strong align="text-center">SISTEM INFORMASI UANG PANJAR SEKRETARIAT DPRD KAB. BANTUL</strong>
                             </div>
                             <div class="col-sm-1">
-                                
+
                             </div>
                         </div>
                     </h1>

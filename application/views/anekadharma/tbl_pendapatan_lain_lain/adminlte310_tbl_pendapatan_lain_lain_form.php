@@ -66,7 +66,7 @@
                                 <div class="row">
                                     <div class="col-6">
                                         <label for="datetime">Tgl Transaksi <?php echo form_error('tgl_transaksi') ?></label>
-                                        <!-- <input type="text" class="form-control" name="tgl_transaksi" id="tgl_transaksi" placeholder="Tgl Transaksi" value="<?php //echo $tgl_transaksi; 
+                                        <!-- <input type="text" class="form-control" name="tgl_transaksi" id="tgl_transaksi" placeholder="Tgl Transaksi" value="<?php //echo $tgl_transaksi;
                                                                                                                                                                 ?>" /> -->
 
                                         <div class="input-group date" id="tgl_transaksi" name="tgl_transaksi" data-target-input="nearest">
@@ -85,7 +85,7 @@
                                         <input class="form-control" rows="3" name="kode" id="kode" placeholder="Kode"><?php echo $kode; ?>
                                     </div>
                                     <div class="col-2">
-                                        <?php //echo anchor(site_url('Tbl_neraca_data/excel'), 'Cetak ke Excel', 'class="btn btn-success"'); 
+                                        <?php //echo anchor(site_url('Tbl_neraca_data/excel'), 'Cetak ke Excel', 'class="btn btn-success"');
                                         ?>
                                     </div>
 
@@ -149,7 +149,7 @@
                                     <a href="<?php echo site_url('sys_kode_akun') ?>" class="btn btn-default">Cancel</a>
                                 </div>
                                 <div class="col-3">
-                                    <?php //echo anchor(site_url('Tbl_neraca_data/excel'), 'Cetak ke Excel', 'class="btn btn-success"'); 
+                                    <?php //echo anchor(site_url('Tbl_neraca_data/excel'), 'Cetak ke Excel', 'class="btn btn-success"');
                                     ?>
                                 </div>
 
@@ -176,7 +176,7 @@
     }
 </style>
 
-<script src="<?php echo base_url();?>assets/offline-vendor/jquery/3.5.1/jquery.js"></script>
+
 <script src="<?php echo base_url();?>assets/offline-vendor/datatables/1.11.4/js/jquery.dataTables.min.js"></script>
 <script>
     $(document).ready(function() {

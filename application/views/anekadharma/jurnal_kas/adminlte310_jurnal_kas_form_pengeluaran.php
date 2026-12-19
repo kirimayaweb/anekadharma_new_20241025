@@ -72,17 +72,17 @@
 
                                         </div>
                                     </div>
-                                
+
                                     <div class="col-2">
                                         <label for="bukti">Bukti <?php echo form_error('bukti') ?></label>
                                         <input type="text" class="form-control" rows="3" name="bukti" id="bukti" placeholder="bukti" value="<?php echo $bukti; ?>">
                                     </div>
-                                
+
                                     <div class="col-2">
                                         <label for="pl">PL <?php echo form_error('pl') ?></label>
                                         <input type="text" class="form-control" rows="3" name="pl" id="pl" placeholder="PL" value="<?php echo $pl; ?>" >
                                     </div>
-                                
+
                                     <div class="col-3">
                                         <label for="kredit">kredit <?php echo form_error('kredit') ?></label>
                                         <input type="text" class="form-control" name="kredit" id="kredit" placeholder="kredit" value="<?php echo $kredit; ?>" style="font-size:1.5vw;font-weight: bold;text-align:right;color:black;" min="1" max="9999999999999" ; required/>
@@ -94,7 +94,7 @@
                                     </div>
                                 </div>
                             </div>
-                          
+
                             <div class="form-group">
                                 <div class="row">
                                     <div class="col-2">
@@ -105,7 +105,7 @@
                                     </div>
                                 </div>
                             </div>
-                           
+
                             <div class="form-group">
 
                                 <div class="row">
@@ -145,7 +145,7 @@
     }
 </style>
 
-<script src="<?php echo base_url();?>assets/offline-vendor/jquery/3.5.1/jquery.js"></script>
+
 <script src="<?php echo base_url();?>assets/offline-vendor/datatables/1.11.4/js/jquery.dataTables.min.js"></script>
 <script>
     $(document).ready(function() {

@@ -70,14 +70,14 @@
                     </div>
                     <div class="row">
                         <div class="col-6">
-                            <?php //echo anchor(site_url('tbl_pembelian/create'), 'Input Pembelian (Belanja Perusahaan)', 'class="btn btn-danger"'); 
+                            <?php //echo anchor(site_url('tbl_pembelian/create'), 'Input Pembelian (Belanja Perusahaan)', 'class="btn btn-danger"');
                             ?>
                         </div>
                         <div class="col-4">
 
                         </div>
                         <div class="col-2">
-                            <?php //echo anchor(site_url('tbl_pembelian/excel'), 'Cetak ke Excel', 'class="btn btn-success"'); 
+                            <?php //echo anchor(site_url('tbl_pembelian/excel'), 'Cetak ke Excel', 'class="btn btn-success"');
                             ?>
                         </div>
 
@@ -154,10 +154,10 @@
                                         ?>
                                     </td>
 
-                                    <!-- <td align="center"><?php //echo $list_data->nmrsj; 
+                                    <!-- <td align="center"><?php //echo $list_data->nmrsj;
                                                             ?></td> -->
                                     <td align="center"><?php echo $list_data->nmrfakturkwitansi; ?></td>
-                                    <!-- <td align="center"><?php //echo $list_data->nmrbpb; 
+                                    <!-- <td align="center"><?php //echo $list_data->nmrbpb;
                                                             ?></td> -->
 
                                     <td align="left"><?php echo $list_data->supplier_nama; ?></td>
@@ -278,7 +278,7 @@
     }
 </style>
 
-<script src="<?php echo base_url();?>assets/offline-vendor/jquery/3.5.1/jquery.js"></script>
+
 <script src="<?php echo base_url();?>assets/offline-vendor/datatables/1.11.4/js/jquery.dataTables.min.js"></script>
 <script>
     $(document).ready(function() {

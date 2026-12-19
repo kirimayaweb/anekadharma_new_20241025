@@ -28,7 +28,7 @@
                     <div class="card-header">
                         <div class="row">
 
-                            <form action="<?php //echo $action; 
+                            <form action="<?php //echo $action;
                                             ?>" method="post">
 
                                 <div class="col-8 card-title">
@@ -90,14 +90,14 @@
                                         <td>
                                             <input type="password" class="form-control" name="password" id="password" placeholder="Password" value="<?php //echo $password; ?>" />
                                             <?php echo "<strong>" . form_error('password') ."</strong>" ?>
-                                            
-                                            <?php 
+
+                                            <?php
                                             if($is_update=="TRUE"){
                                                 echo "<strong style=color:red;> PASSWORD Dikosongkan , jika tidak ingin mengubah password </strong>";
                                             }
                                              ?>
                                         </td>
-                                        
+
                                     </tr>
                                     <tr>
                                         <td width='200'>No. HP <?php echo form_error('no_hp') ?></td>
@@ -163,9 +163,9 @@
                                         ?>
                                             <tr>
                                                 <td><?php echo ++$start ?></td>
-                                                <!-- <td><?php //echo $sys_tingkat->uuid_tingkat 
+                                                <!-- <td><?php //echo $sys_tingkat->uuid_tingkat
                                                             ?></td>
-                                                    <td><?php //echo $sys_tingkat->tingkat_system 
+                                                    <td><?php //echo $sys_tingkat->tingkat_system
                                                         ?></td> -->
 
 
@@ -251,7 +251,7 @@
 
 
 
-<script src="https://code.jquery.com/jquery-3.5.1.js"></script>
+
 <script src="https://cdn.datatables.net/1.11.4/js/jquery.dataTables.min.js"></script>
 <script>
     $(document).ready(function() {

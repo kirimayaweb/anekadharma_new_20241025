@@ -19,30 +19,30 @@
 
     <section class="content">
 
-    <?php 
-    // echo $date_awal; 
+    <?php
+    // echo $date_awal;
     // echo "<br/>";
-    
+
     if (date("Y", strtotime($date_awal)) < 2020) {
         $Get_date_awal = date("d-m-Y");
     } else {
         $Get_date_awal = date("d-m-Y", strtotime($date_awal));
     }
-    
+
     // echo $Get_date_awal;
     // echo "<br/>";
     // echo "<br/>";
 
-    
-    // echo $date_akhir; 
+
+    // echo $date_akhir;
     // echo "<br/>";
-    
+
     if (date("Y", strtotime($date_akhir)) < 2020) {
         $Get_date_akhir = date("d-m-Y");
     } else {
         $Get_date_akhir = date("d-m-Y", strtotime($date_akhir));
     }
-    
+
     // echo $Get_date_akhir;
     // echo "<br/>";
     // echo "<br/>";
@@ -64,18 +64,18 @@
                             </div>
 
                             <div class="col-md-6">
-                                
-                            <?php 
+
+                            <?php
                             // $action_cari_between_date="cari_between_date" ;
                             $action_cari_between_date=site_url('tbl_pembelian/cari_between_date') ;
-                            
+
                             ?>
 
                                 <form action="<?php echo $action_cari_between_date; ?>" method="post">
                                     <div class="row">
 
                                         <div class="col-md-1" text-align="right" align="right"></div>
-                                        
+
                                         <div class="col-md-3" text-align="right">
                                             <div class="input-group date" id="tgl_awal" name="tgl_awal" data-target-input="nearest">
                                                 <input type="text" class="form-control datetimepicker-input" data-target="#tgl_awal" id="tgl_awal" name="tgl_awal" value="<?php echo $Get_date_awal; ?>" required />
@@ -88,7 +88,7 @@
                                         </div>
 
                                         <div class="col-md-1" text-align="center" align="center">s/d</div>
-                                        
+
                                         <div class="col-md-3" text-align="left" align="left">
                                             <div class="input-group date" id="tgl_akhir" name="tgl_akhir" data-target-input="nearest">
                                                 <input type="text" class="form-control datetimepicker-input" data-target="#tgl_akhir" id="tgl_akhir" name="tgl_akhir" value="<?php echo $Get_date_akhir; ?>" required />
@@ -99,7 +99,7 @@
                                                 </div>
                                             </div>
                                         </div>
-                                        
+
                                         <div class="col-md-2" text-align="left" align="left">
                                             <strong>
                                                 <button type="submit" class="btn btn-danger btn-block btn-flat"><i class="fa fa-sign-in" aria-hidden="true"></i> Cari</button>
@@ -196,7 +196,7 @@
                                             <td></td>
                                             <td style="background-color:yellow;" align="right">
                                                 <?php
-                                                // echo "<font color='red'><strong>" . nominal($Total_per_SPOP) . "</strong></font>"; 
+                                                // echo "<font color='red'><strong>" . nominal($Total_per_SPOP) . "</strong></font>";
                                                 echo "<font color='red'><strong>" . number_format($Total_per_SPOP, 2, ',', '.')  . "</strong></font>";
                                                 ?>
                                             </td>
@@ -519,7 +519,7 @@
                                     <th style="text-align:right"><?php echo "<font color='red'>TOTAL HUTANG</font>"; ?></th>
                                     <th style="text-align:right">
                                         <?php
-                                        // echo "<font color='red'>" . nominal($TOTAL_HUTANG) . "</font>"; 
+                                        // echo "<font color='red'>" . nominal($TOTAL_HUTANG) . "</font>";
                                         echo "<font color='red'>" . number_format($TOTAL_HUTANG, 2, ',', '.') . "</font>";
                                         ?>
                                     </th>
@@ -546,7 +546,7 @@
     }
 </style>
 
-<script src="<?php echo base_url();?>assets/offline-vendor/jquery/3.5.1/jquery.js"></script>
+
 <script src="<?php echo base_url();?>assets/offline-vendor/datatables/1.11.4/js/jquery.dataTables.min.js"></script>
 <script>
     $(document).ready(function() {

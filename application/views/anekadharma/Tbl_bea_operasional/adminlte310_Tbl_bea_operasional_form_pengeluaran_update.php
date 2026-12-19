@@ -55,20 +55,20 @@
                     <div class="card-body">
 
                         <form action="<?php echo $action; ?>" method="post">
-<!-- 
+<!--
                             <div class="form-group">
                                 <div class="row">
                                     <div class="col-3">
                                         <button type="button" class="btn btn-warning" data-toggle="modal" data-target="#modal-xl-select-unit">
                                             Pilih data pembelian
-                                          
+
                                         </button>
                                     </div>
                                 </div>
                             </div> -->
 
 
-                           
+
                             <div class="form-group">
                                 <div class="row">
                                     <div class="col-3">
@@ -98,7 +98,7 @@
                                     </div>
                                     <div class="col-3">
                                         <label for="unit">Unit <?php echo form_error('unit') ?></label>
-                                        <!-- <textarea class="form-control" rows="3" name="unit" id="unit" placeholder="Unit"><?php //echo $unit; 
+                                        <!-- <textarea class="form-control" rows="3" name="unit" id="unit" placeholder="Unit"><?php //echo $unit;
                                                                                                                                 ?></textarea> -->
 
 
@@ -193,7 +193,7 @@
     }
 </style>
 
-<script src="<?php echo base_url();?>assets/offline-vendor/jquery/3.5.1/jquery.js"></script>
+
 <script src="<?php echo base_url();?>assets/offline-vendor/datatables/1.11.4/js/jquery.dataTables.min.js"></script>
 <script>
     $(document).ready(function() {

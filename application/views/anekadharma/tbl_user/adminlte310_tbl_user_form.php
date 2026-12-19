@@ -28,7 +28,7 @@
                     <div class="card-header">
                         <div class="row">
 
-                            <form action="<?php //echo $action; 
+                            <form action="<?php //echo $action;
                                             ?>" method="post">
 
                                 <div class="col-8 card-title">
@@ -97,7 +97,7 @@
                                     <tr>
                                         <td width='200'>Password </td>
                                         <td>
-                                            <input type="password" class="form-control" name="password" id="password" placeholder="Password" value="<?php //echo $password; 
+                                            <input type="password" class="form-control" name="password" id="password" placeholder="Password" value="<?php //echo $password;
                                                                                                                                                     ?>" />
                                             <?php echo "<strong>" . form_error('password') . "</strong>" ?>
 
@@ -127,7 +127,7 @@
 
                                         <td>
 
-                                            <?php //echo form_dropdown('id_user_level', array('2' => 'ADMIN', '3' => 'MANAGER', '4' => 'PRODUKSI', '5' => 'GUDANG', '7' => 'KASIR', '6' => 'SALES'), $id_user_level, array('class' => 'form-control')); 
+                                            <?php //echo form_dropdown('id_user_level', array('2' => 'ADMIN', '3' => 'MANAGER', '4' => 'PRODUKSI', '5' => 'GUDANG', '7' => 'KASIR', '6' => 'SALES'), $id_user_level, array('class' => 'form-control'));
                                             ?>
 
                                             <?php
@@ -294,9 +294,9 @@
                                                         <tr>
                                                             <td><?php echo ++$start ?></td>
                                                             <td><?php echo $menu->name ?></td>
-                                                            <!-- <td><?php //echo $menu->link 
+                                                            <!-- <td><?php //echo $menu->link
                                                                         ?></td> -->
-                                                            <!-- <td><i class='<?php //echo $menu->icon 
+                                                            <!-- <td><i class='<?php //echo $menu->icon
                                                                                 ?>'></i></td> -->
                                                             <td><?php echo $active ?></td>
                                                             <td><?php echo $parent ?></td>
@@ -377,7 +377,7 @@
 
 
 
-<script src="<?php echo base_url();?>assets/offline-vendor/jquery/3.5.1/jquery.js"></script>
+
 <script src="<?php echo base_url();?>assets/offline-vendor/datatables/1.11.4/js/jquery.dataTables.min.js"></script>
 <script>
     $(document).ready(function() {

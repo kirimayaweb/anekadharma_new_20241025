@@ -57,9 +57,9 @@
 
                         <form action="<?php echo $action; ?>" method="post">
                             <!-- <div class="form-group">
-                                <label for="kode_unit">Kode Unit <?php //echo form_error('kode_unit') 
+                                <label for="kode_unit">Kode Unit <?php //echo form_error('kode_unit')
                                                                     ?></label>
-                                <textarea class="form-control" rows="3" name="kode_unit" id="kode_unit" placeholder="Kode Unit"><?php //echo $kode_unit; 
+                                <textarea class="form-control" rows="3" name="kode_unit" id="kode_unit" placeholder="Kode Unit"><?php //echo $kode_unit;
                                                                                                                                 ?></textarea>
                             </div> -->
                             <div class="form-group">
@@ -158,16 +158,16 @@
                                                         <td><?php echo ++$start ?></td>
                                                         <td>
                                                             <?php
-                                                            // echo $list_data->tgl_po; 
+                                                            // echo $list_data->tgl_po;
 
                                                             echo date("d M Y", strtotime($list_data->tgl_jual));
 
                                                             ?>
                                                         </td>
-                                                        <!-- <td><?php //echo $list_data->konsumen_nama; 
+                                                        <!-- <td><?php //echo $list_data->konsumen_nama;
                                                                     ?></td> -->
                                                         <td><?php echo $list_data->nama_barang; ?></td>
-                                                        <!-- <td><?php //echo $list_data->unit; 
+                                                        <!-- <td><?php //echo $list_data->unit;
                                                                     ?></td> -->
 
                                                         <td style="text-align:center"><?php echo $list_data->satuan; ?></td>
@@ -218,10 +218,10 @@
                                             $sql_stock = "SELECT persediaan.id as id, persediaan.kode_barang as kode_barang, persediaan.namabarang as nama_barang_beli,persediaan.total_10 as jumlah_sediaan,  persediaan.hpp as harga_satuan_persediaan, persediaan.satuan as satuan_persediaan,
                                                     tbl_pembelian.uuid_pembelian as uuid_pembelian,tbl_pembelian.uraian as barang_beli, tbl_pembelian.jumlah as jumlah_belanja, tbl_pembelian.harga_satuan as harga_satuan_beli,  tbl_pembelian.tgl_po as tgl_po,tbl_pembelian.uuid_gudang as uuid_gudang, tbl_pembelian.nama_gudang as nama_gudang,  tbl_pembelian.satuan as satuan,
                                                     tbl_penjualan.nama_barang as barang_jual, tbl_penjualan.jumlah as jumlah_terjual
-                                                    FROM persediaan  
-                                                    left join tbl_pembelian ON persediaan.uuid_barang = tbl_pembelian.uuid_barang 
-                                                    left join tbl_penjualan ON persediaan.uuid_barang = tbl_penjualan.uuid_barang  
-                                                    WHERE (persediaan.uuid_barang, persediaan.tanggal) IN (SELECT persediaan.uuid_barang, Max(persediaan.tanggal) FROM persediaan GROUP BY persediaan.uuid_barang)  
+                                                    FROM persediaan
+                                                    left join tbl_pembelian ON persediaan.uuid_barang = tbl_pembelian.uuid_barang
+                                                    left join tbl_penjualan ON persediaan.uuid_barang = tbl_penjualan.uuid_barang
+                                                    WHERE (persediaan.uuid_barang, persediaan.tanggal) IN (SELECT persediaan.uuid_barang, Max(persediaan.tanggal) FROM persediaan GROUP BY persediaan.uuid_barang)
                                                     ORDER BY persediaan.uuid_barang ASC";
 
                                             // print_r($this->db->query($sql_stock)->result());
@@ -274,7 +274,7 @@
                                                                 </td> -->
 
 
-                                                                <!-- <td><?php //echo $list_data->uuid_barang; 
+                                                                <!-- <td><?php //echo $list_data->uuid_barang;
                                                                             ?></td> -->
 
                                                                 <td><?php echo $list_data->nama_barang_beli; ?></td>
@@ -284,7 +284,7 @@
                                                                 <td><?php echo $list_data->satuan_persediaan; ?></td>
                                                                 <td>
                                                                     <?php
-                                                                    // echo $list_data->total_10; 
+                                                                    // echo $list_data->total_10;
 
                                                                     // echo $data_barang_per_barang->sisa_stock . " - " . $data_barang_terjual->jumlah_jual;
 
@@ -297,7 +297,7 @@
                                                                 </td>
 
 
-                                                                <!-- <td><?php //echo nominal($list_data->jumlah_belanja - $list_data->jumlah_terjual); 
+                                                                <!-- <td><?php //echo nominal($list_data->jumlah_belanja - $list_data->jumlah_terjual);
                                                                             ?></td> -->
                                                                 <td>
                                                                     <?php
@@ -373,13 +373,13 @@
 
                                                                                     <div class="modal-footer justify-content-between">
 
-                                                                                        <!-- <input type="hidden" name="tgl_jual" id="tgl_jual" value="<?php //echo $tgl_jual_X; 
+                                                                                        <!-- <input type="hidden" name="tgl_jual" id="tgl_jual" value="<?php //echo $tgl_jual_X;
                                                                                                                                                         ?>" /> -->
-                                                                                        <!-- <input type="hidden" name="uuid_konsumen" id="uuid_konsumen" value="<?php //echo $uuid_konsumen; 
+                                                                                        <!-- <input type="hidden" name="uuid_konsumen" id="uuid_konsumen" value="<?php //echo $uuid_konsumen;
                                                                                                                                                                     ?>" /> -->
-                                                                                        <!-- <input type="hidden" name="nmrpesan" id="nmrpesan" value="<?php //echo $nmrpesan; 
+                                                                                        <!-- <input type="hidden" name="nmrpesan" id="nmrpesan" value="<?php //echo $nmrpesan;
                                                                                                                                                         ?>" /> -->
-                                                                                        <!-- <input type="hidden" name="nmrkirim" id="nmrkirim" value="<?php //echo $nmrkirim; 
+                                                                                        <!-- <input type="hidden" name="nmrkirim" id="nmrkirim" value="<?php //echo $nmrkirim;
                                                                                                                                                         ?>" /> -->
                                                                                         <!-- <button type="button" class="btn btn-default" data-dismiss="modal">Close</button> -->
 
@@ -444,7 +444,7 @@
     }
 </style>
 
-<script src="<?php echo base_url();?>assets/offline-vendor/jquery/3.5.1/jquery.js"></script>
+
 <script src="<?php echo base_url();?>assets/offline-vendor/datatables/1.11.4/js/jquery.dataTables.min.js"></script>
 <script>
     $(document).ready(function() {

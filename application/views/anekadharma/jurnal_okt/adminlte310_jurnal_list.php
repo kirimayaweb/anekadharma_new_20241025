@@ -39,7 +39,7 @@
                                     </div>
                                 </div>
                             </div>
-                         
+
                         </div>
 
 
@@ -54,11 +54,11 @@
 
 
 
-                
+
                         <div class="row">
                             <div class="col-12 col-sm-12">
                                 <div class="card card-primary card-tabs">
-                          
+
                                     <div class="card-body">
                                         <div class="tab-content" id="custom-tabs-one-tabContent">
                                             <div class="tab-pane fade show active" id="custom-tabs-one-home" role="tabpanel" aria-labelledby="custom-tabs-one-home-tab">
@@ -86,7 +86,7 @@
                                                     <tbody>
                                                         <?php
                                                         $start = 0;
-                                                        
+
                                                         foreach ($data_jurnal as $list_data) {
                                                         ?>
                                                             <tr>
@@ -123,7 +123,7 @@
 
 
                                             </div>
-                                            
+
                                         </div>
                                     </div>
                                     <!-- /.card -->
@@ -159,7 +159,7 @@
     }
 </style>
 
-<script src="<?php echo base_url();?>assets/offline-vendor/jquery/3.5.1/jquery.js"></script>
+
 <script src="<?php echo base_url();?>assets/offline-vendor/datatables/1.11.4/js/jquery.dataTables.min.js"></script>
 <script>
     $(document).ready(function() {

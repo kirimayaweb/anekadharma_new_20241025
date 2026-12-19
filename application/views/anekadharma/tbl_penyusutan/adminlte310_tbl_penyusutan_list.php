@@ -173,7 +173,7 @@
                                         <td align="left"><?php echo ++$start; ?></td>
                                         <td align="left">
                                             <?php
-                                            // echo "Action"; 
+                                            // echo "Action";
 
 
 
@@ -194,7 +194,7 @@
                                         <td align="left">
                                             <?php
                                             if ($list_data->tanggal_perolehan) {
-                                                // echo $list_data->tanggal_perolehan; 
+                                                // echo $list_data->tanggal_perolehan;
                                                 echo date("d-M-Y", strtotime($list_data->tanggal_perolehan));
                                             }
                                             ?>
@@ -209,7 +209,7 @@
                                         <td align="center"><?php echo $list_data->user; ?></td>
                                         <td align="right">
                                             <?php
-                                            // echo $list_data->armorst_penyusutan_thn_lalu; 
+                                            // echo $list_data->armorst_penyusutan_thn_lalu;
                                             echo number_format($list_data->armorst_penyusutan_thn_lalu, 2, ',', '.');
                                             $Total_Armost_Penyusutan_tahun_lalu = $Total_Armost_Penyusutan_tahun_lalu + $list_data->armorst_penyusutan_thn_lalu;
 
@@ -217,28 +217,28 @@
                                         </td>
                                         <td align="right">
                                             <?php
-                                            // echo $list_data->nilai_buku_thn_lalu; 
+                                            // echo $list_data->nilai_buku_thn_lalu;
                                             echo number_format($list_data->nilai_buku_thn_lalu, 2, ',', '.');
                                             $TOTAL_Nilai_buku_tahun_lalu = $TOTAL_Nilai_buku_tahun_lalu + $list_data->nilai_buku_thn_lalu;
                                             ?>
                                         </td>
                                         <td align="right">
                                             <?php
-                                            // echo $list_data->penyusutan_bulan_ini; 
+                                            // echo $list_data->penyusutan_bulan_ini;
                                             echo number_format($list_data->penyusutan_bulan_ini, 2, ',', '.');
                                             $TOTAL_penyusutan_bulan_ini = $TOTAL_penyusutan_bulan_ini + $list_data->penyusutan_bulan_ini;
                                             ?>
                                         </td>
                                         <td align="right">
                                             <?php
-                                            // echo $list_data->armorst_penyusutan_bulan_ini; 
+                                            // echo $list_data->armorst_penyusutan_bulan_ini;
                                             echo number_format($list_data->armorst_penyusutan_bulan_ini, 2, ',', '.');
                                             $Total_armost_penyusutan_bulan_ini = $Total_armost_penyusutan_bulan_ini + $list_data->armorst_penyusutan_bulan_ini;
                                             ?>
                                         </td>
                                         <td align="right">
                                             <?php
-                                            // echo $list_data->nilai_buku_bulan_ini; 
+                                            // echo $list_data->nilai_buku_bulan_ini;
                                             echo number_format($list_data->nilai_buku_bulan_ini, 2, ',', '.');
                                             $TOTAL_Nilai_buku_bulan_ini = $TOTAL_Nilai_buku_bulan_ini + $list_data->nilai_buku_bulan_ini;
                                             ?>
@@ -260,7 +260,7 @@
                                             <td align="left"><?php echo ++$start; ?></td>
                                             <td align="left">
                                                 <?php
-                                                // echo "Action"; 
+                                                // echo "Action";
 
                                                 echo anchor(site_url('Tbl_penyusutan/update_list_data/' . $list_data->uuid_penyusutan), '<i class="fa fa-pencil-square-o" aria-hidden="true">UBAH</i>', 'class="btn btn-warning btn-sm"');
                                                 echo '  ';
@@ -278,7 +278,7 @@
                                             <td align="left">
                                                 <?php
                                                 if ($list_data->tanggal_perolehan) {
-                                                    // echo $list_data->tanggal_perolehan; 
+                                                    // echo $list_data->tanggal_perolehan;
                                                     echo date("d-M-Y", strtotime($list_data->tanggal_perolehan));
                                                 }
                                                 ?>
@@ -293,35 +293,35 @@
                                             <td align="center"><?php echo $list_data->user; ?></td>
                                             <td align="right">
                                                 <?php
-                                                // echo $list_data->armorst_penyusutan_thn_lalu; 
+                                                // echo $list_data->armorst_penyusutan_thn_lalu;
                                                 echo number_format($list_data->armorst_penyusutan_thn_lalu, 2, ',', '.');
                                                 $Total_Armost_Penyusutan_tahun_lalu = $Total_Armost_Penyusutan_tahun_lalu + $list_data->armorst_penyusutan_thn_lalu;
                                                 ?>
                                             </td>
                                             <td align="right">
                                                 <?php
-                                                // echo $list_data->nilai_buku_thn_lalu; 
+                                                // echo $list_data->nilai_buku_thn_lalu;
                                                 echo number_format($list_data->nilai_buku_thn_lalu, 2, ',', '.');
                                                 $TOTAL_Nilai_buku_tahun_lalu = $TOTAL_Nilai_buku_tahun_lalu + $list_data->nilai_buku_thn_lalu;
                                                 ?>
                                             </td>
                                             <td align="right">
                                                 <?php
-                                                // echo $list_data->penyusutan_bulan_ini; 
+                                                // echo $list_data->penyusutan_bulan_ini;
                                                 echo number_format($list_data->penyusutan_bulan_ini, 2, ',', '.');
                                                 $TOTAL_penyusutan_bulan_ini = $TOTAL_penyusutan_bulan_ini + $list_data->penyusutan_bulan_ini;
                                                 ?>
                                             </td>
                                             <td align="right">
                                                 <?php
-                                                // echo $list_data->armorst_penyusutan_bulan_ini; 
+                                                // echo $list_data->armorst_penyusutan_bulan_ini;
                                                 echo number_format($list_data->armorst_penyusutan_bulan_ini, 2, ',', '.');
                                                 $Total_armost_penyusutan_bulan_ini = $Total_armost_penyusutan_bulan_ini + $list_data->armorst_penyusutan_bulan_ini;
                                                 ?>
                                             </td>
                                             <td align="right">
                                                 <?php
-                                                // echo $list_data->nilai_buku_bulan_ini; 
+                                                // echo $list_data->nilai_buku_bulan_ini;
                                                 echo number_format($list_data->nilai_buku_bulan_ini, 2, ',', '.');
                                                 $TOTAL_Nilai_buku_bulan_ini = $TOTAL_Nilai_buku_bulan_ini + $list_data->nilai_buku_bulan_ini;
                                                 ?>
@@ -340,7 +340,7 @@
 
                                         <tr>
                                             <td align="left"><?php echo ++$start; ?></td>
-                                            <td align="left"><?php //echo "Action"; 
+                                            <td align="left"><?php //echo "Action";
                                                                 ?></td>
                                             <td align="left">
                                                 <!-- TOTAL -->
@@ -454,7 +454,7 @@
                                         <!-- NAMA GROUP -->
                                         <tr>
                                             <td align="left"><?php echo ++$start; ?></td>
-                                            <td align="left"><?php //echo "Action"; 
+                                            <td align="left"><?php //echo "Action";
                                                                 ?></td>
                                             <td align="left" colspan="3">
                                                 <?php
@@ -489,7 +489,7 @@
                                             <td align="left"><?php echo ++$start; ?></td>
                                             <td align="left">
                                                 <?php
-                                                // echo "Action"; 
+                                                // echo "Action";
 
                                                 echo anchor(site_url('Tbl_penyusutan/update_list_data/' . $list_data->uuid_penyusutan), '<i class="fa fa-pencil-square-o" aria-hidden="true">UBAH</i>', 'class="btn btn-warning btn-sm"');
                                                 echo '  ';
@@ -507,7 +507,7 @@
                                             <td align="left">
                                                 <?php
                                                 if ($list_data->tanggal_perolehan) {
-                                                    // echo $list_data->tanggal_perolehan; 
+                                                    // echo $list_data->tanggal_perolehan;
                                                     echo date("d-M-Y", strtotime($list_data->tanggal_perolehan));
                                                 }
                                                 ?>
@@ -522,35 +522,35 @@
                                             <td align="center"><?php echo $list_data->user; ?></td>
                                             <td align="right">
                                                 <?php
-                                                // echo $list_data->armorst_penyusutan_thn_lalu; 
+                                                // echo $list_data->armorst_penyusutan_thn_lalu;
                                                 echo number_format($list_data->armorst_penyusutan_thn_lalu, 2, ',', '.');
                                                 $Total_Armost_Penyusutan_tahun_lalu = $Total_Armost_Penyusutan_tahun_lalu + $list_data->armorst_penyusutan_thn_lalu;
                                                 ?>
                                             </td>
                                             <td align="right">
                                                 <?php
-                                                // echo $list_data->nilai_buku_thn_lalu; 
+                                                // echo $list_data->nilai_buku_thn_lalu;
                                                 echo number_format($list_data->nilai_buku_thn_lalu, 2, ',', '.');
                                                 $TOTAL_Nilai_buku_tahun_lalu = $TOTAL_Nilai_buku_tahun_lalu + $list_data->nilai_buku_thn_lalu;
                                                 ?>
                                             </td>
                                             <td align="right">
                                                 <?php
-                                                // echo $list_data->penyusutan_bulan_ini; 
+                                                // echo $list_data->penyusutan_bulan_ini;
                                                 echo number_format($list_data->penyusutan_bulan_ini, 2, ',', '.');
                                                 $TOTAL_penyusutan_bulan_ini = $TOTAL_penyusutan_bulan_ini + $list_data->penyusutan_bulan_ini;
                                                 ?>
                                             </td>
                                             <td align="right">
                                                 <?php
-                                                // echo $list_data->armorst_penyusutan_bulan_ini; 
+                                                // echo $list_data->armorst_penyusutan_bulan_ini;
                                                 echo number_format($list_data->armorst_penyusutan_bulan_ini, 2, ',', '.');
                                                 $Total_armost_penyusutan_bulan_ini = $Total_armost_penyusutan_bulan_ini + $list_data->armorst_penyusutan_bulan_ini;
                                                 ?>
                                             </td>
                                             <td align="right">
                                                 <?php
-                                                // echo $list_data->nilai_buku_bulan_ini; 
+                                                // echo $list_data->nilai_buku_bulan_ini;
                                                 echo number_format($list_data->nilai_buku_bulan_ini, 2, ',', '.');
                                                 $TOTAL_Nilai_buku_bulan_ini = $TOTAL_Nilai_buku_bulan_ini + $list_data->nilai_buku_bulan_ini;
                                                 ?>
@@ -576,7 +576,7 @@
 
                             <tr>
                                 <td align="left"><?php echo ++$start; ?></td>
-                                <td align="left"><?php //echo "Action"; 
+                                <td align="left"><?php //echo "Action";
                                                     ?></td>
                                 <td align="left">
                                     <!-- TOTAL -->
@@ -728,7 +728,7 @@
                                             <td>BANGUNAN TETAP</td>
                                             <td align="right">
                                                 <?php
-                                                // echo $TOTAL_BANGUNAN_TETAP_HARGA_PEROLEHAN 
+                                                // echo $TOTAL_BANGUNAN_TETAP_HARGA_PEROLEHAN
                                                 echo number_format($TOTAL_BANGUNAN_TETAP_HARGA_PEROLEHAN, 2, ',', '.');
 
                                                 $GET_TOTAL_REKAP_HARGA_PEROLEHAN = $GET_TOTAL_REKAP_HARGA_PEROLEHAN + $TOTAL_BANGUNAN_TETAP_HARGA_PEROLEHAN;
@@ -737,7 +737,7 @@
                                             </td>
                                             <td align="right">
                                                 <?php
-                                                // echo $TOTAL_BANGUNAN_TETAP_HARGA_PEROLEHAN 
+                                                // echo $TOTAL_BANGUNAN_TETAP_HARGA_PEROLEHAN
                                                 echo number_format($TOTAL_BANGUNAN_TETAP_PENYUSUTAN, 2, ',', '.');
 
                                                 $GET_TOTAL_REKAP_PENYUSUTAN = $GET_TOTAL_REKAP_PENYUSUTAN + $TOTAL_BANGUNAN_TETAP_PENYUSUTAN;
@@ -746,7 +746,7 @@
                                             </td>
                                             <td align="right">
                                                 <?php
-                                                // echo $TOTAL_BANGUNAN_TETAP_HARGA_PEROLEHAN 
+                                                // echo $TOTAL_BANGUNAN_TETAP_HARGA_PEROLEHAN
                                                 echo number_format($TOTAL_BANGUNAN_TETAP_AMORTISASI, 2, ',', '.');
 
                                                 $GET_TOTAL_REKAP_AMORTISASI = $GET_TOTAL_REKAP_AMORTISASI + $TOTAL_BANGUNAN_TETAP_AMORTISASI;
@@ -755,7 +755,7 @@
                                             </td>
                                             <td align="right">
                                                 <?php
-                                                // echo $TOTAL_BANGUNAN_TETAP_HARGA_PEROLEHAN 
+                                                // echo $TOTAL_BANGUNAN_TETAP_HARGA_PEROLEHAN
                                                 echo number_format($TOTAL_BANGUNAN_TETAP_NILAI_BUKU, 2, ',', '.');
 
                                                 $GET_TOTAL_REKAP_NILAI_BUKU = $GET_TOTAL_REKAP_NILAI_BUKU + $TOTAL_BANGUNAN_TETAP_NILAI_BUKU;
@@ -772,7 +772,7 @@
                                             <td>BANGUNAN TIDAK TETAP</td>
                                             <td align="right">
                                                 <?php
-                                                // echo $TOTAL_BANGUNAN_TIDAK_TETAP_HARGA_PEROLEHAN; 
+                                                // echo $TOTAL_BANGUNAN_TIDAK_TETAP_HARGA_PEROLEHAN;
                                                 echo number_format($TOTAL_BANGUNAN_TIDAK_TETAP_HARGA_PEROLEHAN, 2, ',', '.');
 
                                                 $GET_TOTAL_REKAP_HARGA_PEROLEHAN = $GET_TOTAL_REKAP_HARGA_PEROLEHAN + $TOTAL_BANGUNAN_TIDAK_TETAP_HARGA_PEROLEHAN;
@@ -784,7 +784,7 @@
 
                                             <td align="right">
                                                 <?php
-                                                // echo $TOTAL_BANGUNAN_TIDAK_TETAP_HARGA_PEROLEHAN; 
+                                                // echo $TOTAL_BANGUNAN_TIDAK_TETAP_HARGA_PEROLEHAN;
                                                 echo number_format($TOTAL_BANGUNAN_TIDAK_TETAP_PENYUSUTAN, 2, ',', '.');
 
                                                 $GET_TOTAL_REKAP_PENYUSUTAN = $GET_TOTAL_REKAP_PENYUSUTAN + $TOTAL_BANGUNAN_TIDAK_TETAP_PENYUSUTAN;
@@ -793,7 +793,7 @@
                                             </td>
                                             <td align="right">
                                                 <?php
-                                                // echo $TOTAL_BANGUNAN_TIDAK_TETAP_HARGA_PEROLEHAN; 
+                                                // echo $TOTAL_BANGUNAN_TIDAK_TETAP_HARGA_PEROLEHAN;
                                                 echo number_format($TOTAL_BANGUNAN_TIDAK_TETAP_AMORTISASI, 2, ',', '.');
 
                                                 $GET_TOTAL_REKAP_AMORTISASI = $GET_TOTAL_REKAP_AMORTISASI + $TOTAL_BANGUNAN_TIDAK_TETAP_AMORTISASI;
@@ -802,7 +802,7 @@
                                             </td>
                                             <td align="right">
                                                 <?php
-                                                // echo $TOTAL_BANGUNAN_TIDAK_TETAP_HARGA_PEROLEHAN; 
+                                                // echo $TOTAL_BANGUNAN_TIDAK_TETAP_HARGA_PEROLEHAN;
                                                 echo number_format($TOTAL_BANGUNAN_TIDAK_TETAP_NILAI_BUKU, 2, ',', '.');
 
                                                 $GET_TOTAL_REKAP_NILAI_BUKU = $GET_TOTAL_REKAP_NILAI_BUKU + $TOTAL_BANGUNAN_TIDAK_TETAP_NILAI_BUKU;
@@ -821,7 +821,7 @@
                                             <td>INVENTARIS GOL.1</td>
                                             <td align="right">
                                                 <?php
-                                                // echo $TOTAL_INVENTARIS_GOL_1_HARGA_PEROLEHAN; 
+                                                // echo $TOTAL_INVENTARIS_GOL_1_HARGA_PEROLEHAN;
                                                 echo number_format($TOTAL_INVENTARIS_GOL_1_HARGA_PEROLEHAN, 2, ',', '.');
 
                                                 $GET_TOTAL_REKAP_HARGA_PEROLEHAN = $GET_TOTAL_REKAP_HARGA_PEROLEHAN + $TOTAL_INVENTARIS_GOL_1_HARGA_PEROLEHAN;
@@ -831,7 +831,7 @@
 
                                             <td align="right">
                                                 <?php
-                                                // echo $TOTAL_INVENTARIS_GOL_1_HARGA_PEROLEHAN; 
+                                                // echo $TOTAL_INVENTARIS_GOL_1_HARGA_PEROLEHAN;
                                                 echo number_format($TOTAL_INVENTARIS_GOL_1_PENYUSUTAN, 2, ',', '.');
 
                                                 $GET_TOTAL_REKAP_PENYUSUTAN = $GET_TOTAL_REKAP_PENYUSUTAN + $TOTAL_INVENTARIS_GOL_1_PENYUSUTAN;
@@ -841,7 +841,7 @@
                                             </td>
                                             <td align="right">
                                                 <?php
-                                                // echo $TOTAL_INVENTARIS_GOL_1_HARGA_PEROLEHAN; 
+                                                // echo $TOTAL_INVENTARIS_GOL_1_HARGA_PEROLEHAN;
                                                 echo number_format($TOTAL_INVENTARIS_GOL_1_AMORTISASI, 2, ',', '.');
 
                                                 $GET_TOTAL_REKAP_AMORTISASI = $GET_TOTAL_REKAP_AMORTISASI + $TOTAL_INVENTARIS_GOL_1_AMORTISASI;
@@ -851,7 +851,7 @@
                                             </td>
                                             <td align="right">
                                                 <?php
-                                                // echo $TOTAL_INVENTARIS_GOL_1_HARGA_PEROLEHAN; 
+                                                // echo $TOTAL_INVENTARIS_GOL_1_HARGA_PEROLEHAN;
                                                 echo number_format($TOTAL_INVENTARIS_GOL_1_NILAI_BUKU, 2, ',', '.');
 
                                                 $GET_TOTAL_REKAP_NILAI_BUKU = $GET_TOTAL_REKAP_NILAI_BUKU + $TOTAL_INVENTARIS_GOL_1_NILAI_BUKU;
@@ -866,7 +866,7 @@
                                             <td>INVENTARIS GOL.2</td>
                                             <td align="right">
                                                 <?php
-                                                // echo $TOTAL_INVENTARIS_GOL_2_HARGA_PEROLEHAN; 
+                                                // echo $TOTAL_INVENTARIS_GOL_2_HARGA_PEROLEHAN;
                                                 echo number_format($TOTAL_INVENTARIS_GOL_2_HARGA_PEROLEHAN, 2, ',', '.');
 
                                                 $GET_TOTAL_REKAP_HARGA_PEROLEHAN = $GET_TOTAL_REKAP_HARGA_PEROLEHAN + $TOTAL_INVENTARIS_GOL_2_HARGA_PEROLEHAN;
@@ -876,7 +876,7 @@
                                             </td>
                                             <td align="right">
                                                 <?php
-                                                // echo $TOTAL_INVENTARIS_GOL_2_HARGA_PEROLEHAN; 
+                                                // echo $TOTAL_INVENTARIS_GOL_2_HARGA_PEROLEHAN;
                                                 echo number_format($TOTAL_INVENTARIS_GOL_2_PENYUSUTAN, 2, ',', '.');
 
                                                 $GET_TOTAL_REKAP_PENYUSUTAN = $GET_TOTAL_REKAP_PENYUSUTAN + $TOTAL_INVENTARIS_GOL_2_PENYUSUTAN;
@@ -885,7 +885,7 @@
                                             </td>
                                             <td align="right">
                                                 <?php
-                                                // echo $TOTAL_INVENTARIS_GOL_2_HARGA_PEROLEHAN; 
+                                                // echo $TOTAL_INVENTARIS_GOL_2_HARGA_PEROLEHAN;
                                                 echo number_format($TOTAL_INVENTARIS_GOL_2_AMORTISASI, 2, ',', '.');
 
                                                 $GET_TOTAL_REKAP_AMORTISASI = $GET_TOTAL_REKAP_AMORTISASI + $TOTAL_INVENTARIS_GOL_2_AMORTISASI;
@@ -894,7 +894,7 @@
                                             </td>
                                             <td align="right">
                                                 <?php
-                                                // echo $TOTAL_INVENTARIS_GOL_2_HARGA_PEROLEHAN; 
+                                                // echo $TOTAL_INVENTARIS_GOL_2_HARGA_PEROLEHAN;
                                                 echo number_format($TOTAL_INVENTARIS_GOL_2_NILAI_BUKU, 2, ',', '.');
 
                                                 $GET_TOTAL_REKAP_NILAI_BUKU = $GET_TOTAL_REKAP_NILAI_BUKU + $TOTAL_INVENTARIS_GOL_2_NILAI_BUKU;
@@ -907,7 +907,7 @@
                                             <td>INVENTARIS GOL.3</td>
                                             <td align="right">
                                                 <?php
-                                                // echo $TOTAL_INVENTARIS_GOL_3_HARGA_PEROLEHAN; 
+                                                // echo $TOTAL_INVENTARIS_GOL_3_HARGA_PEROLEHAN;
                                                 echo number_format($TOTAL_INVENTARIS_GOL_3_HARGA_PEROLEHAN, 2, ',', '.');
 
                                                 $GET_TOTAL_REKAP_HARGA_PEROLEHAN = $GET_TOTAL_REKAP_HARGA_PEROLEHAN + $TOTAL_INVENTARIS_GOL_3_HARGA_PEROLEHAN;
@@ -917,7 +917,7 @@
                                             </td>
                                             <td align="right">
                                                 <?php
-                                                // echo $TOTAL_INVENTARIS_GOL_3_HARGA_PEROLEHAN; 
+                                                // echo $TOTAL_INVENTARIS_GOL_3_HARGA_PEROLEHAN;
                                                 echo number_format($TOTAL_INVENTARIS_GOL_3_PENYUSUTAN, 2, ',', '.');
 
                                                 $GET_TOTAL_REKAP_PENYUSUTAN = $GET_TOTAL_REKAP_PENYUSUTAN + $TOTAL_INVENTARIS_GOL_3_PENYUSUTAN;
@@ -926,7 +926,7 @@
                                             </td>
                                             <td align="right">
                                                 <?php
-                                                // echo $TOTAL_INVENTARIS_GOL_3_HARGA_PEROLEHAN; 
+                                                // echo $TOTAL_INVENTARIS_GOL_3_HARGA_PEROLEHAN;
                                                 echo number_format($TOTAL_INVENTARIS_GOL_3_AMORTISASI, 2, ',', '.');
 
                                                 $GET_TOTAL_REKAP_AMORTISASI = $GET_TOTAL_REKAP_AMORTISASI + $TOTAL_INVENTARIS_GOL_3_AMORTISASI;
@@ -935,7 +935,7 @@
                                             </td>
                                             <td align="right">
                                                 <?php
-                                                // echo $TOTAL_INVENTARIS_GOL_3_HARGA_PEROLEHAN; 
+                                                // echo $TOTAL_INVENTARIS_GOL_3_HARGA_PEROLEHAN;
                                                 echo number_format($TOTAL_INVENTARIS_GOL_3_NILAI_BUKU, 2, ',', '.');
 
                                                 $GET_TOTAL_REKAP_NILAI_BUKU = $GET_TOTAL_REKAP_NILAI_BUKU + $TOTAL_INVENTARIS_GOL_3_NILAI_BUKU;
@@ -995,7 +995,7 @@
     }
 </style>
 
-<script src="<?php echo base_url();?>assets/offline-vendor/jquery/3.5.1/jquery.js"></script>
+
 <script src="<?php echo base_url();?>assets/offline-vendor/datatables/1.11.4/js/jquery.dataTables.min.js"></script>
 <script>
     $(document).ready(function() {

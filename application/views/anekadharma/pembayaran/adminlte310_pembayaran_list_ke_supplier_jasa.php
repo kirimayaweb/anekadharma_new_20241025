@@ -121,11 +121,11 @@
 
                                         <!-- KOLOM PEMBAYARAN TRANSFER -->
 
-                                        <!-- CEK DATA PEMBAYARAN DI TABEL KAS KECIL, PEMBAYARAN PEMBELIAN, JIKA JUMLAH = TOTAL PEMBELIAN MAKA = LUNAS 
-                                         
+                                        <!-- CEK DATA PEMBAYARAN DI TABEL KAS KECIL, PEMBAYARAN PEMBELIAN, JIKA JUMLAH = TOTAL PEMBELIAN MAKA = LUNAS
+
                                         ==> JUMLAH TOTAL PEMBAYARAN:
 
-                                        
+
                                         -->
 
                                         <?php
@@ -222,7 +222,7 @@
                                                 // echo anchor(site_url('tbl_pembelian/delete_pembayaran_dari_supplier/' . $list_data->uuid_spop), '<i class="fa fa-trash-o" aria-hidden="true">HAPUS</i>', 'class="btn btn-danger btn-sm" Delete', 'onclick="javasciprt: return confirm(\'Are You Sure ?\')"');
 
                                                 echo anchor(site_url('tbl_pembelian_jasa/delete_pembayaran_dari_supplier/' . $list_data_TRANSFER->id), '<i class="fa fa-trash-o">HAPUS</i>', 'title="delete" class="btn btn-danger btn-sm" onclick="javasciprt: return confirm(\'Anda Yakin Akan MENGHAPUS Data ini ?\')"');
-                                           
+
                                                 ++$start_TRANSFER;
                                             }
 
@@ -641,7 +641,7 @@
     }
 </style>
 
-<script src="<?php echo base_url();?>assets/offline-vendor/jquery/3.5.1/jquery.js"></script>
+
 <script src="<?php echo base_url();?>assets/offline-vendor/datatables/1.11.4/js/jquery.dataTables.min.js"></script>
 <script>
     $(document).ready(function() {

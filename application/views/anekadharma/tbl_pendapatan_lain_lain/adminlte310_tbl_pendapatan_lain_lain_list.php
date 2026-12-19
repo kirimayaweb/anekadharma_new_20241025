@@ -52,7 +52,7 @@
 
                             </div>
                             <div class="col-2">
-                                <?php //echo anchor(site_url('Tbl_neraca_data/excel'), 'Cetak ke Excel', 'class="btn btn-success"'); 
+                                <?php //echo anchor(site_url('Tbl_neraca_data/excel'), 'Cetak ke Excel', 'class="btn btn-success"');
                                 ?>
                             </div>
 
@@ -103,10 +103,10 @@
                                     <td width="80px"><?php echo ++$start ?></td>
                                     <!-- <td><?php //echo $tbl_pendapatan_lain_lain->uuid_pendapatan_lain_lain ?></td> -->
                                     <td>
-                                        <?php 
-                                        // echo $tbl_pendapatan_lain_lain->tgl_transaksi 
+                                        <?php
+                                        // echo $tbl_pendapatan_lain_lain->tgl_transaksi
                                         echo date("d M Y", strtotime($tbl_pendapatan_lain_lain->tgl_transaksi));
-                                        
+
                                         ?>
                                         </td>
                                     <td><?php echo $tbl_pendapatan_lain_lain->kode ?></td>
@@ -146,7 +146,7 @@
     }
 </style>
 
-<script src="<?php echo base_url();?>assets/offline-vendor/jquery/3.5.1/jquery.js"></script>
+
 <script src="<?php echo base_url();?>assets/offline-vendor/datatables/1.11.4/js/jquery.dataTables.min.js"></script>
 <script>
     $(document).ready(function() {

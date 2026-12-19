@@ -57,9 +57,9 @@
 
 
                             <!-- <div class="form-group">
-                                <label for="datetime">Tgl Transaksi <?php //echo form_error('tgl_transaksi') 
+                                <label for="datetime">Tgl Transaksi <?php //echo form_error('tgl_transaksi')
                                                                     ?></label>
-                                <input type="text" class="form-control" name="tgl_transaksi" id="tgl_transaksi" placeholder="Tgl Transaksi" value="<?php //echo $tgl_transaksi; 
+                                <input type="text" class="form-control" name="tgl_transaksi" id="tgl_transaksi" placeholder="Tgl Transaksi" value="<?php //echo $tgl_transaksi;
                                                                                                                                                     ?>" />
                             </div> -->
 
@@ -150,42 +150,42 @@
 
 
 
-                            <!-- 
+                            <!--
 
                             <div class="form-group">
-                                <label for="kode">Kode <?php //echo form_error('kode') 
+                                <label for="kode">Kode <?php //echo form_error('kode')
                                                         ?></label>
-                                <textarea class="form-control" rows="3" name="kode" id="kode" placeholder="Kode"><?php //echo $kode; 
+                                <textarea class="form-control" rows="3" name="kode" id="kode" placeholder="Kode"><?php //echo $kode;
                                                                                                                     ?></textarea>
                             </div> -->
                             <!-- <div class="form-group">
-                                <label for="dari">Dari <?php //echo form_error('dari') 
+                                <label for="dari">Dari <?php //echo form_error('dari')
                                                         ?></label>
-                                <textarea class="form-control" rows="3" name="dari" id="dari" placeholder="Dari"><?php //echo $dari; 
+                                <textarea class="form-control" rows="3" name="dari" id="dari" placeholder="Dari"><?php //echo $dari;
                                                                                                                     ?></textarea>
                             </div> -->
                             <!-- <div class="form-group">
-                                <label for="uraian">Uraian <?php //echo form_error('uraian') 
+                                <label for="uraian">Uraian <?php //echo form_error('uraian')
                                                             ?></label>
-                                <textarea class="form-control" rows="3" name="uraian" id="uraian" placeholder="Uraian"><?php //echo $uraian; 
+                                <textarea class="form-control" rows="3" name="uraian" id="uraian" placeholder="Uraian"><?php //echo $uraian;
                                                                                                                         ?></textarea>
                             </div> -->
                             <!-- <div class="form-group">
-                                <label for="double">Nominal <?php //echo form_error('nominal') 
+                                <label for="double">Nominal <?php //echo form_error('nominal')
                                                             ?></label>
-                                <input type="text" class="form-control" name="nominal" id="nominal" placeholder="Nominal" value="<?php //echo $nominal; 
+                                <input type="text" class="form-control" name="nominal" id="nominal" placeholder="Nominal" value="<?php //echo $nominal;
                                                                                                                                     ?>" />
                             </div> -->
                             <!-- <div class="form-group">
-                                <label for="bank">Bank <?php //echo form_error('bank') 
+                                <label for="bank">Bank <?php //echo form_error('bank')
                                                         ?></label>
-                                <textarea class="form-control" rows="3" name="bank" id="bank" placeholder="Bank"><?php //echo $bank; 
+                                <textarea class="form-control" rows="3" name="bank" id="bank" placeholder="Bank"><?php //echo $bank;
                                                                                                                     ?></textarea>
                             </div> -->
                             <!-- <div class="form-group">
-                                <label for="nmr_rekening">Nmr Rekening <?php //echo form_error('nmr_rekening') 
+                                <label for="nmr_rekening">Nmr Rekening <?php //echo form_error('nmr_rekening')
                                                                         ?></label>
-                                <textarea class="form-control" rows="3" name="nmr_rekening" id="nmr_rekening" placeholder="Nmr Rekening"><?php //echo $nmr_rekening; 
+                                <textarea class="form-control" rows="3" name="nmr_rekening" id="nmr_rekening" placeholder="Nmr Rekening"><?php //echo $nmr_rekening;
                                                                                                                                             ?></textarea>
                             </div>
                              -->
@@ -222,7 +222,7 @@
     }
 </style>
 
-<script src="<?php echo base_url();?>assets/offline-vendor/jquery/3.5.1/jquery.js"></script>
+
 <script src="<?php echo base_url();?>assets/offline-vendor/datatables/1.11.4/js/jquery.dataTables.min.js"></script>
 <script>
     $(document).ready(function() {

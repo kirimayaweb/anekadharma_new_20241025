@@ -226,7 +226,7 @@ if (!function_exists('pecah_satuan_list_parse_angka')) {
 
                                             $this->db->where('uuid_barang_baru', $list_data->uuid_barang);
                                             $get_data_pecah_satuan = $this->db->get('tbl_pembelian_pecah_satuan');
-                                    
+
                                             if ($get_data_pecah_satuan->num_rows() > 0) {
 
                                             // if( $list_data->uuid_barang_baru){
@@ -320,7 +320,7 @@ if (!function_exists('pecah_satuan_list_parse_angka')) {
                                             // echo "<br/>";
                                             echo nominal(pecah_satuan_list_parse_angka($list_data->penjualan));
 
- 
+
 
                                             // DATA PENJUALAN PER SPOP
                                             // if ($list_data->jumlah_terjual and $list_data->jumlah_terjual > 0) {
@@ -333,14 +333,14 @@ if (!function_exists('pecah_satuan_list_parse_angka')) {
 
                                             ?>
                                         </td>
-                                        
+
                                         <!-- Jumlah pecah satuan -->
                                         <td style="text-align:right">
                                             <?php
                                             // echo $this->db->query($sql_penjualan_per_uuid_persediaan)->num_rows();
                                             // echo "<br/>";
                                             echo nominal($list_data->pecah_satuan);
- 
+
                                             // DATA PENJUALAN PER SPOP
                                             // if ($list_data->jumlah_terjual and $list_data->jumlah_terjual > 0) {
                                             //     echo nominal($list_data->jumlah_terjual);
@@ -374,7 +374,7 @@ if (!function_exists('pecah_satuan_list_parse_angka')) {
                                         <td style="text-align:right">
                                             <?php echo nominal($sisa_stock_row); ?>
                                         </td>
-                                        <!-- 
+                                        <!--
                                         <td style="text-align:right">
                                             <?php
 
@@ -906,7 +906,7 @@ if (!function_exists('pecah_satuan_list_parse_angka')) {
     }
 </style>
 
-<script src="<?php echo base_url();?>assets/offline-vendor/jquery/3.5.1/jquery.js"></script>
+
 <script src="<?php echo base_url();?>assets/offline-vendor/datatables/1.11.4/js/jquery.dataTables.min.js"></script>
 <script>
 window.addEventListener('load', function() {

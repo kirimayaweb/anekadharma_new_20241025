@@ -29,7 +29,7 @@
 
 
         <?php
-        // echo $date_awal; 
+        // echo $date_awal;
         // echo "<br/>";
 
         $Get_month_from_date = $month_selected;
@@ -50,7 +50,7 @@
         // echo "<br/>";
 
 
-        // echo $date_akhir; 
+        // echo $date_akhir;
         // echo "<br/>";
 
         if (date("Y", strtotime($date_akhir)) < 2020) {
@@ -135,7 +135,7 @@
                                     </div>
                                     <div class="col-2" align="right">
 
-                                        <?php //echo anchor(site_url('jurnal_kas/excel'), 'Cetak ke Excel', 'class="btn btn-success"'); 
+                                        <?php //echo anchor(site_url('jurnal_kas/excel'), 'Cetak ke Excel', 'class="btn btn-success"');
                                         ?>
                                     </div>
                                 </div>
@@ -743,7 +743,7 @@
 
 
 
-<script src="<?php echo base_url();?>assets/offline-vendor/jquery/3.5.1/jquery.js"></script>
+
 <script src="<?php echo base_url();?>assets/offline-vendor/datatables/1.11.4/js/jquery.dataTables.min.js"></script>
 <script>
     $(document).ready(function() {

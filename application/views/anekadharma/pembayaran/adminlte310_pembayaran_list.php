@@ -82,11 +82,11 @@
 
                                         <td align="left">
                                             <?php
-                                            
+
                                             echo nominal($list_data->total_pembelian);
                                             // echo "&nbsp &nbsp";
 
-                                           
+
 
                                             ?>
                                         </td>
@@ -99,7 +99,7 @@
 
                                         <td align="left">
                                             <?php
-                                            
+
                                             // echo nominal($list_data->total_pembelian);
                                             // echo "&nbsp &nbsp";
 
@@ -117,7 +117,7 @@
                                                     echo "&nbsp &nbsp";
                                                     // echo "-" . nominal($list_data->total_pembelian - $TOTAL_Nominal_pengajuan);
                                                     echo "<font color='red'> -". nominal($list_data->total_pembelian - $TOTAL_Nominal_pengajuan) ."</font>";
-                                                    
+
                                                 }
                                             } else {
                                                 echo anchor(site_url('tbl_pembelian/create_pembayaran/' . $list_data->uuid_spop), '<i class="fa fa-pencil-square-o" aria-hidden="true">Buat Pengajuan Pembayaran</i>', 'class="btn btn-warning btn-xs"');
@@ -207,7 +207,7 @@
                                             echo "&nbsp &nbsp";
                                             echo anchor(site_url('tbl_pembelian/pembayaran'), '<i class="fa fa-pencil-square-o" aria-hidden="true">PEMBAYARAN</i>', 'class="btn btn-warning btn-xs"');
                                             ?></td>
-                                        <!-- <td align="left"><?php //echo $list_data->jumlah_belanja; 
+                                        <!-- <td align="left"><?php //echo $list_data->jumlah_belanja;
                                                                 ?></td> -->
                                         <td align="right"><?php echo nominal($list_data->total_belanja); ?></td>
 
@@ -240,7 +240,7 @@
     }
 </style>
 
-<script src="<?php echo base_url();?>assets/offline-vendor/jquery/3.5.1/jquery.js"></script>
+
 <script src="<?php echo base_url();?>assets/offline-vendor/datatables/1.11.4/js/jquery.dataTables.min.js"></script>
 <script>
     $(document).ready(function() {

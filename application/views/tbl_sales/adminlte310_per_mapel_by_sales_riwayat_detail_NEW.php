@@ -48,7 +48,7 @@
 
                             <div class="col-12 card-title">
                                 <div class="row">
-                            
+
                                     <div class="col-sm-3" align="left">
                                         RIWAYAT TRANSAKSI : <br/>
                                         <?php
@@ -69,24 +69,24 @@
                                                 echo "</strong>";
                                         ?>
                                     </div>
-                                
+
                                     <div class="col-sm-9"  align="left">
-                                        <?php 
-                                            $action_kode_sales = site_url('tbl_sales/riwayat_per_sales_new/' ); 
+                                        <?php
+                                            $action_kode_sales = site_url('tbl_sales/riwayat_per_sales_new/' );
                                         ?>
-                                        
+
                                         <form action="<?php echo $action_kode_sales; ?>" method="post">
-                                                                
+
                                             <div class="col-sm-5 card-title">
                                                 <select name="uuid_sales" id="uuid_sales" class="form-control select2" style="width: 100%; height: 40px;">
-                    
+
                                                     <option value="<?php echo $uuid_sales_selected ?>"><?php if ($uuid_sales_selected) { echo $nama_sales_selected; } else { echo "Pilih Sales / Customer"; } ?></option> <?php $sql = "select * from tbl_sales order by  nama_sales ";
                                                                         foreach ($this->db->query($sql)->result() as $m) {
                                                                             echo "<option value='$m->uuid_sales' ";
                                                                             echo "> " . strtoupper($m->nama_sales) . "</option>";
                                                                         }
                                                                         ?>
-                                                </select>                                                                                                                    
+                                                </select>
                                             </div>
 
                                             <div class="col-sm-2 card-title">
@@ -114,12 +114,12 @@
                                             </div>
 
                                             <div class="col-sm-2 card-title">
-                                                
+
                                                 <select name="jenis_data" id="jenis_data" class="form-control select2" style="width: 100%; height: 40px;">
                                                     <?php
                                                     if (!empty($_SESSION['jenis_data_selected'])) {
                                                     ?>
-                                                        <option value="<?php echo $_SESSION['jenis_data_selected']; ?>"><?php 
+                                                        <option value="<?php echo $_SESSION['jenis_data_selected']; ?>"><?php
                                                             if($_SESSION['jenis_data_selected'] == "buku_lama"){
                                                                 echo "LAMA";
                                                             }else{
@@ -139,20 +139,20 @@
 
                                             </div>
 
-                                        
+
 
                                             <div class="col-sm-2 card-title">
                                                 <button type="submit" class="btn btn-danger"><i class="fa fa-floppy-o"></i> <?php echo "CARI DATA" ?></button>
                                             </div>
-                                            
 
-                                        </form>   
 
-                                    </div>                                                                            
+                                        </form>
 
-                                                                   
+                                    </div>
+
+
                                 </div>
-                                
+
                             </div>
 
                         </div>
@@ -162,11 +162,11 @@
 
 
                     <!-- PINDAHAN COMBO -->
-                    
+
                     <div class="row">
 
-                 
-                    
+
+
 
 
                     </div>
@@ -180,14 +180,14 @@
                                             ?></div>
                         <div class="col-2" align="right"><?php
                                                             // echo anchor(site_url('Trans_penjualan/excel_penjualan/' . $tingkat_selected), '<i class="fa fa-file-excel-o" aria-hidden="true"></i> Export Ms Excel, REKAP PENJUALAN :' .
-                                                            // $tingkat_selected . ' Tahun : ' . $_SESSION['thn_selected'] . ' Semester :' . $_SESSION['semester_selected'], 'class="btn btn-success btn-sm"'); 
+                                                            // $tingkat_selected . ' Tahun : ' . $_SESSION['thn_selected'] . ' Semester :' . $_SESSION['semester_selected'], 'class="btn btn-success btn-sm"');
                                                             ?></div>
 
-                        <!-- <div class="col-2" align="left"><?php //echo anchor(site_url('tbl_stok_barang_detail/word'), '<i class="fa fa-file-word-o" aria-hidden="true"></i> Export Ms Word', 'class="btn btn-primary btn-sm"'); 
+                        <!-- <div class="col-2" align="left"><?php //echo anchor(site_url('tbl_stok_barang_detail/word'), '<i class="fa fa-file-word-o" aria-hidden="true"></i> Export Ms Word', 'class="btn btn-primary btn-sm"');
                                                                 ?></div> -->
-                        <!-- <div class="col-2" align="right"><?php //echo anchor(site_url('#'), '<i class="fa fa-file-excel-o" aria-hidden="true"></i> PO Cetak', 'class="btn btn-success btn-sm"'); 
+                        <!-- <div class="col-2" align="right"><?php //echo anchor(site_url('#'), '<i class="fa fa-file-excel-o" aria-hidden="true"></i> PO Cetak', 'class="btn btn-success btn-sm"');
                                                                 ?></div> -->
-                        <!-- <div class="col-2" align="left"><?php //echo anchor(site_url('#'), '<i class="fa fa-file-word-o" aria-hidden="true"></i> Finishing', 'class="btn btn-primary btn-sm"'); 
+                        <!-- <div class="col-2" align="left"><?php //echo anchor(site_url('#'), '<i class="fa fa-file-word-o" aria-hidden="true"></i> Finishing', 'class="btn btn-primary btn-sm"');
                                                                 ?></div> -->
                         <!-- <div class="col-4"></div> -->
 
@@ -216,22 +216,22 @@
 
                                     //         $this->db->where('uuid_cover', $RIWAYAT_PEMESANAN_list->uuid_cover);
                                     //         $get_sys_cover = $this->db->get('sys_cover')->row_array();
-                                            
+
                                     //         if($jenis_data_selected_X == "BARU" AND $get_sys_cover['keterangan'] <> "buku_lama" )
                                     //         {
 
                                     //             $DATE_DATA = date('Y-m-d', strtotime('0 day', strtotime($RIWAYAT_PEMESANAN_list->date_input)));
-                                                
+
                                     //             echo "<th style='text-align:right;font-size:0.7vw'> PEMESANAN: " . $get_sys_cover['nama_cover'] . "<br/>" . $DATE_DATA . "<br/> " .
                                     //                 anchor(site_url('Trans_pemesanan/update_pemesanan/' . $uuid_sales_selected . "/" . $RIWAYAT_PEMESANAN_list->uuid_trans_pemesanan . "/" . $RIWAYAT_PEMESANAN_list->date_input), '<i class="fa fa-file-word-o" aria-hidden="true"></i> Ubah Data Pesanan', 'class="btn btn-primary btn-sm"')  . "</th>";
 
                                     //         }elseif($jenis_data_selected_X == "LAMA" AND $get_sys_cover['keterangan'] == "buku_lama" ){
 
                                     //             $DATE_DATA = date('Y-m-d', strtotime('0 day', strtotime($RIWAYAT_PEMESANAN_list->date_input)));
-                                            
+
                                     //             echo "<th style='text-align:right;font-size:0.7vw'> PEMESANAN: " . $get_sys_cover['nama_cover'] . "<br/>" . $DATE_DATA . "<br/> " .
                                     //                 anchor(site_url('Trans_pemesanan/update_pemesanan/' . $uuid_sales_selected . "/" . $RIWAYAT_PEMESANAN_list->uuid_trans_pemesanan . "/" . $RIWAYAT_PEMESANAN_list->date_input), '<i class="fa fa-file-word-o" aria-hidden="true"></i> Ubah Data Pesanan', 'class="btn btn-primary btn-sm"')  . "</th>";
-    
+
                                     //         }
                                     //     }
                                     // }
@@ -259,19 +259,19 @@
 
                                             $this->db->where('uuid_cover', $RIWAYAT_PENJUALAN_list->uuid_cover);
                                             $get_sys_cover = $this->db->get('sys_cover')->row_array();
-                                            
+
                                             if($jenis_data_selected_X == "BARU" AND $get_sys_cover['keterangan'] <> "buku_lama" ){
-                                            
+
                                                 echo "<th style='text-align:right;font-size:0.7vw'> PENJUALAN: " . $get_sys_cover['nama_cover']  ."<br/>" . $DATE_DATA . "<br/>"
                                                     . anchor(site_url('trans_penjualan/update_penjualan/' . $uuid_sales_selected . "/" . $RIWAYAT_PENJUALAN_list->uuid_trans_penjualan . "/" . $RIWAYAT_PENJUALAN_list->date_input), '<i class="fa fa-file-word-o" aria-hidden="true"></i> Ubah Data Penjualan', 'class="btn btn-primary btn-sm" target="_blank"')  . "<br/>" . anchor(site_url('trans_penjualan/cetak_pdf_DYNAMIC/' . $RIWAYAT_PENJUALAN_list->uuid_trans_penjualan), '<i class="fa fa-file-word-o" aria-hidden="true"></i> Cetak Nota (Pdf) ', 'class="btn btn-success btn-sm" target="_blank"') . "</th>";
                                                 "</th>";
-                                            
+
                                             }elseif($jenis_data_selected_X == "LAMA" AND $get_sys_cover['keterangan'] == "buku_lama" ){
 
                                                     echo "<th style='text-align:right;font-size:0.7vw'> PENJUALAN: " . $get_sys_cover['nama_cover']  ."<br/>" . $DATE_DATA . "<br/>"
                                                     . anchor(site_url('trans_penjualan/update_penjualan/' . $uuid_sales_selected . "/" . $RIWAYAT_PENJUALAN_list->uuid_trans_penjualan . "/" . $RIWAYAT_PENJUALAN_list->date_input), '<i class="fa fa-file-word-o" aria-hidden="true"></i> Ubah Data Penjualan', 'class="btn btn-primary btn-sm" target="_blank"')  . "<br/>" . anchor(site_url('trans_penjualan/cetak_pdf_DYNAMIC/' . $RIWAYAT_PENJUALAN_list->uuid_trans_penjualan), '<i class="fa fa-file-word-o" aria-hidden="true"></i> Cetak Nota (Pdf) ', 'class="btn btn-success btn-sm" target="_blank"') . "</th>";
                                                 "</th>";
-                                            
+
                                             }
                                         }
                                     }
@@ -286,19 +286,19 @@
 
                                     //         $this->db->where('uuid_cover', $RIWAYAT_PENJUALAN_TUNAI_list->uuid_cover);
                                     //         $get_sys_cover = $this->db->get('sys_cover')->row_array();
-                                            
+
                                     //         if($jenis_data_selected_X == "BARU" AND $get_sys_cover['keterangan'] <> "buku_lama" ){
-                                           
+
                                     //             echo "<th style='text-align:right;font-size:0.7vw'> PENJUALAN TUNAI: " . $get_sys_cover['nama_cover']  ."<br/>" . $DATE_DATA . "<br/>"
                                     //                 . anchor(site_url('trans_penjualan_tunai/update_penjualan/' . $uuid_sales_selected . "/" . $RIWAYAT_PENJUALAN_TUNAI_list->uuid_trans_penjualan . "/" . $RIWAYAT_PENJUALAN_TUNAI_list->date_input), '<i class="fa fa-file-word-o" aria-hidden="true"></i> Ubah Data Penjualan', 'class="btn btn-primary btn-sm"')  . "<br/>" . anchor(site_url('trans_penjualan_tunai/cetak_pdf_DYNAMIC/' . $RIWAYAT_PENJUALAN_TUNAI_list->uuid_trans_penjualan), '<i class="fa fa-file-word-o" aria-hidden="true"></i> Cetak Nota (Pdf) ', 'class="btn btn-success btn-sm" target="_blank"') . "</th>";
                                     //             "</th>";
-                                            
+
                                     //         }elseif($jenis_data_selected_X == "LAMA" AND $get_sys_cover['keterangan'] == "buku_lama" ){
 
                                     //                 echo "<th style='text-align:right;font-size:0.7vw'> PENJUALAN TUNAI: " . $get_sys_cover['nama_cover']  ."<br/>" . $DATE_DATA . "<br/>"
                                     //                 . anchor(site_url('trans_penjualan_tunai/update_penjualan/' . $uuid_sales_selected . "/" . $RIWAYAT_PENJUALAN_TUNAI_list->uuid_trans_penjualan . "/" . $RIWAYAT_PENJUALAN_TUNAI_list->date_input), '<i class="fa fa-file-word-o" aria-hidden="true"></i> Ubah Data Penjualan', 'class="btn btn-primary btn-sm"')  . "<br/>" . anchor(site_url('trans_penjualan_tunai/cetak_pdf_DYNAMIC/' . $RIWAYAT_PENJUALAN_TUNAI_list->uuid_trans_penjualan), '<i class="fa fa-file-word-o" aria-hidden="true"></i> Cetak Nota (Pdf) ', 'class="btn btn-success btn-sm" target="_blank"') . "</th>";
                                     //             "</th>";
-                                            
+
                                     //         }
                                     //     }
                                     // }
@@ -317,7 +317,7 @@
 
                                     //         $this->db->where('uuid_cover', $RIWAYAT_RETUR_list->uuid_cover);
                                     //         $get_sys_cover = $this->db->get('sys_cover')->row_array();
-                                            
+
                                     //         if($jenis_data_selected_X == "BARU" AND $get_sys_cover['keterangan'] <> "buku_lama" )
                                     //         {
 
@@ -328,7 +328,7 @@
 
                                     //             $DATE_DATA = date('Y-m-d', strtotime('0 day', strtotime($RIWAYAT_RETUR_list->date_input)));
                                     //             echo "<th style='text-align:right;font-size:0.7vw'> RETUR: ". $get_sys_cover['nama_cover'] ."<br/>" . $DATE_DATA  . "<br/>" . anchor(site_url('trans_retur/update_retur_DYNAMIC/' . $uuid_sales_selected . "/" . $RIWAYAT_RETUR_list->uuid_trans_retur . "/" . $RIWAYAT_RETUR_list->date_input), '<i class="fa fa-file-word-o" aria-hidden="true"></i> Ubah Data Retur', 'class="btn btn-primary btn-sm"') . "</th>";
-                                                
+
                                     //         }
 
 
@@ -373,16 +373,16 @@
                                         //     $cek_data_produk = $this->Tbl_produk_mapel_referensi_model->get_all_data_produk_mapel_reference_by_tingkat_by_semester($tingkat_selected, $_SESSION['semester_selected']);
                                         // } else {
                                         //     $cek_data_produk = $this->Tbl_produk_mapel_referensi_model->get_all_data_produk_mapel_reference_by_tingkat($tingkat_selected);
-                                            
+
                                         // }
                                         $cek_data_produk = $this->Tbl_produk_mapel_referensi_model->get_all_data_produk_mapel_reference_by_tingkat_tahun_semester($data_tingkat);
 
                                         // print_r($cek_data_produk);
-                                        
+
                                         $data_array_simpan_PENJUALAN_PER_MAPEL = array();
                                         $data_ALL_per_MAPEL = array();
 
-                                       
+
 
                                 foreach ($cek_data_produk as $cek_data_produk_list) {
                                 ?>
@@ -399,7 +399,7 @@
 
                                         //         $this->db->where('uuid_cover', $RIWAYAT_PEMESANAN_list->uuid_cover);
                                         //         $get_sys_cover = $this->db->get('sys_cover')->row_array();
-                                                
+
                                         //         if($jenis_data_selected_X == "BARU" AND $get_sys_cover['keterangan'] <> "buku_lama" )
                                         //         {
 
@@ -453,7 +453,7 @@
                                         //      $data_PESANAN_64 = $data_pemesanan_DETAIL_by_sales_by_pesanan_by_mapel_ALL->date_input . "_PESANAN_64";
                                         //      $datainsert_jumlah_pesanan_64 = array($data_PESANAN_64 => $data_pemesanan_DETAIL_by_sales_by_pesanan_by_mapel_ALL->jumlah_pesanan,);
 
-                                             
+
                                         // }
 
                                         $total_PERMAPEL_PENJUALAN_64 = 0;
@@ -462,7 +462,7 @@
                                         $data_array_set = "";
                                         $datainsert_jumlah_PENJUALAN_64 = array();
                                         $datainsert_jumlah_PENJUALAN_96 = array();
-                                        
+
                                         if (!empty($RIWAYAT_PENJUALAN)) {
                                             foreach ($RIWAYAT_PENJUALAN as $RIWAYAT_PENJUALAN_list) {
 
@@ -477,7 +477,7 @@
                                                 if($get_data_exemplar->exemplar_pesanan > 0){
 
                                                         // echo "isi";
-                                                
+
 
 
                                                     if ($cek_data_produk_list->halaman_produk == 64){
@@ -487,12 +487,12 @@
 
                                                         $data_PENJUALAN_96 = $RIWAYAT_PENJUALAN_list->uuid_trans_penjualan . "_PENJUALAN_96";
                                                         $datainsert_jumlah_PENJUALAN_96 = array($data_PENJUALAN_96 => 0,);
-        
+
                                                         // $X64 = $get_data_exemplar->exemplar_pesanan;
                                                         // $X96 = 0;
 
                                                     }else{
-                                                        
+
                                                         $data_PENJUALAN_64 = $RIWAYAT_PENJUALAN_list->uuid_trans_penjualan . "_PENJUALAN_64";
                                                         $datainsert_jumlah_PENJUALAN_64 = array($data_PENJUALAN_64 => 0,);
 
@@ -533,14 +533,14 @@
                                                     $data_array_simpan_PENJUALAN_PER_MAPEL = array_merge($data_array_simpan_PENJUALAN_PER_MAPEL, $datainsert_jumlah_PENJUALAN_64, $datainsert_jumlah_PENJUALAN_96);
                                                 }
 
-                                                
+
                                             }
-                                        } 
-                                        
+                                        }
+
                                         // echo $datainsert_jumlah_PENJUALAN_64;
 
-                               
-                                       
+
+
                                         ?>
 
 
@@ -555,53 +555,53 @@
 
                                         //         $this->db->where('uuid_cover', $RIWAYAT_PENJUALAN_TUNAI_list->uuid_cover);
                                         //         $get_sys_cover = $this->db->get('sys_cover')->row_array();
-                                                
+
                                         //         if($jenis_data_selected_X == "BARU" AND $get_sys_cover['keterangan'] <> "buku_lama" )
                                         //         {
 
                                         //             $x_penjualan_64 = $RIWAYAT_PENJUALAN_TUNAI_list->date_input . "_PENJUALAN_TUNAI_64";
                                         //             $x_penjualan_96 = $RIWAYAT_PENJUALAN_TUNAI_list->date_input . "_PENJUALAN_TUNAI_96";
                                         //             if (!empty($data_RIWAYAT_list->$x_penjualan_64) or !empty($data_RIWAYAT_list->$x_penjualan_96)) {
-                                                        
+
                                         //                 echo "<td style='text-align:right;font-size:0.7vw'>" . nominal($data_RIWAYAT_list->$x_penjualan_64 + $data_RIWAYAT_list->$x_penjualan_96) . "</td>";
-    
+
                                         //                 $total_PERMAPEL_PENJUALAN_TUNAI_64 = $total_PERMAPEL_PENJUALAN_TUNAI_64 + ($data_RIWAYAT_list->$x_penjualan_64);
-    
+
                                         //                 $total_PERMAPEL_PENJUALAN_TUNAI_96 = $total_PERMAPEL_PENJUALAN_TUNAI_96 + ($data_RIWAYAT_list->$x_penjualan_96);
-                                        //             } 
+                                        //             }
                                         //             else {
                                         //                 echo "<td style='text-align:right;font-size:0.7vw'> 0 </td>";
                                         //             }
 
                                         //         }elseif($jenis_data_selected_X == "LAMA" AND $get_sys_cover['keterangan'] == "buku_lama" ){
-                                                    
+
                                         //             $x_penjualan_64 = $RIWAYAT_PENJUALAN_TUNAI_list->date_input . "_PENJUALAN_64";
                                         //             $x_penjualan_96 = $RIWAYAT_PENJUALAN_TUNAI_list->date_input . "_PENJUALAN_96";
                                         //             if (!empty($data_RIWAYAT_list->$x_penjualan_64) or !empty($data_RIWAYAT_list->$x_penjualan_96)) {
-                                                        
+
                                         //                 echo "<td style='text-align:right;font-size:0.7vw'> " . nominal($data_RIWAYAT_list->$x_penjualan_64 + $data_RIWAYAT_list->$x_penjualan_96) . "</td>";
-    
+
                                         //                 $total_PERMAPEL_PENJUALAN_TUNAI_64 = $total_PERMAPEL_PENJUALAN_TUNAI_64 + ($data_RIWAYAT_list->$x_penjualan_64);
-    
+
                                         //                 $total_PERMAPEL_PENJUALAN_TUNAI_96 = $total_PERMAPEL_PENJUALAN_TUNAI_96 + ($data_RIWAYAT_list->$x_penjualan_96);
-                                        //             } 
+                                        //             }
                                         //             else {
                                         //                 echo "<td style='text-align:right;font-size:0.7vw'> 0 </td>";
                                         //             }
 
                                         //         }
-                                                
 
-                                                
+
+
                                         //     }
-                                        // } 
-                                       
+                                        // }
+
                                         ?>
 
                                         <!-- PENJUALAN TUNAI TOTAL -->
                                         <td style="text-align:right;font-size:0.7vw" width="10px"> <?php
                                                                                                     // echo nominal($total_PERMAPEL_PENJUALAN_TUNAI_64 + $total_PERMAPEL_PENJUALAN_TUNAI_96);
-                                                                                                    
+
                                                                                                     // $TOTAL_PENJUALAN_TUNAI_64 = $TOTAL_PENJUALAN_TUNAI_64 + $total_PERMAPEL_PENJUALAN_TUNAI_64;
 
                                                                                                     // $TOTAL_PENJUALAN_TUNAI_96 = $TOTAL_PENJUALAN_TUNAI_96 + $total_PERMAPEL_PENJUALAN_TUNAI_96;
@@ -612,7 +612,7 @@
                                         <!-- PENJUALAN TOTAL -->
                                         <td style="text-align:right;font-size:0.7vw" width="10px"> <?php
                                                                                                     // echo "<strong>" . nominal($total_PERMAPEL_PENJUALAN_64 + $total_PERMAPEL_PENJUALAN_96 + $total_PERMAPEL_PENJUALAN_TUNAI_64 + $total_PERMAPEL_PENJUALAN_TUNAI_96) . "</strong>" ;
-                                                                                                    
+
                                                                                                     // $TOTAL_PENJUALAN_64 = $TOTAL_PENJUALAN_64 + $total_PERMAPEL_PENJUALAN_64;
                                                                                                     // $TOTAL_PENJUALAN_96 = $TOTAL_PENJUALAN_96 + $total_PERMAPEL_PENJUALAN_96;
                                                                                                     ?>
@@ -631,14 +631,14 @@
 
                                         //         $this->db->where('uuid_cover', $RIWAYAT_RETUR_list->uuid_cover);
                                         //         $get_sys_cover = $this->db->get('sys_cover')->row_array();
-                                                
+
                                         //         if($jenis_data_selected_X == "BARU" AND $get_sys_cover['keterangan'] <> "buku_lama" )
                                         //         {
 
                                         //             $x_retur_64 = $RIWAYAT_RETUR_list->date_input . "_RETUR_64";
                                         //             $x_retur_96 = $RIWAYAT_RETUR_list->date_input . "_RETUR_96";
                                         //             if (!empty($data_RIWAYAT_list->$x_retur_64) or !empty($data_RIWAYAT_list->$x_retur_96)) {
-                                                        
+
                                         //                 echo "<th style='text-align:right;font-size:0.7vw'>" . nominal($data_RIWAYAT_list->$x_retur_64 + $data_RIWAYAT_list->$x_retur_96) . "</th>";
                                         //                 $total_permapel_RETUR_64 = $total_permapel_RETUR_64 + ($data_RIWAYAT_list->$x_retur_64);
                                         //                 $total_permapel_RETUR_96 = $total_permapel_RETUR_96 + ($data_RIWAYAT_list->$x_retur_96);
@@ -652,7 +652,7 @@
                                         //             $x_retur_64 = $RIWAYAT_RETUR_list->date_input . "_RETUR_64";
                                         //             $x_retur_96 = $RIWAYAT_RETUR_list->date_input . "_RETUR_96";
                                         //             if (!empty($data_RIWAYAT_list->$x_retur_64) or !empty($data_RIWAYAT_list->$x_retur_96)) {
-                                                        
+
                                         //                 echo "<th style='text-align:right;font-size:0.7vw'>" . nominal($data_RIWAYAT_list->$x_retur_64 + $data_RIWAYAT_list->$x_retur_96) . "</th>";
                                         //                 $total_permapel_RETUR_64 = $total_permapel_RETUR_64 + ($data_RIWAYAT_list->$x_retur_64);
                                         //                 $total_permapel_RETUR_96 = $total_permapel_RETUR_96 + ($data_RIWAYAT_list->$x_retur_96);
@@ -677,7 +677,7 @@
                                                                                                     ?> </td>
 
 
-                                        
+
 
                                         <!-- TOTAL PENJUALAN BERSIH -->
                                         <td style="text-align:right;font-size:0.7vw" width="10px"> <?php
@@ -705,9 +705,9 @@
                                         } else {
                                             $data_ALL_per_MAPEL = array($data_array_simpan_PENJUALAN_PER_MAPEL);
                                         }
-        
-        
-        
+
+
+
                                         // print_r("<br/>");
                                         // print_r("+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++");
                                         // print_r("<br/>");
@@ -717,20 +717,20 @@
                                         // print_r("<br/>");
                                         // print_r("====================================================================================");
                                         // print_r("<br/>");
-                                   
+
 
                                 } // LOOP PRODUK
-   
+
 
 
 
 
                                 ?>
 
-                         
+
                             </tbody>
 
-                                <?php 
+                                <?php
                                     // print_r("data_array_simpan_PENJUALAN_PER_MAPEL");
                                     // // print_r("<br/>");
                                     // // print_r($data_array_simpan_PENJUALAN_PER_MAPEL);
@@ -747,7 +747,7 @@
                                     // // print_r($x['818efa40392411eebb24507b9d61b5e4_PENJUALAN_96']);
                                     // print_r("<br/>");
 
-       
+
 
                                 ?>
 
@@ -755,13 +755,13 @@
 
                             <!-- TFOOT -->
 
-                           
+
                             <!-- /TFOOT -->
 
 
                         </table>
 
-                     
+
 
 
                         <?php
@@ -803,7 +803,7 @@
 
 
 
-<script src="https://code.jquery.com/jquery-3.5.1.js"></script>
+
 <script src="https://cdn.datatables.net/1.11.4/js/jquery.dataTables.min.js"></script>
 <script>
     $(document).ready(function() {

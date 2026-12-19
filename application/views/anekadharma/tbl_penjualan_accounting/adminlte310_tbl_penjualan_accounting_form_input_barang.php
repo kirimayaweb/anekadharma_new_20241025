@@ -60,7 +60,7 @@
                     <div class="card-body">
 
 
-                        <!-- <form action="<?php //echo $action; 
+                        <!-- <form action="<?php //echo $action;
                                             ?>" method="post"> -->
 
 
@@ -236,9 +236,9 @@
 
                                                     <!-- Ubah dan hapus -->
                                                     <td>
-                                                        <!-- <button type="button" class="btn btn-warning btn-sm" data-toggle="modal" data-target="#modal-xl-update_<?php //echo $list_data->id; 
+                                                        <!-- <button type="button" class="btn btn-warning btn-sm" data-toggle="modal" data-target="#modal-xl-update_<?php //echo $list_data->id;
                                                                                                                                                                     ?>">
-                                                            Ubah Barang <?php //echo $list_data->id; 
+                                                            Ubah Barang <?php //echo $list_data->id;
                                                                         ?>
                                                         </button> -->
                                                         <?php
@@ -250,18 +250,18 @@
 
 
                                                         <button type="button" class="btn btn-warning btn-xs" data-toggle="modal" data-target="#modal-xl-input-barang_<?php echo $list_data->id ?>">
-                                                            UBAH <?php //echo $list_data->id 
+                                                            UBAH <?php //echo $list_data->id
                                                                     ?>
                                                         </button>
 
-                                                        <!-- <button type="button"  class="btn btn-outline-info btn-block btn-flat"> <i class="fa fa-book"></i> <?php // $button; 
+                                                        <!-- <button type="button"  class="btn btn-outline-info btn-block btn-flat"> <i class="fa fa-book"></i> <?php // $button;
                                                                                                                                                                 ?></button> -->
                                                     </td>
 
 
                                                     <td>
                                                         <?php
-                                                        // echo $list_data->tgl_po; 
+                                                        // echo $list_data->tgl_po;
 
                                                         echo date("d M Y", strtotime($list_data->tgl_jual));
 
@@ -271,7 +271,7 @@
 
 
                                                     <td><?php echo $list_data->nama_barang; ?></td>
-                                                    <!-- <td><?php //echo $list_data->unit; 
+                                                    <!-- <td><?php //echo $list_data->unit;
                                                                 ?></td> -->
 
                                                     <td style="text-align:center"><?php echo $list_data->satuan; ?></td>
@@ -283,7 +283,7 @@
                                                     </td>
                                                     <td style="text-align:right">
                                                         <?php
-                                                        // echo nominal($list_data->harga_satuan); 
+                                                        // echo nominal($list_data->harga_satuan);
                                                         // echo "<br/>";
                                                         echo number_format($list_data->harga_satuan, 2, ',', '.');
                                                         ?>
@@ -328,7 +328,7 @@
                                                 <th style="text-align:right"></th>
                                                 <th style="text-align:right">
                                                     <?php
-                                                    // echo nominal($get_total_harga); 
+                                                    // echo nominal($get_total_harga);
                                                     echo number_format($get_total_harga, 2, ',', '.');
                                                     ?>
                                                 </th>
@@ -356,12 +356,12 @@
 
 
 
-                        <!-- <input type="hidden" name="id" value="<?php //echo $id; 
+                        <!-- <input type="hidden" name="id" value="<?php //echo $id;
                                                                     ?>" /> -->
 
 
 
-                        <!-- <button type="submit" class="btn btn-primary"><?php //echo $button 
+                        <!-- <button type="submit" class="btn btn-primary"><?php //echo $button
                                                                             ?></button> -->
                         <a href="<?php echo site_url('tbl_penjualan_accounting') ?>" class="btn btn-default">Kembali ke Halaman Data Penjualan</a>
                         <?php
@@ -374,7 +374,7 @@
                         }
                         ?>
 
-                        <!-- <a href="<?php //echo site_url('tbl_penjualan_accounting') 
+                        <!-- <a href="<?php //echo site_url('tbl_penjualan_accounting')
                                         ?>" class="btn btn-default">Cancel</a> -->
                         <!-- </form> -->
 
@@ -422,34 +422,34 @@
                 // $Data_stock = $this->db->query($sql_data)->result();
 
 
-                
-                $sql_stock = "SELECT persediaan.id as id, 
-                                        persediaan.tanggal_beli as tanggal_beli, 
-                                        persediaan.uuid_spop as uuid_spop, 
-                                        persediaan.spop as spop, 
-                                        persediaan.uuid_barang as uuid_barang, 
-                                        persediaan.kode_barang as kode_barang, 
+
+                $sql_stock = "SELECT persediaan.id as id,
+                                        persediaan.tanggal_beli as tanggal_beli,
+                                        persediaan.uuid_spop as uuid_spop,
+                                        persediaan.spop as spop,
+                                        persediaan.uuid_barang as uuid_barang,
+                                        persediaan.kode_barang as kode_barang,
                                         persediaan.namabarang as nama_barang_beli,
-                                        persediaan.total_10 as jumlah_sediaan,  
-                                        persediaan.hpp as harga_satuan_persediaan, 
+                                        persediaan.total_10 as jumlah_sediaan,
+                                        persediaan.hpp as harga_satuan_persediaan,
                                         persediaan.satuan as satuan_persediaan,
                                         persediaan.pecah_satuan as pecah_satuan_persediaan,
                                         persediaan.bahan_produksi as bahan_produksi,
                                                 -- tbl_pembelian.uuid_pembelian as uuid_pembelian,
-                                                -- tbl_pembelian.uraian as barang_beli, 
-                                                -- tbl_pembelian.jumlah as jumlah_belanja, 
-                                                -- tbl_pembelian.harga_satuan as harga_satuan_beli,  
+                                                -- tbl_pembelian.uraian as barang_beli,
+                                                -- tbl_pembelian.jumlah as jumlah_belanja,
+                                                -- tbl_pembelian.harga_satuan as harga_satuan_beli,
                                                 -- tbl_pembelian.tgl_po as tgl_po,
-                                                -- tbl_pembelian.uuid_gudang as uuid_gudang, 
-                                                -- tbl_pembelian.nama_gudang as nama_gudang,  
+                                                -- tbl_pembelian.uuid_gudang as uuid_gudang,
+                                                -- tbl_pembelian.nama_gudang as nama_gudang,
                                                 -- tbl_pembelian.satuan as satuan,
-                                                -- tbl_penjualan.nama_barang as barang_jual, 
+                                                -- tbl_penjualan.nama_barang as barang_jual,
                                                 -- tbl_penjualan.jumlah as jumlah_terjual,
                                                 persediaan.penjualan as penjualan
-                                                FROM persediaan  
-                                                -- left join tbl_pembelian ON persediaan.uuid_barang = tbl_pembelian.uuid_barang 
-                                                -- left join tbl_penjualan ON persediaan.uuid_barang = tbl_penjualan.uuid_barang  
-                                                -- WHERE (persediaan.uuid_barang, persediaan.tanggal) IN (SELECT persediaan.uuid_barang, Max(persediaan.tanggal) FROM persediaan GROUP BY persediaan.uuid_barang)  
+                                                FROM persediaan
+                                                -- left join tbl_pembelian ON persediaan.uuid_barang = tbl_pembelian.uuid_barang
+                                                -- left join tbl_penjualan ON persediaan.uuid_barang = tbl_penjualan.uuid_barang
+                                                -- WHERE (persediaan.uuid_barang, persediaan.tanggal) IN (SELECT persediaan.uuid_barang, Max(persediaan.tanggal) FROM persediaan GROUP BY persediaan.uuid_barang)
                                                 ORDER BY persediaan.uuid_barang ASC";
 
                 // print_r($this->db->query($sql_stock)->result());
@@ -546,7 +546,7 @@
 
                                             <td align="right">
                                                 <?php
-                                                // echo nominal($list_data->harga_satuan_persediaan); 
+                                                // echo nominal($list_data->harga_satuan_persediaan);
                                                 echo number_format($list_data->harga_satuan_persediaan, 2, ',', '.');
                                                 ?>
                                             </td>
@@ -598,7 +598,7 @@
                                             </td>
 
 
-                                            <!-- <td><?php //echo nominal($list_data->jumlah_belanja - $list_data->jumlah_terjual); 
+                                            <!-- <td><?php //echo nominal($list_data->jumlah_belanja - $list_data->jumlah_terjual);
                                                         ?></td> -->
                                             <td align="left">
                                                 <?php
@@ -667,10 +667,10 @@
                                                                                 <div class="col-4">
                                                                                     <label for="nmrpesan">Harga Satuan </label>
                                                                                     <!-- <input type="text" class="form-control" rows="3" name="harga_satuan_beli" id="harga_satuan_beli" value="<?php
-                                                                                                                                                                                                    // echo nominal($list_data->harga_satuan_persediaan); 
+                                                                                                                                                                                                    // echo nominal($list_data->harga_satuan_persediaan);
                                                                                                                                                                                                     echo number_format($list_data->harga_satuan_persediaan, 2, ',', '.');
                                                                                                                                                                                                     ?>" placeholder="<?php
-                                                                                                                                                                                                                        // echo nominal($list_data->harga_satuan_persediaan); 
+                                                                                                                                                                                                                        // echo nominal($list_data->harga_satuan_persediaan);
                                                                                                                                                                                                                         echo number_format($list_data->harga_satuan_persediaan, 2, ',', '.');
                                                                                                                                                                                                                         ?>"> -->
                                                                                 </div>
@@ -683,10 +683,10 @@
 
                                                                                 <div class="col-4">
                                                                                     <input type="text" class="form-control" rows="3" name="harga_satuan_beli" id="harga_satuan_beli" value="<?php
-                                                                                                                                                                                            // echo nominal($list_data->harga_satuan_persediaan); 
+                                                                                                                                                                                            // echo nominal($list_data->harga_satuan_persediaan);
                                                                                                                                                                                             echo number_format($list_data->harga_satuan_persediaan, 2, ',', '.');
                                                                                                                                                                                             ?>" placeholder="<?php
-                                                                                                                                                                                                                // echo nominal($list_data->harga_satuan_persediaan); 
+                                                                                                                                                                                                                // echo nominal($list_data->harga_satuan_persediaan);
                                                                                                                                                                                                                 echo number_format($list_data->harga_satuan_persediaan, 2, ',', '.');
                                                                                                                                                                                                                 ?>">
                                                                                 </div>
@@ -814,8 +814,8 @@ foreach ($data_penjualan_per_uuid_penjualan as $list_data) {
                             <div class="row">
                                 <div class="col-4">
                                     <label for="nmrpesan">Harga Satuan </label>
-                                    <!-- <input type="text" class="form-control" rows="3" name="harga_satuan_beli" id="harga_satuan_beli" value="<?php // echo number_format($row_data_barang_jual->harga_satuan, 2, ',', '.'); 
-                                                                                                                                                    ?>" placeholder="<?php // echo nominal($list_data->harga_satuan_persediaan);  echo number_format($list_data->harga_satuan_persediaan, 2, ',', '.'); 
+                                    <!-- <input type="text" class="form-control" rows="3" name="harga_satuan_beli" id="harga_satuan_beli" value="<?php // echo number_format($row_data_barang_jual->harga_satuan, 2, ',', '.');
+                                                                                                                                                    ?>" placeholder="<?php // echo nominal($list_data->harga_satuan_persediaan);  echo number_format($list_data->harga_satuan_persediaan, 2, ',', '.');
                                                                                                                                                                         ?>"> -->
                                 </div>
                                 <div class="col-4">
@@ -875,7 +875,7 @@ foreach ($data_penjualan_per_uuid_penjualan as $list_data) {
 
 
 
-<script src="<?php echo base_url();?>assets/offline-vendor/jquery/3.5.1/jquery.js"></script>
+
 <script src="<?php echo base_url();?>assets/offline-vendor/datatables/1.11.4/js/jquery.dataTables.min.js"></script>
 
 

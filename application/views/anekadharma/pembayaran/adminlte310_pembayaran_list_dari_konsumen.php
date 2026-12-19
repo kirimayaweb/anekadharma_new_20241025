@@ -72,9 +72,9 @@
 
                                     if ($GET_tbl_penjualan_accounting->num_rows() > 0) {
 
-                                        $sql = "SELECT SUM( tbl_penjualan_accounting_a.jumlah *  tbl_penjualan_accounting_a.harga_satuan) as total_belanja_accounting, 
-                                                        tbl_penjualan_accounting_a.uuid_konsumen as uuid_konsumen, 
-                                                        tbl_penjualan_accounting_a.konsumen_nama as nama_konsumen                                                        
+                                        $sql = "SELECT SUM( tbl_penjualan_accounting_a.jumlah *  tbl_penjualan_accounting_a.harga_satuan) as total_belanja_accounting,
+                                                        tbl_penjualan_accounting_a.uuid_konsumen as uuid_konsumen,
+                                                        tbl_penjualan_accounting_a.konsumen_nama as nama_konsumen
                                                         FROM  tbl_penjualan_accounting  tbl_penjualan_accounting_a
                                                         WHERE uuid_konsumen = '$GET_KONSUMEN' ";
 
@@ -129,14 +129,14 @@
 
                                             ?>
                                         </td>
-                                        <!-- <td align="left"><?php //echo $list_data->jumlah_belanja; 
+                                        <!-- <td align="left"><?php //echo $list_data->jumlah_belanja;
                                                                 ?></td> -->
                                         <td align="right"><?php
                                                             echo '<span style="color:green;text-align:right;"> ' . number_format($Total_terbayar, 2, ',', '.') . '</span>';
                                                             ?></td>
 
                                         <td align="right"><?php
-                                                            // echo nominal($list_data->total_belanja); 
+                                                            // echo nominal($list_data->total_belanja);
                                                             echo number_format($list_data->total_belanja, 2, ',', '.');
                                                             ?>
                                         </td>
@@ -319,7 +319,7 @@
     }
 </style>
 
-<script src="<?php echo base_url();?>assets/offline-vendor/jquery/3.5.1/jquery.js"></script>
+
 <script src="<?php echo base_url();?>assets/offline-vendor/datatables/1.11.4/js/jquery.dataTables.min.js"></script>
 <script>
     $(document).ready(function() {

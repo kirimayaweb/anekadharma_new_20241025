@@ -1,9 +1,12 @@
 <?php defined('BASEPATH') OR exit('No direct script access allowed'); ?>
 <?php if (!empty($not_published)) { ?>
     <tr class="lap-jk-empty-row">
-        <td colspan="6" class="text-center text-muted py-4">
-            Data belum tersedia — bulan ini belum dipublish ke Laporan Buku Kas.
-        </td>
+        <td class="text-center text-muted py-4">-</td>
+        <td class="text-center text-muted py-4">-</td>
+        <td class="text-center text-muted py-4">-</td>
+        <td class="text-center text-muted py-4">Data belum tersedia — bulan ini belum dipublish ke Laporan Buku Kas.</td>
+        <td class="text-right text-muted py-4">-</td>
+        <td class="text-right text-muted py-4">-</td>
     </tr>
 <?php } ?>
 <?php foreach ((array) $report_rows as $row) {

@@ -24,7 +24,7 @@ $get_list_data = $x_list_data;
 <script language="javascript">
     // <script type="text/javascript">
     function tambahuraian() {
-        // var get_id_awal = <?php //echo $get_list_data; 
+        // var get_id_awal = <?php //echo $get_list_data;
                                 ?>; //ID AWAL
         // var list_data ="<option value='Buku'>Buku</option><option value='Elektronik'>Elektronik</option>";
         var list_data = "<?php echo $get_list_data; ?>";
@@ -144,7 +144,7 @@ $get_list_data = $x_list_data;
                                     <div class="col-3">
                                         <label for="supplier_nama">Nama Supplier <?php echo form_error('supplier_nama') ?></label>
 
-                                        <!-- <textarea class="form-control" rows="3" name="supplier_nama" id="supplier_nama" placeholder="Supplier Nama"><?php //echo $supplier_nama; 
+                                        <!-- <textarea class="form-control" rows="3" name="supplier_nama" id="supplier_nama" placeholder="Supplier Nama"><?php //echo $supplier_nama;
                                                                                                                                                             ?></textarea> -->
 
 
@@ -168,7 +168,7 @@ $get_list_data = $x_list_data;
 
                                     <div class="col-2">
                                         <label for="statuslu">Status <?php echo form_error('statuslu') ?></label>
-                                        <!-- <input type="text" class="form-control" rows="3" name="statuslu" id="statuslu" placeholder="Statuslu"><?php //echo $statuslu; 
+                                        <!-- <input type="text" class="form-control" rows="3" name="statuslu" id="statuslu" placeholder="Statuslu"><?php //echo $statuslu;
                                                                                                                                                     ?></textarea> -->
 
 
@@ -189,7 +189,7 @@ $get_list_data = $x_list_data;
                                     </div>
 
                                     <div class="col-4">
-                                        <!-- <label for="supplier_nama">Konsumen <?php //echo form_error('supplier_nama') 
+                                        <!-- <label for="supplier_nama">Konsumen <?php //echo form_error('supplier_nama')
                                                                                     ?></label>
 
                                         <select name="uuid_konsumen" id="uuid_konsumen" class="form-control select2" style="width: 100%; height: 40px;" required>
@@ -216,21 +216,21 @@ $get_list_data = $x_list_data;
                                 <div class="row">
                                     <div class="col-4">
                                         <label for="nmrsj">Nomor SPOP <?php echo form_error('spop') ?></label>
-                                        <input type="text" class="form-control" rows="3" name="spop" id="spop" placeholder="Nomor SPOP" required autocomplete="off"><?php //echo $spop; 
+                                        <input type="text" class="form-control" rows="3" name="spop" id="spop" placeholder="Nomor SPOP" required autocomplete="off"><?php //echo $spop;
                                                                                                                                                     ?>
                                         <small class="text-muted d-block mt-1" id="info-cek-spop-persediaan"></small>
                                     </div>
 
                                     <div class="col-4">
                                         <label for="nmrfakturkwitansi">Nomor faktur / kwitansi <?php echo form_error('nmrfakturkwitansi') ?></label>
-                                        <input type="text" class="form-control" rows="3" name="nmrfakturkwitansi" id="nmrfakturkwitansi" placeholder="Nmrfakturkwitansi"><?php //echo $nmrfakturkwitansi; 
+                                        <input type="text" class="form-control" rows="3" name="nmrfakturkwitansi" id="nmrfakturkwitansi" placeholder="Nmrfakturkwitansi"><?php //echo $nmrfakturkwitansi;
                                                                                                                                                                             ?>
                                     </div>
 
                                     <div class="col-4">
-                                        <!-- <label for="int">Nomor bpb <?php //echo form_error('nmrbpb') 
+                                        <!-- <label for="int">Nomor bpb <?php //echo form_error('nmrbpb')
                                                                         ?></label>
-                                        <input type="text" class="form-control" name="nmrbpb" id="nmrbpb" placeholder="Nmrbpb" value="<?php //echo $nmrbpb; 
+                                        <input type="text" class="form-control" name="nmrbpb" id="nmrbpb" placeholder="Nmrbpb" value="<?php //echo $nmrbpb;
                                                                                                                                         ?>" /> -->
                                     </div>
 
@@ -244,15 +244,15 @@ $get_list_data = $x_list_data;
                             <!-- <div class="form-group">
                                 <div class="row">
                                     <div class="col-4">
-                                        <label for="statuslu">Status <?php //echo form_error('statuslu') 
+                                        <label for="statuslu">Status <?php //echo form_error('statuslu')
                                                                         ?></label>
-                                        <input type="text" class="form-control" rows="3" name="statuslu" id="statuslu" placeholder="Statuslu"><?php //echo $statuslu; 
+                                        <input type="text" class="form-control" rows="3" name="statuslu" id="statuslu" placeholder="Statuslu"><?php //echo $statuslu;
                                                                                                                                                 ?></textarea>
                                     </div>
                                     <div class="col-4">
-                                        <label for="kas_bank">Cash / Bank <?php //echo form_error('kas_bank') 
+                                        <label for="kas_bank">Cash / Bank <?php //echo form_error('kas_bank')
                                                                             ?></label>
-                                        <input type="text" class="form-control" rows="3" name="kas_bank" id="kas_bank" placeholder="Kas Bank"><?php //echo $kas_bank; 
+                                        <input type="text" class="form-control" rows="3" name="kas_bank" id="kas_bank" placeholder="Kas Bank"><?php //echo $kas_bank;
                                                                                                                                                 ?></textarea>
                                     </div>
                                 </div>
@@ -262,9 +262,9 @@ $get_list_data = $x_list_data;
                                 <div class="card-header">
 
                                     <div class="row">
-                                        
+
                                     <div class="col-4" text-align="center"> </div>
-                                        
+
                                         <div class="col-4" text-align="center">
                                             <strong>Detail Jasa</strong>
                                         </div>
@@ -385,7 +385,7 @@ $get_list_data = $x_list_data;
 
                                                 <div class="row">
                                                     <div class="col-4">
-                                                        <label for="jumlah">Jumlah <?php //echo form_error('nmrpesan') 
+                                                        <label for="jumlah">Jumlah <?php //echo form_error('nmrpesan')
                                                                                     ?></label>
                                                         <!-- <input type="text" class="form-control" rows="3" name="jumlah" id="jumlah" placeholder="Jumlah" required> -->
                                                         <input type="text" name="jumlah" id="jumlah" placeholder="Jumlah" class="form-control" required>
@@ -417,7 +417,7 @@ $get_list_data = $x_list_data;
                             <br />
 
                             <input type="hidden" name="id" value="<?php echo $id; ?>" />
-                            <!-- <button type="submit" class="btn btn-primary"><?php //echo $button 
+                            <!-- <button type="submit" class="btn btn-primary"><?php //echo $button
                                                                                 ?></button> -->
                             <a href="<?php echo site_url('tbl_pembelian_jasa') ?>" class="btn btn-default">Cancel</a>
                         </form>
@@ -898,7 +898,7 @@ $get_list_data = $x_list_data;
 
 
 
-<script src="<?php echo base_url();?>assets/offline-vendor/jquery/3.5.1/jquery.js"></script>
+
 <script src="<?php echo base_url(); ?>assets/AdminLTE310/plugins/select2/js/select2.full.min.js"></script>
 <script src="<?php echo base_url();?>assets/offline-vendor/datatables/1.11.4/js/jquery.dataTables.min.js"></script>
 <script>

@@ -65,7 +65,7 @@
                             //                                         '<i class="fa fa-file-excel-o" aria-hidden="true"></i> Export Ms Excel, REKAP CETAK :' .
                             //                                             $tingkat_selected . ' Tahun : ' . $_SESSION['thn_selected'] . ' Semester :' . $_SESSION['semester_selected'],
                             //                                         'class="btn btn-success btn-sm"'
-                            //                                     ); 
+                            //                                     );
                             ?>
                         </div>
                         <div class="col-2" align="left">
@@ -75,7 +75,7 @@
                         </div>
                         <div class="col-2" align="right">
                             <?php
-                            // echo anchor(site_url('Trans_cetakinput/create_setting'), '<i class="fa fa-file-excel-o" aria-hidden="true"></i> PO Cetak', 'class="btn btn-success btn-sm"'); 
+                            // echo anchor(site_url('Trans_cetakinput/create_setting'), '<i class="fa fa-file-excel-o" aria-hidden="true"></i> PO Cetak', 'class="btn btn-success btn-sm"');
                             ?>
                         </div>
                         <div class="col-2" align="left">
@@ -115,7 +115,7 @@
                             </thead>
 
                             <?php
-                            
+
                                 // print_r($tbl_sales_data);
 
                             ?>
@@ -148,23 +148,23 @@
                                             $uuid_stock = "kosong";
                                             echo anchor(site_url('tbl_sales/pemesanan_by_sales/' . $tbl_sales->uuid_sales), '<i class="fa fa-eye" aria-hidden="true">PEMESANAN</i>', 'class="btn btn-success btn-sm"');
 
- 
+
                                             // if ($this->session->userdata('sess_username') == "admin")
                                             // {
                                             //     $get_id = $this->session->userdata('sess_iduser');
                                             //     $sql = "select * from tbl_user where id_users=$get_id";
-                                            //     $user = $this->db->query($sql)->row_array();    
-                                            //     if($user['status_tagihan'] == 1)                                                 
+                                            //     $user = $this->db->query($sql)->row_array();
+                                            //     if($user['status_tagihan'] == 1)
                                             //     {
                                             //         echo "<br/>";
                                             //         echo anchor(site_url('tbl_sales/lap_penjualan/' . $tbl_sales->uuid_sales), '<i class="fa fa-pencil-square-o" aria-hidden="true">TAGIHAN</i>', 'class="btn btn-danger btn-sm"');
-                                            //         echo anchor(site_url('tbl_sales/lap_penjualan_dynamic/' . $tbl_sales->uuid_sales), '<i class="fa fa-pencil-square-o" aria-hidden="true">TAGIHAN Dy</i>', 'class="btn btn-warning btn-sm" target="_blank"');   
+                                            //         echo anchor(site_url('tbl_sales/lap_penjualan_dynamic/' . $tbl_sales->uuid_sales), '<i class="fa fa-pencil-square-o" aria-hidden="true">TAGIHAN Dy</i>', 'class="btn btn-warning btn-sm" target="_blank"');
                                             //     }
-                                            // }elseif ($this->session->userdata('sess_username') == "administrator") 
+                                            // }elseif ($this->session->userdata('sess_username') == "administrator")
                                             // {
                                             //     echo "<br/>";
-                                            //     echo anchor(site_url('tbl_sales/lap_penjualan/' . $tbl_sales->uuid_sales), '<i class="fa fa-pencil-square-o" aria-hidden="true">TAGIHAN</i>', 'class="btn btn-danger btn-sm"');   
-                                            //     echo anchor(site_url('tbl_sales/lap_penjualan_dynamic/' . $tbl_sales->uuid_sales), '<i class="fa fa-pencil-square-o" aria-hidden="true">TAGIHAN Dy</i>', 'class="btn btn-warning btn-sm" target="_blank"');                                            
+                                            //     echo anchor(site_url('tbl_sales/lap_penjualan/' . $tbl_sales->uuid_sales), '<i class="fa fa-pencil-square-o" aria-hidden="true">TAGIHAN</i>', 'class="btn btn-danger btn-sm"');
+                                            //     echo anchor(site_url('tbl_sales/lap_penjualan_dynamic/' . $tbl_sales->uuid_sales), '<i class="fa fa-pencil-square-o" aria-hidden="true">TAGIHAN Dy</i>', 'class="btn btn-warning btn-sm" target="_blank"');
                                             // }
 
 
@@ -177,44 +177,44 @@
                                             $uuid_stock = "kosong";
                                             // echo anchor(site_url('tbl_sales/pemesanan_by_sales/' . $tbl_sales->uuid_sales), '<i class="fa fa-eye" aria-hidden="true">PEMESANAN</i>', 'class="btn btn-success btn-sm"');
 
-                                            
+
                                             // CEK UUID DI KOLOM REKOMENDASI
                                             $get_uuid_sales = $tbl_sales->uuid_sales;
                                             $sql = "select * from tbl_sales where uuid_sales_rekomendasi='$get_uuid_sales'";
-                                            $data_sales_rekomendasi = $this->db->query($sql)->row(); 
+                                            $data_sales_rekomendasi = $this->db->query($sql)->row();
 
- 
+
                                             // if ($this->session->userdata('sess_username') == "admin")
                                             if ($this->session->userdata('sess_id_user_level') == 1 OR $this->session->userdata('sess_id_user_level') == 2)
                                             {
                                                 $get_id = $this->session->userdata('sess_iduser');
                                                 $sql = "select * from tbl_user where id_users=$get_id";
-                                                $user = $this->db->query($sql)->row_array();    
-                                                if($user['status_tagihan'] == 1)                                                 
+                                                $user = $this->db->query($sql)->row_array();
+                                                if($user['status_tagihan'] == 1)
                                                 {
                                                     // echo "<br/>";
                                                     // echo anchor(site_url('tbl_sales/lap_penjualan/' . $tbl_sales->uuid_sales), '<i class="fa fa-pencil-square-o" aria-hidden="true">TAGIHAN</i>', 'class="btn btn-danger btn-sm"');
                                                     echo anchor(site_url('tbl_sales/lap_penjualan_dynamic/' . $tbl_sales->uuid_sales), '<i class="fa fa-pencil-square-o" aria-hidden="true">TAGIHAN</i>', 'class="btn btn-warning btn-sm" target="_blank"');
-                                                     
+
 
                                                     if($data_sales_rekomendasi){
                                                         echo "<br/>";
                                                         echo anchor(site_url('tbl_sales/lap_penjualan_dynamic_gabungan/' . $tbl_sales->uuid_sales), '<i class="fa fa-pencil-square-o" aria-hidden="true">TAGIHAN GABUNGAN</i>', 'class="btn btn-danger btn-sm" target="_blank"');
                                                     }
-                                                    
+
 
                                                 }
-                                            }elseif ($this->session->userdata('sess_username') == "administrator") 
+                                            }elseif ($this->session->userdata('sess_username') == "administrator")
                                             {
                                                 // echo "<br/>";
-                                                // echo anchor(site_url('tbl_sales/lap_penjualan/' . $tbl_sales->uuid_sales), '<i class="fa fa-pencil-square-o" aria-hidden="true">TAGIHAN</i>', 'class="btn btn-danger btn-sm"');   
+                                                // echo anchor(site_url('tbl_sales/lap_penjualan/' . $tbl_sales->uuid_sales), '<i class="fa fa-pencil-square-o" aria-hidden="true">TAGIHAN</i>', 'class="btn btn-danger btn-sm"');
                                                 echo anchor(site_url('tbl_sales/lap_penjualan_dynamic/' . $tbl_sales->uuid_sales), '<i class="fa fa-pencil-square-o" aria-hidden="true">TAGIHAN</i>', 'class="btn btn-warning btn-sm" target="_blank"');
 
                                                 if($data_sales_rekomendasi){
-                                                    echo "<br/>"; 
+                                                    echo "<br/>";
                                                     echo anchor(site_url('tbl_sales/lap_penjualan_dynamic_gabungan/' . $tbl_sales->uuid_sales), '<i class="fa fa-pencil-square-o" aria-hidden="true">TAGIHAN GABUNGAN</i>', 'class="btn btn-danger btn-sm" target="_blank"');
                                                 }
-                                                                                           
+
                                             }
 
 
@@ -230,19 +230,19 @@
                                         <td>
                                             <?php
                                             echo anchor(site_url('Trans_retur/create_setting/' . $tbl_sales->uuid_sales), '<i class="fa fa-pencil-square-o" aria-hidden="true">RETUR</i>', 'class="btn btn-success btn-sm" target="_blank"');
-                                            
+
                                             // if ($this->session->userdata('sess_username') == "admin" )
                                             if ($this->session->userdata('sess_id_user_level') == 1 OR $this->session->userdata('sess_id_user_level') == 2)
                                             {
                                                 $get_id = $this->session->userdata('sess_iduser');
                                                 $sql = "select * from tbl_user where id_users=$get_id";
-                                                $user = $this->db->query($sql)->row_array();    
-                                                if($user['status_tagihan'] == 1)                                                 
+                                                $user = $this->db->query($sql)->row_array();
+                                                if($user['status_tagihan'] == 1)
                                                 {
                                                     echo "<br/>";
                                                     echo anchor(site_url('Trans_bayar/bayar_by_sales/' . $tbl_sales->uuid_sales), '<i class="fa fa-pencil-square-o" aria-hidden="true">PEMBAYARAN</i>', 'class="btn btn-danger btn-sm" target="_blank"');
                                                 }
-                                            }elseif ($this->session->userdata('sess_username') == "administrator") 
+                                            }elseif ($this->session->userdata('sess_username') == "administrator")
                                             {
                                                 echo "<br/>";
                                                 echo anchor(site_url('Trans_bayar/bayar_by_sales/' . $tbl_sales->uuid_sales), '<i class="fa fa-pencil-square-o" aria-hidden="true">PEMBAYARAN</i>', 'class="btn btn-danger btn-sm" target="_blank"');
@@ -260,7 +260,7 @@
 
                                             // Kekurangan pengiriman detail per sales per kelompok per cover
                                             echo anchor(site_url('tbl_sales/kekurangankirim_global_by_sales_by_tingkat/' . $tbl_sales->uuid_sales), '<i class="fa fa-eye" aria-hidden="true">KEKURANGAN PENGIRIMAN</i>', 'class="btn btn-warning btn-sm" target="_blank" target="_blank"');
-                                            
+
 
 
                                             // echo "<br/>";
@@ -331,7 +331,7 @@
 
 
 
-<script src="https://code.jquery.com/jquery-3.5.1.js"></script>
+
 <script src="https://cdn.datatables.net/1.11.4/js/jquery.dataTables.min.js"></script>
 <script>
     $(document).ready(function() {

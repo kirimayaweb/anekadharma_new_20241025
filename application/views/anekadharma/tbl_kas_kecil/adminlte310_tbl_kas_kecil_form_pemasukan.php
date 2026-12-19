@@ -56,9 +56,9 @@
 
                         <form action="<?php echo $action; ?>" method="post">
                             <!-- <div class="form-group">
-                                <label for="varchar">Uuid Kas Kecil <?php //echo form_error('uuid_kas_kecil') 
+                                <label for="varchar">Uuid Kas Kecil <?php //echo form_error('uuid_kas_kecil')
                                                                     ?></label>
-                                <input type="text" class="form-control" name="uuid_kas_kecil" id="uuid_kas_kecil" placeholder="Uuid Kas Kecil" value="<?php //echo $uuid_kas_kecil; 
+                                <input type="text" class="form-control" name="uuid_kas_kecil" id="uuid_kas_kecil" placeholder="Uuid Kas Kecil" value="<?php //echo $uuid_kas_kecil;
                                                                                                                                                         ?>" />
                             </div> -->
 
@@ -93,7 +93,7 @@
                                     </div>
                                     <div class="col-3">
                                         <label for="unit">Unit <?php echo form_error('unit') ?></label>
-                                        <!-- <textarea class="form-control" rows="3" name="unit" id="unit" placeholder="Unit"><?php //echo $unit; 
+                                        <!-- <textarea class="form-control" rows="3" name="unit" id="unit" placeholder="Unit"><?php //echo $unit;
                                                                                                                                 ?></textarea> -->
 
 
@@ -133,7 +133,7 @@
                                     </div>
                                 </div>
                             </div>
-                          
+
                             <div class="form-group">
                                 <div class="row">
                                     <div class="col-3">
@@ -148,27 +148,27 @@
                             </div>
 
                             <!-- <div class="form-group">
-                                <label for="double">Debet <?php //echo form_error('debet') 
+                                <label for="double">Debet <?php //echo form_error('debet')
                                                             ?></label>
-                                <input type="text" class="form-control" name="debet" id="debet" placeholder="Debet" value="<?php //echo $debet; 
+                                <input type="text" class="form-control" name="debet" id="debet" placeholder="Debet" value="<?php //echo $debet;
                                                                                                                             ?>" />
                             </div>
                             <div class="form-group">
-                                <label for="double">Kredit <?php //echo form_error('kredit') 
+                                <label for="double">Kredit <?php //echo form_error('kredit')
                                                             ?></label>
-                                <input type="text" class="form-control" name="kredit" id="kredit" placeholder="Kredit" value="<?php //echo $kredit; 
+                                <input type="text" class="form-control" name="kredit" id="kredit" placeholder="Kredit" value="<?php //echo $kredit;
                                                                                                                                 ?>" />
                             </div> -->
                             <!-- <div class="form-group">
-                                <label for="double">Saldo <?php //echo form_error('saldo') 
+                                <label for="double">Saldo <?php //echo form_error('saldo')
                                                             ?></label>
-                                <input type="text" class="form-control" name="saldo" id="saldo" placeholder="Saldo" value="<?php //echo $saldo; 
+                                <input type="text" class="form-control" name="saldo" id="saldo" placeholder="Saldo" value="<?php //echo $saldo;
                                                                                                                             ?>" />
                             </div>
                             <div class="form-group">
-                                <label for="int">Id Usr <?php //echo form_error('id_usr') 
+                                <label for="int">Id Usr <?php //echo form_error('id_usr')
                                                         ?></label>
-                                <input type="text" class="form-control" name="id_usr" id="id_usr" placeholder="Id Usr" value="<?php //echo $id_usr; 
+                                <input type="text" class="form-control" name="id_usr" id="id_usr" placeholder="Id Usr" value="<?php //echo $id_usr;
                                                                                                                                 ?>" />
                             </div> -->
 
@@ -544,7 +544,7 @@
     }
 </style>
 
-<script src="<?php echo base_url();?>assets/offline-vendor/jquery/3.5.1/jquery.js"></script>
+
 <script src="<?php echo base_url();?>assets/offline-vendor/datatables/1.11.4/js/jquery.dataTables.min.js"></script>
 <script>
     $(document).ready(function() {

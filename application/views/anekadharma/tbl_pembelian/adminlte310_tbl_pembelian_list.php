@@ -19,30 +19,30 @@
 
     <section class="content">
 
-    <?php 
-    // echo $date_awal; 
+    <?php
+    // echo $date_awal;
     // echo "<br/>";
-    
+
     if (date("Y", strtotime($date_awal)) < 2020) {
         $Get_date_awal = date("d-m-Y");
     } else {
         $Get_date_awal = date("d-m-Y", strtotime($date_awal));
     }
-    
+
     // echo $Get_date_awal;
     // echo "<br/>";
     // echo "<br/>";
 
-    
-    // echo $date_akhir; 
+
+    // echo $date_akhir;
     // echo "<br/>";
-    
+
     if (date("Y", strtotime($date_akhir)) < 2020) {
         $Get_date_akhir = date("d-m-Y");
     } else {
         $Get_date_akhir = date("d-m-Y", strtotime($date_akhir));
     }
-    
+
     // echo $Get_date_akhir;
     // echo "<br/>";
     // echo "<br/>";
@@ -133,7 +133,7 @@
                             </div>
 
                             <div class="col-md-4 d-flex justify-content-center">
-                                <?php 
+                                <?php
                                 $action_cari_between_date = site_url('tbl_pembelian/cari_between_date');
                                 ?>
 
@@ -308,7 +308,7 @@
                                             <td></td>
                                             <td style="background-color:yellow;" align="right">
                                                 <?php
-                                                // echo "<font color='red'><strong>" . nominal($Total_per_SPOP) . "</strong></font>"; 
+                                                // echo "<font color='red'><strong>" . nominal($Total_per_SPOP) . "</strong></font>";
                                                 echo "<font color='red'><strong>" . number_format($Total_per_SPOP, 2, ',', '.')  . "</strong></font>";
                                                 ?>
                                             </td>
@@ -447,8 +447,8 @@
                                         <td align="center"><?php echo $list_data->kode_barang; ?></td>
                                         <td align="left"><?php echo $list_data->uraian; ?></td>
                                         <td align="right">
-                                            <?php 
-                                            echo nominal($list_data->jumlah); 
+                                            <?php
+                                            echo nominal($list_data->jumlah);
                                             $TOTAL_JUMLAH_BARANG = $TOTAL_JUMLAH_BARANG + $list_data->jumlah;
                                             ?>
                                             </td>
@@ -612,13 +612,13 @@
                                     <th></th>
                                     <th></th>
                                     <th style="text-align:right">
-                                        
-                                    
+
+
                                     <?php
                                         // echo nominal($TOTAL_LUNAS);
                                         echo number_format($TOTAL_JUMLAH_BARANG, 0, ',', '.');
                                         ?>
-                                
+
                                 </th>
                                     <th></th>
                                     <th></th>
@@ -648,7 +648,7 @@
                                     <th style="text-align:right"><?php echo "<font color='red'>TOTAL HUTANG</font>"; ?></th>
                                     <th style="text-align:right">
                                         <?php
-                                        // echo "<font color='red'>" . nominal($TOTAL_HUTANG) . "</font>"; 
+                                        // echo "<font color='red'>" . nominal($TOTAL_HUTANG) . "</font>";
                                         echo "<font color='red'>" . number_format($TOTAL_HUTANG, 2, ',', '.') . "</font>";
                                         ?>
                                     </th>
@@ -1146,7 +1146,7 @@
     }
 </style>
 
-<script src="<?php echo base_url();?>assets/offline-vendor/jquery/3.5.1/jquery.js"></script>
+
 <script>
     /**
      * Ambil id tbl_pembelian dari baris yang tampil di DataTable (urutan sort + filter search sama seperti layar).

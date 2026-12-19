@@ -20,7 +20,7 @@
                                     </div>
                                     <div class="col-2 card-title">
 
-                                        
+
                                     </div>
                                     <!-- <div class="col-md-2  card-title"></div> -->
                                     <div class="col-2  card-title">
@@ -32,7 +32,7 @@
                         </div>
 
                     </div>
-             
+
                 </div>
 
             </div>
@@ -47,12 +47,12 @@
                         <!-- <div class="card-header"> -->
                         <!-- <div class="row"> -->
                         <div class="card-body">
-                           
+
                            <table id="dttable1" class="display nowrap" style="width:100%">
                                 <tr>
                                     <th>No</th>
                                     <th>Action</th>
-                                    
+
                                     <th>Email</th>
                                     <th>Level</th>
                                      <th>Nickname</th>
@@ -79,7 +79,7 @@
                                                 ?>
                                             </td>
                                             <td><?php echo $tbl_user->email ?></td>
-                                            <td><?php echo $tbl_user->full_name ?></td>                                           
+                                            <td><?php echo $tbl_user->full_name ?></td>
                                             <td><?php echo $tbl_user->nickname ?></td>
                                             <td><?php echo $tbl_user->no_hp ?></td>
 
@@ -126,7 +126,7 @@
 
 
 
-<script src="https://code.jquery.com/jquery-3.5.1.js"></script>
+
 <script src="https://cdn.datatables.net/1.11.4/js/jquery.dataTables.min.js"></script>
 <script>
     $(document).ready(function() {

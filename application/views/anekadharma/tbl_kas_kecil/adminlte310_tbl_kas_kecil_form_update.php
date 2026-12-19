@@ -56,9 +56,9 @@
 
                         <form action="<?php echo $action; ?>" method="post">
                             <!-- <div class="form-group">
-                                <label for="varchar">Uuid Kas Kecil <?php //echo form_error('uuid_kas_kecil') 
+                                <label for="varchar">Uuid Kas Kecil <?php //echo form_error('uuid_kas_kecil')
                                                                     ?></label>
-                                <input type="text" class="form-control" name="uuid_kas_kecil" id="uuid_kas_kecil" placeholder="Uuid Kas Kecil" value="<?php //echo $uuid_kas_kecil; 
+                                <input type="text" class="form-control" name="uuid_kas_kecil" id="uuid_kas_kecil" placeholder="Uuid Kas Kecil" value="<?php //echo $uuid_kas_kecil;
                                                                                                                                                         ?>" />
                             </div> -->
 
@@ -155,7 +155,7 @@
 
                                 <?php
 
-                                $sql = "SELECT 
+                                $sql = "SELECT
                                         tbl_pembelian_a.id as id,
                                         tbl_pembelian_a.tgl_po as tanggal,
                                         tbl_pembelian_a.supplier_nama as nama_supplier,
@@ -166,10 +166,10 @@
                                         sum(tbl_pembelian_a.harga_total) as sum_harga_total,
                                         (tbl_pembelian_a.jumlah*tbl_pembelian_a.harga_satuan) as total_belanja,
                                         sys_supplier_a.nama_supplier as nama_supplier_1
-                                    
-                            
-                                        FROM tbl_pembelian tbl_pembelian_a 
-                            
+
+
+                                        FROM tbl_pembelian tbl_pembelian_a
+
                                         left join   sys_supplier  sys_supplier_a ON  sys_supplier_a.nama_supplier = tbl_pembelian_a.supplier_nama
                                         where tbl_pembelian_a.uuid_spop LIKE '$uuid_spop'
                                         group by tbl_pembelian_a.uuid_spop
@@ -278,7 +278,7 @@
                                     </div>
                                     <div class="col-3">
                                         <label for="unit">Unit <?php echo form_error('unit') ?></label>
-                                        <!-- <textarea class="form-control" rows="3" name="unit" id="unit" placeholder="Unit"><?php //echo $unit; 
+                                        <!-- <textarea class="form-control" rows="3" name="unit" id="unit" placeholder="Unit"><?php //echo $unit;
                                                                                                                                 ?></textarea> -->
 
 
@@ -438,7 +438,7 @@
                                                                 } else {
                                                                     echo "L";
                                                                 }
-                                                                // echo nominal($list_data->statuslu); 
+                                                                // echo nominal($list_data->statuslu);
                                                                 ?>
                                                             </td>
 
@@ -490,7 +490,7 @@
     }
 </style>
 
-<script src="<?php echo base_url();?>assets/offline-vendor/jquery/3.5.1/jquery.js"></script>
+
 <script src="<?php echo base_url();?>assets/offline-vendor/datatables/1.11.4/js/jquery.dataTables.min.js"></script>
 <script>
     $(document).ready(function() {

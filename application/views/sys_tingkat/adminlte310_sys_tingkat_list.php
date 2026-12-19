@@ -65,7 +65,7 @@
                             //                                         '<i class="fa fa-file-excel-o" aria-hidden="true"></i> Export Ms Excel, REKAP CETAK :' .
                             //                                             $tingkat_selected . ' Tahun : ' . $_SESSION['thn_selected'] . ' Semester :' . $_SESSION['semester_selected'],
                             //                                         'class="btn btn-success btn-sm"'
-                            //                                     ); 
+                            //                                     );
                             ?>
                         </div>
                         <div class="col-2" align="left">
@@ -75,7 +75,7 @@
                         </div>
                         <div class="col-2" align="right">
                             <?php
-                            // echo anchor(site_url('Trans_cetakinput/create_setting'), '<i class="fa fa-file-excel-o" aria-hidden="true"></i> PO Cetak', 'class="btn btn-success btn-sm"'); 
+                            // echo anchor(site_url('Trans_cetakinput/create_setting'), '<i class="fa fa-file-excel-o" aria-hidden="true"></i> PO Cetak', 'class="btn btn-success btn-sm"');
                             ?>
                         </div>
                         <div class="col-2" align="left">
@@ -105,7 +105,7 @@
                             </thead>
 
                             <?php
-                            
+
                                 // print_r($tbl_sales_data);
 
                             ?>
@@ -122,12 +122,12 @@
                                             <td><?php //echo $sys_tingkat->tingkat_system ?></td> -->
                                             <td><?php echo $sys_tingkat->tingkat ?></td>
                                             <td style="text-align:center" width="140px">
-                                            <?php 
-                                            echo anchor(site_url('sys_tingkat/read/'.$sys_tingkat->id),'<i class="fa fa-eye"></i>',array('title'=>'detail','class'=>'btn btn-danger btn-sm')); 
-                                            echo '  '; 
-                                            echo anchor(site_url('sys_tingkat/update/'.$sys_tingkat->id),'<i class="fa fa-pencil-square-o"></i>',array('title'=>'edit','class'=>'btn btn-danger btn-sm')); 
-                                            echo '  '; 
-                                            echo anchor(site_url('sys_tingkat/delete/'.$sys_tingkat->id),'<i class="fa fa-trash-o"></i>','title="delete" class="btn btn-danger btn-sm" onclick="javasciprt: return confirm(\'Are You Sure ?\')"'); 
+                                            <?php
+                                            echo anchor(site_url('sys_tingkat/read/'.$sys_tingkat->id),'<i class="fa fa-eye"></i>',array('title'=>'detail','class'=>'btn btn-danger btn-sm'));
+                                            echo '  ';
+                                            echo anchor(site_url('sys_tingkat/update/'.$sys_tingkat->id),'<i class="fa fa-pencil-square-o"></i>',array('title'=>'edit','class'=>'btn btn-danger btn-sm'));
+                                            echo '  ';
+                                            echo anchor(site_url('sys_tingkat/delete/'.$sys_tingkat->id),'<i class="fa fa-trash-o"></i>','title="delete" class="btn btn-danger btn-sm" onclick="javasciprt: return confirm(\'Are You Sure ?\')"');
                                             ?>
                                         </td>
                                     </tr>
@@ -168,7 +168,7 @@
 
 
 
-<script src="https://code.jquery.com/jquery-3.5.1.js"></script>
+
 <script src="https://cdn.datatables.net/1.11.4/js/jquery.dataTables.min.js"></script>
 <script>
     $(document).ready(function() {

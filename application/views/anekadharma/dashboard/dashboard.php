@@ -312,14 +312,30 @@
                                 }
 
                                 function showCalculationProgress(monthName, year) {
-                                    Swal.fire({
-                                        title: 'Menghitung data grafik',
-                                        html: '<p class="dashboard-chart-progress-copy">Mengolah data untuk ' + monthName + ' ' + year + '...</p>' +
-                                            '<div class="dashboard-chart-progress-track"><span></span></div>',
-                                        showConfirmButton: false,
-                                        allowOutsideClick: false,
-                                        allowEscapeKey: false
-                                    });
+                                    if (window.Swal && typeof window.Swal.fire === 'function') {
+                                        window.Swal.fire({
+                                            title: 'Menghitung data grafik',
+                                            html: '<p class="dashboard-chart-progress-copy">Mengolah data untuk ' + monthName + ' ' + year + '...</p>' +
+                                                '<div class="dashboard-chart-progress-track"><span></span></div>',
+                                            showConfirmButton: false,
+                                            allowOutsideClick: false,
+                                            allowEscapeKey: false
+                                        });
+                                    }
+                                }
+
+                                function closeCalculationProgress() {
+                                    if (window.Swal && typeof window.Swal.close === 'function') {
+                                        window.Swal.close();
+                                    }
+                                }
+
+                                function showChartAlert(options) {
+                                    if (window.Swal && typeof window.Swal.fire === 'function') {
+                                        window.Swal.fire(options);
+                                    } else {
+                                        window.alert(options.text || options.title || 'Grafik');
+                                    }
                                 }
 
                                 function refreshChart(forceRefresh) {
@@ -351,10 +367,10 @@
                                             var responseMessage = response && response.message ?
                                                 response.message :
                                                 'Data grafik tidak dapat dimuat.';
-                                            Swal.close();
+                                            closeCalculationProgress();
                                             $status.text(responseMessage);
                                             if (forceRefresh) {
-                                                Swal.fire({
+                                                showChartAlert({
                                                     icon: 'error',
                                                     title: 'Grafik gagal diperbarui',
                                                     text: responseMessage,
@@ -367,7 +383,7 @@
                                         $status.text('Data bulan ' + selectedMonthName + ' ' + selectedYear +
                                             ' (data terbaru dari server)');
                                         if (forceRefresh) {
-                                            Swal.fire({
+                                            showChartAlert({
                                                 icon: 'success',
                                                 title: 'Grafik berhasil diperbarui',
                                                 text: 'Periode ' + selectedMonthName + ' ' + selectedYear,
@@ -376,7 +392,7 @@
                                                 timerProgressBar: true
                                             });
                                         } else {
-                                            Swal.close();
+                                            closeCalculationProgress();
                                         }
                                     }).fail(function(xhr, statusText) {
                                         if (requestId !== requestSequence || statusText === 'abort') {
@@ -385,10 +401,10 @@
                                         var message = xhr.responseJSON && xhr.responseJSON.message ?
                                             xhr.responseJSON.message :
                                             'Gagal memuat data grafik. Silakan coba kembali.';
-                                        Swal.close();
+                                        closeCalculationProgress();
                                         $status.text(message);
                                         if (forceRefresh) {
-                                            Swal.fire({
+                                            showChartAlert({
                                                 icon: 'error',
                                                 title: 'Grafik gagal dimuat',
                                                 text: message,
@@ -454,6 +470,15 @@
                                 });
                                 $month.add($year).on('change', function() {
                                     refreshChart(false);
+                                });
+                                drawChart({
+                                    saldo_awal: 0,
+                                    pembelian: 0,
+                                    pembelian_jasa: 0,
+                                    produksi: 0,
+                                    pecah_satuan: 0,
+                                    penjualan_barang: 0,
+                                    penjualan_jasa: 0
                                 });
                                 // Proses data segera setelah dashboard siap. Jangan menunggu window.load
                                 // karena resource eksternal yang lambat dapat menahan seluruh data.

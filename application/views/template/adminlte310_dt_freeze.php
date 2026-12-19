@@ -10,9 +10,9 @@
   <!-- DATATABLE -->
   <!-- Google Font: Source Sans Pro -->
   <!-- <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Source+Sans+Pro:300,400,400i,700&display=fallback"> -->
-  
 
-  
+
+
 
 
 
@@ -26,7 +26,7 @@
     <!-- BOOTSTRAP 4 -->
     <!-- <link rel="stylesheet" href="<?php //echo base_url() ?>assets/AdminLTE310/plugins/datatables-bs4/css/dataTables.bootstrap4.min.css"> -->
     <!-- <link rel="stylesheet" href="<?php //echo base_url() ?>assets/AdminLTE310/plugins/datatables-responsive/css/responsive.bootstrap4.min.css"> -->
-  
+
   <!-- END OF DATATABLES -->
 
 
@@ -136,12 +136,12 @@
             <img src="<?php echo base_url() ?>assets/AdminLTE310/dist/img/user2-160x160.jpg" class="img-circle elevation-2" alt="User Image">
           </div>
           <div class="info">
-            <a href="#" class="d-block"><?php 
-            print_r($this->session->userdata('sess_username')); 
-            print_r("<br/>"); 
-            print_r("["); 
-            print_r($this->session->userdata('sess_email_user')); 
-            print_r("]"); 
+            <a href="#" class="d-block"><?php
+            print_r($this->session->userdata('sess_username'));
+            print_r("<br/>");
+            print_r("[");
+            print_r($this->session->userdata('sess_email_user'));
+            print_r("]");
             ?></a>
           </div>
         </div>
@@ -160,7 +160,7 @@
 
               //ADMIN
 
-            if ($this->session->userdata('sess_id_user_level') == 99) { 
+            if ($this->session->userdata('sess_id_user_level') == 99) {
             ?>
 
 
@@ -269,10 +269,10 @@
               </li>
               <hr>
 
-             
+
 
               <!-- <li class="nav-item" style="font-size:0.7vw">
-                <a href="<?php //echo base_url() 
+                <a href="<?php //echo base_url()
                           ?>index.php/Trans_bayar/tagihan" class="nav-link">
                   <i class="far fa-circle nav-icon"></i>
                   <p>TAGIHAN</p>
@@ -280,7 +280,7 @@
               </li>
 
               <li class="nav-item" style="font-size:0.7vw">
-                <a href="<?php //echo base_url(); 
+                <a href="<?php //echo base_url();
                           ?>index.php/Trans_bayar" class="nav-link">
                   <i class="far fa-circle nav-icon"></i>
                   <p>PEMBAYARAN</p>
@@ -353,7 +353,7 @@
 
 
             <?php
-            }elseif ($this->session->userdata('sess_id_user_level') == 1) { 
+            }elseif ($this->session->userdata('sess_id_user_level') == 1) {
             ?>
 
 
@@ -457,10 +457,10 @@
               </li>
               <hr>
 
-             
+
 
               <!-- <li class="nav-item" style="font-size:0.7vw">
-                <a href="<?php //echo base_url() 
+                <a href="<?php //echo base_url()
                           ?>index.php/Trans_bayar/tagihan" class="nav-link">
                   <i class="far fa-circle nav-icon"></i>
                   <p>TAGIHAN</p>
@@ -468,7 +468,7 @@
               </li>
 
               <li class="nav-item" style="font-size:0.7vw">
-                <a href="<?php //echo base_url(); 
+                <a href="<?php //echo base_url();
                           ?>index.php/Trans_bayar" class="nav-link">
                   <i class="far fa-circle nav-icon"></i>
                   <p>PEMBAYARAN</p>
@@ -499,7 +499,7 @@
               </li>
 
               <hr>
-                <?php 
+                <?php
                 $get_id = $this->session->userdata('sess_iduser');
 
                 $sql = "select * from tbl_user where id_users=$get_id";
@@ -519,7 +519,7 @@
                   <?php } ?>
 
 
-             
+
 
 
               <li class="nav-item" style="font-size:0.7vw">
@@ -555,7 +555,7 @@
             <?php
               //MANAGER
             } elseif ($this->session->userdata('sess_id_user_level') == 2 or $this->session->userdata('sess_id_user_level') == 7) {
-             
+
             ?>
 
 
@@ -652,8 +652,8 @@
                 </a>
               </li>
               <hr>
-              
-              
+
+
 
               <hr>
               <li class="nav-item" style="font-size:0.7vw">
@@ -693,7 +693,7 @@
                   <p>COVER</p>
                 </a>
               </li>
-              
+
 
 
             <?php
@@ -712,7 +712,7 @@
                 </a>
               </li>
 
-             
+
 
               <li class="nav-item" style="font-size:0.7vw">
                 <a href="<?php echo base_url() ?>index.php/Trans_pemesanan" class="nav-link">
@@ -814,21 +814,21 @@
   <script src="<?php echo base_url() ?>assets/AdminLTE310/plugins/jquery/jquery.min.js"></script>
   <!-- Bootstrap 4 -->
   <!-- <script src="<?php //echo base_url() ?>assets/AdminLTE310/plugins/bootstrap/js/bootstrap.bundle.min.js"></script> -->
-  
-  
+
+
   <!-- DataTables  & Plugins -->
 
-  
 
-  <!-- <script src="https://code.jquery.com/jquery-3.5.1.js"></script> -->
+
+  <!--  -->
     <script src="https://cdn.datatables.net/1.13.1/js/jquery.dataTables.min.js"></script>
     <script src="https://cdn.datatables.net/1.13.1/js/dataTables.bootstrap5.min.js"></script>
     <script src="https://cdn.datatables.net/fixedcolumns/4.2.1/js/dataTables.fixedColumns.min.js"></script>
 
 
- 
 
-    <!-- <script src="https://code.jquery.com/jquery-3.5.1.js"></script> -->
+
+    <!--  -->
     <!-- <script src="https://cdn.datatables.net/1.13.1/js/jquery.dataTables.min.js"></script> -->
     <!-- <script src="https://cdn.datatables.net/fixedcolumns/4.2.1/js/dataTables.fixedColumns.min.js"></script> -->
 

@@ -71,13 +71,13 @@
                             <thead>
                                 <tr>
                                     <th style="text-align:center" width="10px">No</th>
-                                   
+
                                     <th>Tanggal</th>
                                     <th>nama_group</th>
                                     <th>detail_transaksi</th>
                                     <th>nominal_transaksi</th>
                                     <th>keterangan</th>
-                                    
+
                                 </tr>
                             </thead>
 
@@ -86,18 +86,18 @@
                                 <?php
                            $start=0;
                                 foreach ($data_detail as $list_data) {
-                                    
+
                                         ?>
-                                        
+
                                     <tr>
-                                        
+
                                         <td align="left"><?php echo ++$start ?></td>
                                         <td align="left"><?php echo $list_data->date_transaksi; ?></td>
                                         <td align="left"><?php echo $list_data->nama_group; ?></td>
                                         <td align="left"><?php echo $list_data->detail_transaksi; ?></td>
                                         <td align="right"><?php echo nominal($list_data->nominal_transaksi); ?></td>
                                         <td align="left"><?php echo $list_data->keterangan; ?></td>
-                                        
+
                                     </tr>
                                 <?php
                                 }
@@ -105,7 +105,7 @@
 
                             </tbody>
 
-                           
+
                         </table>
                     </div>
                     <!-- /.card-body -->
@@ -123,7 +123,7 @@
     }
 </style>
 
-<script src="<?php echo base_url();?>assets/offline-vendor/jquery/3.5.1/jquery.js"></script>
+
 <script src="<?php echo base_url();?>assets/offline-vendor/datatables/1.11.4/js/jquery.dataTables.min.js"></script>
 <script>
     $(document).ready(function() {

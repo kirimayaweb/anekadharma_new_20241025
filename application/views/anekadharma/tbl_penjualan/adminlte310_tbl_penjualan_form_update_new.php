@@ -48,7 +48,7 @@
 
 
                     </div>
-                   
+
 
 
                     <div class="card-body">
@@ -132,9 +132,9 @@
                                     <div class="col-4">
 
                                         <label for="double">Harga Satuan <?php echo form_error('harga_satuan') ?></label>
-                                        <input type="text" class="form-control" name="harga_satuan" id="harga_satuan" placeholder="Harga Satuan" value="<?php 
-                                        // echo $harga_satuan; 
-                                        echo number_format($harga_satuan, 2, ',', '.'); 
+                                        <input type="text" class="form-control" name="harga_satuan" id="harga_satuan" placeholder="Harga Satuan" value="<?php
+                                        // echo $harga_satuan;
+                                        echo number_format($harga_satuan, 2, ',', '.');
                                         ?>" disabled />
 
 
@@ -206,7 +206,7 @@
 
 
                             <!-- MODAL EXTRA LARGE -->
-                            <!-- <form action="<?php //echo $action; 
+                            <!-- <form action="<?php //echo $action;
                                                 ?>" method="post"> -->
 
                             <div class="modal fade" id="modal-xl-select-unit">
@@ -226,10 +226,10 @@
                                                 $sql_stock = "SELECT persediaan.id as id_persediaan_barang, persediaan.kode_barang as kode_barang, persediaan.namabarang as nama_barang_beli,persediaan.total_10 as jumlah_sediaan,  persediaan.hpp as harga_satuan_persediaan,
                                                                                 tbl_pembelian.uuid_pembelian as uuid_pembelian,tbl_pembelian.uraian as barang_beli, tbl_pembelian.jumlah as jumlah_belanja, tbl_pembelian.harga_satuan as harga_satuan_beli,  tbl_pembelian.tgl_po as tgl_po,tbl_pembelian.uuid_gudang as uuid_gudang, tbl_pembelian.nama_gudang as nama_gudang,  tbl_pembelian.satuan as satuan,
                                                                             tbl_penjualan.nama_barang as barang_jual, tbl_penjualan.jumlah as jumlah_terjual
-                                                                            FROM persediaan  
-                                                                            left join tbl_pembelian ON persediaan.uuid_barang = tbl_pembelian.uuid_barang 
-                                                                            left join tbl_penjualan ON persediaan.uuid_barang = tbl_penjualan.uuid_barang  
-                                                                            WHERE (persediaan.uuid_barang, persediaan.tanggal) IN (SELECT persediaan.uuid_barang, Max(persediaan.tanggal) FROM persediaan GROUP BY persediaan.uuid_barang)  
+                                                                            FROM persediaan
+                                                                            left join tbl_pembelian ON persediaan.uuid_barang = tbl_pembelian.uuid_barang
+                                                                            left join tbl_penjualan ON persediaan.uuid_barang = tbl_penjualan.uuid_barang
+                                                                            WHERE (persediaan.uuid_barang, persediaan.tanggal) IN (SELECT persediaan.uuid_barang, Max(persediaan.tanggal) FROM persediaan GROUP BY persediaan.uuid_barang)
                                                                             ORDER BY persediaan.uuid_barang ASC";
 
                                                 $Data_stock = $this->db->query($sql_stock)->result();
@@ -356,7 +356,7 @@
     }
 </style>
 
-<script src="<?php echo base_url();?>assets/offline-vendor/jquery/3.5.1/jquery.js"></script>
+
 <script src="<?php echo base_url();?>assets/offline-vendor/datatables/1.11.4/js/jquery.dataTables.min.js"></script>
 <script>
     $(document).ready(function() {

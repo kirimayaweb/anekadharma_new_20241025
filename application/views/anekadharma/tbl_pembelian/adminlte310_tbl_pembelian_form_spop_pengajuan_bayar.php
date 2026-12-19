@@ -284,7 +284,7 @@
 
 
                             <!-- <input type="hidden" name="id" value="<?php //echo $id; ?>" /> -->
-                            <!-- <button type="submit" class="btn btn-primary"><?php //echo $button 
+                            <!-- <button type="submit" class="btn btn-primary"><?php //echo $button
                                                                                 ?></button> -->
 
                             <!-- <a href="<?php //echo site_url('tbl_pembelian/simpan_data_spop/' . $uuid_spop) ?>" class="btn btn-primary"><?php //echo $button ?></a>
@@ -322,7 +322,7 @@
 
 
 
-<script src="<?php echo base_url();?>assets/offline-vendor/jquery/3.5.1/jquery.js"></script>
+
 <script src="<?php echo base_url();?>assets/offline-vendor/datatables/1.11.4/js/jquery.dataTables.min.js"></script>
 <script>
     $(document).ready(function() {

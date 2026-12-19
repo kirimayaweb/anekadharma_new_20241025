@@ -31,7 +31,7 @@
                             <div class="col-8">
                                 <div class="row">
                                     <div class="col-5" text-align="center"> <strong>DETAIL PENJUALAN </strong><?php echo "Nomor kirim: " . $nmrkirim; ?><?php if (!empty($nmrpesan)) { echo " | Nomor pesan: " . htmlspecialchars($nmrpesan, ENT_QUOTES, 'UTF-8'); } ?></div>
-                                    <div class="col-7" text-align="center"> <strong><?php //echo anchor(site_url('tbl_penjualan/create'), 'Input PENJUALAN BARU', 'class="btn btn-danger"'); 
+                                    <div class="col-7" text-align="center"> <strong><?php //echo anchor(site_url('tbl_penjualan/create'), 'Input PENJUALAN BARU', 'class="btn btn-danger"');
                                                                                     ?></strong></div>
 
                                 </div>
@@ -40,12 +40,12 @@
                             </div>
 
                             <div class="col-2">
-                                <?php //echo anchor(site_url('tbl_penjualan/RekapPenjualanPerBarang'), 'Rekap Penjualan', 'class="btn btn-success"'); 
+                                <?php //echo anchor(site_url('tbl_penjualan/RekapPenjualanPerBarang'), 'Rekap Penjualan', 'class="btn btn-success"');
                                 ?>
                             </div>
 
                             <div class="col-2">
-                                <?php //echo anchor(site_url('tbl_penjualan/excel'), 'Cetak ke Excel', 'class="btn btn-success"'); 
+                                <?php //echo anchor(site_url('tbl_penjualan/excel'), 'Cetak ke Excel', 'class="btn btn-success"');
                                 ?>
                             </div>
 
@@ -266,12 +266,12 @@
                                             <td style="background-color:yellow;" align="left"><?php echo "<font color='red'><strong>" . $compare_nmr_kirim . "</strong></font>"; ?></td>
 
                                             <!-- kolom Nomor pesan -->
-                                            <td style="background-color:yellow;" align="left"><?php //echo  "<font color='red'><strong>" . $compare_nmr_pesan . "</strong></font>";  
+                                            <td style="background-color:yellow;" align="left"><?php //echo  "<font color='red'><strong>" . $compare_nmr_pesan . "</strong></font>";
                                                                                                 ?></td>
 
                                             <td></td>
                                             <td></td>
-                                            <td><?php //echo $list_data->nama_barang; 
+                                            <td><?php //echo $list_data->nama_barang;
                                                 ?></td>
                                             <td></td>
                                             <td></td>
@@ -281,19 +281,19 @@
 
                                             <td style="background-color:yellow;" align="right">
                                                 <?php
-                                                // echo "<font color='red'><strong>" . nominal($Total_Jumlah_per_nmrkirim) . "</strong></font>"; 
+                                                // echo "<font color='red'><strong>" . nominal($Total_Jumlah_per_nmrkirim) . "</strong></font>";
                                                 echo "<font color='red'><strong>" . number_format($Total_Jumlah_per_nmrkirim, 2, ',', '.') . "</strong></font>";
                                                 ?>
                                             </td>
                                             <td style="background-color:yellow;" align="right">
                                                 <?php
-                                                //echo "<font color='red'><strong>" . nominal($Total_UMPPHPSL22_per_nmrkirim) . "</strong></font>"; 
+                                                //echo "<font color='red'><strong>" . nominal($Total_UMPPHPSL22_per_nmrkirim) . "</strong></font>";
                                                 echo "<font color='red'><strong>" . number_format($Total_UMPPHPSL22_per_nmrkirim, 2, ',', '.') . "</strong></font>";
                                                 ?>
                                             </td>
                                             <td style="background-color:yellow;" align="right">
                                                 <?php
-                                                // echo "<font color='red'><strong>" . nominal($Total_piutang_per_nmrkirim) . "</strong></font>" 
+                                                // echo "<font color='red'><strong>" . nominal($Total_piutang_per_nmrkirim) . "</strong></font>"
                                                 echo "<font color='red'><strong>" . number_format($Total_piutang_per_nmrkirim, 2, ',', '.') . "</strong></font>"
                                                 ?>
                                             </td>
@@ -305,7 +305,7 @@
                                             </td>
                                             <td style="background-color:yellow;" align="right">
                                                 <?php
-                                                // echo "<font color='red'><strong>" . nominal($Total_utangppn_per_nmrkirim) . "</strong></font>" 
+                                                // echo "<font color='red'><strong>" . nominal($Total_utangppn_per_nmrkirim) . "</strong></font>"
                                                 echo "<font color='red'><strong>" . number_format($Total_utangppn_per_nmrkirim, 2, ',', '.') . "</strong></font>"
                                                 ?>
                                             </td>
@@ -371,7 +371,7 @@
                                                 <?php
                                                 // echo number_to_amount('123,456,789,012', 2, 'de_DE'); // Returns 123,46 billion
                                                 // echo "<br/>";
-                                                // echo nominal($list_data->harga_satuan); 
+                                                // echo nominal($list_data->harga_satuan);
                                                 echo number_format($list_data->harga_satuan, 2, ',', '.');
 
                                                 ?>
@@ -419,7 +419,7 @@
                                             <td align="right"> <?php echo nominal($jumlah_per_nmrkirim); ?> </td>
                                             <td align="right">
                                                 <?php
-                                                // echo nominal($umpphpsl22_per_nmrkirim); 
+                                                // echo nominal($umpphpsl22_per_nmrkirim);
                                                 echo number_format($umpphpsl22_per_nmrkirim, 2, ',', '.');
                                                 ?>
                                             </td>
@@ -504,7 +504,7 @@
                                                 <?php
                                                 // echo number_to_amount('123,456,789,012', 2, 'de_DE'); // Returns 123,46 billion
                                                 // echo "<br/>";
-                                                // echo nominal($list_data->harga_satuan); 
+                                                // echo nominal($list_data->harga_satuan);
                                                 echo number_format($list_data->harga_satuan, 2, ',', '.');
                                                 ?>
                                             </td>
@@ -549,13 +549,13 @@
 
                                             <td align="right">
                                                 <?php
-                                                // echo nominal($jumlah_per_nmrkirim); 
+                                                // echo nominal($jumlah_per_nmrkirim);
                                                 echo number_format($jumlah_per_nmrkirim, 2, ',', '.');
                                                 ?>
                                             </td>
                                             <td align="right">
                                                 <?php
-                                                // echo nominal($umpphpsl22_per_nmrkirim); 
+                                                // echo nominal($umpphpsl22_per_nmrkirim);
                                                 echo number_format($umpphpsl22_per_nmrkirim, 2, ',', '.');
                                                 ?>
                                             </td>
@@ -625,31 +625,31 @@
 
                                     <td style="background-color:yellow; text-align: right" align="right">
                                         <?php
-                                        // echo "<font color='red'><strong>" . nominal($Total_Jumlah_per_nmrkirim) . "</strong></font>"; 
+                                        // echo "<font color='red'><strong>" . nominal($Total_Jumlah_per_nmrkirim) . "</strong></font>";
                                         echo "<font color='red'><strong>" . number_format($Total_Jumlah_per_nmrkirim, 2, ',', '.') . "</strong></font>";
                                         ?>
                                     </td>
                                     <td style="background-color:yellow; text-align: right" align="right">
                                         <?php
-                                        // echo "<font color='red'><strong>" . nominal($Total_UMPPHPSL22_per_nmrkirim) . "</strong></font>"; 
+                                        // echo "<font color='red'><strong>" . nominal($Total_UMPPHPSL22_per_nmrkirim) . "</strong></font>";
                                         echo "<font color='red'><strong>" . number_format($Total_UMPPHPSL22_per_nmrkirim, 2, ',', '.') . "</strong></font>";
                                         ?>
                                     </td>
                                     <td style="background-color:yellow;" align="right">
                                         <?php
-                                        //  echo "<font color='red'><strong>" . nominal($Total_piutang_per_nmrkirim) . "</strong></font>"; 
+                                        //  echo "<font color='red'><strong>" . nominal($Total_piutang_per_nmrkirim) . "</strong></font>";
                                         echo "<font color='red'><strong>" . number_format($Total_piutang_per_nmrkirim, 2, ',', '.') . "</strong></font>";
                                         ?>
                                     </td>
                                     <td style="background-color:yellow;" align="right">
                                         <?php
-                                        // echo "<font color='red'><strong>" . nominal($Total_penjualandpp_per_nmrkirim) . "</strong></font>"; 
+                                        // echo "<font color='red'><strong>" . nominal($Total_penjualandpp_per_nmrkirim) . "</strong></font>";
                                         echo "<font color='red'><strong>" . number_format($Total_penjualandpp_per_nmrkirim, 2, ',', '.') . "</strong></font>";
                                         ?>
                                     </td>
                                     <td style="background-color:yellow;" align="right">
                                         <?php
-                                        // echo "<font color='red'><strong>" . nominal($Total_utangppn_per_nmrkirim) . "</strong></font>"; 
+                                        // echo "<font color='red'><strong>" . nominal($Total_utangppn_per_nmrkirim) . "</strong></font>";
                                         echo "<font color='red'><strong>" . number_format($Total_utangppn_per_nmrkirim, 2, ',', '.') . "</strong></font>";
                                         ?>
                                     </td>
@@ -675,31 +675,31 @@
                                     <th style="text-align:right">TOTAL</th>
                                     <th style="text-align:right" align="right">
                                         <?php
-                                        // echo nominal($TOTAL_ALL_JUMLAH); 
+                                        // echo nominal($TOTAL_ALL_JUMLAH);
                                         echo number_format($TOTAL_ALL_JUMLAH, 2, ',', '.');
                                         ?>
                                     </th>
                                     <th style="text-align:right" align="right">
                                         <?php
-                                        // echo nominal($TOTAL_ALL_UMPPHPSL22); 
+                                        // echo nominal($TOTAL_ALL_UMPPHPSL22);
                                         echo number_format($TOTAL_ALL_UMPPHPSL22, 2, ',', '.');
                                         ?>
                                     </th>
                                     <th style="text-align:right" align="right">
                                         <?php
-                                        // echo nominal($TOTAL_ALL_piutang); 
+                                        // echo nominal($TOTAL_ALL_piutang);
                                         echo number_format($TOTAL_ALL_piutang, 2, ',', '.');
                                         ?>
                                     </th>
                                     <th style="text-align:right" align="right">
                                         <?php
-                                        // echo nominal($TOTAL_ALL_penjualandpp); 
+                                        // echo nominal($TOTAL_ALL_penjualandpp);
                                         echo number_format($TOTAL_ALL_penjualandpp, 2, ',', '.');
                                         ?>
                                     </th>
                                     <th style="text-align:right" align="right">
                                         <?php
-                                        // echo nominal($TOTAL_ALL_utangppn); 
+                                        // echo nominal($TOTAL_ALL_utangppn);
                                         echo number_format($TOTAL_ALL_utangppn, 2, ',', '.');
                                         ?>
                                     </th>
@@ -725,7 +725,7 @@
     }
 </style>
 
-<script src="<?php echo base_url();?>assets/offline-vendor/jquery/3.5.1/jquery.js"></script>
+
 <script src="<?php echo base_url();?>assets/offline-vendor/datatables/1.11.4/js/jquery.dataTables.min.js"></script>
 <script>
     $(document).ready(function() {

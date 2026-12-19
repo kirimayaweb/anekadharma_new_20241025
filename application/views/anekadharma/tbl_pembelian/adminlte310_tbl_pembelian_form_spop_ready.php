@@ -1872,7 +1872,7 @@ foreach ($data_ALL_per_SPOP as $list_data) {
 
 
 
-<script src="<?php echo base_url();?>assets/offline-vendor/jquery/3.5.1/jquery.js"></script>
+
 <script src="<?php echo base_url() ?>assets/AdminLTE310/plugins/select2/js/select2.full.js"></script>
 <script src="<?php echo base_url();?>assets/offline-vendor/datatables/1.11.4/js/jquery.dataTables.min.js"></script>
 <script>

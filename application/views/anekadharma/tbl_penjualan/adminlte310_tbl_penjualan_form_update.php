@@ -203,7 +203,7 @@
                             <div class="form-group">
                                 <div class="row">
                                     <div class="col-12" align="center">
-                                        <!-- <input type="hidden" name="id" value="<?php //echo $id; 
+                                        <!-- <input type="hidden" name="id" value="<?php //echo $id;
                                                                                     ?>" /> -->
 
                                         <button type="submit" class="btn btn-primary"><?php echo $button ?></button>
@@ -251,7 +251,7 @@
 
 
 
-<script src="<?php echo base_url();?>assets/offline-vendor/jquery/3.5.1/jquery.js"></script>
+
 <script src="<?php echo base_url();?>assets/offline-vendor/datatables/1.11.4/js/jquery.dataTables.min.js"></script>
 <script>
     $(document).ready(function() {

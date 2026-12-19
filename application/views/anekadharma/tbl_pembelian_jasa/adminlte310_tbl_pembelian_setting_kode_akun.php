@@ -30,11 +30,11 @@
                         <div class="row">
                             <div class="col-3" text-align="left"> <strong>SETTING KODE AKUN PEMBELIAN</strong></div>
                             <div class="col-6" text-align="left" align="left">
-                                <?php //echo anchor(site_url('tbl_pembelian/jurnal_pembelian2_cekBelumAdaKodeAkun'), 'Pembelian Belum Ada Kode Akun', 'class="btn btn-danger"'); 
+                                <?php //echo anchor(site_url('tbl_pembelian/jurnal_pembelian2_cekBelumAdaKodeAkun'), 'Pembelian Belum Ada Kode Akun', 'class="btn btn-danger"');
                                 ?>
                             </div>
                             <div class="col-2" text-align="right" align="right">
-                                <?php //echo anchor(site_url('tbl_pembelian/excel'), 'Cetak ke Excel', 'class="btn btn-success"'); 
+                                <?php //echo anchor(site_url('tbl_pembelian/excel'), 'Cetak ke Excel', 'class="btn btn-success"');
                                 ?>
                             </div>
                         </div>
@@ -120,7 +120,7 @@
 
                                                 ?>
                                             </td>
-                                            <!-- <td><?php //echo "Kode Akun 1"; 
+                                            <!-- <td><?php //echo "Kode Akun 1";
                                                         ?></td> -->
                                             <td style="background-color:yellow;" align="right"></td>
                                             <!-- <td></td> -->
@@ -134,7 +134,7 @@
                                             <td style="background-color:yellow;" align="right"></td>
                                             <td style="background-color:yellow;" align="right">
                                                 <?php
-                                                // echo "<font color='red'><strong>" . nominal($Total_per_SPOP) . "</strong></font>"; 
+                                                // echo "<font color='red'><strong>" . nominal($Total_per_SPOP) . "</strong></font>";
                                                 echo "<font color='red'><strong>" . number_format($Total_per_SPOP, 2, ',', '.')  . "</strong></font>";
                                                 ?>
                                             </td>
@@ -234,7 +234,7 @@
                                                 echo date("d M Y", strtotime($list_data->tgl_po));
                                                 ?>
                                             </td>
-                                            <!-- <td><?php //echo "kode akun 3"; 
+                                            <!-- <td><?php //echo "kode akun 3";
                                                         ?></td> -->
                                             <td align="center"><?php echo $list_data->nmrfakturkwitansi; ?></td>
 
@@ -303,7 +303,7 @@
                                                 ?>
                                             </td>
 
-                                            <!-- <td align="center"><?php //echo "kode AKun 5"; 
+                                            <!-- <td align="center"><?php //echo "kode AKun 5";
                                                                     ?></td> -->
                                             <td align="center"><?php echo $list_data->nmrfakturkwitansi; ?></td>
 
@@ -409,7 +409,7 @@
 
 
                                     </td>
-                                    <!-- <td><?php //echo "Kode akun 6"; 
+                                    <!-- <td><?php //echo "Kode akun 6";
                                                 ?></td> -->
                                     <td></td>
                                     <td></td>
@@ -520,7 +520,7 @@
                                     <th style="text-align:right"><?php echo "<font color='red'>TOTAL HUTANG</font>"; ?></th>
                                     <th style="text-align:right">
                                         <?php
-                                        // echo "<font color='red'>" . nominal($TOTAL_HUTANG) . "</font>"; 
+                                        // echo "<font color='red'>" . nominal($TOTAL_HUTANG) . "</font>";
                                         echo "<font color='red'>" . number_format($TOTAL_HUTANG, 2, ',', '.') . "</font>";
                                         ?>
                                     </th>
@@ -552,7 +552,7 @@
     }
 </style>
 
-<script src="<?php echo base_url();?>assets/offline-vendor/jquery/3.5.1/jquery.js"></script>
+
 <script src="<?php echo base_url();?>assets/offline-vendor/datatables/1.11.4/js/jquery.dataTables.min.js"></script>
 <script>
     $(document).ready(function() {

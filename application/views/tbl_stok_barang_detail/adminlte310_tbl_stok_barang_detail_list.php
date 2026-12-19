@@ -63,7 +63,7 @@
 
                                     <select name="level_sekolah" id="level_sekolah" class="form-control select2" style="width: 100%; height: 40px;">
 												<option value="">Pilih Tingkat</option>
-												<?php																								
+												<?php
                                                     // $sql = "select tingkat from  tbl_produk_mapel_referensi group by tingkat order by  tingkat asc";
                                                     // foreach ($this->db->query($sql)->result() as $m) {
                                                     foreach ($this->Auto_load_model->cek_tingkat_by_user() as $m) {
@@ -88,7 +88,7 @@
                     <br />
 
                     <div class="row">
-                        <div class="col-2"><?php //echo anchor(site_url('Trans_cetakinput/create_setting'), '<i class="fa fa-wpforms" aria-hidden="true"></i> Tambah Data STOCK', 'class="btn btn-danger btn-sm"'); 
+                        <div class="col-2"><?php //echo anchor(site_url('Trans_cetakinput/create_setting'), '<i class="fa fa-wpforms" aria-hidden="true"></i> Tambah Data STOCK', 'class="btn btn-danger btn-sm"');
                                             ?></div>
                         <div class="col-2" align="right"><?php echo anchor(
                                                                 site_url('tbl_stok_barang_detail/excel_stock/' . $tingkat_selected),
@@ -142,9 +142,9 @@
                                         echo "<th style='text-align:center;font-size:1vw'> PO <br/>" . $value . "</th>";
                                     }
                                     ?>
-                                    
+
                                     <th style="text-align:center;font-size:1vw">TOTAL <br/> BUKU JADI</th>
-                                    
+
                                     <?php
                                     // foreach ($tbl_stok_barang_detail_cover as $tbl_stok_barang_detail_cover_list) {
                                     //     echo "<th style='text-align:center;font-size:1vw'> BDP : " . $tbl_stok_barang_detail_cover_list->nama_cover . "</th>";
@@ -155,9 +155,9 @@
                                     }
 
                                     ?>
-                                    
+
                                     <th style="text-align:center;font-size:1vw">TOTAL <br/> BDP</th>
-                                    
+
                                     <th style="text-align:center;font-size:1vw">KETERANGAN</th>
 
                                 </tr>
@@ -246,7 +246,7 @@
 
                                         <!-- BUKU JADI -->
                                         <?php
-                                        $x_totalBJ = 0;                                        
+                                        $x_totalBJ = 0;
 
                                         foreach($cover_gudang_data as $key => $value) {
                                             // echo "<th style='text-align:center;font-size:1vw'> PO <br/>" . $value . "</th>";
@@ -258,14 +258,14 @@
                                             $x_PENJUALAN_TUNAI = $value . "_PENJUALAN_TUNAI";
                                             $x_RETUR = $value . "_RETUR";
 
-                                            
-                                           
-                                                    
-                                                
+
+
+
+
                                                 $sisa_STOCK = $tbl_stok_barang_detail->$x_GUDANG + $tbl_stok_barang_detail->$x_RETUR - ($tbl_stok_barang_detail->$x_PENJUALAN_KREDIT + $tbl_stok_barang_detail->$x_PENJUALAN_TUNAI ) ;
 
                                                 echo "<td style='text-align:right;font-size:1vw'> " .   "gudang :<strong>" . nominal($tbl_stok_barang_detail->$x_GUDANG) . "</strong><br/> Retur :<strong>" . nominal($tbl_stok_barang_detail->$x_RETUR) . "</strong><br/> Jual :<strong>" . nominal($tbl_stok_barang_detail->$x_PENJUALAN_KREDIT) . "</strong><br/> Jual Tunai:<strong>" . nominal($tbl_stok_barang_detail->$x_PENJUALAN_TUNAI) . "</strong><br/>-----<br/> gudang+retur-jual-jual tunai :<br/><strong>" . nominal($sisa_STOCK) . "</td>";
-                                            
+
 
                                             $x_totalBJ = $x_totalBJ + $sisa_STOCK;
 
@@ -274,7 +274,7 @@
                                         ?>
 
 
-                                        
+
                                         <td style="text-align:right;font-size:1vw"> <?php
                                                                                     echo  "<strong>" . nominal($x_totalBJ) . "</strong>";
                                                                                     $TOTAL_BUKUJADI = $TOTAL_BUKUJADI + $x_totalBJ;
@@ -296,27 +296,27 @@
                                             //     $jmlh_bdp = $tbl_stok_barang_detail->$x_FINISHING - $tbl_stok_barang_detail->$x_GUDANG;
                                             // }
 
-                                            
+
 
                                             //check if cover = buku lama
                                             $this->db->where('uuid_cover', $key);
                                             $get_sys_cover = $this->db->get('sys_cover')->row_array();
-                                            
+
                                             if($get_sys_cover['keterangan'] == "buku_lama" ){
 
                                                 $jmlh_bdp = $tbl_stok_barang_detail->$x_FINISHING;
                                                 if($jmlh_bdp > 0){
                                                     echo "<td style='text-align:right;font-size:1vw'>" . "Total per cover: <strong>" . nominal($tbl_stok_barang_detail->$x_FINISHING) . "</strong><br/> Gudang:<strong>" . nominal($tbl_stok_barang_detail->$x_GUDANG) . "</strong><br/>---------<br/> Total Di Gudang: <strong>" . nominal($tbl_stok_barang_detail->$x_GUDANG) . "</strong></td>";
                                                 }else{
-                                                    echo "<td style='text-align:right;font-size:1vw'>" . "Total per cover: <strong>" . nominal($tbl_stok_barang_detail->$x_FINISHING) . "</strong><br/> Gudang:<strong>" . nominal($tbl_stok_barang_detail->$x_GUDANG) . "</strong><br/>---------<br/> Total Di Gudang: <strong> " . nominal($tbl_stok_barang_detail->$x_GUDANG) . "</strong></td>";                                                
+                                                    echo "<td style='text-align:right;font-size:1vw'>" . "Total per cover: <strong>" . nominal($tbl_stok_barang_detail->$x_FINISHING) . "</strong><br/> Gudang:<strong>" . nominal($tbl_stok_barang_detail->$x_GUDANG) . "</strong><br/>---------<br/> Total Di Gudang: <strong> " . nominal($tbl_stok_barang_detail->$x_GUDANG) . "</strong></td>";
                                                 }
                                             }else{
-                                        
+
                                                 $jmlh_bdp = $tbl_stok_barang_detail->$x_FINISHING - $tbl_stok_barang_detail->$x_GUDANG;
                                                 if($jmlh_bdp > 0){
                                                     echo "<td style='text-align:right;font-size:1vw'>" . "Total per cover: <strong>" . nominal($tbl_stok_barang_detail->$x_FINISHING) . "</strong><br/> Gudang:<strong>" . nominal($tbl_stok_barang_detail->$x_GUDANG) . "</strong><br/>---------<br/> Total per cover - Di Gudang: <strong>" . nominal($jmlh_bdp) . "</strong></td>";
                                                 }else{
-                                                    echo "<td style='text-align:right;font-size:1vw'>" . "Total per cover: <strong>" . nominal($tbl_stok_barang_detail->$x_FINISHING) . "</strong><br/> Gudang:<strong>" . nominal($tbl_stok_barang_detail->$x_GUDANG) . "</strong><br/>---------<br/> Total per cover - Di Gudang: <strong style='color:red;'> " . nominal($jmlh_bdp) . "</strong></td>";                                                
+                                                    echo "<td style='text-align:right;font-size:1vw'>" . "Total per cover: <strong>" . nominal($tbl_stok_barang_detail->$x_FINISHING) . "</strong><br/> Gudang:<strong>" . nominal($tbl_stok_barang_detail->$x_GUDANG) . "</strong><br/>---------<br/> Total per cover - Di Gudang: <strong style='color:red;'> " . nominal($jmlh_bdp) . "</strong></td>";
                                                 }
 
                                             }
@@ -348,13 +348,13 @@
 
                             <tfoot>
                                 <!-- ================== 32 ===================================================================================================================================== -->
-                                
+
 
                                 <!-- ================== 64 ===================================================================================================================================== -->
                                 <tr>
                                     <th style="text-align:center;font-size:1vw"  colspan="2">TOTAL 64</th>
 
-                                        <?php 
+                                        <?php
                                             if($TOTAL_NASKAH_PER_halaman){
                                                 $x=0;
                                                 foreach($TOTAL_NASKAH_PER_halaman as $key => $value) {
@@ -363,7 +363,7 @@
                                                         echo "<th style='text-align:right;font-size:1vw'> " . nominal($value) . " </th>";
                                                         $x=1;
                                                     }
-                                                  
+
                                                 }
                                                 if($x == 0)
                                                 {
@@ -436,7 +436,7 @@
 
                                     <!-- TOTAL PER COVER BDP 64 -->
                                     <?php
-                                    
+
 
                                     foreach($data_BDP_cover as $key => $value) {
 
@@ -444,7 +444,7 @@
 
                                         $x_TOTAL_FINISHING_COVER_64 = $key . "_TOTAL_FINISHING_COVER_64";
                                         $x_TOTAL_GUDANG_COVER_64 = $key . "_TOTAL_GUDANG_COVER_64";
-                                        
+
                                         $X_uuid_cover = $key;
                                         foreach($data_TOTAL_cover_finishing as $key => $value) {
                                             $x_TOTAL_COVER_64 = "TOTAL_FINISHING_64_" . $X_uuid_cover;
@@ -460,7 +460,7 @@
                                                 $x_gudang = $value;
                                             }
                                         }
-                                        $TOTAL_FINISHING_BDP_64 = $TOTAL_FINISHING_BDP_64 + ($x_finishing - $x_gudang);                                                                                   
+                                        $TOTAL_FINISHING_BDP_64 = $TOTAL_FINISHING_BDP_64 + ($x_finishing - $x_gudang);
 
 
                                         if(($x_finishing-$x_gudang)>0){
@@ -468,7 +468,7 @@
                                         }else{
                                             echo "<th style='text-align:right;font-size:1vw;color:red;'> " . nominal($x_finishing-$x_gudang)  . " </th>";
                                         }
-    
+
                                         // echo "<th style='text-align:right;font-size:1vw'> " . nominal($x_finishing-$x_gudang)  . " </th>";
 
 
@@ -478,7 +478,7 @@
 
                                     <!-- TOTAL FINISHING BDP 64 -->
                                     <th style="text-align:right;font-size:1vw">
-                                        <?php 
+                                        <?php
                                             if($TOTAL_BUKUDALAMPROSES > 0){
                                                 echo nominal($TOTAL_BUKUDALAMPROSES);
                                             }else{
@@ -495,12 +495,12 @@
 
 
                                 <!-- ==================== 96 ========================================================================================================= -->
-                                
+
                                 <tr>
                                     <th style="text-align:center;font-size:1vw"  colspan="2">TOTAL 96</th>
 
                                         <!-- //TOTAL NASKAH PER HALAMAN -->
-                                        <?php 
+                                        <?php
                                             if($TOTAL_NASKAH_PER_halaman){
                                             $x=0;
                                             foreach($TOTAL_NASKAH_PER_halaman as $key => $value) {
@@ -509,7 +509,7 @@
                                                         echo "<th style='text-align:right;font-size:1vw'> " . nominal($value) . " </th>";
                                                         $x=1;
                                                     }
-                                                    
+
                                                 }
                                                 if($x == 0)
                                                     {
@@ -545,10 +545,10 @@
 
                                     <!-- TOTAL COVER / FINISHING -->
                                     <th style="text-align:right;font-size:1vw">
-                                        <?php 
-                                            echo nominal($TOTAL_MASUK_96); 
+                                        <?php
+                                            echo nominal($TOTAL_MASUK_96);
                                         ?>
-                                    </th>                                    
+                                    </th>
 
                                     <!-- TOTAL SELISIH : COVER / FINISHING - PO CETAK  -->
                                     <th style="text-align:right;font-size:1vw">
@@ -594,20 +594,20 @@
                                     <!-- TOTAL BUKU JADI 96 -->
                                     <th style="text-align:right;font-size:1vw"><?php echo nominal($TOTAL_MASUK_96); ?></th>
 
-                                    
+
 
 
                                     <!-- TOTAL PER COVER BDP 96 -->
                                     <?php
-                                    
+
                                     $TOTAL_FINISHING_BDP_96 = 0;
                                     foreach($data_BDP_cover as $key => $value) {
 
-                                        
+
 
                                         $x_TOTAL_FINISHING_COVER_96 = $key . "_TOTAL_FINISHING_COVER_96";
                                         $x_TOTAL_GUDANG_COVER_96 = $key . "_TOTAL_GUDANG_COVER_96";
-                                        
+
                                         $X_uuid_cover = $key;
                                         foreach($data_TOTAL_cover_finishing as $key => $value) {
                                             $x_TOTAL_COVER_96 = "TOTAL_FINISHING_96_" . $X_uuid_cover;
@@ -623,8 +623,8 @@
                                                 $x_gudang = $value;
                                             }
                                         }
-                                        $TOTAL_FINISHING_BDP_96 = $TOTAL_FINISHING_BDP_96 + ($x_finishing - $x_gudang);                                                                                   
-                                    
+                                        $TOTAL_FINISHING_BDP_96 = $TOTAL_FINISHING_BDP_96 + ($x_finishing - $x_gudang);
+
 
 
 
@@ -633,18 +633,18 @@
                                         }else{
                                             echo "<th style='text-align:right;font-size:1vw;color:red;'> " . nominal($x_finishing-$x_gudang)  . " </th>";
                                         }
-                                    
+
                                         // echo "<th style='text-align:right;font-size:1vw'> BDP_" . $x_finishing . " _ " . $x_gudang . " </th>";
-                                    
+
                                     }
 
-                                    
+
                                     ?>
 
 
                                     <!-- TOTAL FINISHING BDP 96 -->
                                     <th style="text-align:right;font-size:1vw">
-                                        <?php 
+                                        <?php
                                             if($TOTAL_FINISHING_BDP_96 > 0){
                                                 echo nominal($TOTAL_FINISHING_BDP_96);
                                             }else{
@@ -695,7 +695,7 @@
 
 
 
-<script src="https://code.jquery.com/jquery-3.5.1.js"></script>
+
 <script src="https://cdn.datatables.net/1.11.4/js/jquery.dataTables.min.js"></script>
 <script>
     $(document).ready(function() {
@@ -721,7 +721,7 @@
 
 
 
-<script src="https://code.jquery.com/jquery-3.5.1.js"></script>
+
 <script src="https://cdn.datatables.net/1.11.4/js/jquery.dataTables.min.js"></script>
 <script>
     $(document).ready(function() {

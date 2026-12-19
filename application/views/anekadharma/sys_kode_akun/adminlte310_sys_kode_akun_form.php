@@ -55,14 +55,14 @@
                     <div class="card-body">
 
                         <form action="<?php echo $action; ?>" method="post">
-                           
+
                             <div class="form-group">
                                 <label for="kode_akun">Kode Akun <?php echo form_error('kode_akun') ?></label>
                                 <!-- <textarea class="form-control" rows="3" name="kode_akun" id="kode_akun" placeholder="Kode Akun"><?php //echo $kode_akun; ?></textarea> -->
-                            
+
                                 <input type="text" class="form-control" name="kode_akun" id="kode_akun" placeholder="Kode Akun" value="<?php echo $kode_akun; ?>">
 
-                            
+
                             </div>
                             <div class="form-group">
                                 <label for="nama_akun">Nama Akun <?php echo form_error('nama_akun') ?></label>
@@ -99,7 +99,7 @@
     }
 </style>
 
-<script src="<?php echo base_url();?>assets/offline-vendor/jquery/3.5.1/jquery.js"></script>
+
 <script src="<?php echo base_url();?>assets/offline-vendor/datatables/1.11.4/js/jquery.dataTables.min.js"></script>
 <script>
     $(document).ready(function() {

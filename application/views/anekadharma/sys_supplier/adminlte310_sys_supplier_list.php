@@ -35,7 +35,7 @@
                                         <div class="col-12" text-align="center"> <strong>DATA SUPPLIER</strong></div>
                                     </div>
                                     <div class="col-6">
-                                        <?php echo anchor(site_url('Sys_supplier/create'), 'Tambah Supplier Baru', 'class="btn btn-danger"'); 
+                                        <?php echo anchor(site_url('Sys_supplier/create'), 'Tambah Supplier Baru', 'class="btn btn-danger"');
                                         ?>
                                     </div>
                                 </div>
@@ -67,7 +67,7 @@
                                                 <div class="row">
                                                     <!-- <div class="col-1"></div> -->
                                                     <div class="col-6">
-                                                        <?php //echo anchor(site_url('Sys_unit_produk/create_unit/'.$uuid_unit_selected), 'Input Hasil / Produk Unit: ' . $nama_unit, 'class="btn btn-success"'); 
+                                                        <?php //echo anchor(site_url('Sys_unit_produk/create_unit/'.$uuid_unit_selected), 'Input Hasil / Produk Unit: ' . $nama_unit, 'class="btn btn-success"');
                                                         ?>
                                                     </div>
                                                 </div>
@@ -99,7 +99,7 @@
                                                                 <td style="text-align:left"><?php echo $list_data->nmr_kontak_supplier ?> </td>
                                                                 <td style="text-align:left"><?php echo $list_data->alamat_supplier ?> </td>
                                                                 <td style="text-align:center"></td>
-                                                                
+
                                                             </tr>
                                                         <?php
                                                         }
@@ -162,7 +162,7 @@
     }
 </style>
 
-<script src="<?php echo base_url();?>assets/offline-vendor/jquery/3.5.1/jquery.js"></script>
+
 <script src="<?php echo base_url();?>assets/offline-vendor/datatables/1.11.4/js/jquery.dataTables.min.js"></script>
 <script>
     $(document).ready(function() {

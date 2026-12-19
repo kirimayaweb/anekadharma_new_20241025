@@ -56,9 +56,9 @@
 
                         <form action="<?php echo $action; ?>" method="post">
                             <!-- <div class="form-group">
-                                <label for="varchar">Uuid Kas Kecil <?php //echo form_error('uuid_kas_kecil') 
+                                <label for="varchar">Uuid Kas Kecil <?php //echo form_error('uuid_kas_kecil')
                                                                     ?></label>
-                                <input type="text" class="form-control" name="uuid_kas_kecil" id="uuid_kas_kecil" placeholder="Uuid Kas Kecil" value="<?php //echo $uuid_kas_kecil; 
+                                <input type="text" class="form-control" name="uuid_kas_kecil" id="uuid_kas_kecil" placeholder="Uuid Kas Kecil" value="<?php //echo $uuid_kas_kecil;
                                                                                                                                                         ?>" />
                             </div> -->
                             <div class="form-group">
@@ -90,7 +90,7 @@
                                     </div>
                                     <div class="col-3">
                                         <label for="unit">Unit <?php echo form_error('unit') ?></label>
-                                        <!-- <textarea class="form-control" rows="3" name="unit" id="unit" placeholder="Unit"><?php //echo $unit; 
+                                        <!-- <textarea class="form-control" rows="3" name="unit" id="unit" placeholder="Unit"><?php //echo $unit;
                                                                                                                                 ?></textarea> -->
 
 
@@ -126,9 +126,9 @@
                                 </div>
                             </div>
                             <!-- <div class="form-group">
-                                <label for="unit">Unit <?php //echo form_error('unit') 
+                                <label for="unit">Unit <?php //echo form_error('unit')
                                                         ?></label>
-                                <textarea class="form-control" rows="3" name="unit" id="unit" placeholder="Unit"><?php //echo $unit; 
+                                <textarea class="form-control" rows="3" name="unit" id="unit" placeholder="Unit"><?php //echo $unit;
                                                                                                                     ?></textarea>
                             </div> -->
                             <div class="form-group">
@@ -149,27 +149,27 @@
                             </div>
 
                             <!-- <div class="form-group">
-                                <label for="double">Debet <?php //echo form_error('debet') 
+                                <label for="double">Debet <?php //echo form_error('debet')
                                                             ?></label>
-                                <input type="text" class="form-control" name="debet" id="debet" placeholder="Debet" value="<?php //echo $debet; 
+                                <input type="text" class="form-control" name="debet" id="debet" placeholder="Debet" value="<?php //echo $debet;
                                                                                                                             ?>" />
                             </div>
                             <div class="form-group">
-                                <label for="double">Kredit <?php //echo form_error('kredit') 
+                                <label for="double">Kredit <?php //echo form_error('kredit')
                                                             ?></label>
-                                <input type="text" class="form-control" name="kredit" id="kredit" placeholder="Kredit" value="<?php //echo $kredit; 
+                                <input type="text" class="form-control" name="kredit" id="kredit" placeholder="Kredit" value="<?php //echo $kredit;
                                                                                                                                 ?>" />
                             </div> -->
                             <!-- <div class="form-group">
-                                <label for="double">Saldo <?php //echo form_error('saldo') 
+                                <label for="double">Saldo <?php //echo form_error('saldo')
                                                             ?></label>
-                                <input type="text" class="form-control" name="saldo" id="saldo" placeholder="Saldo" value="<?php //echo $saldo; 
+                                <input type="text" class="form-control" name="saldo" id="saldo" placeholder="Saldo" value="<?php //echo $saldo;
                                                                                                                             ?>" />
                             </div>
                             <div class="form-group">
-                                <label for="int">Id Usr <?php //echo form_error('id_usr') 
+                                <label for="int">Id Usr <?php //echo form_error('id_usr')
                                                         ?></label>
-                                <input type="text" class="form-control" name="id_usr" id="id_usr" placeholder="Id Usr" value="<?php //echo $id_usr; 
+                                <input type="text" class="form-control" name="id_usr" id="id_usr" placeholder="Id Usr" value="<?php //echo $id_usr;
                                                                                                                                 ?>" />
                             </div> -->
                             <input type="hidden" name="id" value="<?php echo $id; ?>" />
@@ -250,21 +250,21 @@
                                                                     $result_pengajuan_by_uuid_spop = $this->Tbl_pembelian_pengajuan_bayar_model->get_by_uuid_spop($compare_uuid_spop);
 
                                                                     $TOTAL_Nominal_pengajuan = $this->Tbl_pembelian_pengajuan_bayar_model->get_sumNominal_by_uuid_spop($compare_uuid_spop)->total_pengajuan;
-                                                                  
+
                                                                     if ($result_pengajuan_by_uuid_spop) {
                                                                         $startx = 0;
                                                                         $total_nominal_pengajuan = 0;
                                                                         foreach ($result_pengajuan_by_uuid_spop as $list_data_pengajuan) {
-                                                                            
+
                                                                             $total_nominal_pengajuan = $total_nominal_pengajuan + $list_data_pengajuan->nominal_pengajuan;
                                                                         }
-                                                                      
+
                                                                         if ($TOTAL_Nominal_pengajuan < $Total_per_SPOP) {
-                                                                           
+
                                                                         }
                                                                     } else {
                                                                         echo anchor(site_url('tbl_pembelian/create_pembayaran/' . $compare_uuid_spop), '<i class="fa fa-pencil-square-o" aria-hidden="true">Pengajuan Pembayaran</i>', 'class="btn btn-warning btn-xs"');
-                                                                  
+
                                                                     }
 
                                                                     ?>
@@ -290,9 +290,9 @@
                                                                         $x_button_show = 1;
                                                                         $x_button = $x_button + 1;
 
-                                                                        
+
                                                                     } else {
-                                                                        
+
                                                                         echo date("d M Y", strtotime($list_data->tgl_po));
                                                                         // echo anchor(site_url('tbl_pembelian/update_per_id/' . $list_data->uuid_pembelian), '<i class="fa fa-pencil-square-o" aria-hidden="true">UBAH</i>', 'class="btn btn-warning btn-xs"');
 
@@ -305,7 +305,7 @@
 
 
                                                                 <td align="left"><?php echo $list_data->supplier_nama; ?></td>
-                                                               
+
                                                             <?php
                                                             } else {
                                                                 $Total_per_SPOP = 0;
@@ -461,7 +461,7 @@
                                                     <tr>
                                                         <th></th>
                                                         <th></th>
-                                                
+
                                                         <th></th>
                                                         <th></th>
                                                         <th></th>
@@ -479,7 +479,7 @@
                                                     <tr>
                                                         <th></th>
                                                         <th></th>
-                                                       
+
                                                         <th></th>
                                                         <th></th>
                                                         <th></th>
@@ -533,7 +533,7 @@
     }
 </style>
 
-<script src="<?php echo base_url();?>assets/offline-vendor/jquery/3.5.1/jquery.js"></script>
+
 <script src="<?php echo base_url();?>assets/offline-vendor/datatables/1.11.4/js/jquery.dataTables.min.js"></script>
 <script>
     $(document).ready(function() {

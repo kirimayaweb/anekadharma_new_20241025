@@ -63,15 +63,15 @@
                 <td><?php echo ++$start ?></td>
                 <td style="text-align:center" width="80px">
                   <?php
-                  // echo anchor(site_url('index.php/tbl_identitas_pengguna/read/'.$tbl_identitas_pengguna->id),'<i class="fa fa-eye"></i>',array('title'=>'detail','class'=>'btn btn-danger btn-sm')); 
-                  // echo '  '; 
+                  // echo anchor(site_url('index.php/tbl_identitas_pengguna/read/'.$tbl_identitas_pengguna->id),'<i class="fa fa-eye"></i>',array('title'=>'detail','class'=>'btn btn-danger btn-sm'));
+                  // echo '  ';
                   echo anchor(site_url('index.php/tbl_identitas_pengguna/update/' . $tbl_identitas_pengguna->id), '<i class="fa fa-pencil-square-o">Ubah Data</i>', array('title' => 'edit', 'class' => 'btn btn-danger btn-sm'));
-                  // echo '  '; 
-                  // echo anchor(site_url('index.php/tbl_identitas_pengguna/delete/'.$tbl_identitas_pengguna->id),'<i class="fa fa-trash-o"></i>','title="delete" class="btn btn-danger btn-sm" onclick="javasciprt: return confirm(\'Are You Sure ?\')"'); 
+                  // echo '  ';
+                  // echo anchor(site_url('index.php/tbl_identitas_pengguna/delete/'.$tbl_identitas_pengguna->id),'<i class="fa fa-trash-o"></i>','title="delete" class="btn btn-danger btn-sm" onclick="javasciprt: return confirm(\'Are You Sure ?\')"');
                   ?>
                 </td>
                 <td><?php tampil($tbl_identitas_pengguna->nik) ?></td>
-                <!--<td><?php //echo $tbl_identitas_pengguna->idpedagang 
+                <!--<td><?php //echo $tbl_identitas_pengguna->idpedagang
                         ?></td>-->
                 <td><?php tampil(stripslashes($tbl_identitas_pengguna->nama)) ?></td>
                 <td><?php tampil($tbl_identitas_pengguna->alamat) ?></td>
@@ -95,13 +95,13 @@
         </table>
 
 
-        <script src="<?php echo base_url('assets/js/jquery-1.11.2.min.js') ?>"></script>
+        
         <script src="<?php echo base_url('assets/datatables/jquery.dataTables.js') ?>"></script>
         <script src="<?php echo base_url('assets/datatables/dataTables.bootstrap.js') ?>"></script>
 
 
-        <!-- ORI	
-        <script src="https://code.jquery.com/jquery-3.3.1.js"></script>
+        <!-- ORI
+
         <script src="https://cdn.datatables.net/1.10.19/js/jquery.dataTables.min.js"></script>
         <script src="https://cdn.datatables.net/1.10.19/js/dataTables.bootstrap.min.js"></script>
 -->

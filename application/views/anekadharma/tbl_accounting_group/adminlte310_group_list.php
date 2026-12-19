@@ -71,27 +71,27 @@
                             <thead>
                                 <tr>
                                     <th style="text-align:center" width="10px">No</th>
-                                   
+
                                     <th>Group Laporan</th>
                                     <th>Status</th>
                                     <th>Keterangan</th>
-                                    
+
                                 </tr>
                             </thead>
                             <tbody>
                                 <?php
                            $start=0;
                                 foreach ($data_group as $list_data) {
-                                    
+
                                         ?>
-                                        
+
                                     <tr>
-                                        
+
                                         <td align="left"><?php echo ++$start ?></td>
                                         <td align="left"><?php echo $list_data->nama_group; ?></td>
                                         <td align="left"><?php echo $list_data->status; ?></td>
                                         <td align="left"><?php echo $list_data->keterangan; ?></td>
-                                        
+
                                     </tr>
                                 <?php
                                 }
@@ -99,7 +99,7 @@
 
                             </tbody>
 
-                           
+
                         </table>
                     </div>
                     <!-- /.card-body -->
@@ -117,7 +117,7 @@
     }
 </style>
 
-<script src="<?php echo base_url();?>assets/offline-vendor/jquery/3.5.1/jquery.js"></script>
+
 <script src="<?php echo base_url();?>assets/offline-vendor/datatables/1.11.4/js/jquery.dataTables.min.js"></script>
 <script>
     $(document).ready(function() {

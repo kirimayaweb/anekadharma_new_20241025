@@ -83,7 +83,7 @@
                                 <label for="datetime">Tgl Po <?php echo form_error('tgl_po') ?></label>
                                 <div class="col-3">
                                     <!-- <div class="input-group date" id="tgl_po" name="tgl_po" data-target-input="nearest">
-                                        <input type="text" class="form-control" rows="3" name="tgl_po" id="tgl_po" placeholder="tgl_po" value="<?php //echo $date_po_X; 
+                                        <input type="text" class="form-control" rows="3" name="tgl_po" id="tgl_po" placeholder="tgl_po" value="<?php //echo $date_po_X;
                                                                                                                                                 ?>" >
                                     </div> -->
 
@@ -106,7 +106,7 @@
                                     <div class="col-3">
                                         <label for="supplier_nama">Nama Supplier <?php echo form_error('supplier_nama') ?></label>
 
-                                        <!-- <input type="text" class="form-control" rows="3" name="Supplier" id="Supplier" placeholder="Supplier" value="<?php //echo $supplier_nama; 
+                                        <!-- <input type="text" class="form-control" rows="3" name="Supplier" id="Supplier" placeholder="Supplier" value="<?php //echo $supplier_nama;
                                                                                                                                                             ?>" disabled> -->
 
 
@@ -183,9 +183,9 @@
                                     </div>
 
                                     <div class="col-4">
-                                        <!-- <label for="int">Nomor bpb <?php //echo form_error('nmrbpb') 
+                                        <!-- <label for="int">Nomor bpb <?php //echo form_error('nmrbpb')
                                                                         ?></label>
-                                        <input type="text" class="form-control" name="nmrbpb" id="nmrbpb" placeholder="Nmrbpb" value="<?php //echo $nmrbpb; 
+                                        <input type="text" class="form-control" name="nmrbpb" id="nmrbpb" placeholder="Nmrbpb" value="<?php //echo $nmrbpb;
                                                                                                                                         ?>" /> -->
                                     </div>
 
@@ -207,9 +207,9 @@
                             </div>
 
 
-                            <!-- <button type="submit" onclick="myFunction()" class="btn btn-primary"><?php //echo $button; 
+                            <!-- <button type="submit" onclick="myFunction()" class="btn btn-primary"><?php //echo $button;
                                                                                                         ?></button> -->
-                            <!-- <button type="submit" onclick="confirmCancel()" class="btn btn-primary"><?php //echo $button; 
+                            <!-- <button type="submit" onclick="confirmCancel()" class="btn btn-primary"><?php //echo $button;
                                                                                                             ?></button> -->
 
                             <!-- <a href="edit.php?id=1" onclick="return  confirm('do you want to delete Y/N')">Edit </a> -->
@@ -266,7 +266,7 @@
                                     // let value = inputField.value;
                                     // alert("Input SPOP: " + input_spop);
 
-                                    // var numbers = <?php //echo $get_awal 
+                                    // var numbers = <?php //echo $get_awal
                                                         ?>;
 
                                     if (input_spop != input_spop_proses) {
@@ -434,7 +434,7 @@
                                                     ?>
 
                                                         <button type="button" class="btn btn-warning btn-xs" data-toggle="modal" data-target="#modal-xl-input-barang_<?php echo $list_data->id ?>" onclick="setTimeout(function(){ if (window.initSelect2BarangSearch) { window.initSelect2BarangSearch('#modal-xl-input-barang_<?php echo $list_data->id ?>'); } }, 300);">
-                                                            UBAH <?php //echo $list_data->id 
+                                                            UBAH <?php //echo $list_data->id
                                                                     ?>
                                                         </button>
 
@@ -471,7 +471,7 @@
                                                 <td align="left"><?php echo $list_data->uraian; ?></td>
                                                 <td align="center">
                                                     <?php
-                                                    // echo nominal($list_data->jumlah);                                                         
+                                                    // echo nominal($list_data->jumlah);
                                                     echo number_format($list_data->jumlah, 0, ',', '.');
                                                     $jumlah_barang = $jumlah_barang + $list_data->jumlah;
 
@@ -481,7 +481,7 @@
 
                                                 <td align="right">
                                                     <?php
-                                                    // echo nominal($list_data->harga_satuan); 
+                                                    // echo nominal($list_data->harga_satuan);
                                                     echo number_format($list_data->harga_satuan, 2, ',', '.');
                                                     ?>
                                                 </td>
@@ -519,7 +519,7 @@
                                             <th style="text-align:left"></th>
                                             <th style="text-align:right">TOTAL</th>
                                             <th style="text-align:center"><?php
-                                                                            // echo $jumlah_barang; 
+                                                                            // echo $jumlah_barang;
                                                                             echo number_format($jumlah_barang, 0, ',', '.');
                                                                             ?></th>
                                             <th style="text-align:center">
@@ -528,7 +528,7 @@
                                             <th style="text-align:right"></th>
                                             <th style="text-align:right">
                                                 <?php
-                                                // echo $Total_per_SPOP; 
+                                                // echo $Total_per_SPOP;
                                                 echo number_format($Total_per_SPOP, 2, ',', '.');
                                                 ?>
                                             </th>
@@ -727,7 +727,7 @@ foreach ($data_ALL_per_SPOP as $list_data) {
 
                             <div class="row">
                                 <div class="col-4">
-                                    <label for="jumlah">Jumlah <?php //echo form_error('nmrpesan') 
+                                    <label for="jumlah">Jumlah <?php //echo form_error('nmrpesan')
                                                                 ?></label>
                                     <!-- <input type="text" class="form-control" rows="3" name="jumlah" id="jumlah" placeholder="Jumlah" required> -->
                                     <?php
@@ -879,7 +879,7 @@ foreach ($data_ALL_per_SPOP as $list_data) {
 
                         <div class="row">
                             <div class="col-4">
-                                <label for="jumlah">Jumlah <?php //echo form_error('nmrpesan') 
+                                <label for="jumlah">Jumlah <?php //echo form_error('nmrpesan')
                                                             ?></label>
                                 <!-- <input type="text" class="form-control" rows="3" name="jumlah" id="jumlah" placeholder="Jumlah" required> -->
                                 <input type="text" name="jumlah" id="jumlah" placeholder="Jumlah" class="form-control" required>
@@ -971,7 +971,7 @@ foreach ($data_ALL_per_SPOP as $list_data) {
 
 
 
-<script src="<?php echo base_url();?>assets/offline-vendor/jquery/3.5.1/jquery.js"></script>
+
 <script src="<?php echo base_url() ?>assets/AdminLTE310/plugins/select2/js/select2.full.js"></script>
 <script src="<?php echo base_url();?>assets/offline-vendor/datatables/1.11.4/js/jquery.dataTables.min.js"></script>
 <script>

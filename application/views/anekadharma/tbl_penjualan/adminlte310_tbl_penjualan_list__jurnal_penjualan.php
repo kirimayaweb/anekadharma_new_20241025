@@ -555,7 +555,7 @@
 
 
         <?php
-        // echo $date_awal; 
+        // echo $date_awal;
         // echo "<br/>";
 
         $Get_month_from_date = isset($month_selected) ? $month_selected : date("m");
@@ -580,7 +580,7 @@
         // echo "<br/>";
 
 
-        // echo $date_akhir; 
+        // echo $date_akhir;
         // echo "<br/>";
 
         if (date("Y", strtotime($date_akhir)) < 2020) {
@@ -944,7 +944,7 @@
                                                 <?php
                                                 echo "<font color='black'><strong>" . number_format($list_data->debet, 2, ',', '.') . "</strong></font>";
                                                 $TOTAL_debet_11301 = $TOTAL_debet_11301+$list_data->debet;
-                
+
                                                 ?>
                                             </td>
 
@@ -957,7 +957,7 @@
                                                 echo "<font color='black'><strong>" . number_format($GET_DATA_41101_kredit, 2, ',', '.') . "</strong></font>";
 
                                                 $TOTAL_kredit_41101 = $TOTAL_kredit_41101+$GET_DATA_41101_kredit;
-                                                
+
 
                                                 ?>
 
@@ -985,7 +985,7 @@
                                     <?php
 
 
-                                    
+
 
 
                                     }
@@ -1309,7 +1309,7 @@
 
 
 
-<script src="<?php echo base_url();?>assets/offline-vendor/jquery/3.5.1/jquery.js"></script>
+
 <script src="<?php echo base_url();?>assets/offline-vendor/datatables/1.11.4/js/jquery.dataTables.min.js"></script>
 <script>
     $(document).ready(function() {

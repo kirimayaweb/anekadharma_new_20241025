@@ -50,7 +50,7 @@
                                     <th>No</th>
                                     <th>Tingkat</th>
                                     <th>Nama Cover</th>
-                                    
+
                                     <!-- <th>Mapel</th>
                                     <th>Kelas</th>
                                     <th>Tahun</th>
@@ -72,7 +72,7 @@
                                         <td width="10px"><?php echo ++$start ?></td>
                                         <td><?php echo $sys_cover->tingkat ?></td>
                                         <td><?php echo $sys_cover->nama_cover ?></td>
-                                        
+
                                         <!-- <td><?php //echo $sys_cover->mapel ?></td>
                                         <td><?php //echo $sys_cover->kelas ?></td>
                                         <td><?php //echo $sys_cover->tahun ?></td>
@@ -116,7 +116,7 @@
     }
 </style>
 
-<script src="https://code.jquery.com/jquery-3.5.1.js"></script>
+
 <script src="https://cdn.datatables.net/1.11.4/js/jquery.dataTables.min.js"></script>
 <script>
     $(document).ready(function() {
