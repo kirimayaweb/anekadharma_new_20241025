@@ -44,9 +44,14 @@ class Dashboard extends CI_Controller
             $status_laporan = "laporan";
         }
 
-
         $start = 0;
 
+        $this->load->helper(array('dashboard', 'jurnal_kas_list'));
+        $Tbl_BULAN_labarugi_data = dashboard_laba_rugi_bulan_list($this);
+        $Tbl_BULAN_neraca_data = dashboard_neraca_bulan_list($this);
+        $Data_group_by_month_Jurnal_kas = dashboard_filter_jurnal_kas_bulan_rows(
+            dashboard_jurnal_kas_bulan_list($this)
+        );
 
         $data = array(
             // 'button' => 'Refresh Tahun dan Semester',
@@ -60,7 +65,7 @@ class Dashboard extends CI_Controller
 
 
             // Laba-rugi
-            'Tbl_BULAN_labarugi_data' => array(),
+            'Tbl_BULAN_labarugi_data' => $Tbl_BULAN_labarugi_data,
             'start' => $start,
             'status_laporan' => $status_laporan,
             'action_input_labarugi_baru' => site_url('Tbl_laba_rugi/labarugi_form_input/'),
@@ -71,12 +76,12 @@ class Dashboard extends CI_Controller
 
 
             // NERACA
-            'Tbl_BULAN_neraca_data' => array(),
+            'Tbl_BULAN_neraca_data' => $Tbl_BULAN_neraca_data,
             'action_input_neraca_baru' => site_url('Tbl_neraca_data/neraca_form_input/'),
             'action_input_neraca_baru_bulanan' => site_url('Tbl_neraca_data/neraca_form_input_bulanan/'),
 
             // JURNAL KAS
-            'Data_group_by_month_Jurnal_kas' => array(),
+            'Data_group_by_month_Jurnal_kas' => $Data_group_by_month_Jurnal_kas,
 
 
         );
@@ -480,7 +485,7 @@ class Dashboard extends CI_Controller
     public function join_cetak_finishing_gudang() //TRY auto realtime data update on single table auto refresh data
     {
         $query = $this->db->query("SELECT trans_cetak.*, trans_finishing.date_pesan_finishing,trans_gudang.date_pesan_gudang
-    FROM trans_cetak 
+    FROM trans_cetak
     JOIN trans_finishing ON trans_cetak.uuid_trans_cetak=trans_finishing.uuid_trans_cetak
     JOIN trans_gudang ON trans_cetak.uuid_trans_cetak=trans_gudang.uuid_trans_cetak
     ");

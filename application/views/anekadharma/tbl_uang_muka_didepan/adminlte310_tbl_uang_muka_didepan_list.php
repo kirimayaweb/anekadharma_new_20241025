@@ -103,7 +103,7 @@
                                                         ?>
                                                             <tr>
                                                                 <td width="80px"><?php echo ++$start ?></td>
-                                                                <!-- <td><?php //echo $tbl_uang_muka_didepan->uuid_uang_muka_didepan 
+                                                                <!-- <td><?php //echo $tbl_uang_muka_didepan->uuid_uang_muka_didepan
                                                                             ?></td> -->
                                                                 <td><?php echo date("d-m-Y", strtotime($tbl_uang_muka_didepan->tgl_transaksi)); ?></td>
 
@@ -118,13 +118,13 @@
                                                                 </td>
 
 
-                                                                <!-- <td><?php //echo $tbl_uang_muka_didepan->kode 
+                                                                <!-- <td><?php //echo $tbl_uang_muka_didepan->kode
                                                                             ?></td> -->
                                                                 <td><?php echo $tbl_uang_muka_didepan->dari ?></td>
                                                                 <td><?php echo $tbl_uang_muka_didepan->uraian ?></td>
                                                                 <td style="text-align:right">
-                                                                    <?php 
-                                                                    echo nominal($tbl_uang_muka_didepan->nominal); 
+                                                                    <?php
+                                                                    echo nominal($tbl_uang_muka_didepan->nominal);
                                                                     $TotalNominal=$TotalNominal+$tbl_uang_muka_didepan->nominal;
                                                                     ?></td>
                                                                 <td><?php echo $tbl_uang_muka_didepan->bank ?></td>
@@ -197,15 +197,38 @@
     }
 </style>
 
-<script src="<?php echo base_url();?>assets/offline-vendor/jquery/3.5.1/jquery.js"></script>
+
 <script src="<?php echo base_url();?>assets/offline-vendor/datatables/1.11.4/js/jquery.dataTables.min.js"></script>
 <script>
-    $(document).ready(function() {
-        $('#example').DataTable({
-            "scrollY": 300,
-            "scrollX": true
+    (function initUangMukaDataTable() {
+        if (!window.jQuery || !jQuery.fn || !jQuery.fn.DataTable) {
+            window.addEventListener('load', initUangMukaDataTable, { once: true });
+            return;
+        }
+        var $table = jQuery('#example');
+        if (!$table.length) return;
+        if (jQuery.fn.DataTable.isDataTable($table)) {
+            try { $table.DataTable().columns.adjust(); } catch (e) {}
+            return;
+        }
+        $table.DataTable({
+            deferRender: true,
+            scrollY: 300,
+            scrollX: true,
+            scrollCollapse: true,
+            pageLength: 25,
+            lengthMenu: [[10, 25, 50, 100, -1], [10, 25, 50, 100, 'Semua']],
+            language: {
+                search: 'Cari:',
+                lengthMenu: 'Tampilkan _MENU_ data',
+                info: 'Menampilkan _START_ sampai _END_ dari _TOTAL_ data',
+                infoEmpty: 'Tidak ada data',
+                zeroRecords: 'Data tidak ditemukan',
+                emptyTable: 'Tidak ada data',
+                paginate: { first: 'Pertama', last: 'Terakhir', next: 'Selanjutnya', previous: 'Sebelumnya' }
+            }
         });
-    });
+    })();
 </script>
 <script>
     $(document).ready(function() {

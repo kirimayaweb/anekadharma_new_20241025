@@ -64,10 +64,10 @@
 
 
                             <div class="form-group">
-            <label for="varchar"> Kode <?php echo form_error(' kode') ?></label>
-            <input type="text" class="form-control" name=" kode" id=" kode" placeholder=" Kode" value="<?php echo $ kode; ?>" />
+            <label for="varchar"> Kode <?php echo form_error('kode') ?></label>
+            <input type="text" class="form-control" name="kode" id="kode" placeholder="Kode" value="<?php echo $kode; ?>" />
         </div>
-	    
+
 
 
                             <input type="hidden" name="id" value="<?php echo $id; ?>" />
@@ -91,7 +91,7 @@
     }
 </style>
 
-<script src="<?php echo base_url();?>assets/offline-vendor/jquery/3.5.1/jquery.js"></script>
+
 <script src="<?php echo base_url();?>assets/offline-vendor/datatables/1.11.4/js/jquery.dataTables.min.js"></script>
 <script>
     $(document).ready(function() {

@@ -776,5 +776,39 @@
     if (document.readyState !== 'complete') {
         window.addEventListener('load', bootLapJurnalKas);
     }
+
+    window.setTimeout(function() {
+        if (!window.jQuery || !jQuery.fn || !jQuery.fn.DataTable) return;
+        var $table = jQuery('#lapJurnalKasMainTable');
+        if (!$table.length) return;
+        if (jQuery.fn.DataTable.isDataTable($table)) {
+            try { $table.DataTable().columns.adjust(); } catch (e) {}
+            return;
+        }
+        jQuery('#lapJurnalKasMainTable').DataTable({
+            deferRender: true,
+            paging: true,
+            pageLength: 10,
+            lengthMenu: [[10, 25, 50, 100, 500], [10, 25, 50, 100, 500]],
+            searching: true,
+            ordering: true,
+            order: [[0, 'asc']],
+            autoWidth: true,
+            scrollX: true,
+            scrollY: 'calc(100vh - 320px)',
+            scrollCollapse: true,
+            info: true,
+            dom: 'lfrtip',
+            language: {
+                lengthMenu: 'Tampilkan _MENU_ record',
+                search: 'Cari:',
+                info: 'Menampilkan _START_ sampai _END_ dari _TOTAL_ record',
+                infoEmpty: 'Menampilkan 0 sampai 0 dari 0 record',
+                zeroRecords: 'Tidak ada data yang cocok',
+                emptyTable: 'Tidak ada data',
+                paginate: { first: 'Awal', last: 'Akhir', next: 'Next', previous: 'Prev' }
+            }
+        });
+    }, 150);
 })();
 </script>

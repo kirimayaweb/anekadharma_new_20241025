@@ -527,7 +527,7 @@ scratch. This page gets rid of all links and provides the needed markup only.
       }
     }
   </style>
-  <script src="<?php echo base_url();?>assets/offline-vendor/jquery/3.5.1/jquery.js"></script>
+
   <script src="<?php echo base_url();?>assets/js/anekadharma-mobile-menu.js"></script>
   <link rel="stylesheet" href="<?php echo base_url();?>assets/css/anekadharma-mobile-camera-overlay.css">
   <script src="<?php echo base_url();?>assets/js/anekadharma-mobile-camera-overlay.js"></script>
@@ -773,6 +773,7 @@ scratch. This page gets rid of all links and provides the needed markup only.
 
 
   <!-- jQuery -->
+  <script src="<?php echo base_url();?>assets/offline-vendor/jquery/3.5.1/jquery.min.js"></script>
   <!-- JAQUERY CHAIN COMBOBOX -->
   <!-- END OF JAQUERY CHAIN COMBOBOX -->
 
@@ -1005,6 +1006,60 @@ scratch. This page gets rid of all links and provides the needed markup only.
       margin: 0 auto;
     }
   </style>
+
+  <script>
+    (function($) {
+      if (!$ || !$.fn || !$.fn.DataTable) {
+        return;
+      }
+
+      function initializeServerRenderedTables() {
+        $('section.content table[id]').each(function() {
+          var $table = $(this);
+          if ($table.is('[data-skip-layout-datatable="true"]')
+            || $table.closest('.dataTables_wrapper').length
+            || $table.find('tbody tr').length === 0) {
+            return;
+          }
+          if ($.fn.DataTable.isDataTable(this)) {
+            try {
+              $.fn.DataTable.Api(this).columns.adjust();
+            } catch (e) {}
+            return;
+          }
+
+          $table.DataTable({
+            deferRender: true,
+            autoWidth: false,
+            scrollX: true,
+            pageLength: 25,
+            lengthMenu: [[10, 25, 50, 100, -1], [10, 25, 50, 100, 'Semua']],
+            language: {
+              search: 'Cari:',
+              lengthMenu: 'Tampilkan _MENU_ data',
+              info: 'Menampilkan _START_ sampai _END_ dari _TOTAL_ data',
+              infoEmpty: 'Tidak ada data',
+              zeroRecords: 'Data tidak ditemukan',
+              emptyTable: 'Tidak ada data',
+              paginate: {
+                first: 'Pertama',
+                last: 'Terakhir',
+                next: 'Selanjutnya',
+                previous: 'Sebelumnya'
+              }
+            }
+          });
+        });
+      }
+
+      $(document).ready(function() {
+        window.setTimeout(initializeServerRenderedTables, 100);
+      });
+      $(window).on('load.anekadharmaDataTableFallback', function() {
+        window.setTimeout(initializeServerRenderedTables, 100);
+      });
+    })(window.jQuery);
+  </script>
 
   <script>
     function initializeFixedColumnsIfTableExists(table, options) {

@@ -485,27 +485,27 @@
                                 $this->session->userdata('id_user_level') == 3 //manager
                                 or
                                 // $this->session->userdata('id_user_level') == 4 //produksi
-                                // or 
+                                // or
                                 $this->session->userdata('id_user_level') == 444 //pembelian
                                 or
                                 // $this->session->userdata('id_user_level') == 5 //gudang
-                                // or 
+                                // or
                                 // $this->session->userdata('id_user_level') == 555 //penjualan
-                                // or 
+                                // or
                                 // $this->session->userdata('id_user_level') == 6 //user
-                                // or 
+                                // or
                                 // $this->session->userdata('id_user_level') == 7 //kasir
-                                // or 
+                                // or
                                 // $this->session->userdata('id_user_level') == 8 //.........
-                                // or 
+                                // or
                                 $this->session->userdata('id_user_level') == 9 //accounting
                                 or
                                 $this->session->userdata('id_user_level') == 99 //administrator
                                 or
                                 // $this->session->userdata('id_user_level') == 777 ////accounting
-                                // or 
+                                // or
                                 // $this->session->userdata('id_user_level') == 888 //kabagkeuangan
-                                // or 
+                                // or
                                 $this->session->userdata('id_user_level') == 999 //direktur
                             ) {
 
@@ -597,27 +597,27 @@
                                 $this->session->userdata('id_user_level') == 3 //manager
                                 or
                                 // $this->session->userdata('id_user_level') == 4 //produksi
-                                // or 
+                                // or
                                 // $this->session->userdata('id_user_level') == 444 //pembelian
-                                // or 
+                                // or
                                 // // $this->session->userdata('id_user_level') == 5 //gudang
-                                // or 
+                                // or
                                 $this->session->userdata('id_user_level') == 555 //penjualan
                                 or
                                 // $this->session->userdata('id_user_level') == 6 //user
-                                // or 
+                                // or
                                 // $this->session->userdata('id_user_level') == 7 //kasir
-                                // or 
+                                // or
                                 // $this->session->userdata('id_user_level') == 8 //.........
-                                // or 
+                                // or
                                 $this->session->userdata('id_user_level') == 9 //accounting
                                 or
                                 $this->session->userdata('id_user_level') == 99 //administrator
                                 or
                                 // $this->session->userdata('id_user_level') == 777 ////accounting
-                                // or 
+                                // or
                                 // $this->session->userdata('id_user_level') == 888 //kabagkeuangan
-                                // or 
+                                // or
                                 $this->session->userdata('id_user_level') == 999 //direktur
                             ) {
 
@@ -790,19 +790,19 @@
                                 $this->session->userdata('id_user_level') == 3 //manager
                                 or
                                 // $this->session->userdata('id_user_level') == 4 //produksi
-                                // or 
+                                // or
                                 // $this->session->userdata('id_user_level') == 444 //pembelian
-                                // or 
+                                // or
                                 // // $this->session->userdata('id_user_level') == 5 //gudang
-                                // or 
+                                // or
                                 // $this->session->userdata('id_user_level') == 555 //penjualan
-                                // or 
+                                // or
                                 // $this->session->userdata('id_user_level') == 6 //user
-                                // or 
+                                // or
                                 // $this->session->userdata('id_user_level') == 7 //kasir
-                                // or 
+                                // or
                                 // $this->session->userdata('id_user_level') == 8 //.........
-                                // or 
+                                // or
                                 $this->session->userdata('id_user_level') == 9 //accounting
                                 or
                                 $this->session->userdata('id_user_level') == 99 //administrator
@@ -915,19 +915,19 @@
                                 $this->session->userdata('id_user_level') == 3 //manager
                                 or
                                 // $this->session->userdata('id_user_level') == 4 //produksi
-                                // or 
+                                // or
                                 // $this->session->userdata('id_user_level') == 444 //pembelian
-                                // or 
+                                // or
                                 // // $this->session->userdata('id_user_level') == 5 //gudang
-                                // or 
+                                // or
                                 // $this->session->userdata('id_user_level') == 555 //penjualan
-                                // or 
+                                // or
                                 // $this->session->userdata('id_user_level') == 6 //user
-                                // or 
+                                // or
                                 // $this->session->userdata('id_user_level') == 7 //kasir
-                                // or 
+                                // or
                                 // $this->session->userdata('id_user_level') == 8 //.........
-                                // or 
+                                // or
                                 $this->session->userdata('id_user_level') == 9 //accounting
                                 or
                                 $this->session->userdata('id_user_level') == 99 //administrator
@@ -1039,19 +1039,19 @@
                                 $this->session->userdata('id_user_level') == 3 //manager
                                 or
                                 // $this->session->userdata('id_user_level') == 4 //produksi
-                                // or 
+                                // or
                                 // $this->session->userdata('id_user_level') == 444 //pembelian
-                                // or 
+                                // or
                                 // // $this->session->userdata('id_user_level') == 5 //gudang
-                                // or 
+                                // or
                                 // $this->session->userdata('id_user_level') == 555 //penjualan
-                                // or 
+                                // or
                                 $this->session->userdata('id_user_level') == 6 //user
                                 or
                                 // $this->session->userdata('id_user_level') == 7 //kasir
-                                // or 
+                                // or
                                 // $this->session->userdata('id_user_level') == 8 //.........
-                                // or 
+                                // or
                                 $this->session->userdata('id_user_level') == 9 //accounting
                                 or
                                 $this->session->userdata('id_user_level') == 99 //administrator
@@ -1116,8 +1116,37 @@
                                 <div class="row">
 
                                     <?php
-                                        echo '<div class="col-lg-6 col-xs-12" id="dashboard-lazy-labarugi"><div class="card"><div class="card-body text-center">Memuat laporan laba-rugi...</div></div></div>';
-                                        echo '<div class="col-lg-6 col-xs-12" id="dashboard-lazy-neraca"><div class="card"><div class="card-body text-center">Memuat laporan neraca...</div></div></div>';
+                                    $this->load->view('anekadharma/dashboard/partials/laporan_bulan_datatable', array(
+                                        'table_id' => 'example_labarugi',
+                                        'card_title' => 'LABA-RUGI BULANAN',
+                                        'card_icon' => 'fa-chart-line',
+                                        'theme_class' => 'dashboard-dt-theme-green',
+                                        'rows' => $Tbl_BULAN_labarugi_data,
+                                        'can_edit' => !empty($can_edit_laporan_dashboard),
+                                        'can_publish' => !empty($can_edit_laporan_dashboard),
+                                        'report_type' => 'laba_rugi',
+                                        'publish_ajax_url' => site_url('Dashboard/ajax_laporan_publish_toggle'),
+                                        'update_label' => 'Update',
+                                        'cetak_label' => 'Cetak',
+                                        'col_class' => 'col-lg-6 col-xs-12',
+                                        'yellow_border' => true,
+                                    ));
+
+                                    $this->load->view('anekadharma/dashboard/partials/laporan_bulan_datatable', array(
+                                        'table_id' => 'example_neraca',
+                                        'card_title' => 'NERACA BULANAN',
+                                        'card_icon' => 'fa-balance-scale',
+                                        'theme_class' => 'dashboard-dt-theme-purple',
+                                        'rows' => $Tbl_BULAN_neraca_data,
+                                        'can_edit' => !empty($can_edit_laporan_dashboard),
+                                        'can_publish' => !empty($can_edit_laporan_dashboard),
+                                        'report_type' => 'neraca',
+                                        'publish_ajax_url' => site_url('Dashboard/ajax_laporan_publish_toggle'),
+                                        'update_label' => 'Update',
+                                        'cetak_label' => 'Cetak',
+                                        'col_class' => 'col-lg-6 col-xs-12',
+                                        'yellow_border' => true,
+                                    ));
                                     ?>
 
                                 </div>
@@ -1126,7 +1155,17 @@
                                 <div class="row">
 
                                     <?php
-                                    echo '<div class="col-lg-10 offset-lg-1 col-xs-12" id="dashboard-lazy-jurnal-kas"><div class="card"><div class="card-body text-center">Memuat jurnal kas...</div></div></div>';
+                                    $this->load->view('anekadharma/dashboard/partials/laporan_bulan_datatable', array(
+                                        'table_id' => 'example_jurnal_kas',
+                                        'card_title' => 'JURNAL KAS',
+                                        'card_icon' => 'fa-cash-register',
+                                        'theme_class' => 'dashboard-dt-theme-blue',
+                                        'rows' => $Data_group_by_month_Jurnal_kas,
+                                        'can_edit' => !empty($can_edit_jurnal_kas_dashboard),
+                                        'update_label' => 'Update',
+                                        'cetak_label' => 'Cetak',
+                                        'col_class' => 'col-lg-10 offset-lg-1 col-xs-12',
+                                    ));
                                     ?>
 
                                 </div>
@@ -1287,37 +1326,7 @@
     }
 
     $(document).ready(function() {
-        function loadDashboardLazySection(type, targetSelector) {
-            $.ajax({
-                url: <?php echo json_encode(site_url('Dashboard/ajax_dashboard_laporan')); ?>,
-                type: 'GET',
-                dataType: 'html',
-                data: { type: type },
-                timeout: 30000
-            }).done(function(html) {
-                $(targetSelector).replaceWith(html);
-                if ($.fn.DataTable) {
-                    var tableId = type === 'laba_rugi' ? '#example_labarugi'
-                        : type === 'neraca' ? '#example_neraca'
-                        : '#example_jurnal_kas';
-                    initDashboardLaporanDt(tableId);
-                }
-            }).fail(function() {
-                $(targetSelector).find('.card-body').text('Data belum dapat dimuat. Klik refresh atau muat ulang halaman.');
-            });
-        }
-
-        // Mulai muat data segera setelah DOM/$(document).ready siap, dengan jeda
-        // kecil agar HTML, CSS, dan Chart dapat dirender dulu di perangkat mobile.
-        window.setTimeout(function() {
-            loadDashboardLazySection('laba_rugi', '#dashboard-lazy-labarugi');
-        }, 100);
-        window.setTimeout(function() {
-            loadDashboardLazySection('neraca', '#dashboard-lazy-neraca');
-        }, 300);
-        window.setTimeout(function() {
-            loadDashboardLazySection('jurnal_kas', '#dashboard-lazy-jurnal-kas');
-        }, 500);
+        initDashboardLaporanDt('.dashboard-laporan-dt');
 
         $(document).on('click', '.dashboard-dt-btn-publish, .dashboard-dt-btn-cancel-publish', function(e) {
             e.preventDefault();
