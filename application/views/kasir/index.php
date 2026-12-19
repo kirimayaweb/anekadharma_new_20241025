@@ -116,6 +116,8 @@
         @media(max-width:<?php echo mobile_view_max_width(); ?>){.cart{overflow-x:auto}.item{min-width:476px;grid-template-columns:minmax(100px,1.3fr) 36px 60px 90px 110px 55px;align-items:end;gap:5px}.itemmeta{display:none}.item-name-button .itemname{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.item-actions{display:block}.reference-list-button{padding:5px 4px;font-size:10px}}
         @media(max-width:380px){.brand small{font-size:9px}.brand{font-size:14px}.brandmark{width:35px;height:35px}.navright a{padding:7px 9px}.paygrid{gap:8px}}
     </style>
+    <link rel="stylesheet" href="<?php echo base_url();?>assets/css/anekadharma-mobile-camera-overlay.css">
+    <script src="<?php echo base_url();?>assets/js/anekadharma-mobile-camera-overlay.js"></script>
 </head>
 <body>
     <header class="topbar">

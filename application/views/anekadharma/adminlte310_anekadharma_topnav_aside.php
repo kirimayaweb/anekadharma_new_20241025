@@ -529,6 +529,8 @@ scratch. This page gets rid of all links and provides the needed markup only.
   </style>
   <script src="<?php echo base_url();?>assets/offline-vendor/jquery/3.5.1/jquery.js"></script>
   <script src="<?php echo base_url();?>assets/js/anekadharma-mobile-menu.js"></script>
+  <link rel="stylesheet" href="<?php echo base_url();?>assets/css/anekadharma-mobile-camera-overlay.css">
+  <script src="<?php echo base_url();?>assets/js/anekadharma-mobile-camera-overlay.js"></script>
 </head>
 
 
