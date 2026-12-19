@@ -73,14 +73,6 @@ class Anekadharmamasuk extends CI_Controller
             $elapsed = min($elapsed, $client_elapsed);
         }
 
-        if (!login_is_local_host() && $elapsed < 5) {
-            login_access_apply_block($device_token, 'Pengisian login terlalu cepat: kurang dari 5 detik');
-            login_access_log('login_attempt', $email, $password, 'device_too_fast', 'Pengisian login kurang dari 5 detik', $elapsed);
-            $this->session->set_flashdata('status_login', 'Aktivitas berbahaya terdeteksi. Login dan lupa password dinonaktifkan selama 24 jam.');
-            redirect('Anekadharmamasuk');
-            return;
-        }
-
         if (strlen($email) > 50 || strlen($password) > 50) {
             login_access_log('login_attempt', '', '', 'dangerous_long_input', 'Username atau password lebih dari 50 karakter', $elapsed);
             redirect('Anekadharmamasuk');
@@ -432,16 +424,6 @@ class Anekadharmamasuk extends CI_Controller
 
         if (login_is_local_host()) {
             return true;
-        }
-
-        if (!login_origin_is_valid()) {
-            login_csrf_rotate();
-            $this->session->set_flashdata(
-                'status_login',
-                'Permintaan login ditolak oleh perlindungan keamanan.'
-            );
-            redirect($redirect_to);
-            return false;
         }
 
         if (!login_csrf_verify()) {
