@@ -53,6 +53,9 @@ scratch. This page gets rid of all links and provides the needed markup only.
   <script src="<?php echo base_url();?>assets/offline-vendor/sweetalert2/11.26.25/sweetalert2.all.min.js"></script>
   <!-- //sweetalert -->
 
+  <!-- jQuery dimuat di head karena beberapa view dashboard merender inline script. -->
+  <script src="<?php echo base_url();?>assets/offline-vendor/jquery/3.5.1/jquery.min.js"></script>
+
   <style>
     /* Top-nav only: tanpa sidebar kiri */
     body.layout-top-nav .main-sidebar,
@@ -772,8 +775,6 @@ scratch. This page gets rid of all links and provides the needed markup only.
   <!-- DATETABLES -->
 
 
-  <!-- jQuery -->
-  <script src="<?php echo base_url();?>assets/offline-vendor/jquery/3.5.1/jquery.min.js"></script>
   <!-- JAQUERY CHAIN COMBOBOX -->
   <!-- END OF JAQUERY CHAIN COMBOBOX -->
 

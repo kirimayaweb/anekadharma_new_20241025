@@ -39334,15 +39334,17 @@ function tbl_pembelian_pecah_satuan_enrich_verifikasi_row($row)
 	return $item;
 }
 
-function tbl_pembelian_pecah_satuan_verifikasi_persediaan_data($CI, $bulan_ym)
+function tbl_pembelian_pecah_satuan_verifikasi_persediaan_data($CI, $bulan_ym, $perform_sync = true)
 {
 	$bulan_ym = trim((string) $bulan_ym);
 	if (!preg_match('/^\d{4}-\d{2}$/', $bulan_ym)) {
 		return array('ok' => false, 'message' => 'Format bulan tidak valid (YYYY-MM).');
 	}
 	$CI->load->helper('persediaan_display');
-	tbl_pembelian_pecah_satuan_ensure_refered_manual_audit_columns($CI);
-	tbl_pembelian_pecah_satuan_sync_verified_persediaan_bulan($CI, $bulan_ym);
+	if ($perform_sync) {
+		tbl_pembelian_pecah_satuan_ensure_refered_manual_audit_columns($CI);
+		tbl_pembelian_pecah_satuan_sync_verified_persediaan_bulan($CI, $bulan_ym);
+	}
 
 	$rows_all = persediaan_gen_proses_pecah_satuan_load_rows($CI, $bulan_ym);
 	$rows_belum = array();

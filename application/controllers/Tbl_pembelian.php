@@ -7410,7 +7410,20 @@ class Tbl_pembelian extends CI_Controller
 			AND DATE(COALESCE(NULLIF(TRIM(`proses_input`), ''), `tgl_po`)) <= ?
 			ORDER BY `proses_input` DESC, `id` DESC";
 
-		return $this->db->query($sql, array($awal, $akhir))->result();
+		$db_debug = isset($this->db->db_debug) ? $this->db->db_debug : false;
+		$this->db->db_debug = false;
+		try {
+			$query = $this->db->query($sql, array($awal, $akhir));
+			if (!$query) {
+				return array();
+			}
+			return $query->result();
+		} catch (Throwable $e) {
+			log_message('error', 'Pecah satuan history gagal dimuat: ' . $e->getMessage());
+			return array();
+		} finally {
+			$this->db->db_debug = $db_debug;
+		}
 	}
 
 	public function pecah_satuan($uuid_gudang = null)
@@ -7479,16 +7492,12 @@ class Tbl_pembelian extends CI_Controller
 
 			$uuid_gudang = $this->input->post('uuid_gudang', TRUE);
 			// $Data_stock = $this->Tbl_pembelian_model->stock_by_gudang($uuid_gudang);
-
-			$sql_stock = "SELECT persediaan.uuid_persediaan as uuid_persediaan, persediaan.uuid_barang as uuid_barang, persediaan.kode_barang as kode_barang, persediaan.namabarang as nama_barang_beli,persediaan.total_10 as jumlah_sediaan, persediaan.hpp as harga_satuan_persediaan, persediaan.tanggal as tanggal , persediaan.satuan as satuan , sum(tbl_pembelian_a.jumlah) as sum_jumlah_beli, sum(tbl_penjualan_a.jumlah) as sum_jumlah_jual
-						FROM persediaan persediaan_a   
-						   left join tbl_pembelian tbl_pembelian_a ON persediaan.uuid_barang = tbl_pembelian_a.uuid_barang 
-						left join tbl_penjualan tbl_penjualan_a ON persediaan.uuid_barang = tbl_penjualan_a.uuid_barang  
-						WHERE tbl_pembelian_a.uuid_gudang='$uuid_gudang' AND (persediaan.uuid_barang, persediaan.tanggal) IN (SELECT persediaan.uuid_barang, Max(persediaan.tanggal) FROM persediaan persediaan_a GROUP BY persediaan.uuid_barang)  
-						ORDER BY persediaan.namabarang ASC";
-
-			// print_r($this->db->query($sql_stock)->result());
-			$Data_stock = $this->db->query($sql_stock)->result();
+			try {
+				$Data_stock = $this->_get_pecah_satuan_data_by_bulan($bulan);
+			} catch (Throwable $e) {
+				log_message('error', 'Pecah satuan data gudang gagal dimuat: ' . $e->getMessage());
+				$Data_stock = array();
+			}
 		} else {
 			// $Data_stock = $this->Tbl_pembelian_model->stock();
 			// print_r("NON  IF SEMUA");
@@ -7520,13 +7529,26 @@ class Tbl_pembelian extends CI_Controller
 
 
 
-			$Data_stock = $this->_get_pecah_satuan_data_by_bulan($bulan);
+			try {
+				$Data_stock = $this->_get_pecah_satuan_data_by_bulan($bulan);
+			} catch (Throwable $e) {
+				log_message('error', 'Pecah satuan data barang gagal dimuat: ' . $e->getMessage());
+				$Data_stock = array();
+			}
 		}
 
 		// print_r($Data_stock);
 
 		$this->load->helper(array('pembelian_persediaan', 'persediaan_display'));
-		$verifikasi_pecah = tbl_pembelian_pecah_satuan_verifikasi_persediaan_data($this, $bulan);
+		try {
+			$verifikasi_pecah = tbl_pembelian_pecah_satuan_verifikasi_persediaan_data($this, $bulan, false);
+		} catch (Throwable $e) {
+			log_message('error', 'Pecah satuan verifikasi gagal dimuat: ' . $e->getMessage());
+			$verifikasi_pecah = array(
+				'ok' => false,
+				'message' => 'Data verifikasi sementara tidak dapat dihitung.'
+			);
+		}
 
 		$data = array(
 			'action_cari_gudang' => site_url('Tbl_pembelian/pecah_satuan'),
