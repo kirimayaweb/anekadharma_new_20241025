@@ -155,6 +155,28 @@
  #tbl-kode-barang th, #tbl-kode-barang td { padding:4px 6px !important; font-size:11px; }
  #tbl-kode-barang img.kode-barang-thumb { width:72px; max-height:44px; }
  .pembelian-camera-viewport { height:250px; }
+ #kode-barang-camera-modal .modal-dialog {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  height:calc(100vh - 88px);
+  height:calc(100dvh - 88px);
+  max-height:calc(100vh - 88px);
+  max-height:calc(100dvh - 88px);
+  min-height:0;
+  margin:8px auto 72px;
+ }
+ #kode-barang-camera-modal .modal-dialog::before { display:none; content:none; }
+ #kode-barang-camera-modal .modal-content {
+  max-height:100%;
+  overflow:hidden;
+ }
+ #kode-barang-camera-modal .modal-body {
+  min-height:0;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;
+ }
  #modal-detail-kode-barang .modal-dialog {
   height:calc(100vh - 88px - env(safe-area-inset-bottom, 0px));
   height:calc(100dvh - 88px - env(safe-area-inset-bottom, 0px));
@@ -346,7 +368,11 @@
  $('#kode-barang-scan-cari').on('click',function(){var c=$.trim($('#kode-barang-detail-kode-scan').val());if(!c){$('#kode-barang-camera-status').text('Masukkan atau scan kode barang terlebih dahulu.');return;}$('#kode-barang-detail-kode').val(c);detailPreview();});
  $('#kode-barang-start-camera').on('click',startCamera);
  $('#kode-barang-stop-camera').on('click',function(){stopCamera();$('#kode-barang-camera-modal').modal('hide');});
- $('#kode-barang-camera-modal').on('hidden.bs.modal',stopCamera);
+ function restoreDetailModalScroll(){
+  if($('#modal-detail-kode-barang').hasClass('show'))$('body').addClass('modal-open');
+ }
+ $('#kode-barang-camera-modal').on('hidden.bs.modal',function(){stopCamera();restoreDetailModalScroll();});
+ $('#modal-preview-kode-barang').on('hidden.bs.modal',restoreDetailModalScroll);
  $('#kode-barang-camera-facing').on('change',function(){if($('#kode-barang-camera-modal').hasClass('show'))startCamera();});
  $(document).on('click','.kode-barang-barcode,.kode-barang-qrcode,.kode-detail-preview',function(){var i=$(this),src=i.attr('src')||'',base64=src.replace(/^.*base64,/,'');$('#preview-kode-barang-image').attr('src','data:image/svg+xml;base64,'+base64);$('#preview-kode-barang-title').text(i.attr('data-kind')==='barcode'?'Preview Barcode':'Preview QR Code');$('#modal-preview-kode-barang').modal('show');});
  $('#kode-barang-save').on('click',function(){
