@@ -2633,38 +2633,19 @@ foreach ($data_ALL_per_SPOP as $list_data) {
                 return;
             }
             $(panel).show();
-            setPembelianScanStatus('Menghubungkan kamera...', 'muted', context);
-            loadPembelianZXingLibrary().then(function() {
-                return window.ZXingBrowser.BrowserCodeReader.listVideoInputDevices();
-            }).then(function(cameras) {
-                if (!cameras || !cameras.length) {
-                    throw new Error('Kamera tidak ditemukan. Periksa kamera dan izin browser.');
-                }
-                var facingSelect = document.querySelector(ui.facing);
-                var facing = facingSelect && facingSelect.value === 'user' ? 'user' : 'environment';
-                var camera = cameras.find(function(device) {
-                    var label = device.label || '';
-                    return facing === 'user'
-                        ? /front|user|depan/i.test(label)
-                        : /back|rear|environment|belakang/i.test(label);
-                });
-                var videoConstraints = {
-                    width: {ideal: 1920},
-                    height: {ideal: 1080},
-                    frameRate: {ideal: 30},
-                    facingMode: {ideal: facing}
-                };
-                if (camera) {
-                    videoConstraints.deviceId = {exact: camera.deviceId};
-                }
+            setPembelianScanStatus('Meminta izin akses kamera...', 'muted', context);
+            var facingSelect = document.querySelector(ui.facing);
+            var facing = facingSelect && facingSelect.value === 'user' ? 'user' : 'environment';
+            var cameraStream = null;
+            window.requestBarcodeCameraStream(facing).then(function(stream) {
+                cameraStream = stream;
+                return loadPembelianZXingLibrary();
+            }).then(function() {
                 zxingReader = createPembelianZXingReader();
                 cameraRunning = true;
                 $(ui.start).hide();
                 $(ui.stop).show();
-                return zxingReader.decodeFromConstraints({
-                    video: videoConstraints,
-                    audio: false
-                }, video, function(result) {
+                return zxingReader.decodeFromStream(cameraStream, video, function(result) {
                     if (!result || !cameraRunning) {
                         return;
                     }
@@ -2686,6 +2667,7 @@ foreach ($data_ALL_per_SPOP as $list_data) {
                     setPembelianScanStatus('Arahkan kamera ke barcode atau QR code barang.', 'success', context);
                 });
             }).catch(function(error) {
+                window.stopBarcodeCameraStream(cameraStream);
                 stopPembelianCamera(false, context);
                 setPembelianScanStatus(error && error.message ? error.message : 'Kamera tidak dapat dijalankan.', 'danger', context);
             });

@@ -453,10 +453,17 @@ scratch. This page gets rid of all links and provides the needed markup only.
         max-height: calc(100vh - 72px);
         height: calc(100dvh - 72px);
         max-height: calc(100dvh - 72px);
+        min-height: 0;
+        box-sizing: border-box;
         margin: 0;
-        padding: 10px;
+        padding: 10px 10px calc(10px + env(safe-area-inset-bottom, 0px));
         overflow-y: auto;
+        overflow-x: hidden;
+        -webkit-overflow-scrolling: touch;
         overscroll-behavior: contain;
+        touch-action: pan-y;
+        scrollbar-width: thin;
+        scrollbar-color: rgba(67, 103, 151, 0.55) rgba(112, 141, 183, 0.12);
         border: 1px solid rgba(112, 141, 183, 0.2);
         border-radius: 16px;
         background: rgba(255, 255, 255, 0.98);
@@ -464,6 +471,20 @@ scratch. This page gets rid of all links and provides the needed markup only.
         visibility: visible !important;
         opacity: 1 !important;
         pointer-events: auto !important;
+      }
+
+      body.mobile-menu-page.menu-open #navbarCollapse::-webkit-scrollbar {
+        width: 6px;
+      }
+
+      body.mobile-menu-page.menu-open #navbarCollapse::-webkit-scrollbar-track {
+        border-radius: 6px;
+        background: rgba(112, 141, 183, 0.12);
+      }
+
+      body.mobile-menu-page.menu-open #navbarCollapse::-webkit-scrollbar-thumb {
+        border-radius: 6px;
+        background: rgba(67, 103, 151, 0.55);
       }
 
       body.mobile-menu-page:not(.menu-open) #navbarCollapse {
@@ -567,6 +588,7 @@ scratch. This page gets rid of all links and provides the needed markup only.
   </style>
 
   <script src="<?php echo base_url();?>assets/js/anekadharma-mobile-menu.js"></script>
+  <script src="<?php echo base_url();?>assets/js/anekadharma-barcode-camera.js"></script>
   <link rel="stylesheet" href="<?php echo base_url();?>assets/css/anekadharma-mobile-camera-overlay.css">
   <script src="<?php echo base_url();?>assets/js/anekadharma-mobile-camera-overlay.js"></script>
 </head>

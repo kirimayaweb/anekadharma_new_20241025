@@ -3267,46 +3267,31 @@ $get_list_data = $x_list_data;
                 jQuery(panel).addClass('is-open');
             }
             jQuery(panel).show();
-            setPembelianKodeStatus('Menghubungkan kamera...', 'muted', context);
+            setPembelianKodeStatus('Meminta izin akses kamera...', 'muted', context);
+            var facingSelect = document.querySelector(ui.facing);
+            var facing = facingSelect && facingSelect.value === 'user' ? 'user' : 'environment';
+            var cameraStream = null;
 
-            return loadPembelianZXingLibrary().then(function() {
+            return window.requestBarcodeCameraStream(facing).then(function(stream) {
+                cameraStream = stream;
                 if (startRequest !== pembelianCameraStartRequest) {
+                    window.stopBarcodeCameraStream(cameraStream);
                     return null;
                 }
-                return window.ZXingBrowser.BrowserCodeReader.listVideoInputDevices();
-            }).then(function(cameras) {
+                return loadPembelianZXingLibrary();
+            }).then(function() {
                 if (startRequest !== pembelianCameraStartRequest) {
+                    window.stopBarcodeCameraStream(cameraStream);
                     return null;
                 }
-                if (!cameras || !cameras.length) {
-                    throw new Error('Kamera tidak ditemukan. Periksa kamera dan izin browser.');
-                }
-
-                var facingSelect = document.querySelector(ui.facing);
-                var facing = facingSelect && facingSelect.value === 'user' ? 'user' : 'environment';
-                var camera = cameras.find(function(device) {
-                    var label = device.label || '';
-                    return facing === 'user'
-                        ? /front|user|depan/i.test(label)
-                        : /back|rear|environment|belakang/i.test(label);
-                });
-                var videoConstraints = {
-                    width: {ideal: 1920},
-                    height: {ideal: 1080},
-                    frameRate: {ideal: 30},
-                    facingMode: {ideal: facing}
-                };
-                if (camera) {
-                    videoConstraints.deviceId = {exact: camera.deviceId};
+                if (!cameraStream) {
+                    return null;
                 }
                 pembelianZXingReader = createPembelianZXingReader();
                 pembelianCameraRunning = true;
                 jQuery(ui.start).hide();
                 jQuery(ui.stop).show();
-                return pembelianZXingReader.decodeFromConstraints({
-                    video: videoConstraints,
-                    audio: false
-                }, video, function(result) {
+                return pembelianZXingReader.decodeFromStream(cameraStream, video, function(result) {
                     if (!result || !pembelianCameraRunning) {
                         return;
                     }
@@ -3343,6 +3328,7 @@ $get_list_data = $x_list_data;
                     setPembelianKodeStatus('Arahkan kamera ke barcode atau QR code barang.', 'success', context);
                 });
             }).catch(function(error) {
+                window.stopBarcodeCameraStream(cameraStream);
                 stopPembelianBarcodeCamera(false, context);
                 setPembelianKodeStatus(error && error.message ? error.message : 'Kamera tidak dapat dijalankan.', 'danger', context);
             });

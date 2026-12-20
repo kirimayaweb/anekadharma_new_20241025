@@ -1860,16 +1860,22 @@
         if (typeof window.primeBarcodeScanAudio === 'function') {
             window.primeBarcodeScanAudio();
         }
+        stopCamera();
         $('#kode-barang-camera-modal').modal('show');
-        loadZXing().then(function() {
+        $('#kode-barang-camera-modal-status').text('Meminta izin akses kamera...');
+        var cameraStream = null;
+        var facing = $('#kode-barang-camera-facing').val() || 'environment';
+        window.requestBarcodeCameraStream(facing).then(function(stream) {
+            cameraStream = stream;
+            return loadZXing();
+        }).then(function() {
             if (!window.ZXingBrowser.BrowserMultiFormatReader) throw new Error('Reader tidak tersedia');
-            stopCamera();
             zxingReader = new window.ZXingBrowser.BrowserMultiFormatReader();
             $('#kode-barang-camera-panel').show().addClass('is-open');
             $('#kode-barang-camera-modal-status').text('Mengaktifkan kamera...');
-            return zxingReader.decodeFromConstraints(
-                {video:{facingMode:$('#kode-barang-camera-facing').val() || 'environment'}},
-                'kode-barang-camera-video',
+            return zxingReader.decodeFromStream(
+                cameraStream,
+                document.getElementById('kode-barang-camera-video'),
                 function(result, error) {
                     if (result) {
                         var code = $.trim(result.getText());
@@ -1892,6 +1898,7 @@
             setTimeout(prepareKodeBarangCamera, 900);
             setTimeout(prepareKodeBarangCamera, 1800);
         }).catch(function(error) {
+            window.stopBarcodeCameraStream(cameraStream);
             $('#kode-barang-camera-status').text(error.message || 'Kamera tidak dapat digunakan.');
             $('#kode-barang-camera-modal-status').text(error.message || 'Kamera tidak dapat digunakan.');
             $('#kode-barang-camera-panel').hide().removeClass('is-open');

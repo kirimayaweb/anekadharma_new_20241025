@@ -118,6 +118,7 @@
     </style>
     <link rel="stylesheet" href="<?php echo base_url();?>assets/css/anekadharma-mobile-camera-overlay.css">
     <script src="<?php echo base_url();?>assets/js/anekadharma-mobile-camera-overlay.js"></script>
+    <script src="<?php echo base_url();?>assets/js/anekadharma-barcode-camera.js"></script>
 </head>
 <body>
     <header class="topbar">
@@ -1192,47 +1193,24 @@
                 }, 220);
             }
 
-            function startZxingCamera() {
+            function startZxingCamera(cameraStream) {
                 return loadScannerLibrary().then(function () {
                     document.getElementById('camera-box').style.display = 'block';
                     var video = document.getElementById('camera-video');
                     video.style.display = 'block';
                     zxingReader = createZxingReader();
                     scanning = true;
-                    return ZXingBrowser.BrowserCodeReader.listVideoInputDevices().then(function (cameras) {
-                        if (!cameras || !cameras.length) throw new Error('Kamera tidak ditemukan. Periksa kamera dan izin browser.');
-                        var facing = cameraFacingSelect.value === 'user' ? 'user' : 'environment';
-                        var preferredCamera;
-                        if (facing === 'user') {
-                            preferredCamera = cameras.find(function (camera) {
-                                return /front|user|depan|facing/i.test(camera.label || '');
-                            }) || cameras[cameras.length - 1];
-                        } else {
-                            preferredCamera = cameras.find(function (camera) {
-                                return /back|rear|environment|belakang/i.test(camera.label || '');
-                            }) || cameras[0];
-                        }
-                        return zxingReader.decodeFromConstraints(
-                            {
-                                video: {
-                                    deviceId: {exact: preferredCamera.deviceId},
-                                    width: {ideal: 1920},
-                                    height: {ideal: 1080},
-                                    frameRate: {ideal: 30},
-                                    facingMode: {ideal: facing}
-                                },
-                                audio: false
-                            },
-                            video,
-                            function (result, error) {
-                                if (result) {
-                                    acceptCameraCode(result.getText());
-                                } else {
-                                    releaseScanLockIfCodeGone();
-                                }
+                    return zxingReader.decodeFromStream(
+                        cameraStream,
+                        video,
+                        function (result, error) {
+                            if (result) {
+                                acceptCameraCode(result.getText());
+                            } else {
+                                releaseScanLockIfCodeGone();
                             }
-                        );
-                    }).then(function (controls) {
+                        }
+                    ).then(function (controls) {
                         zxingControls = controls;
                         enableContinuousFocus(video);
                         startNativeBarcodeDetector(video);
@@ -1308,9 +1286,14 @@
                 cameraButton.disabled = true;
                 cameraButton.textContent = 'Memulai…';
                 setCameraStatus('Meminta akses kamera…');
-                startZxingCamera().then(function () {
+                var cameraStream = null;
+                window.requestBarcodeCameraStream(cameraFacingSelect.value).then(function (stream) {
+                    cameraStream = stream;
+                    return startZxingCamera(stream);
+                }).then(function () {
                     showCameraReadyStatus();
                 }).catch(function (error) {
+                    window.stopBarcodeCameraStream(cameraStream);
                     stopCamera();
                     var message = cameraErrorMessage(error);
                     setCameraStatus(message);

@@ -2549,33 +2549,17 @@ function penjualanInitInputBarangScript() {
             startButton.textContent = 'Memulai kamera...';
             cameraBox.style.display = 'block';
             setStatus('Meminta akses kamera...', false);
-            loadScannerLibrary().then(function() {
+            var cameraStream = null;
+            var facing = cameraFacingSelect.value === 'user' ? 'user' : 'environment';
+            window.requestBarcodeCameraStream(facing).then(function(stream) {
+                cameraStream = stream;
+                return loadScannerLibrary();
+            }).then(function() {
                 reader = createReader();
-                var facing = cameraFacingSelect.value === 'user' ? 'user' : 'environment';
-                return window.ZXingBrowser.BrowserCodeReader.listVideoInputDevices().then(function(cameras) {
-                    var camera = (cameras || []).find(function(device) {
-                        var label = device.label || '';
-                        return facing === 'user'
-                            ? /front|user|depan/i.test(label)
-                            : /back|rear|environment|belakang/i.test(label);
-                    });
-                    var videoConstraints = {
-                        facingMode: {ideal: facing},
-                        width: {ideal: 1920},
-                        height: {ideal: 1080},
-                        frameRate: {ideal: 30}
-                    };
-                    if (camera) {
-                        videoConstraints.deviceId = {exact: camera.deviceId};
+                return reader.decodeFromStream(cameraStream, video, function(result) {
+                    if (result) {
+                        acceptScannedCode(result.getText());
                     }
-                    return reader.decodeFromConstraints({
-                        video: videoConstraints,
-                        audio: false
-                    }, video, function(result) {
-                        if (result) {
-                            acceptScannedCode(result.getText());
-                        }
-                    });
                 });
             }).then(function(scannerControls) {
                 if (!scanning) {
@@ -2588,6 +2572,7 @@ function penjualanInitInputBarangScript() {
                 startButton.textContent = 'Kamera aktif';
                 setStatus('Arahkan QR atau barcode ke kamera. Perbesar tampilan bila kode sulit terbaca.', false);
             }).catch(function(error) {
+                window.stopBarcodeCameraStream(cameraStream);
                 stopScanner();
                 setStatus('Kamera tidak dapat dijalankan: ' + (error.message || 'kesalahan tidak diketahui'), true);
                 penjualanAlertPesan('Kamera tidak dapat dijalankan', error.message || 'Periksa izin kamera dan koneksi.', 'error');

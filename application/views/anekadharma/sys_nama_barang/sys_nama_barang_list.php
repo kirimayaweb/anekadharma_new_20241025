@@ -206,6 +206,11 @@
  function stopCamera(){
   if(zxingControls&&zxingControls.stop){try{zxingControls.stop();}catch(e){}}
   zxingControls=null;
+  var video=document.getElementById('kode-barang-camera-video');
+  if(video&&video.srcObject&&typeof video.srcObject.getTracks==='function'){
+   video.srcObject.getTracks().forEach(function(track){track.stop();});
+  }
+  if(video){video.pause();video.srcObject=null;}
   $('#kode-barang-camera-panel').hide();
  }
  function loadZXing(){
@@ -215,8 +220,36 @@
   return zxingPromise;
  }
  function startCamera(){
+  stopCamera();
   $('#kode-barang-camera-modal').modal('show');
-  loadZXing().then(function(){stopCamera();zxingReader=new window.ZXingBrowser.BrowserMultiFormatReader();$('#kode-barang-camera-panel').show();return zxingReader.decodeFromConstraints({video:{facingMode:$('#kode-barang-camera-facing').val()||'environment'}},'kode-barang-camera-video',function(result){if(result){var code=$.trim(result.getText());if(code){$('#kode-barang-detail-kode').val(code);$('#kode-barang-detail-kode-scan').val(code);stopCamera();$('#kode-barang-camera-modal').modal('hide');detailPreview();}}});}).then(function(c){zxingControls=c;}).catch(function(e){$('#kode-barang-camera-modal-status').text(e.message||'Kamera tidak dapat digunakan.');});
+  $('#kode-barang-camera-modal-status').text('Meminta izin akses kamera...');
+  var cameraStream=null;
+  var facing=$('#kode-barang-camera-facing').val()||'environment';
+  window.requestBarcodeCameraStream(facing).then(function(stream){
+   cameraStream=stream;
+   return loadZXing();
+  }).then(function(){
+   zxingReader=new window.ZXingBrowser.BrowserMultiFormatReader();
+   $('#kode-barang-camera-panel').show();
+   return zxingReader.decodeFromStream(cameraStream,document.getElementById('kode-barang-camera-video'),function(result){
+    if(result){
+     var code=$.trim(result.getText());
+     if(code){
+      $('#kode-barang-detail-kode').val(code);
+      $('#kode-barang-detail-kode-scan').val(code);
+      stopCamera();
+      $('#kode-barang-camera-modal').modal('hide');
+      detailPreview();
+     }
+    }
+   });
+  }).then(function(controls){
+   zxingControls=controls;
+  }).catch(function(error){
+   window.stopBarcodeCameraStream(cameraStream);
+   $('#kode-barang-camera-modal-status').text(error.message||'Kamera tidak dapat digunakan.');
+   $('#kode-barang-camera-panel').hide();
+  });
  }
  $(document).on('click','.kode-barang-edit',function(){
   var b=$(this);$('#kode-barang-detail-nama').val(b.attr('data-nama'));$('#kode-barang-detail-satuan').val(b.attr('data-satuan'));$('#kode-barang-detail-kode').val(b.attr('data-kode'));$('#kode-barang-detail-kode-scan').val(b.attr('data-kode'));$('#kode-barang-detail-row-key').val(rowKey(b.attr('data-nama'),b.attr('data-satuan')));$('#modal-detail-kode-barang').modal('show');detailPreview();
