@@ -97,6 +97,17 @@ function is_login()
     }
 
     $modul = strtolower((string) $ci->router->fetch_class());
+    if (!login_cashier_role_allows_module($id_user_level, $modul)) {
+        $ci->session->set_flashdata(
+            'status_login',
+            'Level kasir_only hanya dapat mengakses halaman Kasir.'
+        );
+        redirect('Kasir');
+        exit;
+    }
+
+    $cashier_role_access = login_is_restricted_cashier_level($id_user_level)
+        && $modul === 'kasir';
     $always_allowed_moduls = array(
         'dashboard',
         'anekadharmamasuk',
@@ -108,7 +119,8 @@ function is_login()
         'lap_jurnal_kas',
         'bukubank',
     );
-    if (!in_array($modul, $always_allowed_moduls, true)
+    if (!$cashier_role_access
+        && !in_array($modul, $always_allowed_moduls, true)
         && function_exists('login_admin_bypass_level_ids')
         && !in_array((int) $id_user_level, login_admin_bypass_level_ids(), true)) {
         $menu_rows = $ci->db->query(
@@ -118,7 +130,7 @@ function is_login()
              ORDER BY id ASC",
             array('/' . $ci->db->escape_like_str($modul) . '%')
         )->result();
-        if ($menu_rows) {
+        if ($menu_rows || $modul === 'kasir') {
             $id_user = (int) ($ci->session->userdata('sess_iduser')
                 ?: $ci->session->userdata('id_users'));
             $has_grant = false;

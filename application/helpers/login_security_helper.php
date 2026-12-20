@@ -803,6 +803,21 @@ function login_is_cashier_penjualan_level($user_level)
     return $level && strtolower(trim((string) $level->nama_level)) === 'kasir_penjualan';
 }
 
+function login_is_restricted_cashier_level($user_level)
+{
+    return (int) $user_level === 666;
+}
+
+function login_cashier_role_allows_module($user_level, $module)
+{
+    $module = strtolower(trim((string) $module));
+    if (login_is_restricted_cashier_level($user_level)) {
+        return in_array($module, array('kasir', 'anekadharmamasuk'), true);
+    }
+
+    return true;
+}
+
 function login_is_admin_level($user_level)
 {
     return in_array((string) $user_level, login_admin_bypass_level_ids(), true);

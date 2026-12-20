@@ -472,6 +472,11 @@ class Anekadharmamasuk extends CI_Controller
             $level = (string) $this->session->userdata('id_user_level');
         }
 
+        if (login_is_restricted_cashier_level($level)) {
+            redirect('Kasir');
+            return;
+        }
+
         if (login_can_redirect_dashboard($level)) {
             redirect('Dashboard');
             return;

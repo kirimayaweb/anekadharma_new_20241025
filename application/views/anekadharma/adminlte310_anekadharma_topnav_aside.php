@@ -663,8 +663,9 @@ scratch. This page gets rid of all links and provides the needed markup only.
             }
             $id_user_active = (int) ($this->session->userdata('sess_iduser')
               ?: $this->session->userdata('id_users'));
-            $is_cashier_penjualan = login_is_cashier_penjualan_level($id_user_level_active);
+            $is_restricted_cashier = login_is_restricted_cashier_level($id_user_level_active);
             ?>
+            <?php if (!$is_restricted_cashier) : ?>
             <li class="nav-item nav-publikasi-wrap">
               <a href="<?php echo htmlspecialchars($publikasi_url, ENT_QUOTES, 'UTF-8'); ?>"
                 class="nav-link nav-publikasi"
@@ -679,14 +680,18 @@ scratch. This page gets rid of all links and provides the needed markup only.
             <li class="nav-item d-none d-sm-inline-block">
               <a href="<?php echo base_url("index.php/Dashboard")  ?>" class="nav-link">Dashboard</a>
             </li>
+            <?php endif; ?>
 
             <?php
-            $parent_menus = $this->db
-              ->where('is_active', '1')
-              ->where('is_parent', 0)
-              ->order_by('id', 'ASC')
-              ->get('menu')
-              ->result();
+            $parent_menus = array();
+            if (!$is_restricted_cashier) {
+              $parent_menus = $this->db
+                ->where('is_active', '1')
+                ->where('is_parent', 0)
+                ->order_by('id', 'ASC')
+                ->get('menu')
+                ->result();
+            }
             foreach ($parent_menus as $menu) {
               $topnav_submenus = hak_akses_topnav_submenu_rows(
                 $this,
@@ -745,23 +750,27 @@ scratch. This page gets rid of all links and provides the needed markup only.
 
               }
             ?>
-            <?php if ($this->session->userdata('sess_email_user') == 'iwanesia.id@gmail.com') : ?>
+            <?php if (!$is_restricted_cashier && $this->session->userdata('sess_email_user') == 'iwanesia.id@gmail.com') : ?>
             <li class="nav-item">
               <a href="<?php echo base_url() ?>index.php/Cek_user_login" class="nav-link">CEK USER LOGIN</a>
             </li>
             <?php endif; ?>
-            <li class="nav-item">
-              <?php
-              $kasir_host = isset($_SERVER['HTTP_HOST']) ? strtolower(explode(':', $_SERVER['HTTP_HOST'])[0]) : '';
-              $kasir_url = in_array($kasir_host, array('localhost', '127.0.0.1'), true)
-                ? base_url('index.php/Kasir')
-                : base_url('kasir');
-              ?>
-              <a href="<?php echo $kasir_url; ?>" class="nav-link">KASIR</a>
-            </li>
+            <?php if ($is_restricted_cashier) : ?>
+              <li class="nav-item">
+                <?php
+                $kasir_host = isset($_SERVER['HTTP_HOST']) ? strtolower(explode(':', $_SERVER['HTTP_HOST'])[0]) : '';
+                $kasir_url = in_array($kasir_host, array('localhost', '127.0.0.1'), true)
+                  ? base_url('index.php/Kasir')
+                  : base_url('kasir');
+                ?>
+                <a href="<?php echo $kasir_url; ?>" class="nav-link">KASIR</a>
+              </li>
+            <?php endif; ?>
+            <?php if (!$is_restricted_cashier) : ?>
             <li class="nav-item">
               <a href="<?php echo base_url() ?>index.php/Anekadharmamasuk/logout" class="nav-link">LOGOUT</a>
             </li>
+            <?php endif; ?>
 
 
           </ul>

@@ -6,6 +6,16 @@ class Databaseimport extends CI_Controller
     public function __construct()
     {
         parent::__construct();
+        $this->load->helper('login_security');
+        $user_level = $this->session->userdata('sess_id_user_level');
+        if ($user_level === null || $user_level === '') {
+            $user_level = $this->session->userdata('id_user_level');
+        }
+        if (login_is_restricted_cashier_level($user_level)) {
+            show_error('Level kasir tidak memiliki akses ke fitur import database.', 403);
+            return;
+        }
+
         if (!$this->_is_local_request()) {
             $this->_json(array(
                 'success' => false,

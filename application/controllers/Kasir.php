@@ -69,7 +69,7 @@ class Kasir extends CI_Controller
             'cashier_name' => $this->session->userdata('sess_username'),
             'logout_url' => site_url('Anekadharmamasuk/logout'),
             'home_url' => site_url('Dashboard'),
-            'show_home_button' => true,
+            'show_home_button' => login_cashier_role_allows_module($user_level, 'Dashboard'),
             'units' => $units,
             'consumers' => $consumers,
         );
