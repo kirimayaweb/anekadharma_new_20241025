@@ -54,6 +54,9 @@ $route['404_override'] = '';
 $route['translate_uri_dashes'] = FALSE;
 
 $route['kasir'] = 'Kasir/index';
+$route['bukubank'] = 'Bukubank/index';
+$route['Bukubank'] = 'Bukubank/index';
+$route['Buku_Bank'] = 'Bukubank/index';
 
 /*
 | -------------------------------------------------------------------------

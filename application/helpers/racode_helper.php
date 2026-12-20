@@ -110,27 +110,34 @@ function is_login()
     if (!in_array($modul, $always_allowed_moduls, true)
         && function_exists('login_admin_bypass_level_ids')
         && !in_array((int) $id_user_level, login_admin_bypass_level_ids(), true)) {
-        $menu_row = $ci->db->query(
-            "SELECT id, link FROM menu
+        $menu_rows = $ci->db->query(
+            "SELECT id FROM menu
              WHERE is_active='1'
                AND LOWER(link) LIKE ?
-             LIMIT 1",
+             ORDER BY id ASC",
             array('/' . $ci->db->escape_like_str($modul) . '%')
-        )->row();
-        if ($menu_row) {
+        )->result();
+        if ($menu_rows) {
             $id_user = (int) ($ci->session->userdata('sess_iduser')
                 ?: $ci->session->userdata('id_users'));
-            $grant = $ci->db->group_start()
-                ->where('id_user', $id_user)
-                ->or_group_start()
-                    ->where('id_user', 0)
-                    ->where('id_user_level', (int) $id_user_level)
-                ->group_end()
-                ->group_end()
-                ->where('id_menu', (int) $menu_row->id)
-                ->get('tbl_hak_akses', 1)
-                ->row();
-            if (!$grant) {
+            $has_grant = false;
+            foreach ($menu_rows as $menu_row) {
+                $grant = $ci->db->group_start()
+                    ->where('id_user', $id_user)
+                    ->or_group_start()
+                        ->where('id_user', 0)
+                        ->where('id_user_level', (int) $id_user_level)
+                    ->group_end()
+                    ->group_end()
+                    ->where('id_menu', (int) $menu_row->id)
+                    ->get('tbl_hak_akses', 1)
+                    ->row();
+                if ($grant) {
+                    $has_grant = true;
+                    break;
+                }
+            }
+            if (!$has_grant) {
                 $ci->session->set_flashdata(
                     'status_login',
                     'Halaman tidak tersedia untuk akun Anda.'

@@ -691,10 +691,17 @@ scratch. This page gets rid of all links and provides the needed markup only.
                       if (empty($detail_menu['link'])) {
                         continue;
                       }
+                      $detail_menu_name = trim((string) $detail_menu['name']);
+                      $detail_menu_link = trim((string) $detail_menu['link']);
+                      if (strcasecmp($detail_menu_name, 'Buku Bank') === 0
+                        || strcasecmp($detail_menu_name, 'Buku_Bank') === 0) {
+                        $detail_menu_name = 'Buku Bank';
+                        $detail_menu_link = '/Bukubank';
+                      }
                     ?>
 
                       <li>
-                        <a tabindex="-1" href="<?php echo base_url() ?>index.php<?php echo $detail_menu['link']; ?>" class="dropdown-item"><?php echo htmlspecialchars($detail_menu['name'], ENT_QUOTES, 'UTF-8'); ?>
+                        <a tabindex="-1" href="<?php echo base_url() ?>index.php<?php echo htmlspecialchars($detail_menu_link, ENT_QUOTES, 'UTF-8'); ?>" class="dropdown-item"><?php echo htmlspecialchars($detail_menu_name, ENT_QUOTES, 'UTF-8'); ?>
                         </a>
                       </li>
 
