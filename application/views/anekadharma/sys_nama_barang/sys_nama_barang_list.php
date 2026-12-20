@@ -61,11 +61,11 @@
                 <div class="row" id="kode-barang-detail-preview-row" style="display:none;">
                     <div class="col-md-6 text-center">
                         <label>Barcode</label>
-                        <div id="kode-barang-detail-barcode" class="border rounded p-2 bg-white" style="display:none;"></div>
+                        <div id="kode-barang-detail-barcode" class="border rounded p-2 bg-white"></div>
                     </div>
                     <div class="col-md-6 text-center">
                         <label>QR Code</label>
-                        <div id="kode-barang-detail-qrcode" class="border rounded p-2 bg-white" style="display:none;"></div>
+                        <div id="kode-barang-detail-qrcode" class="border rounded p-2 bg-white"></div>
                     </div>
                 </div>
                 <hr>
@@ -141,6 +141,8 @@
 #tbl-kode-barang img.kode-barang-thumb { width:92px; max-height:58px; object-fit:contain; cursor:zoom-in; }
 #tbl-kode-barang td { vertical-align:middle !important; }
 #tbl-kode-barang th, #tbl-kode-barang td { white-space:nowrap; }
+#kode-barang-detail-barcode img, #kode-barang-detail-qrcode img { display:block; max-width:100%; max-height:160px; margin:0 auto; }
+#kode-barang-detail-barcode .btn, #kode-barang-detail-qrcode .btn { min-width:150px; }
 .pembelian-scan-card { padding:1rem; border:1px solid #dbe5f0; border-radius:.85rem; background:#f8fbff; }
 .pembelian-camera-modal .modal-dialog { max-width:760px; }
 .pembelian-camera-toolbar { display:flex; justify-content:space-between; align-items:center; margin-bottom:.5rem; }
@@ -191,7 +193,7 @@
  var listUrl=<?php echo json_encode(site_url('Tbl_pembelian/daftar_kode_barang_ajax')); ?>;
  var updateUrl=<?php echo json_encode(site_url('Tbl_pembelian/update_kode_barang_list_ajax')); ?>;
  var previewUrl=<?php echo json_encode(site_url('Tbl_pembelian/barcode_barang_preview_ajax')); ?>;
- var kodeTable=null, kodeLoaded=false, previewMap={}, zxingPromise=null, zxingReader=null, zxingControls=null, cameraScanStatusTimer=null;
+ var kodeTable=null, kodeLoaded=false, previewMap={}, zxingPromise=null, zxingReader=null, zxingControls=null, cameraScanStatusTimer=null, detailPreviewRequestId=0;
  function escapeHtml(v){return $('<div>').text(v==null?'':String(v)).html();}
  function rowKey(n,s){return String(n||'')+'\u0001'+String(s||'');}
  function svgDataUrl(v){return 'data:image/svg+xml;base64,'+v;}
@@ -226,10 +228,47 @@
  }
  function detailPreview(){
   var nama=$.trim($('#kode-barang-detail-nama').val()),kode=$.trim($('#kode-barang-detail-kode').val());
-  if(!kode){$('#kode-barang-detail-preview-row').hide();return;}
-  $('#kode-barang-detail-preview-row').show();
-  $('#kode-barang-detail-barcode,#kode-barang-detail-qrcode').html('<i class="fa fa-spinner fa-spin"></i>');
-  $.ajax({url:previewUrl,type:'POST',dataType:'json',headers:{'X-Requested-With':'XMLHttpRequest'},data:{kode_barang:kode,nama_barang:nama}}).done(function(r){if(r&&r.success){$('#kode-barang-detail-barcode').html('<img data-kind="barcode" src="'+svgDataUrl(r.barcode_svg)+'" style="max-width:100%">');$('#kode-barang-detail-qrcode').html('<img data-kind="qrcode" src="'+svgDataUrl(r.qrcode_svg)+'" style="max-width:100%">');}});
+  var requestId=++detailPreviewRequestId;
+  var $row=$('#kode-barang-detail-preview-row');
+  var $barcode=$('#kode-barang-detail-barcode');
+  var $qrcode=$('#kode-barang-detail-qrcode');
+  if(!kode){$row.hide();$barcode.empty();$qrcode.empty();return;}
+  $row.show();
+  $barcode.html('<i class="fa fa-spinner fa-spin" aria-label="Memuat barcode"></i>').show();
+  $qrcode.html('<i class="fa fa-spinner fa-spin" aria-label="Memuat QR Code"></i>').show();
+  $.ajax({url:previewUrl,type:'POST',dataType:'json',headers:{'X-Requested-With':'XMLHttpRequest'},data:{kode_barang:kode,nama_barang:nama}})
+   .done(function(r){
+    if(requestId!==detailPreviewRequestId)return;
+    if(!r||!r.success||!r.barcode_svg||!r.qrcode_svg){
+     var message=escapeHtml(r&&r.message?r.message:'Barcode dan QR Code tidak dapat dibuat.');
+     $barcode.html('<span class="text-danger">'+message+'</span>');
+     $qrcode.html('<span class="text-danger">'+message+'</span>');
+     return;
+    }
+    renderDetailCodePreview($barcode,'barcode',r.barcode_svg,kode);
+    renderDetailCodePreview($qrcode,'qrcode',r.qrcode_svg,kode);
+   })
+   .fail(function(){
+    if(requestId!==detailPreviewRequestId)return;
+    $barcode.html('<span class="text-danger">Barcode gagal dimuat.</span>');
+    $qrcode.html('<span class="text-danger">QR Code gagal dimuat.</span>');
+   });
+ }
+ function safeFilenamePart(value){
+  return String(value||'kode-barang').replace(/[^a-zA-Z0-9._-]+/g,'-').replace(/^-+|-+$/g,'')||'kode-barang';
+ }
+ function renderDetailCodePreview($container,kind,base64,kode){
+  var label=kind==='barcode'?'Barcode':'QR Code';
+  var image=$('<img>').addClass('kode-detail-preview').attr({
+   'data-kind':kind,
+   src:svgDataUrl(base64),
+   alt:label+' untuk kode '+kode
+  });
+  var download=$('<a>').addClass('btn btn-sm btn-outline-primary mt-2').attr({
+   href:svgDataUrl(base64),
+   download:kind+'-'+safeFilenamePart(kode)+'.svg'
+  }).append($('<i>').addClass('fa fa-download mr-1')).append(document.createTextNode('Unduh '+label+' SVG'));
+  $container.empty().append(image).append('<br>').append(download).show();
  }
  function stopCamera(){
   if(cameraScanStatusTimer){window.clearTimeout(cameraScanStatusTimer);cameraScanStatusTimer=null;}
