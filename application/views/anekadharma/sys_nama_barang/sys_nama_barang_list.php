@@ -153,6 +153,32 @@
  #tbl-kode-barang th, #tbl-kode-barang td { padding:4px 6px !important; font-size:11px; }
  #tbl-kode-barang img.kode-barang-thumb { width:72px; max-height:44px; }
  .pembelian-camera-viewport { height:250px; }
+ #modal-detail-kode-barang .modal-dialog {
+  height:calc(100vh - 88px - env(safe-area-inset-bottom, 0px));
+  height:calc(100dvh - 88px - env(safe-area-inset-bottom, 0px));
+  min-height:0;
+  display:flex;
+  align-items:stretch;
+  margin:8px auto 72px;
+ }
+ #modal-detail-kode-barang .modal-dialog::before { display:none; content:none; }
+ #modal-detail-kode-barang .modal-content {
+  height:100%;
+  max-height:100%;
+  min-height:0;
+  overflow:hidden;
+ }
+ #modal-detail-kode-barang .modal-body {
+  min-height:0;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;
+  padding-bottom:1rem;
+ }
+ #modal-detail-kode-barang .modal-footer {
+  flex:0 0 auto;
+  padding-bottom:calc(1rem + 16px + env(safe-area-inset-bottom, 0px));
+ }
 }
 </style>
 
@@ -221,15 +247,19 @@
   return zxingPromise;
  }
  function startCamera(){
+  if(typeof window.primeBarcodeScanAudio==='function')window.primeBarcodeScanAudio();
   stopCamera();
   $('#kode-barang-camera-modal').modal('show');
   $('#kode-barang-camera-modal-status').text('Meminta izin akses kamera...');
-  var cameraStream=null;
+  var cameraStream=null,cameraTorchEnabled=false;
   var facing=$('#kode-barang-camera-facing').val()||'environment';
   window.requestBarcodeCameraStream(facing).then(function(stream){
    cameraStream=stream;
    $('#kode-barang-camera-modal-status').text('Izin kamera diberikan. Menyiapkan pemindai...');
-   return loadZXing();
+   return window.enableBarcodeCameraTorch(cameraStream).then(function(torchResult){
+    cameraTorchEnabled=torchResult.enabled;
+    return loadZXing();
+   });
   }).then(function(){
    zxingReader=new window.ZXingBrowser.BrowserMultiFormatReader(undefined,{
     delayBetweenScanAttempts:120,
@@ -241,6 +271,7 @@
      var code=$.trim(result.getText());
      if(code){
       $('#kode-barang-camera-modal-status').text('Kode berhasil dipindai.');
+      if(typeof window.playBarcodeScanBeep==='function')window.playBarcodeScanBeep();
       $('#kode-barang-detail-kode').val(code);
       $('#kode-barang-detail-kode-scan').val(code);
       stopCamera();
@@ -251,7 +282,9 @@
    });
   }).then(function(controls){
    zxingControls=controls;
-   $('#kode-barang-camera-modal-status').text('Kamera aktif. Arahkan barcode atau QR Code ke kotak kuning.');
+   $('#kode-barang-camera-modal-status').text(cameraTorchEnabled
+    ? 'Kamera aktif, lampu flash menyala. Arahkan barcode atau QR Code ke kotak kuning.'
+    : 'Kamera aktif. Flash tidak didukung atau tidak dapat dinyalakan; arahkan barcode atau QR Code ke kotak kuning.');
    cameraScanStatusTimer=window.setTimeout(function(){
     if(zxingControls&&$('#kode-barang-camera-modal').hasClass('show')){
      $('#kode-barang-camera-modal-status').text('Kamera aktif, kode belum terbaca. Pastikan kode fokus, cukup terang, dan berada di dalam kotak.');

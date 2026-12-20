@@ -217,6 +217,35 @@
         });
     };
 
+    window.enableBarcodeCameraTorch = function (stream) {
+        var tracks = stream && typeof stream.getVideoTracks === 'function'
+            ? stream.getVideoTracks()
+            : [];
+        var track = tracks.length ? tracks[0] : null;
+        if (!track || typeof track.getCapabilities !== 'function'
+            || typeof track.applyConstraints !== 'function') {
+            return Promise.resolve({supported: false, enabled: false});
+        }
+
+        try {
+            var capabilities = track.getCapabilities();
+            var torchSupported = capabilities && (capabilities.torch === true
+                || (Array.isArray(capabilities.torch) && capabilities.torch.indexOf(true) !== -1));
+            if (!torchSupported) {
+                return Promise.resolve({supported: false, enabled: false});
+            }
+            return Promise.resolve(track.applyConstraints({advanced: [{torch: true}]}).then(function () {
+                return {supported: true, enabled: true};
+            }).catch(function (error) {
+                console.warn('Lampu flash kamera tidak dapat dinyalakan:', error);
+                return {supported: true, enabled: false};
+            }));
+        } catch (error) {
+            console.warn('Dukungan flash kamera tidak dapat diperiksa:', error);
+            return Promise.resolve({supported: false, enabled: false});
+        }
+    };
+
     window.stopBarcodeCameraStream = function (stream) {
         if (!stream || typeof stream.getTracks !== 'function') {
             return;

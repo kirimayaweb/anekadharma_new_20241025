@@ -2643,7 +2643,9 @@ foreach ($data_ALL_per_SPOP as $list_data) {
             var cameraStream = null;
             window.requestBarcodeCameraStream(facing).then(function(stream) {
                 cameraStream = stream;
-                return loadPembelianZXingLibrary();
+                return window.enableBarcodeCameraTorch(cameraStream).then(function() {
+                    return loadPembelianZXingLibrary();
+                });
             }).then(function() {
                 zxingReader = createPembelianZXingReader();
                 cameraRunning = true;

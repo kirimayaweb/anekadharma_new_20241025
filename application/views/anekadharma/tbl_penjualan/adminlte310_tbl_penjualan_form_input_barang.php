@@ -2555,7 +2555,9 @@ function penjualanInitInputBarangScript() {
             var facing = cameraFacingSelect.value === 'user' ? 'user' : 'environment';
             window.requestBarcodeCameraStream(facing).then(function(stream) {
                 cameraStream = stream;
-                return loadScannerLibrary();
+                return window.enableBarcodeCameraTorch(cameraStream).then(function() {
+                    return loadScannerLibrary();
+                });
             }).then(function() {
                 reader = createReader();
                 return reader.decodeFromStream(cameraStream, video, function(result) {

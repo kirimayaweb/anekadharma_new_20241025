@@ -3197,8 +3197,15 @@ $get_list_data = $x_list_data;
             }
             try {
                 var capabilities = tracks[0].getCapabilities();
-                if (capabilities.torch === true) {
-                    $flashButton.show();
+                var torchSupported = capabilities.torch === true
+                    || (Array.isArray(capabilities.torch) && capabilities.torch.indexOf(true) !== -1);
+                if (torchSupported) {
+                    $flashButton.show().prop('disabled', true);
+                    window.enableBarcodeCameraTorch(video.srcObject).then(function(result) {
+                        $flashButton.attr('aria-pressed', result.enabled ? 'true' : 'false')
+                            .text(result.enabled ? 'Matikan flash' : 'Nyalakan flash')
+                            .prop('disabled', false);
+                    });
                 }
             } catch (error) {
                 console.warn('Dukungan flash kamera pembelian tidak dapat diperiksa:', error);
