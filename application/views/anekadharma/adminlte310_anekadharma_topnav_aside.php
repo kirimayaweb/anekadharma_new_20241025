@@ -456,7 +456,7 @@ scratch. This page gets rid of all links and provides the needed markup only.
         min-height: 0;
         box-sizing: border-box;
         margin: 0;
-        padding: 10px 10px calc(10px + env(safe-area-inset-bottom, 0px));
+        padding: 10px 10px calc(64px + env(safe-area-inset-bottom, 0px));
         overflow-y: auto;
         overflow-x: hidden;
         -webkit-overflow-scrolling: touch;
