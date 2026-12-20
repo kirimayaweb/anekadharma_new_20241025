@@ -423,7 +423,7 @@ scratch. This page gets rid of all links and provides the needed markup only.
         display: flex !important;
         flex-basis: auto;
         width: auto;
-        max-height: calc(100vh - 84px);
+        max-height: calc(100vh - 72px);
         margin: 0;
         padding: 10px;
         overflow-y: auto;
