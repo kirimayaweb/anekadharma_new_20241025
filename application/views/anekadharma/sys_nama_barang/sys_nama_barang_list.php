@@ -36,7 +36,7 @@
 </div>
 
 <div class="modal fade" id="modal-detail-kode-barang" tabindex="-1" role="dialog" aria-hidden="true">
-    <div class="modal-dialog modal-lg modal-dialog-centered" role="document">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable" role="document">
         <div class="modal-content">
             <div class="modal-header">
                 <h5 class="modal-title"><i class="fa fa-barcode mr-2"></i>Detail Barang</h5>
@@ -156,6 +156,8 @@
  #modal-detail-kode-barang .modal-dialog {
   height:calc(100vh - 88px - env(safe-area-inset-bottom, 0px));
   height:calc(100dvh - 88px - env(safe-area-inset-bottom, 0px));
+  max-height:calc(100vh - 88px - env(safe-area-inset-bottom, 0px));
+  max-height:calc(100dvh - 88px - env(safe-area-inset-bottom, 0px));
   min-height:0;
   display:flex;
   align-items:stretch;
@@ -177,7 +179,7 @@
  }
  #modal-detail-kode-barang .modal-footer {
   flex:0 0 auto;
-  padding-bottom:calc(1rem + 16px + env(safe-area-inset-bottom, 0px));
+  padding-bottom:calc(1rem + 48px + env(safe-area-inset-bottom, 0px));
  }
 }
 </style>
