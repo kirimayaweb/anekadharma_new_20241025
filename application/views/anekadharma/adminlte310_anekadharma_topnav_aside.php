@@ -372,8 +372,13 @@ scratch. This page gets rid of all links and provides the needed markup only.
         height: auto;
         min-height: 80px;
         padding: 8px 0 !important;
-        background: #fff !important;
-        box-shadow: 0 4px 18px rgba(34, 66, 112, 0.12) !important;
+        background: transparent !important;
+        box-shadow: none !important;
+        pointer-events: none;
+      }
+
+      body.mobile-menu-page.menu-open .dashboard-mobile-menu-toggle {
+        pointer-events: auto;
       }
 
       body.mobile-menu-page .dashboard-mobile-menu-toggle {
