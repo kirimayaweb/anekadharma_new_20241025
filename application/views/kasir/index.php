@@ -1153,9 +1153,11 @@
                 } catch (error) {
                     console.warn('Pengaturan optimasi ZXing tidak tersedia:', error);
                 }
-                return hints
-                    ? new ZXingBrowser.BrowserMultiFormatReader(hints, 180)
-                    : new ZXingBrowser.BrowserMultiFormatReader();
+                var readerOptions = {
+                    delayBetweenScanAttempts: 120,
+                    delayBetweenScanSuccess: 120
+                };
+                return new ZXingBrowser.BrowserMultiFormatReader(hints, readerOptions);
             }
 
             function startNativeBarcodeDetector(video) {

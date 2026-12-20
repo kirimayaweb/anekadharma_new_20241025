@@ -163,7 +163,7 @@
  var listUrl=<?php echo json_encode(site_url('Tbl_pembelian/daftar_kode_barang_ajax')); ?>;
  var updateUrl=<?php echo json_encode(site_url('Tbl_pembelian/update_kode_barang_list_ajax')); ?>;
  var previewUrl=<?php echo json_encode(site_url('Tbl_pembelian/barcode_barang_preview_ajax')); ?>;
- var kodeTable=null, kodeLoaded=false, previewMap={}, zxingPromise=null, zxingReader=null, zxingControls=null;
+ var kodeTable=null, kodeLoaded=false, previewMap={}, zxingPromise=null, zxingReader=null, zxingControls=null, cameraScanStatusTimer=null;
  function escapeHtml(v){return $('<div>').text(v==null?'':String(v)).html();}
  function rowKey(n,s){return String(n||'')+'\u0001'+String(s||'');}
  function svgDataUrl(v){return 'data:image/svg+xml;base64,'+v;}
@@ -204,6 +204,7 @@
   $.ajax({url:previewUrl,type:'POST',dataType:'json',headers:{'X-Requested-With':'XMLHttpRequest'},data:{kode_barang:kode,nama_barang:nama}}).done(function(r){if(r&&r.success){$('#kode-barang-detail-barcode').html('<img data-kind="barcode" src="'+svgDataUrl(r.barcode_svg)+'" style="max-width:100%">');$('#kode-barang-detail-qrcode').html('<img data-kind="qrcode" src="'+svgDataUrl(r.qrcode_svg)+'" style="max-width:100%">');}});
  }
  function stopCamera(){
+  if(cameraScanStatusTimer){window.clearTimeout(cameraScanStatusTimer);cameraScanStatusTimer=null;}
   if(zxingControls&&zxingControls.stop){try{zxingControls.stop();}catch(e){}}
   zxingControls=null;
   var video=document.getElementById('kode-barang-camera-video');
@@ -227,14 +228,19 @@
   var facing=$('#kode-barang-camera-facing').val()||'environment';
   window.requestBarcodeCameraStream(facing).then(function(stream){
    cameraStream=stream;
+   $('#kode-barang-camera-modal-status').text('Izin kamera diberikan. Menyiapkan pemindai...');
    return loadZXing();
   }).then(function(){
-   zxingReader=new window.ZXingBrowser.BrowserMultiFormatReader();
+   zxingReader=new window.ZXingBrowser.BrowserMultiFormatReader(undefined,{
+    delayBetweenScanAttempts:120,
+    delayBetweenScanSuccess:120
+   });
    $('#kode-barang-camera-panel').show();
    return zxingReader.decodeFromStream(cameraStream,document.getElementById('kode-barang-camera-video'),function(result){
     if(result){
      var code=$.trim(result.getText());
      if(code){
+      $('#kode-barang-camera-modal-status').text('Kode berhasil dipindai.');
       $('#kode-barang-detail-kode').val(code);
       $('#kode-barang-detail-kode-scan').val(code);
       stopCamera();
@@ -245,7 +251,14 @@
    });
   }).then(function(controls){
    zxingControls=controls;
+   $('#kode-barang-camera-modal-status').text('Kamera aktif. Arahkan barcode atau QR Code ke kotak kuning.');
+   cameraScanStatusTimer=window.setTimeout(function(){
+    if(zxingControls&&$('#kode-barang-camera-modal').hasClass('show')){
+     $('#kode-barang-camera-modal-status').text('Kamera aktif, kode belum terbaca. Pastikan kode fokus, cukup terang, dan berada di dalam kotak.');
+    }
+   },4000);
   }).catch(function(error){
+   if(cameraScanStatusTimer){window.clearTimeout(cameraScanStatusTimer);cameraScanStatusTimer=null;}
    window.stopBarcodeCameraStream(cameraStream);
    $('#kode-barang-camera-modal-status').text(error.message||'Kamera tidak dapat digunakan.');
    $('#kode-barang-camera-panel').hide();

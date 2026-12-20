@@ -1870,7 +1870,10 @@
             return loadZXing();
         }).then(function() {
             if (!window.ZXingBrowser.BrowserMultiFormatReader) throw new Error('Reader tidak tersedia');
-            zxingReader = new window.ZXingBrowser.BrowserMultiFormatReader();
+            zxingReader = new window.ZXingBrowser.BrowserMultiFormatReader(undefined, {
+                delayBetweenScanAttempts: 120,
+                delayBetweenScanSuccess: 120
+            });
             $('#kode-barang-camera-panel').show().addClass('is-open');
             $('#kode-barang-camera-modal-status').text('Mengaktifkan kamera...');
             return zxingReader.decodeFromStream(

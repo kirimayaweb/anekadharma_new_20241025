@@ -3153,14 +3153,18 @@ $get_list_data = $x_list_data;
         function createPembelianZXingReader() {
             var hintApi = window.ZXingBrowser.DecodeHintType
                 || (window.ZXingCore && window.ZXingCore.DecodeHintType);
+            var readerOptions = {
+                delayBetweenScanAttempts: 120,
+                delayBetweenScanSuccess: 120
+            };
             if (!hintApi) {
-                return new window.ZXingBrowser.BrowserMultiFormatReader();
+                return new window.ZXingBrowser.BrowserMultiFormatReader(undefined, readerOptions);
             }
             var hints = new Map();
             if (hintApi.TRY_HARDER !== undefined) hints.set(hintApi.TRY_HARDER, true);
             if (hintApi.ALSO_INVERTED !== undefined) hints.set(hintApi.ALSO_INVERTED, true);
             if (hintApi.PURE_BARCODE !== undefined) hints.set(hintApi.PURE_BARCODE, false);
-            return new window.ZXingBrowser.BrowserMultiFormatReader(hints, 180);
+            return new window.ZXingBrowser.BrowserMultiFormatReader(hints, readerOptions);
         }
 
         function enablePembelianCameraFocus(video) {

@@ -2420,9 +2420,11 @@ function penjualanInitInputBarangScript() {
                 if (hintApi.ALSO_INVERTED !== undefined) hints.set(hintApi.ALSO_INVERTED, true);
                 if (hintApi.PURE_BARCODE !== undefined) hints.set(hintApi.PURE_BARCODE, false);
             }
-            return hints
-                ? new window.ZXingBrowser.BrowserMultiFormatReader(hints, 180)
-                : new window.ZXingBrowser.BrowserMultiFormatReader();
+            var readerOptions = {
+                delayBetweenScanAttempts: 120,
+                delayBetweenScanSuccess: 120
+            };
+            return new window.ZXingBrowser.BrowserMultiFormatReader(hints, readerOptions);
         }
 
         function enablePenjualanCameraFocus() {
