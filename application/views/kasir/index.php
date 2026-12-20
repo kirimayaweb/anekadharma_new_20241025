@@ -117,8 +117,9 @@
         @media(max-width:380px){.brand small{font-size:9px}.brand{font-size:14px}.brandmark{width:35px;height:35px}.navright a{padding:7px 9px}.paygrid{gap:8px}}
     </style>
     <link rel="stylesheet" href="<?php echo base_url();?>assets/css/anekadharma-mobile-camera-overlay.css">
+    <link rel="stylesheet" href="<?php echo base_url('assets/css/anekadharma-barcode-camera.css?v=' . filemtime(FCPATH . 'assets/css/anekadharma-barcode-camera.css')); ?>">
     <script src="<?php echo base_url();?>assets/js/anekadharma-mobile-camera-overlay.js"></script>
-    <script src="<?php echo base_url();?>assets/js/anekadharma-barcode-camera.js"></script>
+    <script src="<?php echo base_url('assets/js/anekadharma-barcode-camera.js?v=' . filemtime(FCPATH . 'assets/js/anekadharma-barcode-camera.js')); ?>"></script>
 </head>
 <body>
     <header class="topbar">

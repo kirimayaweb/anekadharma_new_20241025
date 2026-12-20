@@ -432,7 +432,7 @@ function login_security_headers()
     header('X-Content-Type-Options: nosniff');
     header('Referrer-Policy: no-referrer');
     header('X-XSS-Protection: 1; mode=block');
-    header('Permissions-Policy: geolocation=(), microphone=(), camera=()');
+    header('Permissions-Policy: geolocation=(), microphone=(), camera=(self)');
     header("Content-Security-Policy: default-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.datatables.net https://cdn.jsdelivr.net https://code.jquery.com https://ajax.googleapis.com https://maxcdn.bootstrapcdn.com https://oss.maxcdn.com https://cdn.lr-ingest.io https://www.tiktok.com https://platform.twitter.com; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.datatables.net https://cdn.jsdelivr.net https://fonts.googleapis.com https://maxcdn.bootstrapcdn.com https://code.jquery.com; img-src 'self' data: https://*.googleusercontent.com https://platform.twitter.com https://pbs.twimg.com; font-src 'self' data: https://fonts.gstatic.com");
     header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
     header('Pragma: no-cache');

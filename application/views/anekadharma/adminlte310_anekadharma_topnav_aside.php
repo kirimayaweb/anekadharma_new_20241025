@@ -588,8 +588,9 @@ scratch. This page gets rid of all links and provides the needed markup only.
   </style>
 
   <script src="<?php echo base_url();?>assets/js/anekadharma-mobile-menu.js"></script>
-  <script src="<?php echo base_url();?>assets/js/anekadharma-barcode-camera.js"></script>
+  <script src="<?php echo base_url('assets/js/anekadharma-barcode-camera.js?v=' . filemtime(FCPATH . 'assets/js/anekadharma-barcode-camera.js')); ?>"></script>
   <link rel="stylesheet" href="<?php echo base_url();?>assets/css/anekadharma-mobile-camera-overlay.css">
+  <link rel="stylesheet" href="<?php echo base_url('assets/css/anekadharma-barcode-camera.css?v=' . filemtime(FCPATH . 'assets/css/anekadharma-barcode-camera.css')); ?>">
   <script src="<?php echo base_url();?>assets/js/anekadharma-mobile-camera-overlay.js"></script>
 </head>
 
