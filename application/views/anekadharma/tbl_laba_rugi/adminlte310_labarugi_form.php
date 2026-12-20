@@ -858,21 +858,34 @@
 
 				.labarugi-btn-setting-kode-akun {
 					flex: 0 0 auto;
-					background: linear-gradient(135deg, #1565c0, #0d47a1) !important;
-					border: 1px solid #ffd54f !important;
-					color: #ffffff !important;
-					font-weight: 700;
-					font-size: 0.68rem;
-					padding: 4px 7px;
-					border-radius: 6px;
+					background: linear-gradient(135deg, #1976d2 0%, #0d47a1 100%) !important;
+					border: 1px solid #f4c95d !important;
+					color: #ffe082 !important;
+					font-weight: 400 !important;
+					font-size: 0.72rem;
+					letter-spacing: 0.01em;
+					padding: 5px 8px;
+					border-radius: 7px;
 					white-space: nowrap;
-					box-shadow: 0 0 8px rgba(255, 213, 79, 0.45);
-					text-shadow: 0 0 6px rgba(255, 255, 255, 0.7);
+					box-shadow: 0 2px 6px rgba(13, 71, 161, 0.2), 0 0 5px rgba(255, 213, 79, 0.28);
+					text-shadow: none;
+					transition: background 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
 				}
 
-				.labarugi-btn-setting-kode-akun:hover {
-					color: #ffd700 !important;
-					text-shadow: 0 0 10px rgba(255, 215, 0, 0.9);
+				.labarugi-btn-setting-kode-akun:hover,
+				.labarugi-btn-setting-kode-akun:focus {
+					background: linear-gradient(135deg, #1e88e5 0%, #1565c0 100%) !important;
+					border-color: #ffe082 !important;
+					color: #fff176 !important;
+					font-weight: 400 !important;
+					box-shadow: 0 3px 9px rgba(13, 71, 161, 0.28), 0 0 7px rgba(255, 213, 79, 0.4);
+					transform: translateY(-1px);
+					outline: none;
+				}
+
+				.labarugi-btn-setting-kode-akun:focus-visible {
+					outline: 2px solid #f4c95d;
+					outline-offset: 2px;
 				}
 
 				#modalLabarugiKodeAkun {
