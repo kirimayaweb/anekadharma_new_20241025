@@ -768,6 +768,7 @@ scratch. This page gets rid of all links and provides the needed markup only.
             <?php endif; ?>
             <?php if (!$is_restricted_cashier) : ?>
             <li class="nav-item">
+              <span class="nav-link"><?php echo htmlspecialchars((string) $this->session->userdata('sess_username'), ENT_QUOTES, 'UTF-8'); ?></span>
               <a href="<?php echo base_url() ?>index.php/Anekadharmamasuk/logout" class="nav-link">LOGOUT</a>
             </li>
             <?php endif; ?>
