@@ -243,10 +243,14 @@ scratch. This page gets rid of all links and provides the needed markup only.
         display: flex;
         width: 100%;
         gap: 5px;
+        flex: 0 0 auto;
+        flex-direction: column !important;
+        flex-wrap: nowrap !important;
       }
 
       body.mobile-menu-page #navbarCollapse .nav-item {
         width: 100%;
+        flex: 0 0 auto;
       }
 
       body.mobile-menu-page #navbarCollapse .nav-item.d-none.d-sm-inline-block {
@@ -291,6 +295,12 @@ scratch. This page gets rid of all links and provides the needed markup only.
         border-radius: 10px;
         background: #f5f8fd;
         box-shadow: none;
+      }
+
+      body.mobile-menu-page #navbarCollapse .nav-item.dropdown.show > .dropdown-menu {
+        position: static !important;
+        inset: auto !important;
+        transform: none !important;
       }
 
       body.mobile-menu-page #navbarCollapse .dropdown-item {
@@ -421,12 +431,18 @@ scratch. This page gets rid of all links and provides the needed markup only.
         left: 12px;
         right: 12px;
         display: flex !important;
+        flex-direction: column;
+        align-items: stretch;
         flex-basis: auto;
         width: auto;
+        height: calc(100vh - 72px);
         max-height: calc(100vh - 72px);
+        height: calc(100dvh - 72px);
+        max-height: calc(100dvh - 72px);
         margin: 0;
         padding: 10px;
         overflow-y: auto;
+        overscroll-behavior: contain;
         border: 1px solid rgba(112, 141, 183, 0.2);
         border-radius: 16px;
         background: rgba(255, 255, 255, 0.98);

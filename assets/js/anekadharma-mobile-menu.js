@@ -10,6 +10,15 @@
         document.body.classList.remove('menu-open');
         target.classList.remove('show');
         target.style.display = 'none';
+        Array.prototype.forEach.call(target.querySelectorAll('.nav-item.dropdown.show'), function (item) {
+            item.classList.remove('show');
+        });
+        Array.prototype.forEach.call(target.querySelectorAll('.dropdown-menu.show'), function (menu) {
+            menu.classList.remove('show');
+        });
+        Array.prototype.forEach.call(target.querySelectorAll('[data-toggle="dropdown"]'), function (link) {
+            link.setAttribute('aria-expanded', 'false');
+        });
         button.setAttribute('aria-expanded', 'false');
         button.setAttribute('aria-label', 'Buka menu navigasi');
     }
@@ -22,11 +31,17 @@
         resetMenuLogoSize(button);
 
         var open = !document.body.classList.contains('menu-open');
-        document.body.classList.toggle('menu-open', open);
-        target.classList.toggle('show', open);
-        target.style.display = open ? 'flex' : 'none';
-        button.setAttribute('aria-expanded', open ? 'true' : 'false');
-        button.setAttribute('aria-label', open ? 'Tutup menu navigasi' : 'Buka menu navigasi');
+        if (!open) {
+            closeMenu(button, target);
+            return;
+        }
+
+        document.body.classList.add('menu-open');
+        target.classList.add('show');
+        target.style.display = 'flex';
+        target.scrollTop = 0;
+        button.setAttribute('aria-expanded', 'true');
+        button.setAttribute('aria-label', 'Tutup menu navigasi');
     }
 
     var menuLogoTimer = null;
@@ -73,6 +88,18 @@
             event.preventDefault();
             event.stopPropagation();
             toggleMenu(button, target);
+        }, true);
+
+        document.addEventListener('click', function (event) {
+            if (isDesktopViewport() || !document.body.classList.contains('menu-open')) {
+                return;
+            }
+
+            if (button.contains(event.target) || target.contains(event.target)) {
+                return;
+            }
+
+            closeMenu(button, target);
         }, true);
 
         window.addEventListener('resize', function () {
