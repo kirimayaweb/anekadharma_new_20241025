@@ -129,7 +129,7 @@ $get_list_data = $x_list_data;
                                     </div>
                                 </div>
                                 <small class="text-muted d-block mt-1" id="info-bulan-persediaan-barang">
-                                    Daftar jasa/barang (persediaan) bulan: <strong><?php echo htmlspecialchars($filter_bulan_pembelian['bulan_label'], ENT_QUOTES, 'UTF-8'); ?></strong>
+                                    Daftar jasa yang pernah dibeli bulan: <strong><?php echo htmlspecialchars($filter_bulan_pembelian['bulan_label'], ENT_QUOTES, 'UTF-8'); ?></strong>
                                     — mengikuti <em>Tgl PO</em>
                                 </small>
 
@@ -345,22 +345,15 @@ $get_list_data = $x_list_data;
 
                                                 <div class="row">
                                                     <div class="col-4">
-                                                        <label for="uuid_barang">Jasa <?php echo form_error('uuid_barang') ?></label>
+                                                        <label for="id_jasa_referensi">Jasa <?php echo form_error('uuid_barang') ?></label>
                                                         <small class="text-muted d-block mb-1" id="info-bulan-persediaan-modal">
-                                                            Bulan persediaan: <strong><?php echo htmlspecialchars($filter_bulan_pembelian['bulan_label'], ENT_QUOTES, 'UTF-8'); ?></strong>
+                                                            Bulan pembelian: <strong><?php echo htmlspecialchars($filter_bulan_pembelian['bulan_label'], ENT_QUOTES, 'UTF-8'); ?></strong>
                                                         </small>
 
-                                                        <select name="uuid_barang" id="uuid_barang" class="form-control select2" style="width: 100%; height: 80px;" onchange="if (window.loadDetailBarangPembelian) { loadDetailBarangPembelian(this.value); }" required>
+                                                        <select name="id_jasa_referensi" id="id_jasa_referensi" class="form-control select2" style="width: 100%; height: 80px;" required>
                                                             <option value="">Pilih Jasa</option>
-                                                            <?php
-
-                                                            foreach (pembelian_get_barang_list_rows($this) as $m) {
-                                                                $harga_satuan_barang = isset($m->harga_satuan) ? $m->harga_satuan : '';
-                                                                echo "<option value='" . htmlspecialchars($m->uuid_barang, ENT_QUOTES, 'UTF-8') . "' data-satuan='" . htmlspecialchars($m->satuan, ENT_QUOTES, 'UTF-8') . "' data-harga-satuan='" . htmlspecialchars($harga_satuan_barang, ENT_QUOTES, 'UTF-8') . "' ";
-                                                                echo ">  " . strtoupper($m->nama_barang)  . "</option>";
-                                                            }
-                                                            ?>
                                                         </select>
+                                                        <input type="hidden" name="uuid_barang" id="uuid_barang" value="">
 
                                                         <div class="row">
                                                             <div class="col-8">
@@ -808,7 +801,7 @@ $get_list_data = $x_list_data;
             min-height: 44px;
         }
 
-        body.purchase-jasa-create-page #modal-xl-input-barang .modal-body #uuid_barang {
+        body.purchase-jasa-create-page #modal-xl-input-barang .modal-body #id_jasa_referensi {
             height: auto !important;
         }
 
@@ -1048,16 +1041,31 @@ $get_list_data = $x_list_data;
                 return;
             }
             var $modal = jQuery('#modal-xl-input-barang');
-            if (data.uuid_barang) {
-                $modal.find('select[name="uuid_barang"]').val(data.uuid_barang).trigger('change');
+            var $select = $modal.find('select[name="id_jasa_referensi"]');
+            var uuidBarang = jQuery.trim(data.uuid_barang || '');
+            if (!uuidBarang) {
+                showInputBarangInfo('Jasa tidak memiliki referensi barang yang valid.', 'danger');
+                return;
             }
-            if (data.nama_barang && !data.uuid_barang) {
-                $modal.find('input[name="satuan"]').val(data.satuan || '');
-                $modal.find('input[name="harga_satuan"]').val(formatHargaSatuanPembelian(data.harga_satuan || ''));
-            } else {
-                $modal.find('input[name="satuan"]').val(data.satuan || '');
-                $modal.find('input[name="harga_satuan"]').val(formatHargaSatuanPembelian(data.harga_satuan || ''));
+
+            var existingOption = $select.find('option').filter(function() {
+                return jQuery(this).attr('data-uuid-barang') === uuidBarang;
+            }).first();
+            if (existingOption.length) {
+                $select.val(existingOption.val()).trigger('change');
+                return;
             }
+
+            var optionValue = 'baru:' + uuidBarang;
+            var option = jQuery('<option>', {
+                value: optionValue,
+                text: (data.nama_barang || data.uraian || 'Jasa baru') + ' (baru)'
+            }).attr({
+                'data-uuid-barang': uuidBarang,
+                'data-satuan': data.satuan || '',
+                'data-harga-satuan': data.harga_satuan || ''
+            });
+            $select.append(option).val(optionValue).trigger('change');
         }
 
         function renderTabelBarangDuplikatPersediaanParent(rows, bulanLabel) {
@@ -1336,32 +1344,64 @@ $get_list_data = $x_list_data;
             }, 450);
         }
 
-        function updateInfoBulanPersediaan(bulanLabel) {
+        function updateInfoBulanPembelian(bulanLabel) {
             if (!bulanLabel) {
                 return;
             }
-            var teks = 'Bulan persediaan: <strong>' + bulanLabel + '</strong>';
+            var teks = 'Bulan pembelian: <strong>' + bulanLabel + '</strong>';
             jQuery('#info-bulan-persediaan-modal').html(teks);
             jQuery('#info-bulan-persediaan-barang').html(
-                'Daftar jasa/barang (persediaan) bulan: <strong>' + bulanLabel + '</strong> — mengikuti <em>Tgl PO</em>'
+                'Daftar jasa dari pembelian bulan: <strong>' + bulanLabel + '</strong> — mengikuti <em>Tgl PO</em>'
             );
         }
 
-        function refreshBarangOptions(selectedUuid) {
+        function showJasaLookupError(message) {
+            if (typeof Swal !== 'undefined') {
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Data jasa gagal dimuat',
+                    text: message
+                });
+            } else {
+                window.alert(message);
+            }
+        }
+
+        var listJasaRequest = null;
+        var listJasaRequestVersion = 0;
+        function refreshJasaOptions() {
             var tanggalPo = getTanggalPoUntukFilter();
             if (!tanggalPo) {
-                if (typeof Swal !== 'undefined') {
-                    Swal.fire({
-                        icon: 'warning',
-                        title: 'Tgl PO belum diisi',
-                        text: 'Isi Tgl PO terlebih dahulu agar daftar jasa/barang mengikuti bulan persediaan yang benar.'
-                    });
-                }
+                showJasaLookupError('Isi Tgl PO terlebih dahulu agar daftar jasa mengikuti bulan dan tahun yang benar.');
                 return jQuery.Deferred().reject().promise();
             }
 
-            return jQuery.ajax({
-                url: "<?php echo site_url('sys_nama_barang/list_barang_ajax'); ?>",
+            var select = jQuery('#modal-xl-input-barang select[name="id_jasa_referensi"]');
+            var submitButton = jQuery('#modal-xl-input-barang .modal-footer button[type="submit"]');
+            var currentId = select.val();
+            var selectedOption = select.find('option:selected');
+            var temporaryOption = String(currentId || '').indexOf('baru:') === 0
+                ? {
+                    value: currentId,
+                    text: selectedOption.text(),
+                    uuid: selectedOption.attr('data-uuid-barang') || '',
+                    satuan: selectedOption.attr('data-satuan') || '',
+                    harga: selectedOption.attr('data-harga-satuan') || ''
+                }
+                : null;
+            var requestVersion = ++listJasaRequestVersion;
+            if (listJasaRequest && listJasaRequest.readyState !== 4) {
+                listJasaRequest.abort();
+            }
+
+            select.prop('disabled', true).empty().append(jQuery('<option>', {
+                value: '',
+                text: 'Memuat daftar jasa...'
+            }));
+            submitButton.prop('disabled', true);
+
+            listJasaRequest = jQuery.ajax({
+                url: "<?php echo site_url('tbl_pembelian_jasa/list_jasa_create_ajax'); ?>",
                 type: "GET",
                 dataType: "json",
                 data: {
@@ -1371,40 +1411,80 @@ $get_list_data = $x_list_data;
                     'X-Requested-With': 'XMLHttpRequest'
                 }
             }).done(function(res) {
+                if (requestVersion !== listJasaRequestVersion) {
+                    return;
+                }
                 if (!res || !res.success) {
+                    select.empty().append(jQuery('<option>', {
+                        value: '',
+                        text: 'Daftar jasa gagal dimuat'
+                    }));
+                    loadDetailJasaPembelian('');
+                    showJasaLookupError((res && res.message) ? res.message : 'Server tidak mengembalikan daftar jasa.');
                     return;
                 }
 
                 if (res.bulan_label) {
-                    updateInfoBulanPersediaan(res.bulan_label);
+                    updateInfoBulanPembelian(res.bulan_label);
                 }
 
-                var select = jQuery('#modal-xl-input-barang select[name="uuid_barang"]');
-                var currentValue = selectedUuid || select.val();
+                var jasaRows = res.data || [];
                 select.empty().append(jQuery('<option>', {
                     value: '',
-                    text: 'Pilih Jasa'
+                    text: jasaRows.length ? 'Pilih Jasa' : 'Tidak ada data jasa untuk bulan ini'
                 }));
 
-                jQuery.each(res.data || [], function(_, row) {
+                jQuery.each(jasaRows, function(_, row) {
                     select.append(jQuery('<option>', {
-                        value: row.uuid_barang,
-                        text: (row.nama_barang || '').toUpperCase()
+                        value: row.id,
+                        text: (row.uraian || '').toUpperCase() + ' — ID ' + row.id
                     }).attr({
+                        'data-uuid-barang': row.uuid_barang || '',
                         'data-satuan': row.satuan || '',
                         'data-harga-satuan': row.harga_satuan || ''
                     }));
                 });
 
-                if (currentValue) {
-                    select.val(currentValue);
+                if (temporaryOption) {
+                    select.append(jQuery('<option>', {
+                        value: temporaryOption.value,
+                        text: temporaryOption.text
+                    }).attr({
+                        'data-uuid-barang': temporaryOption.uuid,
+                        'data-satuan': temporaryOption.satuan,
+                        'data-harga-satuan': temporaryOption.harga
+                    }));
                 }
-                if (currentValue && window.loadDetailBarangPembelian) {
-                    loadDetailBarangPembelian(currentValue);
+
+                select.prop('disabled', false);
+                if (currentId && select.find('option').filter(function() {
+                    return String(this.value) === String(currentId);
+                }).length) {
+                    select.val(currentId);
+                    select.trigger('change.select2');
+                    loadDetailJasaPembelian(currentId);
                 } else {
-                    select.trigger('change');
+                    select.val('');
+                    select.trigger('change.select2');
+                    loadDetailJasaPembelian('');
+                }
+            }).fail(function(xhr, status) {
+                if (status === 'abort' || requestVersion !== listJasaRequestVersion) {
+                    return;
+                }
+                select.empty().append(jQuery('<option>', {
+                    value: '',
+                    text: 'Daftar jasa gagal dimuat'
+                }));
+                select.prop('disabled', false);
+                loadDetailJasaPembelian('');
+                showJasaLookupError('Periksa koneksi, lalu buka kembali daftar Jasa.');
+            }).always(function() {
+                if (requestVersion === listJasaRequestVersion) {
+                    select.prop('disabled', false);
                 }
             });
+            return listJasaRequest;
         }
 
         function formatHargaSatuanPembelian(value) {
@@ -1433,44 +1513,102 @@ $get_list_data = $x_list_data;
             inputElement.val(formatHargaSatuanPembelian(angka));
         }
 
-        function loadDetailBarangPembelian(uuidBarang) {
+        var detailJasaRequest = null;
+        function loadDetailJasaPembelian(idJasa) {
             var $modal = jQuery('#modal-xl-input-barang');
-            uuidBarang = jQuery.trim(uuidBarang || '');
+            var $select = $modal.find('select[name="id_jasa_referensi"]');
+            var $uuidBarang = $modal.find('input[name="uuid_barang"]');
+            var $satuan = $modal.find('input[name="satuan"]');
+            var $hargaSatuan = $modal.find('input[name="harga_satuan"]');
+            var $submitButton = $modal.find('.modal-footer button[type="submit"]');
+            var selectElement = $select.get(0);
+            idJasa = jQuery.trim(String(idJasa || ''));
+            if (selectElement) {
+                selectElement.setCustomValidity('');
+            }
 
-            if (!uuidBarang) {
-                $modal.find('input[name="satuan"]').val('');
-                $modal.find('input[name="harga_satuan"]').val('');
+            if (detailJasaRequest && detailJasaRequest.readyState !== 4) {
+                detailJasaRequest.abort();
+            }
+
+            if (!idJasa) {
+                $uuidBarang.val('');
+                $satuan.val('');
+                $hargaSatuan.val('');
+                $submitButton.prop('disabled', false);
                 return;
             }
 
-            var selectedOption = $modal.find('select[name="uuid_barang"] option:selected');
-            var satuanOption = jQuery.trim(selectedOption.attr('data-satuan') || '');
-            var hargaSatuanOption = jQuery.trim(selectedOption.attr('data-harga-satuan') || '');
-            $modal.find('input[name="satuan"]').val(satuanOption);
-            $modal.find('input[name="harga_satuan"]').val(hargaSatuanOption ? formatHargaSatuanPembelian(hargaSatuanOption) : '');
+            var selectedOption = $select.find('option:selected');
+            if (idJasa.indexOf('baru:') === 0) {
+                var uuidBarangBaru = jQuery.trim(selectedOption.attr('data-uuid-barang') || '');
+                $uuidBarang.val(uuidBarangBaru);
+                $satuan.val(selectedOption.attr('data-satuan') || '');
+                $hargaSatuan.val(formatHargaSatuanPembelian(selectedOption.attr('data-harga-satuan') || ''));
+                $submitButton.prop('disabled', !uuidBarangBaru);
+                if (!uuidBarangBaru && selectElement) {
+                    selectElement.setCustomValidity('Jasa belum terhubung ke barang persediaan.');
+                }
+                return;
+            }
 
-            jQuery.ajax({
-                url: "<?php echo site_url('sys_nama_barang/detail_barang_ajax'); ?>",
+            $uuidBarang.val('');
+            $satuan.val('');
+            $hargaSatuan.val('');
+            $submitButton.prop('disabled', true);
+            detailJasaRequest = jQuery.ajax({
+                url: "<?php echo site_url('tbl_pembelian_jasa/detail_jasa_create_ajax'); ?>",
                 type: "GET",
                 dataType: "json",
                 data: {
-                    uuid_barang: uuidBarang,
+                    id: idJasa,
                     tanggal_po: getTanggalPoUntukFilter()
                 },
                 headers: {
                     'X-Requested-With': 'XMLHttpRequest'
                 }
             }).done(function(res) {
+                if (String($select.val()) !== idJasa) {
+                    return;
+                }
                 if (!res || !res.success || !res.data) {
+                    var message = (res && res.message) ? res.message : 'Data jasa tidak ditemukan.';
+                    if (selectElement) {
+                        selectElement.setCustomValidity(message);
+                    }
+                    showJasaLookupError(message);
                     return;
                 }
 
-                $modal.find('input[name="satuan"]').val(res.data.satuan || '');
-                $modal.find('input[name="harga_satuan"]').val(formatHargaSatuanPembelian(res.data.harga_satuan));
+                var uuidBarang = jQuery.trim(res.data.uuid_barang || '');
+                if (!uuidBarang) {
+                    var missingUuidMessage = 'Data jasa ID ' + idJasa + ' tidak memiliki referensi barang.';
+                    if (selectElement) {
+                        selectElement.setCustomValidity(missingUuidMessage);
+                    }
+                    showJasaLookupError(missingUuidMessage);
+                    return;
+                }
+
+                $uuidBarang.val(uuidBarang);
+                $satuan.val(res.data.satuan || '');
+                $hargaSatuan.val(formatHargaSatuanPembelian(res.data.harga_satuan));
+                $submitButton.prop('disabled', false);
+            }).fail(function(xhr, status) {
+                if (status === 'abort') {
+                    return;
+                }
+                if (String($select.val()) === idJasa) {
+                    var message = 'Gagal memuat satuan dan harga jasa. Silakan pilih ulang.';
+                    if (selectElement) {
+                        selectElement.setCustomValidity(message);
+                    }
+                    showJasaLookupError(message);
+                }
             });
         }
 
-        window.loadDetailBarangPembelian = loadDetailBarangPembelian;
+        window.loadDetailJasaPembelian = loadDetailJasaPembelian;
 
         function initSelect2KategoriModal() {
             if (!$.fn.select2) {
@@ -1712,7 +1850,7 @@ $get_list_data = $x_list_data;
                 headers: { 'X-Requested-With': 'XMLHttpRequest' }
             }).done(function(res) {
                 if (res && res.success && res.data) {
-                    refreshBarangOptions(res.data.uuid_barang).always(function() {
+                    refreshJasaOptions().always(function() {
                         isiModalTambahJasaDariDataBarang(res.data);
                         if (typeof Swal !== 'undefined') {
                             Swal.fire({
@@ -1732,7 +1870,7 @@ $get_list_data = $x_list_data;
                 }
 
                 if (res && res.duplicate && res.data) {
-                    refreshBarangOptions(res.data.uuid_barang).always(function() {
+                    refreshJasaOptions().always(function() {
                         isiModalTambahJasaDariDataBarang(res.data);
                     });
                 }
@@ -1746,18 +1884,18 @@ $get_list_data = $x_list_data;
             return false;
         });
 
-        jQuery(document).on('change', '#modal-xl-input-barang select[name="uuid_barang"]', function() {
-            loadDetailBarangPembelian(jQuery(this).val());
+        jQuery(document).on('change', '#modal-xl-input-barang select[name="id_jasa_referensi"]', function() {
+            loadDetailJasaPembelian(jQuery(this).val());
         });
 
         jQuery('#tgl_po').on('change.datetimepicker', function() {
-            refreshBarangOptions();
+            refreshJasaOptions();
             if (jQuery.trim(jQuery('#spop').val())) {
                 jadwalkanCekNomorSpopPersediaan();
             }
         });
         jQuery('input[name="tgl_po"]').on('change blur', function() {
-            refreshBarangOptions();
+            refreshJasaOptions();
             if (jQuery.trim(jQuery('#spop').val())) {
                 jadwalkanCekNomorSpopPersediaan();
             }
@@ -1834,7 +1972,7 @@ $get_list_data = $x_list_data;
                 }
                 return false;
             }
-            refreshBarangOptions();
+            refreshJasaOptions();
         });
 
         jQuery(document).on('input keyup paste', '#modal-xl-input-barang input[name="harga_satuan"]', function() {

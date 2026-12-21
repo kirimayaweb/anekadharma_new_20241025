@@ -2215,6 +2215,103 @@ class Tbl_pembelian_jasa extends CI_Controller
 		));
 	}
 
+	private function _get_create_jasa_period($tanggal_po)
+	{
+		$tanggal_po = trim((string) $tanggal_po);
+		if (pembelian_parse_tanggal_po($tanggal_po) === false) {
+			return null;
+		}
+
+		$tanggal = pembelian_sync_filter_bulan_from_tanggal_po($this, $tanggal_po);
+		return array(
+			'awal' => $tanggal['awal'] . ' 00:00:00',
+			'akhir' => date('Y-m-d 00:00:00', strtotime($tanggal['akhir'] . ' +1 day')),
+			'bulan_label' => $tanggal['bulan_label'],
+		);
+	}
+
+	public function list_jasa_create_ajax()
+	{
+		if (!$this->input->is_ajax_request()) {
+			show_404();
+			return;
+		}
+
+		header('Content-Type: application/json; charset=utf-8');
+		$tanggal_po = trim((string) $this->input->get('tanggal_po', TRUE));
+		$period = $this->_get_create_jasa_period($tanggal_po);
+		if (!$period) {
+			echo json_encode(array(
+				'success' => false,
+				'message' => 'Format Tgl PO tidak valid.',
+			));
+			return;
+		}
+
+		$rows = $this->db->query(
+			"SELECT `id`, `uuid_barang`, `uraian`, `satuan`, `harga_satuan`
+			FROM `tbl_pembelian_jasa`
+			WHERE `tgl_po` >= ? AND `tgl_po` < ?
+			AND TRIM(COALESCE(`uraian`, '')) <> ''
+			ORDER BY `uraian` ASC, `id` DESC",
+			array($period['awal'], $period['akhir'])
+		)->result();
+
+		echo json_encode(array(
+			'success' => true,
+			'data' => $rows,
+			'total' => count($rows),
+			'bulan_label' => $period['bulan_label'],
+		));
+	}
+
+	public function detail_jasa_create_ajax()
+	{
+		if (!$this->input->is_ajax_request()) {
+			show_404();
+			return;
+		}
+
+		header('Content-Type: application/json; charset=utf-8');
+		$id = (int) $this->input->get('id', TRUE);
+		$tanggal_po = trim((string) $this->input->get('tanggal_po', TRUE));
+		$period = $this->_get_create_jasa_period($tanggal_po);
+		if ($id < 1 || !$period) {
+			echo json_encode(array(
+				'success' => false,
+				'message' => 'ID jasa atau Tgl PO tidak valid.',
+			));
+			return;
+		}
+
+		$row = $this->db->query(
+			"SELECT `id`, `uuid_barang`, `uraian`, `satuan`, `harga_satuan`
+			FROM `tbl_pembelian_jasa`
+			WHERE `id` = ? AND `tgl_po` >= ? AND `tgl_po` < ?
+			LIMIT 1",
+			array($id, $period['awal'], $period['akhir'])
+		)->row();
+
+		if (!$row) {
+			echo json_encode(array(
+				'success' => false,
+				'message' => 'Data jasa tidak ditemukan pada bulan dan tahun Tgl PO terpilih.',
+			));
+			return;
+		}
+
+		echo json_encode(array(
+			'success' => true,
+			'data' => array(
+				'id' => (int) $row->id,
+				'uuid_barang' => trim((string) $row->uuid_barang),
+				'uraian' => (string) $row->uraian,
+				'satuan' => (string) $row->satuan,
+				'harga_satuan' => $row->harga_satuan,
+			),
+		));
+	}
+
 
 	public function create_action()
 	{
