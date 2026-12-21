@@ -1,6 +1,3 @@
-<!-- <script type="text/javascript" src="js/jquery-1.8.2.min.js"></script> -->
-<script src="<?php echo base_url() ?>js/jquery-1.8.2.min.js"></script>
-
 <?php
 
 $sql = "SELECT `uuid_barang`,`kode_barang`,`nama_barang` FROM `sys_nama_barang` ORDER by `nama_barang` ASC";
