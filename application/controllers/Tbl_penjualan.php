@@ -1877,20 +1877,32 @@ class Tbl_penjualan extends CI_Controller
 					$stock > 0,
 					true
 				);
+				$kode_barang = isset($row->kode_barang) ? trim((string) $row->kode_barang) : '';
+				if ($kode_barang === '' && isset($row->kode)) {
+					$kode_barang = trim((string) $row->kode);
+				}
+				$data_row[5] = htmlspecialchars($kode_barang, ENT_QUOTES, 'UTF-8');
+				$scan_identifiers = array();
+				$scan_codes = array();
 				if ($can_use_camera_scanner) {
-					$scan_identifiers = array();
 					foreach (array('kode_barang', 'kode', 'uuid_barang', 'uuid_persediaan', 'namabarang') as $field) {
 						if (isset($row->$field) && trim((string) $row->$field) !== '') {
-							$scan_identifiers[] = trim((string) $row->$field);
+							$identifier = trim((string) $row->$field);
+							$scan_identifiers[] = $identifier;
+							if ($field !== 'namabarang') {
+								$scan_codes[] = $identifier;
+							}
 						}
 					}
 					$data_row[] = implode(' ', $scan_identifiers);
 				} else {
 					$data_row[] = '';
 				}
+				$data_row[] = (int) $row->id;
 				$data_rows[] = $data_row;
 				$stock_data[(int) $row->id] = array(
 					'id' => (int) $row->id,
+					'scan_codes' => $scan_codes,
 					'uuid_persediaan' => isset($row->uuid_persediaan) ? $row->uuid_persediaan : '',
 					'namabarang' => isset($row->namabarang) ? $row->namabarang : '',
 					'satuan' => isset($row->satuan) ? $row->satuan : '',

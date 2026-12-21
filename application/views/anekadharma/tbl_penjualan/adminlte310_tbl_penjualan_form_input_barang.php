@@ -75,6 +75,15 @@ $render_modal_pilih_barang = penjualan_render_modal_pilih_barang($this, array(
 		border-radius: 8px;
 		background: #10231f;
 	}
+	.penjualan-scan-card { position: relative; }
+	.penjualan-barcode-camera.is-open:not(.is-fullscreen) {
+		position: absolute;
+		top: 42px;
+		right: 8px;
+		left: 8px;
+		z-index: 1200;
+		margin-top: 0;
+	}
 	.penjualan-barcode-camera video {
 		display: block;
 		width: 100%;
@@ -150,9 +159,23 @@ $render_modal_pilih_barang = penjualan_render_modal_pilih_barang($this, array(
 		.penjualan-barcode-viewport { height: 280px; }
 	}
 	#penjualan-barcode-status { display: block; margin-top: 8px; }
+	.penjualan-scan-controls {
+		display: flex;
+		gap: 4px;
+	}
+	.penjualan-scan-controls .btn { white-space: nowrap; }
+	.penjualan-scan-input { min-width: 0; }
 	@media (max-width: 576px) {
 		.penjualan-barcode-camera video { height: 100%; }
+	}
+	@media (max-width: 400px) {
+		.penjualan-scan-input-row { display: block; }
+		.penjualan-scan-input-row > * {
+			width: 100%;
+			max-width: 100%;
+		}
 		.penjualan-scan-controls { margin-top: 8px; }
+		.penjualan-scan-controls .btn { flex: 1 1 0; }
 	}
 	@keyframes penjualan-recalculate-progress {
 		from { transform: translateX(-110%); }
@@ -731,31 +754,37 @@ $render_modal_pilih_barang = penjualan_render_modal_pilih_barang($this, array(
                             <div class="card-body">
 
                                 <?php if (!empty($show_camera_scanner)) { ?>
-                                <div class="card card-info card-outline shadow-sm mb-3">
+                                <div class="row justify-content-end">
+                                <div class="col-12 col-lg-6">
+                                <div class="card card-info card-outline shadow-sm mb-3 penjualan-scan-card">
                                     <div class="card-header py-2">
                                         <strong><i class="fas fa-barcode mr-1"></i> Scan Barcode atau QR Barang</strong>
                                     </div>
-                                    <div class="card-body p-3">
-                                        <div class="form-row align-items-end">
-                                            <div class="form-group col-md-7 mb-md-0">
-                                                <label for="penjualan-barcode-input">Kode atau nama barang</label>
-                                                <input type="text" class="form-control" id="penjualan-barcode-input" autocomplete="off" placeholder="Scan atau ketik kode/nama barang, termasuk spasi">
+                                    <div class="card-body p-2">
+                                        <div class="form-row align-items-end mb-2">
+                                            <div class="col-md-7">
+                                                <label for="penjualan-barcode-input" class="small mb-1">Kode atau nama barang</label>
                                             </div>
-                                            <div class="col-md-5 penjualan-scan-controls">
-                                                <button type="button" class="btn btn-primary" id="penjualan-barcode-search">
+                                            <div class="form-group col-md-5 mb-0">
+                                                <label for="penjualan-camera-facing" class="small mb-1">Sumber kamera</label>
+                                                <select id="penjualan-camera-facing" class="form-control form-control-sm">
+                                                    <option value="environment" selected>Kamera belakang</option>
+                                                    <option value="user">Kamera depan</option>
+                                                </select>
+                                            </div>
+                                        </div>
+                                        <div class="form-row align-items-center penjualan-scan-input-row">
+                                            <div class="col penjualan-scan-input">
+                                                <input type="text" class="form-control form-control-sm" id="penjualan-barcode-input" autocomplete="off" placeholder="Scan atau ketik kode/nama barang, termasuk spasi">
+                                            </div>
+                                            <div class="col-auto penjualan-scan-controls">
+                                                <button type="button" class="btn btn-sm btn-primary" id="penjualan-barcode-search">
                                                     <i class="fas fa-search mr-1"></i> Cari barang
                                                 </button>
-                                                <button type="button" class="btn btn-success" id="penjualan-camera-start">
+                                                <button type="button" class="btn btn-sm btn-success" id="penjualan-camera-start">
                                                     <i class="fas fa-camera mr-1"></i> Buka kamera
                                                 </button>
                                             </div>
-                                        </div>
-                                        <div class="form-group mt-2 mb-2">
-                                            <label for="penjualan-camera-facing" class="small mb-1">Sumber kamera</label>
-                                            <select id="penjualan-camera-facing" class="form-control form-control-sm">
-                                                <option value="environment" selected>Kamera belakang</option>
-                                                <option value="user">Kamera depan</option>
-                                            </select>
                                         </div>
                                         <div class="penjualan-barcode-camera" id="penjualan-camera-box">
                                             <button type="button" class="btn btn-light penjualan-camera-action penjualan-camera-fullscreen" id="penjualan-camera-fullscreen">Layar penuh</button>
@@ -769,6 +798,8 @@ $render_modal_pilih_barang = penjualan_render_modal_pilih_barang($this, array(
                                             Pindai dengan kamera atau ketik kode/nama barang, lalu klik Cari barang.
                                         </small>
                                     </div>
+                                </div>
+                                </div>
                                 </div>
                                 <?php } ?>
 
@@ -1031,13 +1062,14 @@ $render_modal_pilih_barang = penjualan_render_modal_pilih_barang($this, array(
                                 <th style="text-align:center">Bulan Persediaan</th>
                                 <th style="text-align:center">Tanggal beli</th>
                                 <th style="text-align:center">SPOP</th>
-                                <th style="text-align:center">Kategori</th>
+                                <th style="text-align:center">Kode Barang</th>
                                 <th style="text-align:center">Nama barang</th>
                                 <th style="text-align:right">Harga satuan</th>
                                 <th style="text-align:right">satuan</th>
                                 <th style="text-align:center">Sisa Stock</th>
                                 <th style="text-align:left">Pilih</th>
                                 <th class="d-none">Kode scan</th>
+                                <th class="d-none">ID persediaan</th>
 
                             </tr>
                         </thead>
@@ -1266,6 +1298,17 @@ window.clearPenjualanPilihBarangCache = function() {
         console.warn('Cache persediaan tidak dapat dibersihkan:', error);
         return false;
     }
+};
+
+window.clearPenjualanPilihBarangFilters = function(table) {
+    table = table || window.penjualanDtPilihBarang;
+    if (!table) {
+        return;
+    }
+
+    table.search('');
+    table.columns().search('');
+    $(table.table().container()).find('.dataTables_filter input').val('');
 };
 
 window.updatePenjualanPilihBarangRangeLabel = function(payload) {
@@ -1533,7 +1576,7 @@ window.initDataTablePilihBarang = function(onReady, onFinish) {
                     callback(json);
                     if (window.penjualanForceRefreshPilihBarangDone) {
                         window.penjualanForceRefreshPilihBarangDone = false;
-                        penjualanAlertPesan('Data diperbarui', 'Daftar persediaan terbaru sudah dimuat.', 'success');
+                        penjualanAlertPesan('Data diperbarui', 'Daftar persediaan terbaru sudah dimuat.', 'success', 2000);
                     }
                 }).fail(function(xhr) {
                     $('#modal-pilih-barang-loading').addClass('d-none');
@@ -1598,7 +1641,8 @@ window.initDataTablePilihBarang = function(onReady, onFinish) {
                 { data: 8 },
                 { data: 9, className: 'text-right' },
                 { data: 10, orderable: false, searchable: false, className: 'text-center' },
-                { data: 11, orderable: false, searchable: true, visible: false }
+                { data: 11, orderable: false, searchable: true, visible: false },
+                { data: 12, orderable: false, searchable: true, visible: false }
             ],
             language: {
                 processing: 'Memuat...',
@@ -1674,9 +1718,16 @@ window.sesuaikanDataTablePilihBarang = function() {
     }
 };
 
-function penjualanAlertPesan(judul, pesan, icon) {
+function penjualanAlertPesan(judul, pesan, icon, timer) {
     if (typeof Swal !== 'undefined') {
-        Swal.fire({ icon: icon || 'info', title: judul, text: pesan });
+        var options = { icon: icon || 'info', title: judul, text: pesan };
+        if (timer > 0) {
+            options.timer = timer;
+            options.timerProgressBar = true;
+            options.showConfirmButton = true;
+            options.confirmButtonText = 'OK';
+        }
+        Swal.fire(options);
     } else {
         alert(judul + (pesan ? '\n' + pesan : ''));
     }
@@ -1930,7 +1981,10 @@ function penjualanInitInputBarangScript() {
         }
         $picker.datetimepicker({
             format: 'D-M-YYYY',
-            useCurrent: false
+            useCurrent: false,
+            widgetPositioning: {
+                vertical: 'bottom'
+            }
         });
     }
 
@@ -2077,6 +2131,7 @@ function penjualanInitInputBarangScript() {
         window.clearPenjualanPilihBarangCache();
         window.penjualanForceRefreshPilihBarang = true;
         window.penjualanForceRefreshPilihBarangDone = true;
+        window.clearPenjualanPilihBarangFilters();
         $button.prop('disabled', true);
         $('#modal-pilih-barang-loading').removeClass('d-none');
         if (window.penjualanDtPilihBarang) {
@@ -2200,6 +2255,7 @@ function penjualanInitInputBarangScript() {
         }).done(function(res) {
             if (res && res.ok) {
                 window.clearPenjualanPilihBarangCache();
+                $('#penjualan-barcode-input').val('');
                 var redirectUrl = res.redirect || cfg.urlKasirPenjualan;
                 var recalculate = res.recalculate || {};
                 var recalculateMessage = 'Record persediaan bulan lanjutan yang disesuaikan: '
@@ -2272,21 +2328,10 @@ function penjualanInitInputBarangScript() {
         var controls = null;
         var scannerLibraryPromise = null;
         var pendingPickerCode = '';
-        var pickerModalShown = $('#modal-xl').hasClass('show');
-        var pendingAutoSelectId = '';
 
         function setStatus(message, isError) {
             status.textContent = message;
             status.className = isError ? 'text-danger d-block mt-2' : 'text-muted d-block mt-2';
-        }
-
-        function openSingleMatchQuantityModal() {
-            if (!pendingAutoSelectId || !pickerModalShown) {
-                return;
-            }
-            var id = pendingAutoSelectId;
-            pendingAutoSelectId = '';
-            window.openPenjualanPilihBarangModal(id);
         }
 
         function updateFullscreenState(enabled) {
@@ -2366,6 +2411,7 @@ function penjualanInitInputBarangScript() {
             video.pause();
             video.srcObject = null;
             cameraBox.style.display = 'none';
+            cameraBox.classList.remove('is-open');
             startButton.disabled = false;
             startButton.textContent = 'Buka kamera';
         }
@@ -2450,30 +2496,39 @@ function penjualanInitInputBarangScript() {
                 setStatus('Daftar persediaan belum siap untuk pencarian.', true);
                 return;
             }
-            table.column(11).search(code, false, false, true).draw();
+            window.clearPenjualanPilihBarangFilters(table);
+            var normalizedCode = String(code || '').trim().toLocaleLowerCase();
+            var exactIds = Object.keys(window.penjualanStockCacheById || {}).filter(function(id) {
+                var item = window.penjualanStockCacheById[id] || {};
+                return Array.isArray(item.scan_codes) && item.scan_codes.some(function(scanCode) {
+                    return String(scanCode || '').trim().toLocaleLowerCase() === normalizedCode;
+                });
+            });
+            if (exactIds.length) {
+                var exactIdPattern = exactIds.map(function(id) {
+                    return String(parseInt(id, 10));
+                }).filter(function(id) {
+                    return /^\d+$/.test(id);
+                }).join('|');
+                if (!exactIdPattern) {
+                    console.error('Kode barang cocok, tetapi ID persediaan tidak valid untuk filter tabel.');
+                    setStatus('Barang cocok, tetapi data tabel tidak dapat difilter.', true);
+                    return;
+                }
+                table.column(12).search('^(?:' + exactIdPattern + ')$', true, false, true).draw();
+            } else {
+                table.column(11).search(code, false, false, true).draw();
+            }
             var filteredRows = table.rows({search: 'applied'});
             var count = filteredRows.count();
             if (!code) {
                 setStatus('Filter scan dihapus; daftar persediaan ditampilkan kembali.', false);
+            } else if (exactIds.length && count > 0) {
+                setStatus('Ditemukan ' + count + ' barang dengan kode persis "' + code + '". Pilih barang pada tabel.', false);
             } else if (count > 0) {
-                setStatus('Ditemukan ' + count + ' data persediaan yang cocok dengan kode/nama "' + code + '".', false);
+                setStatus('Kode persis tidak ditemukan. Ditemukan ' + count + ' barang yang mirip dengan "' + code + '". Pilih barang pada tabel.', false);
             } else {
                 setStatus('Tidak ada persediaan yang cocok dengan kode/nama "' + code + '".', true);
-            }
-
-            if (count === 1) {
-                var firstRow = filteredRows.nodes().toArray()[0];
-                var id = firstRow
-                    ? $(firstRow).find('.btn-pilih-barang-penjualan').first().attr('data-id')
-                    : '';
-                if (!id) {
-                    console.error('Satu hasil persediaan ditemukan tetapi tombol pilih barang tidak memiliki ID.');
-                    setStatus('Hasil ditemukan, tetapi data pilihan barang tidak dapat dibuka.', true);
-                    return;
-                }
-                pendingAutoSelectId = id;
-                setStatus('Hanya satu barang yang cocok. Membuka form jumlah...', false);
-                openSingleMatchQuantityModal();
             }
         }
 
@@ -2491,11 +2546,9 @@ function penjualanInitInputBarangScript() {
             }
 
             pendingPickerCode = code;
-            pendingAutoSelectId = '';
             window.penjualanPilihBarangScanSearch = true;
             var $pickerModal = $('#modal-xl');
-            pickerModalShown = $pickerModal.hasClass('show');
-            if (!pickerModalShown) {
+            if (!$pickerModal.hasClass('show')) {
                 $pickerModal.modal('show');
             }
             $('#modal-pilih-barang-loading').removeClass('d-none');
@@ -2549,6 +2602,7 @@ function penjualanInitInputBarangScript() {
             scanning = true;
             startButton.disabled = true;
             startButton.textContent = 'Memulai kamera...';
+            cameraBox.classList.add('is-open');
             cameraBox.style.display = 'block';
             setStatus('Meminta akses kamera...', false);
             var cameraStream = null;
@@ -2618,14 +2672,8 @@ function penjualanInitInputBarangScript() {
                 stopScanner();
             }
         });
-        $('#modal-xl').on('shown.bs.modal.penjualanBarcodeScanReady', function() {
-            pickerModalShown = true;
-            openSingleMatchQuantityModal();
-        });
         $('#modal-xl').on('hidden.bs.modal.penjualanBarcodeScan', function() {
-            pickerModalShown = false;
             pendingPickerCode = '';
-            pendingAutoSelectId = '';
             window.penjualanPilihBarangScanSearch = false;
             stopScanner();
         });
