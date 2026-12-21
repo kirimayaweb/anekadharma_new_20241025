@@ -289,7 +289,7 @@ $get_list_data = $x_list_data;
                                     <button type="button" onclick="tambahuraian(); return false;">Tambah Uraian</button> -->
 
                                     <!-- <button type="button" class="btn btn-default" data-toggle="modal" data-target="#modal-default"> -->
-                                    <button type="button" class="btn btn-danger" data-toggle="modal" data-target="#modal-xl-input-barang">
+                                    <button type="button" class="btn btn-danger" id="btn-tambah-jasa-pembelian">
                                         Tambah Jasa Pembelian
                                     </button>
 
@@ -942,6 +942,12 @@ $get_list_data = $x_list_data;
                 return;
             }
 
+            var showEvent = $.Event('show.bs.modal');
+            modal.trigger(showEvent);
+            if (showEvent.isDefaultPrevented()) {
+                return;
+            }
+
             var zIndex = getTopModalZIndex();
             $('#' + manualBackdropId).remove();
             $('<div/>', {
@@ -957,10 +963,16 @@ $get_list_data = $x_list_data;
             }).removeAttr('aria-hidden');
 
             $('body').addClass('modal-open');
+            modal.trigger('shown.bs.modal');
         }
 
         function hideModalManual(selector) {
             var modal = $(selector);
+            var hideEvent = $.Event('hide.bs.modal');
+            modal.trigger(hideEvent);
+            if (hideEvent.isDefaultPrevented()) {
+                return;
+            }
             modal.removeClass('show').css('display', 'none').attr('aria-hidden', 'true').removeAttr('aria-modal');
             $('#' + manualBackdropId).remove();
 
@@ -969,6 +981,7 @@ $get_list_data = $x_list_data;
             } else {
                 $('body').removeClass('modal-open');
             }
+            modal.trigger('hidden.bs.modal');
         }
 
         function showBootstrapOrManual(selector) {
@@ -983,6 +996,20 @@ $get_list_data = $x_list_data;
                 }, 100);
             }
         }
+
+        $(document).off('click.pembelianJasaAdd', '#btn-tambah-jasa-pembelian')
+            .on('click.pembelianJasaAdd', '#btn-tambah-jasa-pembelian', function(event) {
+                event.preventDefault();
+                showBootstrapOrManual('#modal-xl-input-barang');
+            });
+
+        $(document).off('click.pembelianJasaDismiss', '#modal-xl-input-barang [data-dismiss="modal"]')
+            .on('click.pembelianJasaDismiss', '#modal-xl-input-barang [data-dismiss="modal"]', function(event) {
+                if (!$.fn.modal) {
+                    event.preventDefault();
+                    hideModalManual('#modal-xl-input-barang');
+                }
+            });
 
         function hideBootstrapOrManual(selector) {
             if ($.fn.modal) {
