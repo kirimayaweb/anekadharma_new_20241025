@@ -289,7 +289,7 @@ $get_list_data = $x_list_data;
                                     <button type="button" onclick="tambahuraian(); return false;">Tambah Uraian</button> -->
 
                                     <!-- <button type="button" class="btn btn-default" data-toggle="modal" data-target="#modal-default"> -->
-                                    <button type="button" class="btn btn-danger" id="btn-tambah-jasa-pembelian">
+                                    <button type="button" class="btn btn-danger" id="btn-tambah-jasa-pembelian" data-toggle="modal" data-target="#modal-xl-input-barang" onclick="return openModalTambahPembelianJasa(event);">
                                         Tambah Jasa Pembelian
                                     </button>
 
@@ -997,11 +997,18 @@ $get_list_data = $x_list_data;
             }
         }
 
-        $(document).off('click.pembelianJasaAdd', '#btn-tambah-jasa-pembelian')
-            .on('click.pembelianJasaAdd', '#btn-tambah-jasa-pembelian', function(event) {
+        window.openModalTambahPembelianJasa = function(event) {
+            if (event) {
                 event.preventDefault();
-                showBootstrapOrManual('#modal-xl-input-barang');
-            });
+                event.stopImmediatePropagation();
+            }
+            if (!jQuery('#modal-xl-input-barang').length) {
+                console.error('Modal pembelian jasa tidak ditemukan.');
+                return false;
+            }
+            showBootstrapOrManual('#modal-xl-input-barang');
+            return false;
+        };
 
         $(document).off('click.pembelianJasaDismiss', '#modal-xl-input-barang [data-dismiss="modal"]')
             .on('click.pembelianJasaDismiss', '#modal-xl-input-barang [data-dismiss="modal"]', function(event) {
