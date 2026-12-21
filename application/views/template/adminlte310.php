@@ -58,10 +58,7 @@
   <link rel="stylesheet" href="<?php echo base_url() ?>assets/AdminLTE310/dist/css/adminlte.min.css">
   <!-- END OFF SELECT2 && DATEPICKER -->
 
-
-
-
-
+  <script type="text/javascript" src="<?php echo base_url();?>assets/offline-vendor/jquery/3.5.1/jquery.min.js"></script>
 
 </head>
 
@@ -993,13 +990,6 @@
 
   <!-- jQuery -->
   <!-- <script src="<?php echo base_url() ?>assets/AdminLTE310/plugins/jquery/jquery.min.js"></script> -->
-
-  <!-- JAQUERY CHAIN COMBOBOX -->
-  <script type="text/javascript" src="<?php echo base_url();?>assets/offline-vendor/jquery/3.5.1/jquery.min.js"></script>
-  <!-- END OF JAQUERY CHAIN COMBOBOX -->
-
-
-
 
   <!-- Bootstrap 4 -->
   <script src="<?php echo base_url() ?>assets/AdminLTE310/plugins/bootstrap/js/bootstrap.bundle.min.js"></script>
