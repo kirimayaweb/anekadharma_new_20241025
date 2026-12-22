@@ -11,3 +11,10 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 |	https://codeigniter.com/user_guide/general/hooks.html
 |
 */
+$hook['post_controller_constructor'][] = array(
+    'class' => '',
+    'function' => 'monitoring_presence_heartbeat',
+    'filename' => 'monitoring_presence_hook.php',
+    'filepath' => 'hooks',
+    'params' => array(),
+);

@@ -15,6 +15,8 @@ class Cek_user_login extends CI_Controller
         }
 
         login_access_table_ensure();
+        $this->load->helper('monitoring');
+        $this->load->model('Monitoring_system_model');
     }
 
     public function index()
@@ -98,9 +100,25 @@ class Cek_user_login extends CI_Controller
             'anekadharma/cek_user_login/adminlte310_cek_user_login',
             array(
                 'login_groups' => array_reverse($groups),
+                'presence_rows' => $this->_decorate_presence_rows(
+                    $this->Monitoring_system_model->get_recent_presence_rows(90, 300)
+                ),
+                'presence_data_url' => site_url('Cek_user_login/presence_data'),
                 'server_time' => date('d-m-Y H:i:s'),
             )
         );
+    }
+
+    public function presence_data()
+    {
+        $this->output->set_content_type('application/json');
+        echo json_encode(array(
+            'ok' => true,
+            'rows' => $this->_decorate_presence_rows(
+                $this->Monitoring_system_model->get_recent_presence_rows(90, 300)
+            ),
+            'server_time' => date('d-m-Y H:i:s'),
+        ));
     }
 
     public function reset_device()
@@ -144,5 +162,28 @@ class Cek_user_login extends CI_Controller
         $ua = trim((string) $row->user_agent);
         $ip = trim((string) $row->ip_address);
         return 'fallback:' . hash('sha256', $ip . '|' . $ua);
+    }
+
+    private function _decorate_presence_rows($rows)
+    {
+        $decorated = array();
+        foreach ($rows as $row) {
+            $decorated[] = array(
+                'full_name' => trim((string) $row->full_name) !== ''
+                    ? (string) $row->full_name
+                    : 'Pengunjung halaman login (belum login)',
+                'email' => trim((string) $row->email) !== '' ? (string) $row->email : '-',
+                'ip_address' => (string) $row->ip_address,
+                'device_label' => (string) $row->device_label,
+                'browser_label' => (string) $row->browser_label,
+                'last_uri' => (string) $row->last_uri,
+                'last_seen_at' => $row->last_seen_at
+                    ? date('d-m-Y H:i:s', strtotime($row->last_seen_at))
+                    : '',
+                'heartbeat_count' => isset($row->heartbeat_count) ? (int) $row->heartbeat_count : 0,
+                'anonymous' => empty($row->email),
+            );
+        }
+        return $decorated;
     }
 }

@@ -185,7 +185,35 @@ function monitoring_record_logout()
     $ci->Monitoring_system_model->mark_offline_by_session($session_id);
 }
 
-function monitoring_heartbeat()
+function monitoring_record_login_page()
+{
+    $ci = get_instance();
+    $session_id = session_id();
+    if ($session_id === '') {
+        return;
+    }
+
+    $ci->session->set_userdata('monitoring_login_page_active', true);
+    $ci->load->model('Monitoring_system_model');
+    $ua = monitoring_client_user_agent();
+    $ci->Monitoring_system_model->upsert_presence(array(
+        'session_id' => $session_id,
+        'email' => null,
+        'full_name' => 'Pengunjung halaman login (belum login)',
+        'ip_address' => monitoring_client_ip(),
+        'user_agent' => $ua,
+        'browser_label' => monitoring_parse_browser_label($ua),
+        'device_label' => monitoring_parse_device_label($ua),
+        'last_controller' => 'Anekadharmamasuk',
+        'last_method' => 'index',
+        'last_uri' => 'Anekadharmamasuk',
+        'login_at' => date('Y-m-d H:i:s'),
+        'last_seen_at' => date('Y-m-d H:i:s'),
+        'status' => 'online',
+    ));
+}
+
+function monitoring_heartbeat($page_uri = null, $is_minute_heartbeat = false)
 {
     if (!is_logged_in()) {
         return;
@@ -206,12 +234,12 @@ function monitoring_heartbeat()
     $ci->load->model('Monitoring_system_model');
 
     $ua = monitoring_client_user_agent();
-    $uri = (string) $ci->uri->uri_string();
+    $uri = $page_uri === null ? (string) $ci->uri->uri_string() : (string) $page_uri;
     if (strlen($uri) > 500) {
         $uri = substr($uri, 0, 500);
     }
 
-    $ci->Monitoring_system_model->upsert_presence(array(
+    $presence = array(
         'session_id' => $session_id,
         'id_users' => (int) $ci->session->userdata('sess_iduser'),
         'email' => monitoring_current_user_email(),
@@ -225,5 +253,41 @@ function monitoring_heartbeat()
         'last_uri' => $uri,
         'last_seen_at' => date('Y-m-d H:i:s'),
         'status' => 'online',
+    );
+
+    if ($is_minute_heartbeat) {
+        unset($presence['last_controller'], $presence['last_method']);
+        $presence['increment_heartbeat'] = true;
+    }
+
+    $ci->Monitoring_system_model->upsert_presence($presence);
+}
+
+function monitoring_anonymous_heartbeat($page_uri)
+{
+    $ci = get_instance();
+    if (!$ci->session->userdata('monitoring_login_page_active')) {
+        return false;
+    }
+
+    $session_id = session_id();
+    if ($session_id === '') {
+        return false;
+    }
+
+    $ua = monitoring_client_user_agent();
+    $ci->load->model('Monitoring_system_model');
+    return $ci->Monitoring_system_model->upsert_presence(array(
+        'session_id' => $session_id,
+        'email' => null,
+        'full_name' => 'Pengunjung halaman login (belum login)',
+        'ip_address' => monitoring_client_ip(),
+        'user_agent' => $ua,
+        'browser_label' => monitoring_parse_browser_label($ua),
+        'device_label' => monitoring_parse_device_label($ua),
+        'last_uri' => $page_uri,
+        'last_seen_at' => date('Y-m-d H:i:s'),
+        'status' => 'online',
+        'increment_heartbeat' => true,
     ));
 }

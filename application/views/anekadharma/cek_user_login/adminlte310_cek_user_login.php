@@ -13,6 +13,54 @@
     </section>
 
     <section class="content">
+        <div class="card card-success">
+            <div class="card-header">
+                <h3 class="card-title"><i class="fa fa-desktop"></i> Halaman yang Sedang Dibuka</h3>
+                <div class="card-tools">
+                    <span class="badge badge-light" id="presence-refresh-status">Diperbarui otomatis tiap 30 detik</span>
+                </div>
+            </div>
+            <div class="card-body table-responsive p-0">
+                <table class="table table-bordered table-striped table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th>No</th>
+                            <th>Halaman Terbuka</th>
+                            <th>User Login</th>
+                            <th>Perangkat / Browser</th>
+                            <th>IP Address</th>
+                            <th>Terakhir Terpantau</th>
+                            <th>Heartbeat</th>
+                        </tr>
+                    </thead>
+                    <tbody id="presence-tbody">
+                        <?php if (empty($presence_rows)) : ?>
+                            <tr><td colspan="7" class="text-center text-muted">Belum ada halaman yang aktif dalam 90 detik terakhir.</td></tr>
+                        <?php else : ?>
+                            <?php foreach ($presence_rows as $index => $row) : ?>
+                                <tr>
+                                    <td><?php echo $index + 1; ?></td>
+                                    <td><code><?php echo html_escape($row['last_uri'] ?: '-'); ?></code></td>
+                                    <td>
+                                        <strong><?php echo html_escape($row['full_name']); ?></strong><br>
+                                        <small><?php echo html_escape($row['email']); ?></small>
+                                        <?php if ($row['anonymous']) : ?><span class="badge badge-warning">Belum login</span><?php endif; ?>
+                                    </td>
+                                    <td><?php echo html_escape(trim($row['device_label'] . ' / ' . $row['browser_label'], ' /')); ?></td>
+                                    <td><?php echo html_escape($row['ip_address'] ?: '-'); ?></td>
+                                    <td><?php echo html_escape($row['last_seen_at'] ?: '-'); ?></td>
+                                    <td><?php echo (int) $row['heartbeat_count']; ?> kali</td>
+                                </tr>
+                            <?php endforeach; ?>
+                        <?php endif; ?>
+                    </tbody>
+                </table>
+            </div>
+            <div class="card-footer text-muted">
+                Data memuat akses halaman login tanpa user dan halaman user yang menerima heartbeat dalam 90 detik terakhir. Setiap tab aktif mengirim nilai 1 tiap 60 detik.
+            </div>
+        </div>
+
         <div class="card card-primary">
             <div class="card-header">
                 <h3 class="card-title"><i class="fa fa-history"></i> Riwayat Login Berurutan Per Device</h3>
@@ -96,6 +144,50 @@
 
 <script>
 (function () {
+    var presenceUrl = <?php echo json_encode($presence_data_url); ?>;
+    var presenceTbody = document.getElementById('presence-tbody');
+
+    function escapeHtml(value) {
+        return String(value === null || value === undefined ? '' : value)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#039;');
+    }
+
+    function refreshPresence() {
+        fetch(presenceUrl, { credentials: 'same-origin' })
+            .then(function (response) {
+                if (!response.ok) throw new Error('HTTP ' + response.status);
+                return response.json();
+            })
+            .then(function (data) {
+                if (!data || !data.ok || !presenceTbody) return;
+                if (!data.rows.length) {
+                    presenceTbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted">Belum ada halaman yang aktif dalam 90 detik terakhir.</td></tr>';
+                    return;
+                }
+
+                var html = '';
+                data.rows.forEach(function (row, index) {
+                    var device = [row.device_label, row.browser_label].filter(Boolean).join(' / ');
+                    html += '<tr><td>' + (index + 1) + '</td><td><code>' + escapeHtml(row.last_uri || '-') + '</code></td>';
+                    html += '<td><strong>' + escapeHtml(row.full_name) + '</strong><br><small>' + escapeHtml(row.email) + '</small>';
+                    if (row.anonymous) html += ' <span class="badge badge-warning">Belum login</span>';
+                    html += '</td><td>' + escapeHtml(device) + '</td><td>' + escapeHtml(row.ip_address || '-') + '</td>';
+                    html += '<td>' + escapeHtml(row.last_seen_at || '-') + '</td><td>' + escapeHtml(row.heartbeat_count) + ' kali</td></tr>';
+                });
+                presenceTbody.innerHTML = html;
+            })
+            .catch(function () {
+                var status = document.getElementById('presence-refresh-status');
+                if (status) status.textContent = 'Gagal memperbarui data';
+            });
+    }
+
+    window.setInterval(refreshPresence, 30000);
+
     if (window.jQuery && $.fn.DataTable) {
         $('#tbl-cek-user-login').DataTable({
             order: [[1, 'asc']],

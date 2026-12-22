@@ -32,6 +32,7 @@ class Monitoring_system_model extends CI_Model
             `last_uri` varchar(500) DEFAULT NULL,
             `login_at` datetime NOT NULL,
             `last_seen_at` datetime NOT NULL,
+            `heartbeat_count` bigint(20) unsigned NOT NULL DEFAULT 0,
             `logout_at` datetime DEFAULT NULL,
             `status` enum('online','offline') NOT NULL DEFAULT 'online',
             PRIMARY KEY (`id`),
@@ -44,8 +45,16 @@ class Monitoring_system_model extends CI_Model
         $this->db->query($sql);
     }
 
+    private function ensure_heartbeat_count_column()
+    {
+        if (!$this->db->field_exists('heartbeat_count', $this->table)) {
+            $this->db->query("ALTER TABLE `{$this->table}` ADD `heartbeat_count` bigint(20) unsigned NOT NULL DEFAULT 0");
+        }
+    }
+
     public function upsert_presence(array $data)
     {
+        $this->ensure_heartbeat_count_column();
         $session_id = isset($data['session_id']) ? (string) $data['session_id'] : '';
         if ($session_id === '') {
             return false;
@@ -72,6 +81,9 @@ class Monitoring_system_model extends CI_Model
             }
 
             $this->db->where('session_id', $session_id);
+            if (!empty($data['increment_heartbeat'])) {
+                $this->db->set('heartbeat_count', 'heartbeat_count + 1', false);
+            }
             $this->db->update($this->table, $update);
             return true;
         }
@@ -90,6 +102,7 @@ class Monitoring_system_model extends CI_Model
             'last_uri' => isset($data['last_uri']) ? $data['last_uri'] : null,
             'login_at' => isset($data['login_at']) ? $data['login_at'] : $now,
             'last_seen_at' => isset($data['last_seen_at']) ? $data['last_seen_at'] : $now,
+            'heartbeat_count' => !empty($data['increment_heartbeat']) ? 1 : 0,
             'logout_at' => null,
             'status' => 'online',
         );
@@ -131,6 +144,17 @@ class Monitoring_system_model extends CI_Model
 
         $this->db->from($this->table);
         $this->db->order_by('status', 'ASC');
+        $this->db->order_by('last_seen_at', 'DESC');
+        $this->db->limit((int) $limit);
+        return $this->db->get()->result();
+    }
+
+    public function get_recent_presence_rows($within_seconds = 90, $limit = 300)
+    {
+        $cutoff = date('Y-m-d H:i:s', time() - (int) $within_seconds);
+        $this->db->from($this->table);
+        $this->db->where('status', 'online');
+        $this->db->where('last_seen_at >=', $cutoff);
         $this->db->order_by('last_seen_at', 'DESC');
         $this->db->limit((int) $limit);
         return $this->db->get()->result();
