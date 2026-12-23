@@ -1,13 +1,314 @@
-<div class="content-wrapper">
+<style>
+    .cek-user-login-page {
+        min-height: calc(100vh - 57px);
+        padding-bottom: 24px;
+        background: #f4f7fb;
+    }
+
+    .cek-user-login-page .content-header {
+        padding: 22px 24px 10px;
+    }
+
+    .cek-user-login-page .cek-login-header-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+    }
+
+    .cek-user-login-page .cek-login-heading {
+        margin: 0;
+        color: #1d2b3a;
+        font-size: 25px;
+        font-weight: 700;
+        letter-spacing: -.02em;
+    }
+
+    .cek-user-login-page .cek-login-subtitle {
+        margin: 5px 0 0;
+        color: #718096;
+        font-size: 14px;
+    }
+
+    .cek-user-login-page .cek-login-server-time {
+        flex: 0 0 auto;
+        padding: 8px 12px;
+        border-radius: 999px;
+        background: #e8f4ff;
+        color: #1769aa;
+        font-size: 12px;
+        font-weight: 700;
+    }
+
+    .cek-user-login-page .content {
+        padding: 8px 24px 24px;
+    }
+
+    .cek-user-login-page .card {
+        margin-bottom: 20px;
+        overflow: hidden;
+        border: 1px solid #e5ebf2;
+        border-radius: 14px;
+        box-shadow: 0 5px 18px rgba(31, 52, 77, .07);
+    }
+
+    .cek-user-login-page .card-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+        min-height: 58px;
+        padding: 14px 18px;
+    }
+
+    .cek-user-login-page .card-title {
+        margin: 0;
+        font-size: 16px;
+        font-weight: 700;
+        line-height: 1.4;
+    }
+
+    .cek-user-login-page .card-tools {
+        margin: 0;
+    }
+
+    .cek-user-login-page #presence-refresh-status {
+        display: inline-block;
+        padding: 6px 9px;
+        border-radius: 999px;
+        color: #38556f;
+        font-size: 11px;
+        font-weight: 600;
+        white-space: normal;
+    }
+
+    .cek-user-login-page .cek-login-table-scroll {
+        width: 100%;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .cek-user-login-page .cek-login-presence-table {
+        min-width: 860px;
+        margin: 0;
+        color: #334155;
+        font-size: 13px;
+    }
+
+    .cek-user-login-page .table thead th {
+        padding: 11px 12px;
+        border-top: 0;
+        border-bottom: 1px solid #e4eaf1;
+        background: #f3f6fa;
+        color: #34465a;
+        font-size: 12px;
+        font-weight: 700;
+        vertical-align: middle;
+        white-space: nowrap;
+    }
+
+    .cek-user-login-page .table tbody td {
+        padding: 10px 12px;
+        vertical-align: middle;
+    }
+
+    .cek-user-login-page .cek-login-presence-table code {
+        display: inline-block;
+        max-width: 280px;
+        color: #285c88;
+        overflow-wrap: anywhere;
+        white-space: normal;
+    }
+
+    .cek-user-login-page .cek-login-history-body {
+        padding: 16px 18px;
+    }
+
+    .cek-user-login-page .cek-login-history-table {
+        width: 100% !important;
+        margin: 0 !important;
+        color: #334155;
+        font-size: 13px;
+    }
+
+    .cek-user-login-page .cek-login-history-table td {
+        overflow-wrap: anywhere;
+    }
+
+    .cek-user-login-page .reset-login-device {
+        min-width: 145px;
+        max-width: 100%;
+    }
+
+    .cek-user-login-page .dataTables_wrapper {
+        width: 100%;
+    }
+
+    .cek-user-login-page .dataTables_wrapper .row {
+        align-items: center;
+        margin-right: 0;
+        margin-left: 0;
+    }
+
+    .cek-user-login-page .dataTables_wrapper .dataTables_length,
+    .cek-user-login-page .dataTables_wrapper .dataTables_filter,
+    .cek-user-login-page .dataTables_wrapper .dataTables_info,
+    .cek-user-login-page .dataTables_wrapper .dataTables_paginate {
+        padding: 8px 0;
+        color: #526174;
+        font-size: 13px;
+    }
+
+    .cek-user-login-page .dataTables_wrapper .dataTables_filter input {
+        max-width: 220px;
+        margin-left: 7px;
+        border: 1px solid #ccd6e2;
+        border-radius: 7px;
+        padding: 6px 9px;
+    }
+
+    .cek-user-login-page .dataTables_wrapper .dataTables_length select {
+        margin: 0 5px;
+        border: 1px solid #ccd6e2;
+        border-radius: 7px;
+        padding: 5px 24px 5px 8px;
+    }
+
+    .cek-user-login-page .dataTables_wrapper .pagination {
+        margin: 0;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+    }
+
+    .cek-user-login-page .card-footer {
+        padding: 12px 18px;
+        background: #fbfcfe;
+        color: #64748b;
+        font-size: 12px;
+        line-height: 1.6;
+    }
+
+    @media (max-width: 767.98px) {
+        .cek-user-login-page {
+            padding-bottom: 12px;
+        }
+
+        .cek-user-login-page .content-header {
+            padding: 16px 14px 8px;
+        }
+
+        .cek-user-login-page .cek-login-header-row {
+            align-items: flex-start;
+            flex-direction: column;
+            gap: 9px;
+        }
+
+        .cek-user-login-page .cek-login-heading {
+            font-size: 22px;
+        }
+
+        .cek-user-login-page .cek-login-subtitle {
+            font-size: 13px;
+        }
+
+        .cek-user-login-page .cek-login-server-time {
+            max-width: 100%;
+            padding: 6px 10px;
+            border-radius: 8px;
+        }
+
+        .cek-user-login-page .content {
+            padding: 6px 12px 16px;
+        }
+
+        .cek-user-login-page .card {
+            margin-bottom: 15px;
+            border-radius: 11px;
+        }
+
+        .cek-user-login-page .card-header {
+            align-items: flex-start;
+            flex-direction: column;
+            gap: 8px;
+            min-height: 0;
+            padding: 13px 14px;
+        }
+
+        .cek-user-login-page .card-title {
+            font-size: 15px;
+        }
+
+        .cek-user-login-page .card-tools {
+            width: 100%;
+        }
+
+        .cek-user-login-page .cek-login-presence-table {
+            min-width: 760px;
+            font-size: 12px;
+        }
+
+        .cek-user-login-page .cek-login-history-body {
+            padding: 10px 12px;
+        }
+
+        .cek-user-login-page .dataTables_wrapper .row {
+            display: flex;
+            flex-direction: column;
+            align-items: stretch;
+        }
+
+        .cek-user-login-page .dataTables_wrapper .dataTables_length,
+        .cek-user-login-page .dataTables_wrapper .dataTables_filter,
+        .cek-user-login-page .dataTables_wrapper .dataTables_info,
+        .cek-user-login-page .dataTables_wrapper .dataTables_paginate {
+            width: 100%;
+            padding: 5px 0;
+            text-align: left;
+        }
+
+        .cek-user-login-page .dataTables_wrapper .dataTables_filter label {
+            display: block;
+            width: 100%;
+            margin: 0;
+        }
+
+        .cek-user-login-page .dataTables_wrapper .dataTables_filter input {
+            display: block;
+            width: 100%;
+            max-width: none;
+            margin: 5px 0 0;
+        }
+
+        .cek-user-login-page .dataTables_wrapper .pagination {
+            justify-content: flex-start;
+        }
+
+        .cek-user-login-page .dataTables_wrapper .pagination .page-link {
+            padding: 6px 9px;
+            font-size: 12px;
+        }
+
+        .cek-user-login-page .reset-login-device {
+            min-width: 125px;
+            font-size: 12px;
+        }
+
+        .cek-user-login-page .card-footer {
+            padding: 11px 14px;
+            font-size: 11px;
+        }
+    }
+</style>
+
+<div class="content-wrapper cek-user-login-page">
     <section class="content-header">
         <div class="container-fluid">
-            <div class="row mb-2">
-                <div class="col-sm-8">
-                    <h1>Cek User Login</h1>
+            <div class="cek-login-header-row">
+                <div>
+                    <h1 class="cek-login-heading">Cek User Login</h1>
+                    <p class="cek-login-subtitle">Pantau aktivitas halaman dan riwayat percobaan login.</p>
                 </div>
-                <div class="col-sm-4 text-right">
-                    <span class="badge badge-info">Server: <?php echo html_escape($server_time); ?></span>
-                </div>
+                <span class="cek-login-server-time">Waktu server: <?php echo html_escape($server_time); ?></span>
             </div>
         </div>
     </section>
@@ -20,8 +321,8 @@
                     <span class="badge badge-light" id="presence-refresh-status">Diperbarui otomatis tiap 30 detik</span>
                 </div>
             </div>
-            <div class="card-body table-responsive p-0">
-                <table class="table table-bordered table-striped table-hover mb-0">
+            <div class="cek-login-table-scroll">
+                <table class="table table-bordered table-striped table-hover cek-login-presence-table" aria-label="Halaman yang sedang dibuka">
                     <thead>
                         <tr>
                             <th>No</th>
@@ -65,8 +366,8 @@
             <div class="card-header">
                 <h3 class="card-title"><i class="fa fa-history"></i> Riwayat Login Berurutan Per Device</h3>
             </div>
-            <div class="card-body table-responsive p-0">
-                <table class="table table-bordered table-striped table-hover mb-0" id="tbl-cek-user-login">
+            <div class="card-body cek-login-history-body">
+                <table class="table table-bordered table-striped table-hover cek-login-history-table" id="tbl-cek-user-login" aria-label="Riwayat login berurutan per perangkat">
                     <thead>
                         <tr>
                             <th>Reset bisa login lagi</th>
@@ -188,12 +489,32 @@
 
     window.setInterval(refreshPresence, 30000);
 
-    if (window.jQuery && $.fn.DataTable) {
-        $('#tbl-cek-user-login').DataTable({
+    $(function () {
+        var $table = $('#tbl-cek-user-login');
+        if (!$.fn.DataTable || !$table.length || $.fn.DataTable.isDataTable($table[0])) {
+            return;
+        }
+
+        $table.DataTable({
             order: [[1, 'asc']],
             pageLength: 25,
             lengthMenu: [25, 50, 100],
-            autoWidth: false
+            autoWidth: false,
+            responsive: true,
+            language: {
+                search: 'Cari:',
+                lengthMenu: 'Tampilkan _MENU_ data',
+                info: 'Menampilkan _START_ sampai _END_ dari _TOTAL_ data',
+                infoEmpty: 'Tidak ada data',
+                zeroRecords: 'Data tidak ditemukan',
+                emptyTable: 'Belum ada riwayat login.',
+                paginate: {
+                    first: 'Pertama',
+                    last: 'Terakhir',
+                    next: 'Selanjutnya',
+                    previous: 'Sebelumnya'
+                }
+            }
         });
     }
 
