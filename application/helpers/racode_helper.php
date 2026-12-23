@@ -110,6 +110,7 @@ function is_login()
         && $modul === 'kasir';
     $always_allowed_moduls = array(
         'dashboard',
+        'kasir',
         'anekadharmamasuk',
         'logout',
         'menu',
