@@ -6,6 +6,11 @@
         background: #f4f7fb;
     }
 
+    .cek-user-login-page,
+    .cek-user-login-page * {
+        font-size: 16px !important;
+    }
+
     .cek-user-login-page .content-header {
         padding: 22px 24px 10px;
     }
@@ -20,7 +25,6 @@
     .cek-user-login-page .cek-login-heading {
         margin: 0;
         color: #1d2b3a;
-        font-size: 25px;
         font-weight: 700;
         letter-spacing: -.02em;
     }
@@ -28,7 +32,6 @@
     .cek-user-login-page .cek-login-subtitle {
         margin: 5px 0 0;
         color: #718096;
-        font-size: 14px;
     }
 
     .cek-user-login-page .cek-login-server-time {
@@ -37,7 +40,6 @@
         border-radius: 999px;
         background: #e8f4ff;
         color: #1769aa;
-        font-size: 12px;
         font-weight: 700;
     }
 
@@ -64,7 +66,6 @@
 
     .cek-user-login-page .card-title {
         margin: 0;
-        font-size: 16px;
         font-weight: 700;
         line-height: 1.4;
     }
@@ -78,7 +79,6 @@
         padding: 6px 9px;
         border-radius: 999px;
         color: #38556f;
-        font-size: 11px;
         font-weight: 600;
         white-space: normal;
     }
@@ -93,7 +93,6 @@
         min-width: 860px;
         margin: 0;
         color: #334155;
-        font-size: 13px;
     }
 
     .cek-user-login-page .table thead th {
@@ -102,7 +101,6 @@
         border-bottom: 1px solid #e4eaf1;
         background: #f3f6fa;
         color: #34465a;
-        font-size: 12px;
         font-weight: 700;
         vertical-align: middle;
         white-space: nowrap;
@@ -129,7 +127,6 @@
         width: 100% !important;
         margin: 0 !important;
         color: #334155;
-        font-size: 13px;
     }
 
     .cek-user-login-page .cek-login-history-table td {
@@ -209,7 +206,6 @@
     .cek-user-login-page .dataTables_wrapper .dataTables_paginate {
         padding: 8px 0;
         color: #526174;
-        font-size: 13px;
     }
 
     .cek-user-login-page .dataTables_wrapper .dataTables_filter input {
@@ -238,7 +234,6 @@
         padding: 12px 18px;
         background: #fbfcfe;
         color: #64748b;
-        font-size: 12px;
         line-height: 1.6;
     }
 
@@ -255,14 +250,6 @@
             align-items: flex-start;
             flex-direction: column;
             gap: 9px;
-        }
-
-        .cek-user-login-page .cek-login-heading {
-            font-size: 22px;
-        }
-
-        .cek-user-login-page .cek-login-subtitle {
-            font-size: 13px;
         }
 
         .cek-user-login-page .cek-login-server-time {
@@ -288,17 +275,12 @@
             padding: 13px 14px;
         }
 
-        .cek-user-login-page .card-title {
-            font-size: 15px;
-        }
-
         .cek-user-login-page .card-tools {
             width: 100%;
         }
 
         .cek-user-login-page .cek-login-presence-table {
             min-width: 760px;
-            font-size: 12px;
         }
 
         .cek-user-login-page .cek-login-history-body {
@@ -307,12 +289,10 @@
 
         .cek-user-login-page .table thead th {
             padding: 9px 10px;
-            font-size: 11px;
         }
 
         .cek-user-login-page .table tbody td {
             padding: 8px 10px;
-            font-size: 12px;
         }
 
         .cek-user-login-page .dataTables_wrapper .row {
@@ -354,35 +334,23 @@
 
         .cek-user-login-page .dataTables_wrapper .pagination .page-link {
             padding: 6px 9px;
-            font-size: 12px;
         }
 
         .cek-user-login-page .table tbody tr.child ul.dtr-details > li {
             grid-template-columns: minmax(92px, 34%) minmax(0, 1fr);
             gap: 6px;
-            font-size: 12px;
         }
 
         .cek-user-login-page .reset-login-device {
             min-width: 125px;
-            font-size: 12px;
         }
 
         .cek-user-login-page .card-footer {
             padding: 11px 14px;
-            font-size: 11px;
         }
     }
 
     @media (max-width: 575.98px) {
-        .cek-user-login-page .cek-login-heading {
-            font-size: 20px;
-        }
-
-        .cek-user-login-page .cek-login-server-time {
-            font-size: 11px;
-        }
-
         .cek-user-login-page .card-header {
             padding: 12px;
         }
