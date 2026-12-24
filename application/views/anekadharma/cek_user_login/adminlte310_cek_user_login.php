@@ -2,6 +2,7 @@
     .cek-user-login-page {
         min-height: calc(100vh - 57px);
         padding-bottom: 24px;
+        overflow-x: hidden;
         background: #f4f7fb;
     }
 
@@ -135,6 +136,50 @@
         overflow-wrap: anywhere;
     }
 
+    .cek-user-login-page .cek-login-history-table code {
+        color: #285c88;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+
+    .cek-user-login-page .table tbody tr.child {
+        background: #f8fafc;
+    }
+
+    .cek-user-login-page .table tbody tr.child ul.dtr-details {
+        display: block;
+        width: 100%;
+    }
+
+    .cek-user-login-page .table tbody tr.child ul.dtr-details > li {
+        display: grid;
+        grid-template-columns: minmax(110px, 32%) minmax(0, 1fr);
+        gap: 8px;
+        padding: 7px 4px;
+        border-bottom: 1px solid #e5ebf2;
+        white-space: normal;
+    }
+
+    .cek-user-login-page .table tbody tr.child ul.dtr-details > li:last-child {
+        border-bottom: 0;
+    }
+
+    .cek-user-login-page .table tbody tr.child .dtr-title {
+        color: #526174;
+        font-weight: 700;
+        white-space: normal;
+    }
+
+    .cek-user-login-page .table tbody tr.child .dtr-data {
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+
+    .cek-user-login-page .table.dataTable.dtr-column > tbody > tr > td.dtr-control,
+    .cek-user-login-page .table.dataTable.dtr-column > tbody > tr > th.dtr-control {
+        cursor: pointer;
+    }
+
     .cek-user-login-page .reset-login-device {
         min-width: 145px;
         max-width: 100%;
@@ -148,6 +193,14 @@
         align-items: center;
         margin-right: 0;
         margin-left: 0;
+    }
+
+    .cek-user-login-page .dataTables_wrapper .row > [class*="col-"] {
+        min-width: 0;
+    }
+
+    .cek-user-login-page .dataTables_wrapper label {
+        margin-bottom: 0;
     }
 
     .cek-user-login-page .dataTables_wrapper .dataTables_length,
@@ -165,6 +218,7 @@
         border: 1px solid #ccd6e2;
         border-radius: 7px;
         padding: 6px 9px;
+        box-sizing: border-box;
     }
 
     .cek-user-login-page .dataTables_wrapper .dataTables_length select {
@@ -251,10 +305,25 @@
             padding: 10px 12px;
         }
 
+        .cek-user-login-page .table thead th {
+            padding: 9px 10px;
+            font-size: 11px;
+        }
+
+        .cek-user-login-page .table tbody td {
+            padding: 8px 10px;
+            font-size: 12px;
+        }
+
         .cek-user-login-page .dataTables_wrapper .row {
             display: flex;
             flex-direction: column;
             align-items: stretch;
+        }
+
+        .cek-user-login-page .dataTables_wrapper .row > [class*="col-"] {
+            flex: 0 0 100%;
+            max-width: 100%;
         }
 
         .cek-user-login-page .dataTables_wrapper .dataTables_length,
@@ -288,6 +357,12 @@
             font-size: 12px;
         }
 
+        .cek-user-login-page .table tbody tr.child ul.dtr-details > li {
+            grid-template-columns: minmax(92px, 34%) minmax(0, 1fr);
+            gap: 6px;
+            font-size: 12px;
+        }
+
         .cek-user-login-page .reset-login-device {
             min-width: 125px;
             font-size: 12px;
@@ -296,6 +371,32 @@
         .cek-user-login-page .card-footer {
             padding: 11px 14px;
             font-size: 11px;
+        }
+    }
+
+    @media (max-width: 575.98px) {
+        .cek-user-login-page .cek-login-heading {
+            font-size: 20px;
+        }
+
+        .cek-user-login-page .cek-login-server-time {
+            font-size: 11px;
+        }
+
+        .cek-user-login-page .card-header {
+            padding: 12px;
+        }
+
+        .cek-user-login-page .cek-login-history-body {
+            padding: 8px;
+        }
+
+        .cek-user-login-page .dataTables_wrapper .dataTables_length select {
+            max-width: 82px;
+        }
+
+        .cek-user-login-page .dataTables_wrapper .pagination .page-item {
+            margin-bottom: 3px;
         }
     }
 </style>
@@ -358,7 +459,56 @@
                 </table>
             </div>
             <div class="card-footer text-muted">
-                Data memuat akses halaman login tanpa user dan halaman user yang menerima heartbeat dalam 90 detik terakhir. Setiap tab aktif mengirim nilai 1 tiap 60 detik.
+                Data memuat akses halaman login tanpa user dan halaman user yang menerima heartbeat dalam 90 detik terakhir. Setiap tab aktif mengirim nilai 1 tiap 60 detik. Geser tabel ke samping pada layar kecil.
+            </div>
+        </div>
+
+        <div class="card card-info">
+            <div class="card-header">
+                <h3 class="card-title"><i class="fa fa-list-alt"></i> Riwayat Akses Halaman &amp; Login</h3>
+                <div class="card-tools">
+                    <span class="badge badge-light">Maksimal 1.000 kejadian terbaru</span>
+                </div>
+            </div>
+            <div class="card-body cek-login-history-body">
+                <table class="table table-bordered table-striped table-hover cek-login-history-table" id="tbl-access-history" aria-label="Riwayat akses halaman dan login">
+                    <thead>
+                        <tr>
+                            <th>Waktu</th>
+                            <th>Aktivitas</th>
+                            <th>Halaman / Endpoint</th>
+                            <th>User / Username</th>
+                            <th>Hasil</th>
+                            <th>IP Address</th>
+                            <th>Perangkat / Browser</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php if (empty($access_history_rows)) : ?>
+                            <tr>
+                                <td colspan="7" class="text-center text-muted">Belum ada riwayat akses.</td>
+                            </tr>
+                        <?php else : ?>
+                            <?php foreach ($access_history_rows as $row) : ?>
+                                <tr>
+                                    <td data-order="<?php echo (int) $row['accessed_at_sort']; ?>"><?php echo html_escape($row['accessed_at']); ?></td>
+                                    <td><?php echo html_escape($row['event']); ?></td>
+                                    <td><code><?php echo html_escape($row['request_uri'] ?: '-'); ?></code></td>
+                                    <td><?php echo html_escape($row['user']); ?></td>
+                                    <td>
+                                        <span class="badge badge-<?php echo html_escape($row['badge']); ?>"><?php echo html_escape($row['result']); ?></span>
+                                        <?php if ($row['details'] !== '') : ?><br><small><?php echo html_escape($row['details']); ?></small><?php endif; ?>
+                                    </td>
+                                    <td><?php echo html_escape($row['ip_address'] ?: '-'); ?></td>
+                                    <td><?php echo html_escape($row['device'] ?: '-'); ?></td>
+                                </tr>
+                            <?php endforeach; ?>
+                        <?php endif; ?>
+                    </tbody>
+                </table>
+            </div>
+            <div class="card-footer">
+                Riwayat mencatat setiap permintaan aplikasi non-AJAX beserta hasil percobaan login. Password tidak ditampilkan atau disimpan sebagai teks.
             </div>
         </div>
 
@@ -370,8 +520,10 @@
                 <table class="table table-bordered table-striped table-hover cek-login-history-table" id="tbl-cek-user-login" aria-label="Riwayat login berurutan per perangkat">
                     <thead>
                         <tr>
-                            <th>Reset bisa login lagi</th>
                             <th>No</th>
+                            <th>Waktu Pertama</th>
+                            <th>Waktu Terakhir</th>
+                            <th>Reset bisa login lagi</th>
                             <th>Nama Device</th>
                             <th>Hasil</th>
                             <th>Jumlah Berurutan</th>
@@ -379,8 +531,6 @@
                             <th>Username Dicoba</th>
                             <th>Device / Browser</th>
                             <th>IP Address</th>
-                            <th>Waktu Pertama</th>
-                            <th>Waktu Terakhir</th>
                             <th>Status Reset</th>
                         </tr>
                     </thead>
@@ -398,6 +548,9 @@
                                 $reset_selected = login_reset_status_is_reset($group['reset_status']) ? 'reset' : '';
                                 ?>
                                 <tr>
+                                    <td><?php echo $no++; ?></td>
+                                    <td><?php echo $group['first_at'] ? html_escape(date('d-m-Y H:i:s', strtotime($group['first_at']))) : '-'; ?></td>
+                                    <td><?php echo $group['last_at'] ? html_escape(date('d-m-Y H:i:s', strtotime($group['last_at']))) : '-'; ?></td>
                                     <td class="text-center">
                                         <?php if ($is_failed) : ?>
                                             <select class="form-control form-control-sm reset-login-device" data-device-token="<?php echo html_escape($group['device_token']); ?>">
@@ -408,10 +561,11 @@
                                             -
                                         <?php endif; ?>
                                     </td>
-                                    <td><?php echo $no++; ?></td>
                                     <td><strong><?php echo html_escape($device_label); ?></strong></td>
                                     <td>
-                                        <?php if ($is_failed) : ?>
+                                        <?php if ($group['outcome'] === 'pending') : ?>
+                                            <span class="badge badge-warning">Menunggu verifikasi</span>
+                                        <?php elseif ($is_failed) : ?>
                                             <span class="badge badge-danger">Tidak berhasil</span>
                                         <?php else : ?>
                                             <span class="badge badge-success">Berhasil</span>
@@ -424,8 +578,6 @@
                                         <?php echo html_escape($device_detail !== '' ? $device_detail : $group['device_type']); ?>
                                     </td>
                                     <td><?php echo html_escape($group['ip_address'] ?: '-'); ?></td>
-                                    <td><?php echo $group['first_at'] ? html_escape(date('d-m-Y H:i:s', strtotime($group['first_at']))) : '-'; ?></td>
-                                    <td><?php echo $group['last_at'] ? html_escape(date('d-m-Y H:i:s', strtotime($group['last_at']))) : '-'; ?></td>
                                     <td>
                                         <?php if ($reset_selected === 'reset') : ?>
                                             <span class="badge badge-warning">Sudah direset</span>
@@ -491,17 +643,11 @@
 
     $(function () {
         var $table = $('#tbl-cek-user-login');
-        if (!$.fn.DataTable || !$table.length || $.fn.DataTable.isDataTable($table[0])) {
+        if (!$.fn.DataTable) {
             return;
         }
 
-        $table.DataTable({
-            order: [[1, 'asc']],
-            pageLength: 25,
-            lengthMenu: [25, 50, 100],
-            autoWidth: false,
-            responsive: true,
-            language: {
+        var language = {
                 search: 'Cari:',
                 lengthMenu: 'Tampilkan _MENU_ data',
                 info: 'Menampilkan _START_ sampai _END_ dari _TOTAL_ data',
@@ -514,8 +660,59 @@
                     next: 'Selanjutnya',
                     previous: 'Sebelumnya'
                 }
-            }
-        });
+            };
+
+        if ($table.length && !$.fn.DataTable.isDataTable($table[0])) {
+            $table.DataTable({
+                order: [[0, 'asc']],
+                pageLength: 25,
+                lengthMenu: [25, 50, 100],
+                autoWidth: false,
+                responsive: {
+                    details: {
+                        type: 'column',
+                        target: 0
+                    }
+                },
+                columnDefs: [
+                    { className: 'dtr-control', responsivePriority: 1, targets: 0 },
+                    { responsivePriority: 2, targets: [1, 2] },
+                    { responsivePriority: 3, targets: [4, 5] },
+                    { responsivePriority: 4, targets: [3, 8] },
+                    { responsivePriority: 5, targets: 9 },
+                    { responsivePriority: 6, targets: [6, 10] },
+                    { responsivePriority: 8, targets: [7, 11] }
+                ],
+                language: language
+            });
+        }
+
+        var $accessTable = $('#tbl-access-history');
+        if ($accessTable.length && !$.fn.DataTable.isDataTable($accessTable[0])) {
+            $accessTable.DataTable({
+                order: [[0, 'desc']],
+                pageLength: 25,
+                lengthMenu: [25, 50, 100],
+                autoWidth: false,
+                responsive: {
+                    details: {
+                        type: 'column',
+                        target: 0
+                    }
+                },
+                columnDefs: [
+                    { className: 'dtr-control', responsivePriority: 1, targets: 0 },
+                    { responsivePriority: 2, targets: 4 },
+                    { responsivePriority: 3, targets: 1 },
+                    { responsivePriority: 4, targets: 2 },
+                    { responsivePriority: 5, targets: 3 },
+                    { responsivePriority: 6, targets: [5, 6] }
+                ],
+                language: $.extend(true, {}, language, {
+                    emptyTable: 'Belum ada riwayat akses.'
+                })
+            });
+        }
     }
 
     $(document).on('change', '.reset-login-device', function () {

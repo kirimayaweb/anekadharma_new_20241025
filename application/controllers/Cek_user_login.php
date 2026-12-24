@@ -14,7 +14,9 @@ class Cek_user_login extends CI_Controller
             show_error('Halaman Cek User Login hanya dapat diakses oleh iwanesia.id@gmail.com.', 403, 'Akses Ditolak');
         }
 
-        login_access_table_ensure();
+        if (!login_access_table_ensure()) {
+            show_error('Tabel riwayat akses login tidak dapat disiapkan.', 500, 'Kesalahan Pemantauan');
+        }
         $this->load->helper('monitoring');
         $this->load->model('Monitoring_system_model');
     }
@@ -27,6 +29,9 @@ class Cek_user_login extends CI_Controller
             ->where_in('attempt_status', array(
                 'login_success',
                 'login_failed',
+                'login_mfa_pending',
+                'login_mfa_failed',
+                'login_rate_limited',
                 'device_blocked_24h',
                 'device_too_fast',
                 'dangerous_long_input',
@@ -51,7 +56,13 @@ class Cek_user_login extends CI_Controller
         $current = null;
         foreach ($rows as $row) {
             $device_key = $this->_device_key($row);
-            $outcome = $row->attempt_status === 'login_success' ? 'success' : 'failed';
+            if ($row->attempt_status === 'login_success') {
+                $outcome = 'success';
+            } elseif ($row->attempt_status === 'login_mfa_pending') {
+                $outcome = 'pending';
+            } else {
+                $outcome = 'failed';
+            }
 
             if ($current === null
                 || $current['device_key'] !== $device_key
@@ -100,6 +111,16 @@ class Cek_user_login extends CI_Controller
             'anekadharma/cek_user_login/adminlte310_cek_user_login',
             array(
                 'login_groups' => array_reverse($groups),
+                'access_history_rows' => $this->_decorate_access_history_rows(
+                    $this->db
+                        ->select('accessed_at, request_uri, ip_address, browser, browser_version, os, device_type, device_name, username_entered, access_user, access_user_name, action, attempt_status, suspicious_reason')
+                        ->where_in('action', array('page_access', 'login_attempt', 'forgot_attempt'))
+                        ->order_by('accessed_at', 'DESC')
+                        ->order_by('id', 'DESC')
+                        ->limit(1000)
+                        ->get('check_history_akses_login')
+                        ->result()
+                ),
                 'presence_rows' => $this->_decorate_presence_rows(
                     $this->Monitoring_system_model->get_recent_presence_rows(90, 300)
                 ),
@@ -182,6 +203,80 @@ class Cek_user_login extends CI_Controller
                     : '',
                 'heartbeat_count' => isset($row->heartbeat_count) ? (int) $row->heartbeat_count : 0,
                 'anonymous' => empty($row->email),
+            );
+        }
+        return $decorated;
+    }
+
+    private function _decorate_access_history_rows($rows)
+    {
+        $decorated = array();
+        foreach ($rows as $row) {
+            $status = (string) $row->attempt_status;
+            $event = 'Akses halaman';
+            if ($row->action === 'login_attempt') {
+                $event = 'Percobaan login';
+            } elseif ($row->action === 'forgot_attempt') {
+                $event = 'Permintaan lupa password';
+            }
+
+            $result = $status !== '' ? $status : 'page_view';
+            $badge = 'secondary';
+            if ($status === 'login_success') {
+                $result = 'Login berhasil';
+                $badge = 'success';
+            } elseif ($status === 'login_mfa_pending') {
+                $result = 'Menunggu verifikasi MFA';
+                $badge = 'warning';
+            } elseif ($status === 'page_view') {
+                $result = 'Halaman dibuka';
+                $badge = 'info';
+            } elseif ($status === 'access_denied') {
+                $result = 'Akses halaman ditolak';
+                $badge = 'danger';
+            } elseif ($status === 'forgot_requested') {
+                $result = 'Permintaan diproses';
+                $badge = 'info';
+            } elseif ($status === 'forgot_failed') {
+                $result = 'Permintaan gagal';
+                $badge = 'danger';
+            } elseif ($status === 'device_blocked_24h') {
+                $result = 'Perangkat diblokir';
+                $badge = 'danger';
+            } elseif (strpos($status, 'login_') === 0 || strpos($status, 'device_') === 0
+                || $status === 'dangerous_long_input'
+            ) {
+                $result = 'Login tidak berhasil';
+                $badge = 'danger';
+            }
+
+            $device = trim(implode(' / ', array_filter(array(
+                trim((string) $row->device_name),
+                trim((string) $row->browser . ' ' . (string) $row->browser_version),
+                trim((string) $row->os),
+                trim((string) $row->device_type),
+            ))));
+            $user = trim((string) $row->access_user_name);
+            $email = trim((string) $row->access_user);
+            if ($email !== '') {
+                $user = $user !== '' ? $user . ' (' . $email . ')' : $email;
+            } elseif (trim((string) $row->username_entered) !== '') {
+                $user = trim((string) $row->username_entered);
+            }
+
+            $decorated[] = array(
+                'accessed_at' => $row->accessed_at
+                    ? date('d-m-Y H:i:s', strtotime($row->accessed_at))
+                    : '-',
+                'accessed_at_sort' => $row->accessed_at ? strtotime($row->accessed_at) : 0,
+                'event' => $event,
+                'request_uri' => (string) $row->request_uri,
+                'user' => $user !== '' ? $user : '-',
+                'result' => $result,
+                'badge' => $badge,
+                'ip_address' => (string) $row->ip_address,
+                'device' => $device,
+                'details' => (string) $row->suspicious_reason,
             );
         }
         return $decorated;

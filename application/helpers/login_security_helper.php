@@ -59,14 +59,51 @@ function login_csrf_verify()
 
 function login_access_table_ensure()
 {
+    static $ensured = false;
+    if ($ensured) {
+        return true;
+    }
+
     $CI = &get_instance();
     $table = 'check_history_akses_login';
     if ($CI->db->table_exists($table)) {
-        $CI->db->query("ALTER TABLE `{$table}` MODIFY `username_entered` VARCHAR(50) NOT NULL DEFAULT ''");
-        $column = $CI->db->list_fields($table);
-        if (!in_array('reset_status', $column, true)) {
-            $CI->db->query("ALTER TABLE `{$table}` ADD COLUMN `reset_status` VARCHAR(20) NOT NULL DEFAULT '' AFTER `attempt_status`");
+        $field_data = $CI->db->field_data($table);
+        $column = array();
+        foreach ($field_data as $field) {
+            $column[] = $field->name;
         }
+        if (in_array('username_entered', $column, true)) {
+            foreach ($field_data as $field) {
+                if ($field->name === 'username_entered'
+                    && (strtolower($field->type) !== 'varchar' || (int) $field->max_length < 50)
+                ) {
+                    if (!$CI->db->query("ALTER TABLE `{$table}` MODIFY `username_entered` VARCHAR(50) NOT NULL DEFAULT ''")) {
+                        log_message('error', 'Gagal memperbarui kolom username_entered pada ' . $table . '.');
+                        return false;
+                    }
+                    break;
+                }
+            }
+        }
+        if (!in_array('reset_status', $column, true)) {
+            if (!$CI->db->query("ALTER TABLE `{$table}` ADD COLUMN `reset_status` VARCHAR(20) NOT NULL DEFAULT '' AFTER `attempt_status`")) {
+                log_message('error', 'Gagal menambahkan kolom reset_status pada ' . $table . '.');
+                return false;
+            }
+        }
+        if (!in_array('access_user', $column, true)) {
+            if (!$CI->db->query("ALTER TABLE `{$table}` ADD COLUMN `access_user` VARCHAR(190) NOT NULL DEFAULT '' AFTER `username_entered`")) {
+                log_message('error', 'Gagal menambahkan kolom access_user pada ' . $table . '.');
+                return false;
+            }
+        }
+        if (!in_array('access_user_name', $column, true)) {
+            if (!$CI->db->query("ALTER TABLE `{$table}` ADD COLUMN `access_user_name` VARCHAR(190) NOT NULL DEFAULT '' AFTER `access_user`")) {
+                log_message('error', 'Gagal menambahkan kolom access_user_name pada ' . $table . '.');
+                return false;
+            }
+        }
+        $ensured = true;
         return true;
     }
 
@@ -109,6 +146,8 @@ function login_access_table_ensure()
         `browser_account_available` TINYINT(1) NOT NULL DEFAULT 0,
         `browser_account_name` VARCHAR(255) NOT NULL DEFAULT '',
         `username_entered` VARCHAR(50) NOT NULL DEFAULT '',
+        `access_user` VARCHAR(190) NOT NULL DEFAULT '',
+        `access_user_name` VARCHAR(190) NOT NULL DEFAULT '',
         `password_fingerprint` VARCHAR(64) NOT NULL DEFAULT '',
         `password_length` SMALLINT UNSIGNED NOT NULL DEFAULT 0,
         `action` VARCHAR(30) NOT NULL DEFAULT 'page_access',
@@ -125,7 +164,12 @@ function login_access_table_ensure()
         KEY `idx_action_status` (`action`, `attempt_status`)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4";
 
-    return (bool) $CI->db->query($sql);
+    $created = (bool) $CI->db->query($sql);
+    if (!$created) {
+        log_message('error', 'Gagal membuat tabel ' . $table . ' untuk riwayat akses.');
+    }
+    $ensured = $created;
+    return $created;
 }
 
 function login_access_browser_parse($user_agent)
@@ -189,7 +233,10 @@ function login_access_device_key()
 function login_access_log($action, $username = '', $password = '', $status = '', $suspicious = '', $elapsed = null)
 {
     $CI = &get_instance();
-    login_access_table_ensure();
+    if (!login_access_table_ensure()) {
+        log_message('error', 'Pencatatan akses dibatalkan karena tabel riwayat akses belum siap.');
+        return false;
+    }
 
     $raw_properties = (string) $CI->input->post('device_properties', FALSE);
     $properties = array();
@@ -215,6 +262,10 @@ function login_access_log($action, $username = '', $password = '', $status = '',
 
     $brands = isset($properties['userAgentBrands']) ? json_encode($properties['userAgentBrands'], JSON_UNESCAPED_SLASHES) : '';
     $network = isset($properties['connection']) ? json_encode($properties['connection'], JSON_UNESCAPED_SLASHES) : '';
+    $request_uri = isset($_SERVER['REQUEST_URI']) ? parse_url((string) $_SERVER['REQUEST_URI'], PHP_URL_PATH) : '';
+    if (!is_string($request_uri)) {
+        $request_uri = '';
+    }
 
     $data = array(
         'accessed_at' => date('Y-m-d H:i:s'),
@@ -224,7 +275,7 @@ function login_access_log($action, $username = '', $password = '', $status = '',
         'remote_addr' => isset($_SERVER['REMOTE_ADDR']) ? substr((string) $_SERVER['REMOTE_ADDR'], 0, 45) : '',
         'host' => isset($_SERVER['HTTP_HOST']) ? substr((string) $_SERVER['HTTP_HOST'], 0, 255) : '',
         'request_method' => isset($_SERVER['REQUEST_METHOD']) ? substr((string) $_SERVER['REQUEST_METHOD'], 0, 10) : '',
-        'request_uri' => isset($_SERVER['REQUEST_URI']) ? substr((string) $_SERVER['REQUEST_URI'], 0, 500) : '',
+        'request_uri' => substr($request_uri, 0, 500),
         'referrer' => isset($_SERVER['HTTP_REFERER']) ? substr((string) $_SERVER['HTTP_REFERER'], 0, 1000) : '',
         'origin' => isset($_SERVER['HTTP_ORIGIN']) ? substr((string) $_SERVER['HTTP_ORIGIN'], 0, 500) : '',
         'user_agent' => substr($user_agent, 0, 65535),
@@ -254,6 +305,8 @@ function login_access_log($action, $username = '', $password = '', $status = '',
         'browser_account_available' => isset($properties['credentialStoreAvailable']) ? (int) $properties['credentialStoreAvailable'] : 0,
         'browser_account_name' => isset($properties['credentialAccountName']) ? substr((string) $properties['credentialAccountName'], 0, 255) : '',
         'username_entered' => substr(trim((string) $username), 0, 50),
+        'access_user' => substr(strtolower(trim((string) $CI->session->userdata('sess_email_user'))), 0, 190),
+        'access_user_name' => substr(trim((string) $CI->session->userdata('sess_username')), 0, 190),
         'password_fingerprint' => $password_fingerprint,
         'password_length' => strlen((string) $password),
         'action' => substr((string) $action, 0, 30),
@@ -264,7 +317,11 @@ function login_access_log($action, $username = '', $password = '', $status = '',
         'all_device_properties' => $raw_properties !== '' ? substr($raw_properties, 0, 65535) : '',
     );
 
-    $CI->db->insert('check_history_akses_login', $data);
+    if (!$CI->db->insert('check_history_akses_login', $data)) {
+        log_message('error', 'Gagal menyimpan riwayat akses ke check_history_akses_login.');
+        return false;
+    }
+    return true;
 }
 
 function login_access_get_block($device_token = '')

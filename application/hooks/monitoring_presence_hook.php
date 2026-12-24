@@ -14,6 +14,11 @@ function monitoring_presence_heartbeat()
         return;
     }
 
+    if (!$CI->input->is_ajax_request()) {
+        $CI->load->helper('login_security');
+        login_access_log('page_access', '', '', 'page_view');
+    }
+
     if (!function_exists('is_logged_in')) {
         $CI->load->helper('racode');
     }

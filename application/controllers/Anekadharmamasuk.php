@@ -19,7 +19,6 @@ class Anekadharmamasuk extends CI_Controller
         login_mfa_clear();
         login_csrf_get_hash();
         $this->session->set_userdata('login_page_started_at', microtime(true));
-        login_access_log('page_access', '', '', 'page_view');
         $device_token = login_access_device_key();
         $block = login_access_get_block($device_token);
         if (is_mobile_view_agent()) {
@@ -80,6 +79,7 @@ class Anekadharmamasuk extends CI_Controller
         }
 
         if (!login_is_local_host() && !login_rate_limit_check('login', $email)) {
+            login_access_log('login_attempt', $email, '', 'login_rate_limited', 'Percobaan login melewati batas rate limit');
             $this->session->set_flashdata('status_login', login_rate_limit_lockout_message('login', $email));
             redirect('Anekadharmamasuk');
             return;
@@ -113,13 +113,13 @@ class Anekadharmamasuk extends CI_Controller
         }
        
         login_rate_limit_clear('login', $email);
-        login_access_log('login_attempt', $email, $password, 'login_success', '', $elapsed);
-
         if (!login_is_local_host() && login_mfa_is_required($auth['id_user_level'])) {
+            login_access_log('login_attempt', $email, '', 'login_mfa_pending', 'Menunggu verifikasi MFA', $elapsed);
             $this->_start_mfa_challenge($auth);
             return;
         }
         
+        login_access_log('login_attempt', $email, $password, 'login_success', '', $elapsed);
         $this->_complete_successful_login($auth, false);
     }
 
@@ -134,10 +134,18 @@ class Anekadharmamasuk extends CI_Controller
             return;
         }
 
+        $pending = login_mfa_get_pending_user();
         $otp = preg_replace('/\D+/', '', (string) $this->input->post('otp', TRUE));
         $result = login_mfa_verify_otp($otp);
 
         if ($result === 'expired' || $result === 'locked') {
+            login_access_log(
+                'login_attempt',
+                isset($pending['email']) ? $pending['email'] : '',
+                '',
+                'login_mfa_failed',
+                $result === 'expired' ? 'Verifikasi MFA kedaluwarsa' : 'Verifikasi MFA terkunci'
+            );
             login_mfa_clear();
             $this->session->set_flashdata('status_login', login_generic_error_message());
             redirect('Anekadharmamasuk');
@@ -145,25 +153,45 @@ class Anekadharmamasuk extends CI_Controller
         }
 
         if ($result !== 'ok') {
+            login_access_log(
+                'login_attempt',
+                isset($pending['email']) ? $pending['email'] : '',
+                '',
+                'login_mfa_failed',
+                'Kode verifikasi tidak valid'
+            );
             $this->session->set_flashdata('status_login', 'Kode verifikasi tidak valid.');
             redirect('Anekadharmamasuk/verifymfa');
             return;
         }
 
-        $pending = login_mfa_get_pending_user();
         login_mfa_clear();
 
         if ($pending === null) {
+            login_access_log('login_attempt', '', '', 'login_mfa_failed', 'Data verifikasi MFA tidak tersedia');
             $this->_flash_generic_login_error();
             return;
         }
 
         $user = $this->_load_user_by_id($pending['id_users']);
         if ($user === null) {
+            login_access_log(
+                'login_attempt',
+                isset($pending['email']) ? $pending['email'] : '',
+                '',
+                'login_mfa_failed',
+                'Akun tidak ditemukan setelah verifikasi MFA'
+            );
             $this->_flash_generic_login_error();
             return;
         }
 
+        login_access_log(
+            'login_attempt',
+            isset($pending['email']) ? $pending['email'] : '',
+            '',
+            'login_success'
+        );
         $darurat = !empty($pending['darurat']);
         $this->_complete_successful_login($user, $darurat);
     }
@@ -305,6 +333,13 @@ class Anekadharmamasuk extends CI_Controller
         $nomor = isset($user['no_hp']) ? trim((string) $user['no_hp']) : '';
         if ($nomor === '') {
             log_message('error', 'Anekadharmamasuk MFA skipped: no_hp kosong user ' . $user['id_users']);
+            login_access_log(
+                'login_attempt',
+                isset($user['email']) ? $user['email'] : '',
+                '',
+                'login_mfa_failed',
+                'Akun belum memiliki nomor WhatsApp untuk verifikasi MFA'
+            );
             login_mfa_clear();
             $this->session->set_flashdata(
                 'status_login',

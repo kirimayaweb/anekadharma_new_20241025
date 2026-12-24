@@ -60,17 +60,26 @@ function is_logged_in()
     return !($user_id === null || $user_id === '' || $user_id === false);
 }
 
+function racode_log_denied_access($reason)
+{
+    $ci = get_instance();
+    $ci->load->helper('login_security');
+    login_access_log('page_access', '', '', 'access_denied', $reason);
+}
+
 function is_login()
 {
     $ci = get_instance();
 
     if ($ci->session->userdata('app_session_identity') !== 'anekadharma') {
+        racode_log_denied_access('Sesi aplikasi tidak valid');
         $ci->session->sess_destroy();
         redirect('Anekadharmamasuk');
         exit;
     }
 
     if (!is_logged_in()) {
+        racode_log_denied_access('Pengguna belum login');
         $ci->session->set_flashdata('status_login', 'Silahkan login untuk masuk ke aplikasi.');
         redirect('Anekadharmamasuk');
         exit;
@@ -81,6 +90,7 @@ function is_login()
     }
 
     if (function_exists('login_mfa_has_pending') && login_mfa_has_pending()) {
+        racode_log_denied_access('Menunggu verifikasi MFA');
         redirect('Anekadharmamasuk/verifymfa');
         exit;
     }
@@ -91,6 +101,7 @@ function is_login()
     }
 
     if ($id_user_level === null || $id_user_level === '' || $id_user_level === false) {
+        racode_log_denied_access('Level akun tidak tersedia');
         $ci->session->sess_destroy();
         redirect('Anekadharmamasuk');
         exit;
@@ -98,6 +109,7 @@ function is_login()
 
     $modul = strtolower((string) $ci->router->fetch_class());
     if (!login_cashier_role_allows_module($id_user_level, $modul)) {
+        racode_log_denied_access('Akses modul ditolak untuk level akun');
         $ci->session->set_flashdata(
             'status_login',
             'Level kasir_only hanya dapat mengakses halaman Kasir.'
@@ -152,6 +164,7 @@ function is_login()
                 }
             }
             if (!$has_grant) {
+                racode_log_denied_access('Akun tidak memiliki hak akses ke halaman');
                 $ci->session->set_flashdata(
                     'status_login',
                     'Halaman tidak tersedia untuk akun Anda.'
