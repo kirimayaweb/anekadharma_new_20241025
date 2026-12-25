@@ -25,7 +25,7 @@ if ($neraca_show_publish_bar) {
 }
 ?>
 <?php if ($neraca_show_publish_bar) { ?>
-<div class="card card-outline card-danger shadow-sm mb-3 neraca-publish-bar" style="position: sticky; top: 0; z-index: 1030; background: #fff;">
+<div class="card card-outline card-danger shadow-sm mb-3 neraca-publish-bar">
 	<div class="card-body py-3">
 		<div class="text-center">
 			<?php if ($this->session->flashdata('message')) { ?>

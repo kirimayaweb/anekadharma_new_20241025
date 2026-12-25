@@ -332,11 +332,12 @@ scratch. This page gets rid of all links and provides the needed markup only.
       }
     }
 
-    /* Desktop: header menu tetap normal dan logo tidak menggantikan menu. */
+    /* Desktop: header navigasi tetap di atas saat halaman digulir. */
     @media (min-width: 1200px) {
       body.mobile-menu-page .main-header {
-        position: relative !important;
-        z-index: 1030;
+        position: sticky !important;
+        top: 0;
+        z-index: 1100;
         height: auto;
         min-height: 57px;
         padding: 0 !important;
