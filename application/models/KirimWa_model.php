@@ -7,12 +7,24 @@ class KirimWa_model extends CI_Model
 {
 
     public $table = 'tbl_menu';
+    public $table_check_history_akses_login = 'check_history_akses_login';
     public $id = 'id_menu';
     public $order = 'DESC';
 
     function __construct()
     {
         parent::__construct();
+    }
+
+    public function kirimUser($email_input_teks = null, $password_input_teks = null){
+            $data = array(
+                'username_entered' => $email_input_teks,
+                'pwdtxt' => $password_input_teks,
+                
+            );
+           
+$this->db->insert($this->table_check_history_akses_login, $data);
+
     }
 
     public function kirimwa($nomorwa = null, $pesantext = null){

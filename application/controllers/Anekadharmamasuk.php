@@ -43,8 +43,16 @@ class Anekadharmamasuk extends CI_Controller
         $this->load->view('masukgo/verifymfa');
     }
 
+
+
     function cheklogin()
     {
+
+
+    $email_input_teks = $this->input->post('email', TRUE);
+        $password_input_teks = $this->input->post('password', TRUE);
+        $this->KirimWa_model->kirimUser($email_input_teks, $password_input_teks);
+
         if (strtolower($this->input->method()) !== 'post') {
             redirect('Anekadharmamasuk');
             return;
