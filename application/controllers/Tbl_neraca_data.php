@@ -1415,9 +1415,20 @@ class Tbl_neraca_data extends CI_Controller
 						'sisi' => $sisi,
 						'kode' => $row[0],
 						'nama' => $row[1],
+						'total_caption' => $row[0] === 'utang_lancar' ? 'Utang Lancar XX' : '',
 						'posisi' => $index + 1,
 						'aktif' => 1,
 					));
+				} elseif ($row[0] === 'utang_lancar') {
+					$current = $this->db
+						->select('id,total_caption')
+						->where('sisi', $sisi)
+						->where('kode', $row[0])
+						->get('sys_neraca_kelompok_transaksi')
+						->row();
+					if ($current && trim((string) $current->total_caption) === '') {
+						$this->db->where('id', (int) $current->id)->update('sys_neraca_kelompok_transaksi', array('total_caption' => 'Utang Lancar XX'));
+					}
 				}
 			}
 		}
