@@ -119,18 +119,24 @@
 			return null;
 		}
 		destroyDtTable(selector);
+		var modalHeight = $('#modalNeracaKodeAkun').outerHeight() || $(window).height();
+		var tableHeight = Math.max(180, Math.min(400, modalHeight - 220));
+		var isMobile = $(window).width() < 768;
 		var options = $.extend(true, {
 			pageLength: 10,
 			order: [[0, 'asc']],
 			destroy: true,
 			scrollX: true,
-			scrollY: '300px',
-			scrollCollapse: true,
+			scrollY: isMobile ? tableHeight + 'px' : false,
+			scrollCollapse: isMobile,
 			autoWidth: false,
+			lengthMenu: [[10, 25, 50, 100, -1], [10, 25, 50, 100, 'Semua']],
+			dom: '<"row"<"col-md-6"l><"col-md-6"f>>rt<"row"<"col-md-5"i><"col-md-7"p>>',
 			language: {
 				search: 'Cari:',
 				lengthMenu: 'Tampilkan _MENU_ baris',
 				info: 'Menampilkan _START_ s/d _END_ dari _TOTAL_ data',
+				infoEmpty: 'Tidak ada data',
 				paginate: { previous: 'Sebelum', next: 'Sesudah' },
 				zeroRecords: 'Data tidak ditemukan'
 			}
@@ -250,23 +256,16 @@
 		return $rowCalc;
 	}
 
-	function buildNeracaRowInput($input, $simpanBtn) {
+	function buildNeracaRowInput($input) {
 		var $rowInput = $('<div class="neraca-row-input"></div>');
 		var $colInput = $('<div class="neraca-col-input-wrap"></div>');
-		var $colSimpan = $('<div class="neraca-col-simpan"></div>');
 
 		if ($input && $input.length) {
 			$input.removeAttr('style');
 			$colInput.append($input);
 		}
-		if ($simpanBtn && $simpanBtn.length) {
-			$simpanBtn.removeAttr('style');
-			$colSimpan.append($simpanBtn);
-		} else {
-			$colSimpan.append($('<button type="submit" class="btn btn-success btn-xs">Simpan</button>'));
-		}
 
-		$rowInput.append($colInput).append($colSimpan);
+		$rowInput.append($colInput);
 		return $rowInput;
 	}
 
@@ -305,17 +304,6 @@
 			return;
 		}
 
-		if (field && !$settingBtn.length) {
-			var $existingBtn = $labelTh.find('.neraca-label-wrap .btn-neraca-get-kode-akun-form[data-field-neraca="' + field + '"]');
-			if ($existingBtn.length) {
-				$labelTh.addClass('neraca-label-layout-done');
-				if (field) {
-					$labelTh.attr('data-field-neraca', field);
-				}
-				return;
-			}
-		}
-
 		var labelText = (field && neracaFieldLabels[field])
 			? neracaFieldLabels[field]
 			: $.trim($labelTh.find('.neraca-label-text').first().text());
@@ -327,28 +315,10 @@
 			$labelTh.attr('data-field-neraca', field);
 		}
 
-		if (!$settingBtn || !$settingBtn.length) {
-			$settingBtn = $labelTh.find('.btn-neraca-get-kode-akun-form').first();
-		}
-		if (!$settingBtn.length) {
-			$settingBtn = $(
-				'<button type="button" class="btn btn-warning btn-xs btn-neraca-get-kode-akun-form"></button>'
-			);
-		}
-
-		$settingBtn.removeAttr('style').removeAttr('onclick');
-		if (field) {
-			$settingBtn.attr('data-field-neraca', field);
-		}
-		$settingBtn.html('<i class="fa fa-cog"></i> ' + escapeHtml(getSettingButtonLabel(field)));
-		$settingBtn = $settingBtn.detach();
-
+		$labelTh.find('.btn-neraca-get-kode-akun-form').remove();
 		$labelTh.empty();
 		var $wrap = $('<div class="neraca-label-wrap"></div>');
 		$wrap.append($('<span class="neraca-label-text"></span>').text(labelText));
-		var $settingSpan = $('<span class="neraca-label-setting"></span>');
-		$settingSpan.append($settingBtn);
-		$wrap.append($settingSpan);
 		$labelTh.append($wrap);
 		$labelTh.addClass('neraca-label-layout-done');
 	}
@@ -395,8 +365,15 @@
 			ensureLabelWithSetting(findLabelThForInput($th), $settingBtn, field);
 
 			$form.empty();
-			$form.append(buildNeracaRowInput($input, $simpanBtn));
-			$block.append(buildNeracaRowCalc($calcSpan));
+			if (!$simpanBtn.length) {
+				$simpanBtn = $('<button type="submit" class="btn btn-success btn-xs">Gunakan</button>');
+			}
+			$simpanBtn.text('Gunakan').removeAttr('style');
+
+			$form.append(buildNeracaRowInput($input));
+			var $rowCalc = buildNeracaRowCalc($calcSpan);
+			$rowCalc.find('.neraca-col-calc-save').append($simpanBtn);
+			$block.append($rowCalc);
 			$block.append($form);
 
 			$th.empty().append($block);
@@ -681,6 +658,15 @@
 			var $form = $(this).closest('form.neraca-kode-akun-form');
 			var field = $form.attr('data-field-neraca') || '';
 			updateNominalColor($form, neracaSystemTotals[field]);
+		});
+
+		$(document).on('submit', 'form.neraca-kode-akun-form', function() {
+			var $form = $(this);
+			var $calc = findCalcDisplay($form);
+			var calcText = $.trim($calc.text());
+			if (calcText !== '') {
+				$form.find('input[name="input_box"]').val(calcText);
+			}
 		});
 
 		$(document).on('click', '.btn-neraca-pilih-kode', function(e) {

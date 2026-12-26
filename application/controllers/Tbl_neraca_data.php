@@ -1284,6 +1284,14 @@ class Tbl_neraca_data extends CI_Controller
 
 	private function _load_neraca_form_view($data)
 	{
+		$this->_ensure_neraca_kelompok_table();
+		$this->_ensure_neraca_transaksi_table();
+		$data['neraca_kelompok_transaksi'] = $this->db
+			->where('aktif', 1)
+			->order_by('sisi', 'ASC')
+			->order_by('posisi', 'ASC')
+			->get('sys_neraca_kelompok_transaksi')
+			->result();
 		$this->load->helper('neraca_kode_akun');
 		if (!isset($data['neraca_field_labels'])) {
 			$data['neraca_field_labels'] = neraca_field_labels();
@@ -1359,6 +1367,378 @@ class Tbl_neraca_data extends CI_Controller
 			TRUE
 		));
 		$this->template->load('anekadharma/adminlte310_anekadharma_topnav_aside', 'anekadharma/tbl_neraca_data/adminlte310_neraca_form', $data);
+	}
+
+	private function _ensure_neraca_kelompok_table()
+	{
+		if (!$this->db->table_exists('sys_neraca_kelompok_transaksi')) {
+			$this->db->query("
+				CREATE TABLE sys_neraca_kelompok_transaksi (
+					id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+					sisi VARCHAR(10) NOT NULL,
+					kode VARCHAR(64) NOT NULL,
+					nama VARCHAR(100) NOT NULL,
+					posisi INT NOT NULL DEFAULT 1,
+					aktif TINYINT(1) NOT NULL DEFAULT 1,
+					PRIMARY KEY (id),
+					UNIQUE KEY uniq_neraca_kelompok_sisi_kode (sisi, kode)
+				) ENGINE=InnoDB DEFAULT CHARSET=utf8
+			");
+		}
+
+		$defaults = array(
+			'aktiva' => array(
+				array('aktiva_lancar', 'Aktiva Lancar'),
+				array('aktiva_tetap', 'Aktiva Tetap'),
+				array('aktiva_tetap_tidak_berwujud', 'Aktiva Tetap Tidak Berwujud'),
+				array('aktiva_lain_lain', 'Aktiva Lain-Lain'),
+			),
+			'pasiva' => array(
+				array('utang_lancar', 'Utang Lancar'),
+				array('utang_jangka_panjang', 'Utang Jangka Panjang'),
+				array('modal_dan_laba_ditahan', 'Modal dan Laba ditahan'),
+			),
+		);
+
+		foreach ($defaults as $sisi => $rows) {
+			foreach ($rows as $index => $row) {
+				$exists = $this->db
+					->where('sisi', $sisi)
+					->where('kode', $row[0])
+					->count_all_results('sys_neraca_kelompok_transaksi');
+				if ($exists === 0) {
+					$this->db->insert('sys_neraca_kelompok_transaksi', array(
+						'sisi' => $sisi,
+						'kode' => $row[0],
+						'nama' => $row[1],
+						'posisi' => $index + 1,
+						'aktif' => 1,
+					));
+				}
+			}
+		}
+	}
+
+	private function _ensure_neraca_transaksi_table()
+	{
+		if (!$this->db->table_exists('sys_neraca_transaksi')) {
+			$this->db->query("
+				CREATE TABLE sys_neraca_transaksi (
+					id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+					sisi VARCHAR(10) NOT NULL,
+					kelompok_kode VARCHAR(64) NOT NULL,
+					kode VARCHAR(64) NOT NULL,
+					nama VARCHAR(100) NOT NULL,
+					posisi INT NOT NULL DEFAULT 1,
+					aktif TINYINT(1) NOT NULL DEFAULT 1,
+					PRIMARY KEY (id),
+					UNIQUE KEY uniq_neraca_transaksi (kelompok_kode, kode)
+				) ENGINE=InnoDB DEFAULT CHARSET=utf8
+			");
+		}
+
+		$defaults = array(
+			'aktiva_lancar' => array('kas', 'bank', 'piutang_usaha', 'persediaan', 'uang_muka_pajak'),
+			'aktiva_tetap' => array('aktiva_tetap_berwujud', 'akumulasi_depresiasi_atb'),
+			'aktiva_tetap_tidak_berwujud' => array('aktiva_tetap_tidak_berwujud', 'akumulasi_depresiasi_attb'),
+			'aktiva_lain_lain' => array('piutang_non_usaha', 'piutang_non_usaha_pihak_ketiga', 'piutang_non_usaha_radio', 'ljpj_taman_gedung_kesenian_gabusan', 'ljpj_kompleks_gedung_kesenian', 'ljpj_radio', 'ljpj_kerjasama_operasi_apotek_dharma_usaha', 'ljpj_peternakan', 'ijpj_kerjasama_itf_bawuran', 'ljpj_kerjasama_pdu_cabean_panggungharjo', 'aset_lain_lain'),
+			'utang_lancar' => array('utang_usaha', 'utang_pajak'),
+			'utang_jangka_panjang' => array('utang_afiliasi', 'utang_bank'),
+			'modal_dan_laba_ditahan' => array('modal_dasar_dan_penyertaan', 'cadangan_umum', 'laba_bumd_pad', 'laba_rugi_tahun_lalu', 'laba_rugi_tahun_berjalan'),
+		);
+		$this->load->helper('neraca_kode_akun');
+		$labels = neraca_field_labels();
+		foreach ($defaults as $kelompok => $codes) {
+			$sisi = strpos($kelompok, 'utang') === 0 || $kelompok === 'modal_dan_laba_ditahan' ? 'pasiva' : 'aktiva';
+			foreach ($codes as $index => $kode) {
+				$exists = $this->db->where('kelompok_kode', $kelompok)->where('kode', $kode)->count_all_results('sys_neraca_transaksi');
+				if ($exists === 0) {
+					$this->db->insert('sys_neraca_transaksi', array(
+						'sisi' => $sisi,
+						'kelompok_kode' => $kelompok,
+						'kode' => $kode,
+						'nama' => isset($labels[$kode]) ? $labels[$kode] : ucwords(str_replace('_', ' ', $kode)),
+						'posisi' => $index + 1,
+						'aktif' => 1,
+					));
+				}
+			}
+		}
+	}
+
+	public function ajax_neraca_kelompok($sisi = null)
+	{
+		header('Content-Type: application/json; charset=utf-8');
+		$sisi = strtolower(trim((string) $sisi));
+		if (!in_array($sisi, array('aktiva', 'pasiva'), true)) {
+			echo json_encode(array('success' => false, 'message' => 'Kelompok tidak valid.'));
+			return;
+		}
+
+		$this->_ensure_neraca_kelompok_table();
+		$rows = $this->db
+			->where('sisi', $sisi)
+			->where('aktif', 1)
+			->order_by('posisi', 'ASC')
+			->get('sys_neraca_kelompok_transaksi')
+			->result_array();
+		echo json_encode(array('success' => true, 'rows' => $rows));
+	}
+
+	public function ajax_neraca_kelompok_update()
+	{
+		header('Content-Type: application/json; charset=utf-8');
+		$sisi = strtolower(trim((string) $this->input->post('sisi')));
+		$order = $this->input->post('order');
+		if (!in_array($sisi, array('aktiva', 'pasiva'), true) || !is_array($order)) {
+			echo json_encode(array('success' => false, 'message' => 'Data posisi tidak valid.'));
+			return;
+		}
+
+		$this->_ensure_neraca_kelompok_table();
+		foreach ($order as $posisi => $kode) {
+			$this->db
+				->where('sisi', $sisi)
+				->where('kode', (string) $kode)
+				->update('sys_neraca_kelompok_transaksi', array('posisi' => (int) $posisi + 1));
+		}
+		echo json_encode(array('success' => true));
+	}
+
+	public function ajax_neraca_kelompok_add()
+	{
+		header('Content-Type: application/json; charset=utf-8');
+		$sisi = strtolower(trim((string) $this->input->post('sisi')));
+		$nama = trim((string) $this->input->post('nama'));
+		if (!in_array($sisi, array('aktiva', 'pasiva'), true) || $nama === '') {
+			echo json_encode(array('success' => false, 'message' => 'Sisi atau nama kelompok tidak valid.'));
+			return;
+		}
+
+		$this->_ensure_neraca_kelompok_table();
+		$kode = $this->_neraca_kelompok_kode($nama, $sisi);
+		$counter = 2;
+		$base_kode = $kode;
+		while ($this->db->where('sisi', $sisi)->where('kode', $kode)->count_all_results('sys_neraca_kelompok_transaksi') > 0) {
+			$kode = $base_kode . '_' . $counter++;
+		}
+		$row = $this->db->select_max('posisi')->where('sisi', $sisi)->get('sys_neraca_kelompok_transaksi')->row();
+		$posisi = (int) (($row ? $row->posisi : 0) + 1);
+		$this->db->insert('sys_neraca_kelompok_transaksi', array(
+			'sisi' => $sisi,
+			'kode' => $kode,
+			'nama' => $nama,
+			'posisi' => $posisi,
+			'aktif' => 1,
+		));
+		echo json_encode(array('success' => true));
+	}
+
+	public function ajax_neraca_kelompok_edit()
+	{
+		header('Content-Type: application/json; charset=utf-8');
+		$id = (int) $this->input->post('id');
+		$nama = trim((string) $this->input->post('nama'));
+		if ($id <= 0 || $nama === '') {
+			echo json_encode(array('success' => false, 'message' => 'Data kelompok tidak valid.'));
+			return;
+		}
+		$this->_ensure_neraca_kelompok_table();
+		$this->db->where('id', $id)->update('sys_neraca_kelompok_transaksi', array('nama' => $nama));
+		echo json_encode(array('success' => true));
+	}
+
+	public function ajax_neraca_kelompok_delete()
+	{
+		header('Content-Type: application/json; charset=utf-8');
+		$id = (int) $this->input->post('id');
+		if ($id <= 0) {
+			echo json_encode(array('success' => false, 'message' => 'Kelompok tidak valid.'));
+			return;
+		}
+		$this->_ensure_neraca_kelompok_table();
+		$this->db->where('id', $id)->update('sys_neraca_kelompok_transaksi', array('aktif' => 0));
+		echo json_encode(array('success' => true));
+	}
+
+	public function ajax_neraca_transaksi($kelompok = null)
+	{
+		header('Content-Type: application/json; charset=utf-8');
+		$kelompok = strtolower(trim((string) $kelompok));
+		if ($kelompok === '') {
+			echo json_encode(array('success' => false, 'message' => 'Kelompok tidak valid.'));
+			return;
+		}
+		$this->_ensure_neraca_transaksi_table();
+		$rows = $this->db->where('kelompok_kode', $kelompok)->where('aktif', 1)->order_by('posisi', 'ASC')->get('sys_neraca_transaksi')->result_array();
+		echo json_encode(array('success' => true, 'rows' => $rows));
+	}
+
+	public function ajax_neraca_transaksi_update()
+	{
+		header('Content-Type: application/json; charset=utf-8');
+		$kelompok = strtolower(trim((string) $this->input->post('kelompok')));
+		$order = $this->input->post('order');
+		if ($kelompok === '' || !is_array($order)) {
+			echo json_encode(array('success' => false, 'message' => 'Data posisi tidak valid.'));
+			return;
+		}
+		$this->_ensure_neraca_transaksi_table();
+		foreach ($order as $posisi => $kode) {
+			$this->db->where('kelompok_kode', $kelompok)->where('kode', (string) $kode)->update('sys_neraca_transaksi', array('posisi' => (int) $posisi + 1));
+		}
+		echo json_encode(array('success' => true));
+	}
+
+	public function ajax_neraca_transaksi_edit()
+	{
+		header('Content-Type: application/json; charset=utf-8');
+		$id = (int) $this->input->post('id');
+		$nama = trim((string) $this->input->post('nama'));
+		if ($id <= 0 || $nama === '') {
+			echo json_encode(array('success' => false, 'message' => 'Data transaksi tidak valid.'));
+			return;
+		}
+		$this->_ensure_neraca_transaksi_table();
+		$this->db->where('id', $id)->update('sys_neraca_transaksi', array('nama' => $nama));
+		echo json_encode(array('success' => true));
+	}
+
+	public function ajax_neraca_transaksi_add()
+	{
+		header('Content-Type: application/json; charset=utf-8');
+		$kelompok = strtolower(trim((string) $this->input->post('kelompok')));
+		$kode = trim((string) $this->input->post('kode'));
+		$nama = trim((string) $this->input->post('nama'));
+		if ($kelompok === '' || $kode === '' || $nama === '') {
+			echo json_encode(array('success' => false, 'message' => 'Kelompok, kode, atau nama transaksi tidak valid.'));
+			return;
+		}
+		$this->_ensure_neraca_transaksi_table();
+		$group = $this->db->where('kode', $kelompok)->get('sys_neraca_kelompok_transaksi')->row();
+		if (!$group) {
+			echo json_encode(array('success' => false, 'message' => 'Kelompok transaksi tidak ditemukan.'));
+			return;
+		}
+		$row = $this->db->select_max('posisi')->where('kelompok_kode', $kelompok)->get('sys_neraca_transaksi')->row();
+		$this->db->insert('sys_neraca_transaksi', array(
+			'sisi' => $group->sisi,
+			'kelompok_kode' => $kelompok,
+			'kode' => $kode,
+			'nama' => $nama,
+			'posisi' => (int) (($row ? $row->posisi : 0) + 1),
+			'aktif' => 1,
+		));
+		echo json_encode(array('success' => true));
+	}
+
+	public function ajax_neraca_transaksi_detail($field = null)
+	{
+		header('Content-Type: application/json; charset=utf-8');
+		$this->load->helper('neraca_kode_akun');
+		$this->load->helper('buku_besar_setting_kode_akun');
+		$field = trim((string) $field);
+		$tahun = (int) $this->input->get('tahun');
+		$bulan = (int) $this->input->get('bulan');
+		if ($field === '') {
+			echo json_encode(array('success' => false, 'message' => 'Field Neraca tidak valid.'));
+			return;
+		}
+		if ($tahun < 2000) $tahun = (int) date('Y');
+
+		$saldo_map = neraca_get_neraca_saldo_map($this, $tahun, $bulan);
+		$this->load->model('Sys_setting_neraca_kode_akun_model');
+		$selected = $this->Sys_setting_neraca_kode_akun_model->get_by_field($field);
+		$selected_codes = array();
+		foreach ($selected as $row) {
+			$selected_codes[] = (string) $row->kode_akun;
+		}
+
+		$details = array();
+		$total = 0.0;
+		foreach ($selected_codes as $kode) {
+			$akun = $this->db->where('kode_akun', $kode)->get('sys_kode_akun')->row();
+			$nominal = neraca_kode_akun_nominal_saldo($this, $kode, $field, $tahun, $bulan, $saldo_map['rows_by_kode']);
+			$total += $nominal;
+			$details[] = array(
+				'kode_akun' => $kode,
+				'nama_akun' => $akun ? (string) $akun->nama_akun : '',
+				'nominal' => $nominal,
+				'nominal_formatted' => number_format($nominal, 2, ',', '.'),
+			);
+		}
+
+		echo json_encode(array(
+			'success' => true,
+			'field' => $field,
+			'label' => neraca_get_field_label($field),
+			'tahun' => (int) $saldo_map['year'],
+			'bulan' => (int) $saldo_map['month'],
+			'details' => $details,
+			'total' => $total,
+			'total_formatted' => number_format($total, 2, ',', '.'),
+			'source_script' => 'application/helpers/neraca_saldo_list_helper.php',
+			'source_tables' => array_map(function ($table) {
+				return is_array($table) ? (isset($table['nama_tabel']) ? $table['nama_tabel'] : '') : (string) $table;
+			}, bb_ska_tables_for_ui($this)),
+		));
+	}
+
+	public function ajax_neraca_detail_referensi_tables()
+	{
+		header('Content-Type: application/json; charset=utf-8');
+		$this->load->helper('buku_besar_setting_kode_akun');
+		$all = bb_ska_list_all_db_tables($this);
+		$selected = bb_ska_get_selected_table_names($this);
+		$selected_flip = array_flip($selected);
+		$rows = array();
+		foreach ($all as $table) {
+			$rows[] = array(
+				'nama_tabel' => $table,
+				'selected' => isset($selected_flip[$table]) ? 1 : 0,
+			);
+		}
+		echo json_encode(array('success' => true, 'rows' => $rows));
+	}
+
+	public function ajax_neraca_detail_referensi_tables_save()
+	{
+		header('Content-Type: application/json; charset=utf-8');
+		$this->load->helper('buku_besar_setting_kode_akun');
+		$tables = $this->input->post('tables');
+		if (!is_array($tables)) $tables = array();
+		$result = bb_ska_save_selected_tables($this, $tables);
+		echo json_encode(array(
+			'success' => !empty($result['ok']),
+			'tables' => isset($result['tables']) ? $result['tables'] : array(),
+			'message' => isset($result['message']) ? $result['message'] : '',
+		));
+	}
+
+	public function ajax_neraca_transaksi_delete()
+	{
+		header('Content-Type: application/json; charset=utf-8');
+		$id = (int) $this->input->post('id');
+		if ($id <= 0) {
+			echo json_encode(array('success' => false, 'message' => 'Transaksi tidak valid.'));
+			return;
+		}
+		$this->_ensure_neraca_transaksi_table();
+		$this->db->where('id', $id)->update('sys_neraca_transaksi', array('aktif' => 0));
+		echo json_encode(array('success' => true));
+	}
+
+	private function _neraca_kelompok_kode($nama, $sisi)
+	{
+		$kode = strtolower(trim((string) $nama));
+		$kode = str_replace(
+			array('ä', 'ö', 'ü', 'ß'),
+			array('a', 'o', 'u', 'ss'),
+			$kode
+		);
+		$kode = preg_replace('/[^a-z0-9]+/', '_', $kode);
+		$kode = trim($kode, '_');
+		return ($kode !== '' ? $kode : $sisi . '_kelompok');
 	}
 
 	public function ajax_neraca_setting_kode_akun($field_neraca = null)
