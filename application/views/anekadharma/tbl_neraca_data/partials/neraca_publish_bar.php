@@ -37,14 +37,14 @@ if ($neraca_show_publish_bar) {
 			<?php if (!empty($neraca_is_published)) { ?>
 				<form action="<?php echo site_url('Tbl_neraca_data/publish_neraca/' . $tahun_neraca . '/' . $bulan_transaksi); ?>" method="post" style="display: inline;">
 					<input type="hidden" name="action" value="cancel">
-					<button type="submit" class="btn" style="background-color: #28a745; border-color: #28a745; color: #fff; min-width: 220px; padding: 12px 24px; font-weight: bold;">
+					<button type="submit" class="btn neraca-3d-button" style="background-color: #28a745; border-color: #28a745; color: #fff; min-width: 220px; padding: 12px 24px; font-weight: bold;">
 						<i class="fa fa-ban"></i> Cancel Publish
 					</button>
 				</form>
 			<?php } else { ?>
 				<form action="<?php echo site_url('Tbl_neraca_data/publish_neraca/' . $tahun_neraca . '/' . $bulan_transaksi); ?>" method="post" style="display: inline;">
 					<input type="hidden" name="action" value="publish">
-					<button type="submit" class="btn" style="background-color: #dc3545; border-color: #dc3545; color: #fff; min-width: 220px; padding: 12px 24px; font-weight: bold;" <?php echo !empty($neraca_has_record) ? '' : 'disabled'; ?>>
+					<button type="submit" class="btn neraca-3d-button" style="background-color: #dc3545; border-color: #dc3545; color: #fff; min-width: 220px; padding: 12px 24px; font-weight: bold;" <?php echo !empty($neraca_has_record) ? '' : 'disabled'; ?>>
 						<i class="fa fa-upload"></i> Publish
 					</button>
 				</form>

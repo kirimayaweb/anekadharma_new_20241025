@@ -368,7 +368,7 @@
 			if (!$simpanBtn.length) {
 				$simpanBtn = $('<button type="submit" class="btn btn-success btn-xs">Gunakan</button>');
 			}
-			$simpanBtn.text('Gunakan').removeAttr('style');
+			$simpanBtn.text('Gunakan').removeAttr('style').addClass('neraca-3d-button');
 
 			$form.append(buildNeracaRowInput($input));
 			var $rowCalc = buildNeracaRowCalc($calcSpan);

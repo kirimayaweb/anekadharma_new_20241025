@@ -1378,12 +1378,16 @@ class Tbl_neraca_data extends CI_Controller
 					sisi VARCHAR(10) NOT NULL,
 					kode VARCHAR(64) NOT NULL,
 					nama VARCHAR(100) NOT NULL,
+					total_caption VARCHAR(150) NOT NULL DEFAULT '',
 					posisi INT NOT NULL DEFAULT 1,
 					aktif TINYINT(1) NOT NULL DEFAULT 1,
 					PRIMARY KEY (id),
 					UNIQUE KEY uniq_neraca_kelompok_sisi_kode (sisi, kode)
 				) ENGINE=InnoDB DEFAULT CHARSET=utf8
 			");
+		}
+		if (!$this->db->field_exists('total_caption', 'sys_neraca_kelompok_transaksi')) {
+			$this->db->query("ALTER TABLE sys_neraca_kelompok_transaksi ADD COLUMN total_caption VARCHAR(150) NOT NULL DEFAULT '' AFTER nama");
 		}
 
 		$defaults = array(
@@ -1464,6 +1468,20 @@ class Tbl_neraca_data extends CI_Controller
 				}
 			}
 		}
+	}
+
+	public function ajax_neraca_kelompok_caption_update()
+	{
+		header('Content-Type: application/json; charset=utf-8');
+		$kode = strtolower(trim((string) $this->input->post('kode')));
+		$caption = trim((string) $this->input->post('caption'));
+		if ($kode === '') {
+			echo json_encode(array('success' => false, 'message' => 'Kelompok tidak valid.'));
+			return;
+		}
+		$this->_ensure_neraca_kelompok_table();
+		$this->db->where('kode', $kode)->update('sys_neraca_kelompok_transaksi', array('total_caption' => $caption));
+		echo json_encode(array('success' => true));
 	}
 
 	public function ajax_neraca_kelompok($sisi = null)

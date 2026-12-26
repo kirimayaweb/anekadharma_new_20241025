@@ -94,6 +94,67 @@
 				-webkit-overflow-scrolling: touch;
 			}
 
+			@keyframes neracaBalanceBlink {
+				0%, 49% { opacity: 1; }
+				50%, 100% { opacity: 0.25; }
+			}
+
+			.neraca-balance-warning {
+				display: none;
+				margin-top: 3px;
+				color: #dc3545;
+				font-size: 0.72rem;
+				font-weight: 700;
+				letter-spacing: .2px;
+				animation: neracaBalanceBlink 1s steps(1, end) infinite;
+			}
+
+			.neraca-balance-warning.show {
+				display: block;
+			}
+
+			.neraca-total-mismatch {
+				background: transparent !important;
+				outline: none !important;
+			}
+
+			#customers.neraca-form-table th[data-neraca-grand-total],
+			#customers.neraca-form-table th[data-neraca-grand-total].neraca-total-mismatch {
+				border: 0 !important;
+				outline: none !important;
+			}
+
+			.neraca-table-scroll {
+				position: relative;
+			}
+
+			.neraca-table-scroll .neraca-publish-bar {
+				position: absolute;
+				top: 8px;
+				right: 8px;
+				z-index: 20;
+				width: auto;
+				margin: 0 !important;
+				background: transparent;
+				border: 0 !important;
+				box-shadow: none !important;
+			}
+
+			.neraca-table-scroll .neraca-publish-bar .card-body {
+				padding: 0 !important;
+				background: transparent;
+			}
+
+			.neraca-table-scroll .neraca-publish-bar .text-center {
+				text-align: right !important;
+			}
+
+			.neraca-table-scroll .neraca-publish-bar .neraca-3d-button {
+				min-width: 228px !important;
+				padding: 13px 27px !important;
+				font-size: 1.15rem !important;
+			}
+
 			.neraca-form-fullpage .card-header .form-group > .row {
 				margin-left: 0;
 				margin-right: 0;
@@ -165,8 +226,7 @@
 				z-index: 1055 !important;
 			}
 
-			body.modal-open #modalNeracaTransaksi ~ .modal-backdrop,
-			body.modal-open .modal-backdrop:last-of-type {
+			body.modal-open.neraca-transaksi-modal-open .modal-backdrop:last-of-type {
 				z-index: 1065 !important;
 			}
 
@@ -316,12 +376,13 @@
 			.neraca-transaction-trigger {
 				border: 0;
 				border-radius: 4px;
-				background: #f8b4b4;
-				color: #7a1f1f;
+				background: #28a745;
+				color: #f7f3e8;
 				font-size: 0.72rem;
 				padding: 3px 7px;
 				margin-left: 6px;
 				white-space: nowrap;
+				text-shadow: 0 1px 1px rgba(90, 58, 58, 0.45);
 			}
 
 			#modalNeracaTransaksi .modal-dialog {
@@ -466,6 +527,56 @@
 				margin: 1px;
 			}
 
+			#modalNeracaTransaksi #neracaTransaksiTotalTable {
+				background: #f8fafc;
+				font-size: 0.95rem;
+			}
+
+			#modalNeracaTransaksi #neracaTransaksiTotalTable td {
+				vertical-align: middle;
+			}
+
+			#modalNeracaTransaksi #neracaTransaksiTotalCaption {
+				background: #fff;
+				background-image: none;
+				border: 1px solid #e6c75d;
+				height: 36px;
+				font-weight: 700;
+				color: #123c69;
+			}
+
+			#modalNeracaTransaksi #neracaTransaksiTotalTable td:nth-child(1),
+			#modalNeracaTransaksi #neracaTransaksiTotalTable td:nth-child(2),
+			#modalNeracaTransaksi #neracaTransaksiTotalTable td:nth-child(3),
+			#modalNeracaTransaksi #neracaTransaksiTotalTable td:nth-child(4),
+			#modalNeracaTransaksi #neracaTransaksiTotalTable td:nth-child(5),
+			#modalNeracaTransaksi #neracaTransaksiTotalTable td:nth-child(6) {
+				box-sizing: border-box;
+			}
+
+			#modalNeracaTransaksi #neracaTransaksiTotalTable td:nth-child(1),
+			#modalNeracaTransaksi #neracaTransaksiTotalTable td:nth-child(2) {
+				width: 18%;
+			}
+
+			#modalNeracaTransaksi #neracaTransaksiTotalTable td:nth-child(1) {
+				width: 24%;
+			}
+
+			#modalNeracaTransaksi #neracaTransaksiTotalTable td:nth-child(3),
+			#modalNeracaTransaksi #neracaTransaksiTotalTable td:nth-child(4) {
+				width: 18%;
+				text-align: right;
+			}
+
+			#modalNeracaTransaksi #neracaTransaksiTotalTable td:nth-child(5) {
+				width: 150px;
+			}
+
+			#modalNeracaTransaksi #neracaTransaksiTotalTable td:nth-child(6) {
+				width: 170px;
+			}
+
 			#modalNeracaTransaksiDetail {
 				z-index: 1080 !important;
 			}
@@ -535,6 +646,47 @@
 				font-size: 0.78rem;
 				padding: 4px 8px;
 				white-space: nowrap;
+			}
+
+			/* Pilar-style 3D face, applied without changing each Neraca control's existing size/color. */
+			.neraca-form-fullpage .neraca-3d-button,
+			#modalNeracaKelompok .neraca-3d-button,
+			#modalNeracaTransaksi .neraca-3d-button {
+				position: relative;
+				border-radius: 8px;
+				border-top-color: rgba(255,255,255,.55) !important;
+				border-left-color: rgba(255,255,255,.28) !important;
+				border-right-color: rgba(0,0,0,.16) !important;
+				box-shadow:
+					0 1px 0 rgba(255,255,255,.55) inset,
+					0 -6px 10px rgba(0,0,0,.27) inset,
+					0 6px 0 rgba(0,0,0,.30),
+					0 10px 15px rgba(0,0,0,.24);
+				text-shadow: 0 1px 1px rgba(0,0,0,.35);
+				transform: translateY(-3px);
+				transition: transform .12s ease, box-shadow .12s ease, filter .12s ease;
+			}
+
+			.neraca-form-fullpage .neraca-3d-button:hover,
+			#modalNeracaKelompok .neraca-3d-button:hover,
+			#modalNeracaTransaksi .neraca-3d-button:hover {
+				filter: brightness(1.06);
+				transform: translateY(-3px);
+				box-shadow:
+					0 1px 0 rgba(255,255,255,.62) inset,
+					0 -6px 10px rgba(0,0,0,.23) inset,
+					0 9px 0 rgba(0,0,0,.28),
+					0 13px 18px rgba(0,0,0,.27);
+			}
+
+			.neraca-form-fullpage .neraca-3d-button:active,
+			#modalNeracaKelompok .neraca-3d-button:active,
+			#modalNeracaTransaksi .neraca-3d-button:active {
+				transform: translateY(2px);
+				box-shadow:
+					0 1px 0 rgba(255,255,255,.35) inset,
+					0 3px 0 rgba(0,0,0,.28),
+					0 5px 9px rgba(0,0,0,.20);
 			}
 
 			@media (max-width: 767.98px) {
@@ -607,8 +759,16 @@
 				text-align: left;
 				white-space: nowrap;
 				font-weight: bold;
-				font-size: 1em !important;
+				font-size: 1.5em !important;
 				line-height: 1.35;
+			}
+
+			#customers.neraca-form-table th.neraca-group-total-label {
+				color: #123c69 !important;
+				font-size: 1.65em !important;
+				font-weight: 700 !important;
+				font-style: italic !important;
+				line-height: 1.25;
 			}
 
 			.neraca-label-setting {
@@ -965,7 +1125,6 @@
 
 	?>
 
-	<?php $this->load->view('anekadharma/tbl_neraca_data/partials/neraca_publish_bar'); ?>
 	<?php $this->load->helper('neraca_kode_akun'); ?>
 
 	<div class="card-header">
@@ -983,6 +1142,7 @@
 
 
 						<div class="neraca-table-scroll">
+						<?php $this->load->view('anekadharma/tbl_neraca_data/partials/neraca_publish_bar'); ?>
 						<table id="customers" class="neraca-form-table">
 
 
@@ -1083,7 +1243,7 @@
 								<th class="neraca-main-section-heading neraca-group-heading" style="font-size: 1.1rem;text-align:left; width: 500px;border: 1px solid black;  border-right:none;  border-collapse: collapse;" colspan="500">
 									<div class="neraca-main-heading-wrap">
 										<strong>AKTIVA</strong>
-										<button type="button" class="btn btn-danger neraca-add-group-btn" data-toggle="modal" data-target="#modalNeracaKelompok" data-sisi="aktiva">Tambah Kelompok Transaksi</button>
+										<button type="button" class="btn btn-danger neraca-add-group-btn neraca-3d-button" data-toggle="modal" data-target="#modalNeracaKelompok" data-sisi="aktiva">Update Kelompok Transaksi</button>
 									</div>
 								</th>
 								<!-- <th style="font-size:0.550em; text-align:left; width: 10px;" colspan="10"></th> -->
@@ -1096,7 +1256,7 @@
 								<th class="neraca-main-section-heading neraca-group-heading" style="font-size: 1.1rem;text-align:left; width: 500px;border: 1px solid black;    border-collapse: collapse;" colspan="500">
 									<div class="neraca-main-heading-wrap">
 										<strong>PASIVA</strong>
-										<button type="button" class="btn btn-danger neraca-add-group-btn" data-toggle="modal" data-target="#modalNeracaKelompok" data-sisi="pasiva">Tambah Kelompok Transaksi</button>
+										<button type="button" class="btn btn-danger neraca-add-group-btn neraca-3d-button" data-toggle="modal" data-target="#modalNeracaKelompok" data-sisi="pasiva">Update Kelompok Transaksi</button>
 									</div>
 								</th>
 								<!-- <th style="font-size:0.550em; text-align:left; width: 10px;" colspan="10"></th> -->
@@ -1381,7 +1541,7 @@
 
 								<th style="font-size:0.550em; text-align:left; width: 10px;border: 1px solid black;border-top:none;border-bottom:none;  border-right:none;  border-collapse: collapse;" colspan="25" class="neraca-col-gap"></th>
 
-								<th style="font-size: 0.550em;text-align:left; width: 300px;border: 1px solid black;border-top:none;border-bottom:none;  border-right:none;border-left:none;  border-collapse: collapse;" colspan="250" class="neraca-col-label"></th>
+								<th style="font-size:0.550em; text-align:left; width: 300px;border: 1px solid black;border-top:none;border-bottom:none;  border-right:none;border-left:none;  border-collapse: collapse;" colspan="250" class="neraca-col-label"></th>
 
 								<th style="font-size:0.550em; text-align:left; width: 20px;border: 1px solid black; border-bottom:none; border-right:none;border-left:none;  border-collapse: collapse;" colspan="25" class="neraca-col-rp">Rp.</th>
 
@@ -1457,7 +1617,7 @@
 																																																																?>" width: 50px; /> -->
 
 
-												<input type="tel" pattern="[0-9(,)]{15}" name="input_box" id="input_box" onchange="setTwoNumberDecimal" min="0" max="10" step="0,25" value="<?php
+												<input type="tel" pattern="[0-9(,)]{15}" name="input_box" id="input_box" onchange="setTwoNumberDecimal" min="0" max="10" step="0,25" value="<?php 
 																																															// echo str_replace('.', ',', $data_tbl_neraca_data->persediaan);
 
 																																															echo number_format($data_tbl_neraca_data->persediaan, 2, ',', '.');
@@ -1527,7 +1687,7 @@
 																																																																?>" width: 50px; /> -->
 
 
-												<input type="tel" pattern="[0-9(,)]{15}" name="input_box" id="input_box" onchange="setTwoNumberDecimal" min="0" max="10" step="0,25" value="<?php
+												<input type="tel" pattern="[0-9(,)]{15}" name="input_box" id="total_modal_dan_laba_ditahan" onchange="setTwoNumberDecimal" min="0" max="10" step="0,25" value="<?php 
 																																															// echo str_replace('.', ',', $data_tbl_neraca_data->uang_muka_pajak);
 
 																																															echo number_format($data_tbl_neraca_data->uang_muka_pajak, 2, ',', '.');
@@ -1568,7 +1728,7 @@
 
 								<th style="font-size:0.550em; text-align:left; width: 10px;border: 1px solid black;border-top:none;border-bottom:none;  border-right:none;  border-collapse: collapse;" colspan="25" class="neraca-col-gap"></th>
 
-								<th style="font-size: 0.550em; width: 300px;border: 1px solid black;border-top:none;border-bottom:none;  border-right:none;border-left:none;  border-collapse: collapse; text-align:left;" colspan="250" class="neraca-col-label">Total Aktiva Lancar</th>
+								<th data-neraca-group-total="aktiva_lancar" style="font-size: 0.550em; width: 300px;border: 1px solid black;border-top:none;border-bottom:none;  border-right:none;border-left:none;  border-collapse: collapse; text-align:left;" colspan="250" class="neraca-col-label neraca-group-total-label">Total Aktiva Lancar</th>
 
 								<th style="font-size:0.550em; text-align:left; width: 20px;border: 1px solid black; border-right:none;border-left:none;  border-collapse: collapse;" colspan="25" class="neraca-col-rp">Rp.</th>
 
@@ -1867,7 +2027,7 @@
 
 								<th style="font-size:0.550em; text-align:left; width: 10px;border: 1px solid black;border-top:none;border-bottom:none;  border-right:none;  border-collapse: collapse;" colspan="25" class="neraca-col-gap"></th>
 
-								<th style="font-size: 0.550em; width: 300px;border: 1px solid black;border-top:none;border-bottom:none;  border-right:none;border-left:none;  border-collapse: collapse; text-align:left;" colspan="250" class="neraca-col-label">Total Aktiva Tetap Bersih</th>
+								<th data-neraca-group-total="aktiva_tetap" data-neraca-total-owner="aktiva_tetap" style="font-size: 0.550em; width: 300px;border: 1px solid black;border-top:none;border-bottom:none;  border-right:none;border-left:none;  border-collapse: collapse; text-align:left;" colspan="250" class="neraca-col-label neraca-group-total-label">Total Aktiva Tetap Bersih</th>
 
 								<th style="font-size:0.550em; text-align:left; width: 20px;border: 1px solid black;  border-right:none;border-left:none;  border-collapse: collapse;" colspan="25" class="neraca-col-rp">Rp.</th>
 
@@ -1876,7 +2036,7 @@
 
 									<!-- <input type="text" class="form-control uang" onkeyup="sum_total_aktiva_lancar();" name="total_aktiva_tetap_bersih" id="total_aktiva_tetap_bersih" placeholder="" style="font-size:1.1vw;font-weight: bold;text-align:right;color:black;" value="" ; /> -->
 
-									<input type="tel" pattern="[0-9(,)]{15}" name="input_box" id="input_box" onchange="setTwoNumberDecimal" min="0" max="10" step="0,25" value="<?php
+									<input type="tel" pattern="[0-9(,)]{15}" name="input_box" id="total_aktiva_tetap" onchange="setTwoNumberDecimal" min="0" max="10" step="0,25" value="<?php
 																																												// echo $GET_Total_AKTIVA_TETAP_BERSIH; 
 																																												echo number_format($GET_Total_AKTIVA_TETAP_BERSIH, 2, ',', '.');
 																																												?>" style="font-size:1.1vw;font-weight: bold;text-align:right;color:red;" />
@@ -1891,7 +2051,7 @@
 
 								<th style="font-size:0.550em; text-align:left; width: 10px;border: 1px solid black;border-top:none;border-bottom:none;  border-right:none;  border-collapse: collapse;" colspan="25" class="neraca-col-gap"></th>
 
-								<th style="font-size: 0.550em;text-align:left; width: 300px;border: 1px solid black;border-top:none;border-bottom:none;  border-right:none;border-left:none;  border-collapse: collapse;" colspan="250" class="neraca-col-label">Total Utang</th>
+								<th style="font-size: 0.550em;text-align:left; width: 300px;border: 1px solid black;border-top:none;border-bottom:none;  border-right:none;border-left:none;  border-collapse: collapse;" colspan="250" class="neraca-col-label neraca-group-total-label">Total Utang</th>
 
 								<th style="font-size:0.550em; text-align:left; width: 20px;border: 1px solid black; border-top:none;border-bottom:none; border-right:none;border-left:none;  border-collapse: collapse;" colspan="25" class="neraca-col-rp">Rp.</th>
 
@@ -2129,7 +2289,7 @@
 
 								<th style="font-size:0.550em; text-align:left; width: 10px;border: 1px solid black;border-top:none;border-bottom:none;  border-right:none;  border-collapse: collapse;" colspan="25" class="neraca-col-gap"></th>
 
-								<th style="font-size: 0.550em; width: 300px;border: 1px solid black;border-top:none;border-bottom:none;  border-right:none;border-left:none;  border-collapse: collapse; text-align:left;" colspan="250" class="neraca-col-label">Total Aktiva Tetap Bersih</th>
+								<th data-neraca-group-total="aktiva_tetap_tidak_berwujud" data-neraca-total-owner="aktiva_tetap_tidak_berwujud" style="font-size: 0.550em; width: 300px;border: 1px solid black;border-top:none;border-bottom:none;  border-right:none;border-left:none;  border-collapse: collapse; text-align:left;" colspan="250" class="neraca-col-label neraca-group-total-label">Total Aktiva Tetap Bersih</th>
 
 								<th style="font-size:0.550em; text-align:left; width: 20px;border: 1px solid black;  border-right:none;border-left:none;  border-collapse: collapse;" colspan="25" class="neraca-col-rp">Rp.</th>
 
@@ -2138,7 +2298,7 @@
 
 									<!-- <input type="text" class="form-control uang" onkeyup="sum_total_aktiva_lancar();" name="total_aktiva_tetap_bersih" id="total_aktiva_tetap_bersih" placeholder="" style="font-size:1.1vw;font-weight: bold;text-align:right;color:black;" value="" ; /> -->
 
-									<input type="tel" pattern="[0-9(,)]{15}" name="input_box" id="input_box" onchange="setTwoNumberDecimal" min="0" max="10" step="0,25" value="<?php
+									<input type="tel" pattern="[0-9(,)]{15}" name="input_box" id="total_aktiva_tetap_tidak_berwujud" onchange="setTwoNumberDecimal" min="0" max="10" step="0,25" value="<?php
 																																												// echo $GET_Total_AKTIVA_TETAP_BERSIH; 
 																																												echo number_format($GET_Total_AKTIVA_TETAP_TIDAK_BERWUJUD_BERSIH, 2, ',', '.');
 																																												?>" style="font-size:1.1vw;font-weight: bold;text-align:right;color:red;" />
@@ -3133,7 +3293,7 @@ echo number_format(isset($data_tbl_neraca_data->aset_lain_lain) ? $data_tbl_nera
 
 								<th style="font-size:0.550em; text-align:left; width: 10px;border: 1px solid black;border-top:none;border-bottom:none;  border-right:none;  border-collapse: collapse;" colspan="25" class="neraca-col-gap"></th>
 
-								<th style="font-size: 0.550em;text-align:left; width: 300px;border: 1px solid black;border-top:none;border-bottom:none;  border-right:none;border-left:none;  border-collapse: collapse;" colspan="250" class="neraca-col-label"></th>
+								<th data-neraca-group-total="modal_dan_laba_ditahan" data-neraca-total-owner="modal_dan_laba_ditahan" class="neraca-col-label neraca-group-total-label" style="font-size: 0.550em;text-align:left; width: 300px;border: 1px solid black;border-top:none;border-bottom:none;  border-right:none;border-left:none;  border-collapse: collapse;" colspan="250">Total Modal dan Laba Ditahan</th>
 
 
 								<th style="font-size:0.550em; text-align:left; width: 20px;border: 1px solid black;  border-right:none;border-left:none;  border-collapse: collapse;" colspan="25" class="neraca-col-rp">Rp.</th>
@@ -3142,7 +3302,7 @@ echo number_format(isset($data_tbl_neraca_data->aset_lain_lain) ? $data_tbl_nera
 
 									<!-- <input type="text" class="form-control uang" onkeyup="sum_total_utang_lancar();" name="total_modal_dan_laba_ditahan" id="total_modal_dan_laba_ditahan" placeholder="" style="font-size:1.1vw;font-weight: bold;text-align:right;color:black;" value="" ; /> -->
 
-									<input type="tel" pattern="[0-9(,)]{15}" name="input_box" id="input_box" onchange="setTwoNumberDecimal" min="0" max="10" step="0,25" value="<?php 
+									<input type="tel" pattern="[0-9(,)]{15}" name="input_box" id="total_modal_dan_laba_ditahan" onchange="setTwoNumberDecimal" min="0" max="10" step="0,25" value="<?php 
 									// echo $TOTAL_MODAL_DAN_LABA_DITAHAN; 
 									echo number_format($TOTAL_MODAL_DAN_LABA_DITAHAN, 2, ',', '.');
 									?>" style="font-size:1.1vw;font-weight: bold;text-align:right;color:red;" />
@@ -3199,7 +3359,7 @@ echo number_format(isset($data_tbl_neraca_data->aset_lain_lain) ? $data_tbl_nera
 							<tr>
 								<!-- AKTIVA -->
 
-								<th class="neraca-group-heading" style="font-size: 1.1rem; width: 310px;border: 1px solid black;border-top:none; border-bottom:none;border-right:none;  border-collapse: collapse; text-align:left;" colspan="275"><strong>TOTAL AKTIVA</strong></th>
+								<th class="neraca-group-heading" data-neraca-grand-total="aktiva" style="font-size: 1.1rem; width: 310px;border: 1px solid black;border-top:none; border-bottom:none;border-right:none;  border-collapse: collapse; text-align:left;" colspan="275"><strong>TOTAL AKTIVA</strong><div class="neraca-balance-warning">TOTAL AKTIVA DAN TOTAL PASIVA BERBEDA — ADA YANG HARUS DIPERBAIKI</div></th>
 
 								<!-- <th style="font-size:0.550em; text-align:left; width: 10px;border: 1px solid black;border-top:none; border-right:none;border-left:none;  border-collapse: collapse;" colspan="25" class="neraca-col-gap"></th> -->
 
@@ -3212,7 +3372,7 @@ echo number_format(isset($data_tbl_neraca_data->aset_lain_lain) ? $data_tbl_nera
 									<!-- <input type="text" class="form-control uang" onkeyup="sum();" name="total_aktiva" id="total_aktiva" placeholder="" value="" style="font-size:1vw;font-weight: bold;text-align:right;color:red;" ; /> -->
 
 
-									<input type="tel" pattern="[0-9(,)]{15}" name="input_box" id="input_box" onchange="setTwoNumberDecimal" min="0" max="10" step="0,25" value="<?php 
+									<input type="tel" pattern="[0-9(,)]{15}" name="input_box" id="neraca-total-aktiva" onchange="setTwoNumberDecimal" min="0" max="10" step="0,25" value="<?php 
 									// echo $GET_TOTAL_AKTIVA_LANCAR + $GET_Total_AKTIVA_TETAP_BERSIH + $GET_AKTIVA_LAIN_LAIN; 
 									echo number_format($GET_TOTAL_AKTIVA_LANCAR + $GET_Total_AKTIVA_TETAP_BERSIH + $GET_Total_AKTIVA_TETAP_TIDAK_BERWUJUD_BERSIH + $GET_AKTIVA_LAIN_LAIN, 2, ',', '.');
 									?>" style="font-size:1.5vw;font-weight: bold;text-align:right;color:red;" />
@@ -3225,7 +3385,7 @@ echo number_format(isset($data_tbl_neraca_data->aset_lain_lain) ? $data_tbl_nera
 
 
 								<!-- PASIVA  -->
-								<th class="neraca-group-heading" style="font-size: 1.1rem;text-align:left; width: 310px;border: 1px solid black;border-bottom:none;border-top:none; border-right:none;  border-collapse: collapse;" colspan="275"><strong>TOTAL PASIVA</strong></th>
+								<th class="neraca-group-heading" data-neraca-grand-total="pasiva" style="font-size: 1.1rem;text-align:left; width: 310px;border: 1px solid black;border-bottom:none;border-top:none; border-right:none;  border-collapse: collapse;" colspan="275"><strong>TOTAL PASIVA</strong><div class="neraca-balance-warning">TOTAL AKTIVA DAN TOTAL PASIVA BERBEDA — ADA YANG HARUS DIPERBAIKI</div></th>
 
 								<!-- <th style="font-size:0.550em; text-align:left; width: 10px;border: 1px solid black;border-top:none; border-right:none;border-left:none;  border-collapse: collapse;" colspan="25" class="neraca-col-gap"></th> -->
 
@@ -3239,7 +3399,7 @@ echo number_format(isset($data_tbl_neraca_data->aset_lain_lain) ? $data_tbl_nera
 
 									<!-- <input type="text" class="form-control uang" name="TOTAL_PASIVA" id="TOTAL_PASIVA" placeholder="" style="font-size:1.1vw;font-weight: bold;text-align:right;color:black;" value="" ; /> -->
 
-									<input type="tel" pattern="[0-9(,)]{15}" name="input_box" id="input_box" onchange="setTwoNumberDecimal" min="0" max="10" step="0,25" value="<?php 
+									<input type="tel" pattern="[0-9(,)]{15}" name="input_box" id="neraca-total-pasiva" onchange="setTwoNumberDecimal" min="0" max="10" step="0,25" value="<?php 
 									// echo 	$TOTAL_UTANG_LANCAR_PLUS_AFILIASI + $TOTAL_MODAL_DAN_LABA_DITAHAN; 
 									echo number_format($TOTAL_UTANG_LANCAR_PLUS_AFILIASI + $TOTAL_MODAL_DAN_LABA_DITAHAN, 2, ',', '.');
 									?>" style="font-size:1.5vw;font-weight: bold;text-align:right;color:red;" />
@@ -3401,7 +3561,7 @@ echo number_format(isset($data_tbl_neraca_data->aset_lain_lain) ? $data_tbl_nera
 	<div class="row">
 		<div class="col-4"></div>
 		<div class="col-4">
-			<button onclick="history.back()">&#8592; Back</button>
+			<button class="neraca-3d-button" onclick="history.back()">&#8592; Back</button>
 		</div>
 		<div class="col-4"></div>
 	</div>
@@ -3965,7 +4125,7 @@ function terbilang($nilai)
 			<div class="modal-body">
 				<div class="neraca-kelompok-toolbar">
 					<input type="text" class="form-control" id="neracaKelompokNamaBaru" maxlength="100" placeholder="Nama kelompok transaksi baru">
-					<button type="button" class="btn btn-success" id="neracaKelompokTambah">Tambah Kelompok Transaksi</button>
+					<button type="button" class="btn btn-success neraca-3d-button" id="neracaKelompokTambah">Tambah Kelompok Transaksi</button>
 				</div>
 				<div id="neracaKelompokStatus" class="mb-2"></div>
 				<div class="neraca-kelompok-table-wrap">
@@ -3999,7 +4159,7 @@ function terbilang($nilai)
 				<div class="neraca-transaksi-toolbar">
 					<input type="text" class="form-control" id="neracaTransaksiKodeBaru" maxlength="64" placeholder="Kode field Neraca">
 					<input type="text" class="form-control" id="neracaTransaksiNamaBaru" maxlength="100" placeholder="Nama transaksi baru">
-					<button type="button" class="btn btn-success" id="neracaTransaksiTambah">Tambah Transaksi</button>
+					<button type="button" class="btn btn-success neraca-3d-button" id="neracaTransaksiTambah">Tambah Transaksi</button>
 				</div>
 				<div id="neracaTransaksiStatus" class="mb-2"></div>
 				<div style="overflow-x:auto;">
@@ -4017,6 +4177,20 @@ function terbilang($nilai)
 						<tbody id="neracaTransaksiRows"></tbody>
 					</table>
 				</div>
+				<table class="table table-bordered table-sm neraca-transaksi-table mt-2" id="neracaTransaksiTotalTable">
+					<tbody>
+						<tr>
+							<td>
+								<input type="text" class="form-control form-control-sm" id="neracaTransaksiTotalCaption" maxlength="150" placeholder="Caption total kelompok">
+							</td>
+							<td></td>
+							<td class="text-right font-weight-bold" id="neracaTransaksiTotalApp">0,00</td>
+							<td class="text-right font-weight-bold" id="neracaTransaksiTotalManual">0,00</td>
+							<td></td>
+							<td></td>
+						</tr>
+					</tbody>
+				</table>
 			</div>
 			<div class="modal-footer"><button type="button" class="btn btn-secondary" data-dismiss="modal">Tutup</button></div>
 		</div>
@@ -4211,11 +4385,168 @@ function terbilang($nilai)
 			.then(function (result) {
 				if (!result.success) throw new Error(result.message || 'Gagal menyimpan posisi.');
 				renderRows();
+				applySideGroupBlocksToNeraca(currentSide, rows);
+				setTimeout(function () { pinNeracaGrandTotalsToBottom(); }, 0);
 				document.getElementById('neracaKelompokStatus').textContent = 'Posisi berhasil disimpan.';
 			})
 			.catch(function (error) {
 				document.getElementById('neracaKelompokStatus').textContent = error.message;
 			});
+	}
+
+	function applySideGroupBlocksToNeraca(side, orderedRows) {
+		if (!orderedRows || !orderedRows.length) return;
+		var table = document.getElementById('customers');
+		if (!table) return;
+		var tbody = table.tBodies[0] || table;
+		assignNeracaGroupTotals(table);
+		normalizeNeracaGroupTotalRows(table);
+
+		var headings = {};
+		jQuery(table).find('th.neraca-group-heading[data-neraca-side="' + side + '"]').each(function () {
+			headings[this.dataset.neracaGroup] = this;
+		});
+
+		var blocks = [];
+		orderedRows.forEach(function (row) {
+			var heading = headings[row.kode];
+			if (!heading) return;
+			var headingRow = heading.closest('tr');
+			var block = [headingRow];
+			var next = headingRow.nextElementSibling;
+			while (next) {
+				var hasSameSideHeading = next.querySelector('th.neraca-group-heading[data-neraca-side="' + side + '"]');
+				if (hasSameSideHeading) break;
+				var nextText = (next.textContent || '').toUpperCase();
+				if (nextText.indexOf('TOTAL AKTIVA') >= 0 || nextText.indexOf('TOTAL PASIVA') >= 0) break;
+				if (side === 'aktiva' && next.querySelector('th[data-neraca-group="modal_dan_laba_ditahan"]')) break;
+				block.push(next);
+				next = next.nextElementSibling;
+			}
+			jQuery(table).find('tr').each(function () {
+				if (jQuery(this).find('[data-neraca-group-total="' + row.kode + '"]').length && block.indexOf(this) < 0) {
+					block.push(this);
+				}
+			});
+			block.sort(function (a, b) {
+				return (Array.prototype.indexOf.call(a.parentNode.children, a) - Array.prototype.indexOf.call(b.parentNode.children, b));
+			});
+			blocks.push({ code: row.kode, rows: block.filter(function (tr, index, list) { return list.indexOf(tr) === index; }) });
+		});
+
+		if (!blocks.length) return;
+		var anchor = blocks[0].rows[0];
+		var parent = anchor.parentNode;
+		var blockRows = [];
+		blocks.forEach(function (block) {
+			block.rows.forEach(function (tr) {
+				if (blockRows.indexOf(tr) < 0) blockRows.push(tr);
+			});
+		});
+
+		var orderedBlocks = [];
+		orderedRows.forEach(function (row) {
+			var block = blocks.find(function (item) { return item.code === row.kode; });
+			if (block) orderedBlocks.push(block);
+		});
+
+		var remaining = blocks.filter(function (block) { return orderedBlocks.indexOf(block) < 0; });
+		orderedBlocks = orderedBlocks.concat(remaining);
+		var flatOrderedRows = [];
+		orderedBlocks.forEach(function (block) {
+			block.rows.forEach(function (tr) {
+				if (flatOrderedRows.indexOf(tr) < 0) flatOrderedRows.push(tr);
+			});
+		});
+
+		var marker = document.createElement('tr');
+		marker.style.display = 'none';
+		marker.className = 'neraca-group-reorder-marker';
+		parent.insertBefore(marker, anchor);
+		blockRows.forEach(function (tr) { tr.remove(); });
+		flatOrderedRows.forEach(function (tr) {
+			parent.insertBefore(tr, marker);
+		});
+		marker.remove();
+	}
+
+	function pinNeracaGrandTotalsToBottom() {
+		var table = document.getElementById('customers');
+		if (!table) return;
+		var parent = table.tBodies[0] || table;
+		var grandRows = [];
+		jQuery(table).find('th[data-neraca-grand-total]').each(function () {
+			var tr = this.closest('tr');
+			if (tr && grandRows.indexOf(tr) < 0) grandRows.push(tr);
+		});
+		if (!grandRows.length) return;
+
+		var rows = Array.from(parent.children).filter(function (row) { return row.tagName === 'TR'; });
+		var trailingStart = rows.length;
+		for (var i = rows.length - 1; i >= 0; i--) {
+			var text = (rows[i].textContent || '').replace(/\s+/g, ' ').trim();
+			var hasMeaningfulContent = text !== '' || rows[i].querySelector('input, th.neraca-group-heading');
+			if (hasMeaningfulContent) break;
+			trailingStart = i;
+		}
+		var insertBefore = rows[trailingStart] || null;
+
+		grandRows.forEach(function (tr) { tr.remove(); });
+		grandRows.forEach(function (tr) {
+			if (insertBefore && insertBefore.parentNode) parent.insertBefore(tr, insertBefore);
+			else parent.appendChild(tr);
+		});
+	}
+
+	function assignNeracaGroupTotals(table) {
+		var currentAktiva = '';
+		var currentPasiva = '';
+		jQuery(table).find('tr').each(function () {
+			var $row = jQuery(this);
+			if ($row.find('[data-neraca-group-total]').length) {
+				return;
+			}
+			var $heading = $row.find('th.neraca-group-heading[data-neraca-side][data-neraca-group]').first();
+			if ($heading.length) {
+				if ($heading.data('neracaSide') === 'pasiva') currentPasiva = $heading.data('neracaGroup') || '';
+				else currentAktiva = $heading.data('neracaGroup') || '';
+				return;
+			}
+			var text = $.trim($row.text()).replace(/\s+/g, ' ');
+			if (/^Total Aktiva/i.test(text) || /^Total aktiva/i.test(text)) {
+				if (currentAktiva) $row.find('th').attr('data-neraca-group-total', currentAktiva);
+			}
+			if (/^Total Utang/i.test(text) || /^Total Modal/i.test(text)) {
+				if (currentPasiva) $row.find('th').attr('data-neraca-group-total', currentPasiva);
+			}
+		});
+	}
+
+	function normalizeNeracaGroupTotalRows(table) {
+		jQuery(table).find('tr').each(function () {
+			var $row = jQuery(this);
+			var $totalLabel = $row.find('[data-neraca-group-total]').first();
+			if (!$totalLabel.length) return;
+
+			var groupCode = $totalLabel.attr('data-neraca-group-total');
+			var ownerCode = $totalLabel.attr('data-neraca-total-owner') || groupCode;
+			$row.attr('data-neraca-total-owner', ownerCode);
+			var $headingRow = jQuery(table).find('th.neraca-group-heading[data-neraca-group="' + groupCode + '"]').closest('tr');
+			if (!$headingRow.length) return;
+			var $next = $headingRow.next();
+			while ($next.length) {
+				var $sameHeading = $next.find('th.neraca-group-heading[data-neraca-side]');
+				if ($sameHeading.length) break;
+				if ($next.find('[data-neraca-grand-total]').length) break;
+				if ($next.find('[data-neraca-group-total]').length) break;
+				$next = $next.next();
+			}
+			if ($next.length) {
+				$next.before($row);
+			} else {
+				jQuery(table).find('th[data-neraca-grand-total]').closest('tr').before($row);
+			}
+		});
 	}
 
 	document.getElementById('neracaKelompokTambah').addEventListener('click', function () {
@@ -4240,6 +4571,10 @@ function terbilang($nilai)
 		button.addEventListener('click', function () { loadKelompok(button.dataset.sisi); });
 	});
 
+	jQuery(window).on('load', function () {
+		assignNeracaGroupTotals(document.getElementById('customers'));
+	});
+
 	var currentTransactionGroup = '';
 	var transactionRows = [];
 	var pasivaFields = ['utang_usaha', 'utang_pajak', 'utang_lain_lain', 'utang_afiliasi', 'utang_bank', 'modal_dasar_dan_penyertaan', 'cadangan_umum', 'laba_bumd_pad', 'laba_rugi_tahun_lalu', 'laba_rugi_tahun_berjalan'];
@@ -4249,7 +4584,7 @@ function terbilang($nilai)
 			if (heading.querySelector('.neraca-transaction-trigger')) return;
 			var button = document.createElement('button');
 			button.type = 'button';
-			button.className = 'neraca-transaction-trigger';
+			button.className = 'neraca-transaction-trigger neraca-3d-button';
 			button.textContent = 'Tambah Transaksi';
 			button.dataset.group = heading.dataset.neracaGroup;
 			button.addEventListener('click', function () { openTransactionModal(button.dataset.group); });
@@ -4272,9 +4607,24 @@ function terbilang($nilai)
 				if (!result.success) throw new Error(result.message || 'Gagal memuat transaksi.');
 				transactionRows = result.rows || [];
 				renderTransactionRows();
+				fetchCurrentGroupCaption();
 				document.getElementById('neracaTransaksiStatus').textContent = '';
 			})
 			.catch(function (error) { document.getElementById('neracaTransaksiStatus').textContent = error.message; });
+	}
+
+	function fetchCurrentGroupCaption() {
+		var heading = document.querySelector('#customers th[data-neraca-group="' + currentTransactionGroup + '"]');
+		var side = heading && heading.dataset.neracaSide ? heading.dataset.neracaSide : 'aktiva';
+		fetch('<?php echo site_url("Tbl_neraca_data/ajax_neraca_kelompok"); ?>/' + encodeURIComponent(side))
+			.then(function (response) { return response.json(); })
+			.then(function (result) {
+				if (!result.success) return;
+				var group = (result.rows || []).find(function (row) { return row.kode === currentTransactionGroup; });
+				document.getElementById('neracaTransaksiTotalCaption').value =
+					group && group.total_caption ? group.total_caption :
+					(document.querySelector('#customers th[data-neraca-group="' + currentTransactionGroup + '"] strong')?.textContent || 'Total');
+			});
 	}
 
 	function positionTransactionModal() {
@@ -4311,11 +4661,21 @@ function terbilang($nilai)
 
 	jQuery(document).ready(function () {
 		jQuery('#modalNeracaTransaksi').on('shown.bs.modal', function () {
+			jQuery('body').addClass('neraca-transaksi-modal-open');
 			positionTransactionModal();
 			var backdrop = document.querySelectorAll('.modal-backdrop');
 			if (backdrop.length) backdrop[backdrop.length - 1].style.zIndex = '1065';
 		});
-		jQuery('#modalNeracaTransaksiDetail').on('shown.bs.modal', positionTransactionDetailModal);
+		jQuery('#modalNeracaTransaksi').on('hidden.bs.modal', function () {
+			jQuery('body').removeClass('neraca-transaksi-modal-open');
+		});
+		jQuery('#modalNeracaTransaksiDetail').on('shown.bs.modal', function () {
+			jQuery('body').addClass('neraca-transaksi-modal-open');
+			positionTransactionDetailModal();
+		});
+		jQuery('#modalNeracaTransaksiDetail').on('hidden.bs.modal', function () {
+			jQuery('body').removeClass('neraca-transaksi-modal-open');
+		});
 	});
 	window.addEventListener('resize', function () {
 		positionTransactionModal();
@@ -4390,6 +4750,7 @@ function terbilang($nilai)
 			});
 			tbody.appendChild(tr);
 		});
+		refreshTransactionTotal();
 	}
 
 	function readTransactionNominal(field) {
@@ -4406,6 +4767,32 @@ function terbilang($nilai)
 			if (input && $.trim(input.value) !== '') manual = $.trim(input.value);
 		}
 		return { app: app, manual: manual };
+	}
+
+	function parseModalNominal(value) {
+		var text = String(value == null ? '' : value).trim();
+		text = text.replace(/\s/g, '').replace(/\./g, '').replace(',', '.');
+		var number = parseFloat(text);
+		return isNaN(number) ? 0 : number;
+	}
+
+	function formatModalNominal(value) {
+		return Number(value || 0).toLocaleString('id-ID', {
+			minimumFractionDigits: 2,
+			maximumFractionDigits: 2
+		});
+	}
+
+	function refreshTransactionTotal() {
+		var appTotal = 0;
+		var manualTotal = 0;
+		transactionRows.forEach(function (row) {
+			var nominal = readTransactionNominal(row.kode);
+			appTotal += parseModalNominal(nominal.app);
+			manualTotal += parseModalNominal(nominal.manual);
+		});
+		document.getElementById('neracaTransaksiTotalApp').textContent = formatModalNominal(appTotal);
+		document.getElementById('neracaTransaksiTotalManual').textContent = formatModalNominal(manualTotal);
 	}
 
 	function openTransactionDetail(field) {
@@ -4449,6 +4836,24 @@ function terbilang($nilai)
 				jQuery('#modalNeracaTransaksi').modal('show');
 			}
 		});
+	});
+
+	document.getElementById('neracaTransaksiTotalCaption').addEventListener('input', function () {
+		var caption = this.value.trim();
+		var totalLabel = document.querySelector('#customers th[data-neraca-group-total="' + currentTransactionGroup + '"]');
+		if (totalLabel) totalLabel.textContent = caption;
+	});
+
+	document.getElementById('neracaTransaksiTotalCaption').addEventListener('change', function () {
+		var formData = new FormData();
+		formData.append('kode', currentTransactionGroup);
+		formData.append('caption', this.value.trim());
+		fetch('<?php echo site_url("Tbl_neraca_data/ajax_neraca_kelompok_caption_update"); ?>', { method: 'POST', body: formData })
+			.then(function (response) { return response.json(); })
+			.then(function (result) {
+				if (!result.success) throw new Error(result.message || 'Gagal menyimpan caption total.');
+			})
+			.catch(function (error) { document.getElementById('neracaTransaksiStatus').textContent = error.message; });
 	});
 
 	var currentDetailField = '';
@@ -4539,46 +4944,100 @@ function terbilang($nilai)
 	}
 
 	function applyTransactionOrderToNeraca() {
-		var side = pasivaFields.indexOf(transactionRows[0]?.kode) >= 0 ? 'pasiva' : 'aktiva';
-		var targetRows = [];
-		document.querySelectorAll('#customers tr').forEach(function (tr) {
-			var codes = Array.from(tr.querySelectorAll('[data-field-neraca]')).map(function (button) {
-				return button.dataset.fieldNeraca;
-			});
-			if (codes.some(function (code) { return pasivaFields.indexOf(code) >= 0; }) && side === 'pasiva') targetRows.push(tr);
-			if (codes.some(function (code) { return pasivaFields.indexOf(code) < 0; }) && side === 'aktiva') targetRows.push(tr);
-		});
-		var start = side === 'aktiva' ? 0 : 5;
-		var targetSideRows = targetRows.filter(function (tr) {
-			var has = Array.from(tr.children).slice(start, start + 5).some(function (th) {
-				return th.querySelector('[data-field-neraca]');
-			});
-			return has;
-		});
-		var orderedNodes = [];
-		transactionRows.forEach(function (row) {
-			var node = targetSideRows.flatMap(function (tr) {
-				return Array.from(tr.children).slice(start, start + 5);
-			}).find(function (th) { return th.querySelector('[data-field-neraca="' + row.kode + '"]'); });
-			if (node) orderedNodes.push(node);
-		});
-		if (!orderedNodes.length) return;
-		targetSideRows.forEach(function (tr) {
-			var children = Array.from(tr.children);
-			var slots = children.slice(start, start + 5);
-			slots.forEach(function (slot, index) {
-				var temp = document.createElement('th');
-				temp.className = 'neraca-temp-side-slot';
-				slot.replaceWith(temp);
-			});
-		});
-		for (var i = 0; i < orderedNodes.length; i++) {
-			var target = targetSideRows[i];
-			if (!target) break;
-			var temp = Array.from(target.children).slice(start, start + 5).find(function (th) { return th.classList.contains('neraca-temp-side-slot'); });
-			if (temp) temp.replaceWith(orderedNodes[i]);
-		}
+		var side = transactionRows.length && pasivaFields.indexOf(transactionRows[0].kode) >= 0 ? 'pasiva' : 'aktiva';
+		reorderSideTransactionUnits(side, transactionRows);
 	}
+
+	function reorderSideTransactionUnits(side, orderedRows) {
+		if (!orderedRows || !orderedRows.length) return;
+		var start = side === 'pasiva' ? 5 : 0;
+		var units = [];
+
+		jQuery('#customers tr').each(function () {
+			var children = Array.from(this.children);
+			var sideSlots = children.slice(start, start + 5);
+			if (sideSlots.length < 5) return;
+			var formField = sideSlots[3].querySelector
+				? sideSlots[3].querySelector('form[data-field-neraca]')
+				: null;
+			if (!formField) return;
+			units.push({
+				row: this,
+				code: formField.dataset.fieldNeraca,
+				nodes: sideSlots
+			});
+		});
+
+		if (!units.length) return;
+		var desiredCodes = orderedRows.map(function (row) { return row.kode; });
+		var targetUnits = units.filter(function (unit) { return desiredCodes.indexOf(unit.code) >= 0; });
+		var orderedUnits = orderedRows.map(function (row) {
+			return targetUnits.find(function (unit) { return unit.code === row.kode; });
+		}).filter(Boolean);
+		if (!targetUnits.length || targetUnits.length !== orderedUnits.length) return;
+
+		var sourceNodes = orderedUnits.map(function (unit) { return unit.nodes.slice(); });
+		targetUnits.forEach(function (unit) {
+			unit.nodes.forEach(function (node, index) {
+				var placeholder = document.createElement('th');
+				placeholder.className = 'neraca-side-reorder-placeholder';
+				node.replaceWith(placeholder);
+				unit.nodes[index] = placeholder;
+			});
+		});
+
+		targetUnits.forEach(function (targetUnit, targetIndex) {
+			targetUnit.nodes.forEach(function (placeholder, index) {
+				placeholder.replaceWith(sourceNodes[targetIndex][index]);
+			});
+		});
+	}
+
+	function loadInitialTransactionOrders() {
+		jQuery('#customers th[data-neraca-group]').each(function () {
+			var group = this.dataset.neracaGroup;
+			if (!group) return;
+			fetch('<?php echo site_url("Tbl_neraca_data/ajax_neraca_transaksi"); ?>/' + encodeURIComponent(group))
+				.then(function (response) { return response.json(); })
+				.then(function (result) {
+					if (!result.success || !result.rows || !result.rows.length) return;
+					var side = pasivaFields.indexOf(result.rows[0].kode) >= 0 ? 'pasiva' : 'aktiva';
+					reorderSideTransactionUnits(side, result.rows);
+				});
+		});
+	}
+
+	function loadInitialGroupOrders() {
+		['aktiva', 'pasiva'].forEach(function (side) {
+			fetch('<?php echo site_url("Tbl_neraca_data/ajax_neraca_kelompok"); ?>/' + encodeURIComponent(side))
+				.then(function (response) { return response.json(); })
+				.then(function (result) {
+					if (!result.success || !result.rows) return;
+					result.rows.forEach(function (row) {
+						if (!row.total_caption) return;
+						var totalLabel = document.querySelector('#customers th[data-neraca-group-total="' + row.kode + '"]');
+						if (totalLabel) totalLabel.textContent = row.total_caption;
+					});
+					applySideGroupBlocksToNeraca(side, result.rows);
+					setTimeout(function () { pinNeracaGrandTotalsToBottom(); }, 0);
+					result.rows.forEach(function (row) {
+						fetch('<?php echo site_url("Tbl_neraca_data/ajax_neraca_transaksi"); ?>/' + encodeURIComponent(row.kode))
+							.then(function (response) { return response.json(); })
+							.then(function (transactionResult) {
+								if (!transactionResult.success || !transactionResult.rows) return;
+								var transactionSide = pasivaFields.indexOf(transactionResult.rows[0].kode) >= 0 ? 'pasiva' : 'aktiva';
+								reorderSideTransactionUnits(transactionSide, transactionResult.rows);
+							});
+					});
+				});
+		});
+	}
+
+	jQuery(window).on('load', function () {
+		setTimeout(loadInitialGroupOrders, 50);
+		setTimeout(loadInitialTransactionOrders, 150);
+		setTimeout(function () { pinNeracaGrandTotalsToBottom(); }, 300);
+	});
 
 	document.getElementById('neracaTransaksiTambah').addEventListener('click', function () {
 		var kode = document.getElementById('neracaTransaksiKodeBaru').value.trim();
@@ -4600,6 +5059,31 @@ function terbilang($nilai)
 				openTransactionModal(currentTransactionGroup);
 			})
 			.catch(function (error) { document.getElementById('neracaTransaksiStatus').textContent = error.message; });
+	});
+
+	function parseNeracaNominal(value) {
+			var text = String(value == null ? '' : value).trim();
+			text = text.replace(/\s/g, '').replace(/\./g, '').replace(',', '.');
+			var number = parseFloat(text);
+			return isNaN(number) ? 0 : number;
+	}
+
+	function checkNeracaBalance() {
+			var aktivaInput = document.getElementById('neraca-total-aktiva');
+			var pasivaInput = document.getElementById('neraca-total-pasiva');
+			if (!aktivaInput || !pasivaInput) return;
+			var mismatch = Math.abs(parseNeracaNominal(aktivaInput.value) - parseNeracaNominal(pasivaInput.value)) > 0.009;
+			jQuery('#customers th[data-neraca-grand-total]').each(function () {
+				jQuery(this).find('.neraca-balance-warning').toggleClass('show', mismatch);
+				jQuery(this).toggleClass('neraca-total-mismatch', mismatch);
+			});
+			jQuery('#neraca-total-aktiva, #neraca-total-pasiva').closest('th').toggleClass('neraca-total-mismatch', mismatch);
+	}
+
+	jQuery(document).ready(function () {
+			checkNeracaBalance();
+			jQuery(document).on('input change', '#neraca-total-aktiva, #neraca-total-pasiva', checkNeracaBalance);
+			jQuery(window).on('load', checkNeracaBalance);
 	});
 
 	setupTransactionTriggers();
