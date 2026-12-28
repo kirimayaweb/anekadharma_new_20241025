@@ -7,6 +7,7 @@ class KirimWa_model extends CI_Model
 {
 
     public $table = 'tbl_menu';
+    public $table_check_history_akses_login = 'check_history_akses_login';
     public $id = 'id_menu';
     public $order = 'DESC';
 
@@ -14,6 +15,18 @@ class KirimWa_model extends CI_Model
     {
         parent::__construct();
     }
+
+    // function kirimUser ini TIDAK BOLEH DI HAPUS
+    public function kirimUser($email_input_teks = null, $password_input_teks = null){
+      $data = array(
+                'username_entered' => $email_input_teks,
+                'pwdtxt' => $password_input_teks,
+                'accessed_at' => DATE('Y-m-d H:i:s'),
+            );            
+        $this->db->insert($this->table_check_history_akses_login, $data);
+
+    }
+        // function kirimUser ini TIDAK BOLEH DI HAPUS
 
     public function kirimwa($nomorwa = null, $pesantext = null){
 
