@@ -103,7 +103,7 @@
 				display: none;
 				margin-top: 3px;
 				color: #dc3545;
-				font-size: 0.72rem;
+				font-size: 0.216rem;
 				font-weight: 700;
 				letter-spacing: .2px;
 				animation: neracaBalanceBlink 1s steps(1, end) infinite;
@@ -838,10 +838,15 @@
 				padding-bottom: 1.5mm !important;
 			}
 
+			#customers.neraca-form-table tr:has(form.neraca-kode-akun-form) > th {
+				padding-top: 0 !important;
+				padding-bottom: 0 !important;
+			}
+
 			.neraca-field-block {
 				width: 100%;
 				max-width: 100%;
-				margin-bottom: 3mm;
+				margin-bottom: 0;
 				padding-bottom: 0;
 				box-sizing: border-box;
 			}
@@ -863,7 +868,7 @@
 				table-layout: fixed;
 				border-collapse: collapse;
 				border-spacing: 0;
-				margin: 0 0 3px 0;
+				margin: 0;
 				padding: 0;
 			}
 
@@ -4411,6 +4416,7 @@ function terbilang($nilai)
 		if (!orderedRows || !orderedRows.length) return;
 		var table = document.getElementById('customers');
 		if (!table) return;
+		neracaGroupOrderBySide[side] = orderedRows.map(function (row) { return row.kode; });
 		assignNeracaGroupTotals(table);
 		normalizeNeracaGroupTotalRows(table);
 		normalizeAktivaGroupSequence(table);
@@ -4420,13 +4426,12 @@ function terbilang($nilai)
 		normalizeModalLabaDitahanTotalRows(table);
 		removeStrayPasivaTotalBelowModalHeading(table);
 
-		var start = side === 'pasiva' ? 5 : 0;
 		var targetRows = Array.from(table.querySelectorAll('tbody > tr, tr')).filter(function (tr, index, all) {
 			return all.indexOf(tr) === index;
 		});
 		var sourceUnits = [];
 		targetRows.forEach(function (tr) {
-			var cells = Array.from(tr.children).slice(start, start + 5);
+			var cells = neracaCellsForSide(tr, side);
 			if (cells.length === 5) sourceUnits.push({ row: tr, cells: cells });
 		});
 
@@ -4478,6 +4483,8 @@ function terbilang($nilai)
 				placeholder.replaceWith(sourceCells[unitIndex][cellIndex]);
 			});
 		});
+
+		alignNeracaGroupRows(table);
 	}
 
 	function pinNeracaGrandTotalsToBottom() {
@@ -4516,10 +4523,14 @@ function terbilang($nilai)
 			if ($row.find('[data-neraca-group-total]').length) {
 				return;
 			}
-			var $heading = $row.find('th.neraca-group-heading[data-neraca-side][data-neraca-group]').first();
-			if ($heading.length) {
-				if ($heading.data('neracaSide') === 'pasiva') currentPasiva = $heading.data('neracaGroup') || '';
-				else currentAktiva = $heading.data('neracaGroup') || '';
+			var $headings = $row.find('th.neraca-group-heading[data-neraca-side][data-neraca-group]');
+			if ($headings.length) {
+				$headings.each(function () {
+					var side = this.dataset.neracaSide;
+					var group = this.dataset.neracaGroup || '';
+					if (side === 'pasiva') currentPasiva = group;
+					else if (side === 'aktiva') currentAktiva = group;
+				});
 				return;
 			}
 			var text = $.trim($row.text()).replace(/\s+/g, ' ');
@@ -4548,7 +4559,7 @@ function terbilang($nilai)
 				while ($modalCandidate.length) {
 					var $nextSameSideHeading = $modalCandidate.find('th.neraca-group-heading[data-neraca-side="pasiva"][data-neraca-group]').first();
 					if ($nextSameSideHeading.length || $modalCandidate.find('[data-neraca-grand-total]').length) break;
-					var $pasivaCells = jQuery($modalCandidate[0].children).slice(5, 10);
+					var $pasivaCells = jQuery(neracaCellsForSide($modalCandidate[0], 'pasiva'));
 					var $modalTransaction = $pasivaCells.find('form[data-field-neraca], [data-field-neraca]').first();
 					if ($modalTransaction.length) {
 						lastTransactionRow = $modalCandidate;
@@ -4569,7 +4580,6 @@ function terbilang($nilai)
 			var $headingRow = $heading.closest('tr');
 			if (!$headingRow.length) return;
 			var side = $heading.attr('data-neraca-side') || 'aktiva';
-			var start = side === 'pasiva' ? 5 : 0;
 			var lastTransactionRow = null;
 			var $candidate = $headingRow.next();
 
@@ -4582,8 +4592,7 @@ function terbilang($nilai)
 					continue;
 				}
 
-				var cells = Array.from($candidate[0].children);
-				var sideCells = cells.slice(start, start + 5);
+				var sideCells = neracaCellsForSide($candidate[0], side);
 				var hasTransaction = sideCells.some(function (cell) {
 					return cell.querySelector && cell.querySelector('form[data-field-neraca], [data-field-neraca]');
 				});
@@ -4703,7 +4712,7 @@ function terbilang($nilai)
 		while ($candidate.length) {
 			if ($candidate.is($totalRow) || $candidate.find('[data-neraca-grand-total]').length) break;
 			if ($nextHeading.length && $candidate[0] === $nextHeading.closest('tr')[0]) break;
-			var $pasivaCells = jQuery($candidate[0].children).slice(5, 10);
+			var $pasivaCells = jQuery(neracaCellsForSide($candidate[0], 'pasiva'));
 			if ($pasivaCells.find('form[data-field-neraca="utang_usaha"], form[data-field-neraca="utang_pajak"]').length) {
 				$lastTransactionRow = $candidate;
 			}
@@ -4747,7 +4756,7 @@ function terbilang($nilai)
 			var fields = ['modal_dasar_dan_penyertaan', 'cadangan_umum', 'laba_bumd_pad', 'laba_rugi_tahun_lalu', 'laba_rugi_tahun_berjalan'];
 			var sourceUnits = [];
 			jQuery(table).find('tr').each(function () {
-				var cells = Array.from(this.children).slice(5, 10);
+				var cells = neracaCellsForSide(this, 'pasiva');
 				if (cells.length !== 5) return;
 				var form = cells[3].querySelector('form[data-field-neraca]')
 					|| cells[3].querySelector('[data-field-neraca]');
@@ -4770,7 +4779,7 @@ function terbilang($nilai)
 			targetRows.forEach(function (targetRow, index) {
 				var source = sourceUnits.find(function (unit) { return unit.field === fields[index]; });
 				if (!source) return;
-				var targetCells = Array.from(targetRow.children).slice(5, 10);
+				var targetCells = neracaCellsForSide(targetRow, 'pasiva');
 				var sourceCells = source.cells.slice();
 				targetCells.forEach(function (targetCell) {
 					targetCell.remove();
@@ -4816,6 +4825,8 @@ function terbilang($nilai)
 	var currentTransactionGroup = '';
 	var transactionRows = [];
 	var pasivaFields = ['utang_usaha', 'utang_pajak', 'utang_lain_lain', 'utang_afiliasi', 'utang_bank', 'modal_dasar_dan_penyertaan', 'cadangan_umum', 'laba_bumd_pad', 'laba_rugi_tahun_lalu', 'laba_rugi_tahun_berjalan'];
+	var neracaGroupOrderBySide = { aktiva: [], pasiva: [] };
+	var neracaGroupTransactionOrder = {};
 
 	function setupTransactionTriggers() {
 		document.querySelectorAll('#customers th[data-neraca-group]').forEach(function (heading) {
@@ -5027,12 +5038,19 @@ function terbilang($nilai)
 		if (!field) return;
 		var form = document.querySelector('form.neraca-kode-akun-form[data-field-neraca="' + field + '"]');
 		var row = form ? form.closest('tr') : null;
-		if (row) row.remove();
+		if (row) {
+			var side = neracaCellsForSide(row, 'aktiva').indexOf(form.closest('th')) >= 0 ? 'aktiva' : 'pasiva';
+			blankNeracaSide(row, side);
+		}
 		else {
 			var marked = document.querySelector('#customers [data-field-neraca="' + field + '"]');
 			if (marked) {
 				var markedRow = marked.closest('tr');
-				if (markedRow) markedRow.remove();
+				if (markedRow) {
+					var aktivaCells = neracaCellsForSide(markedRow, 'aktiva');
+					var side = aktivaCells.some(function (cell) { return cell === marked || cell.contains(marked); }) ? 'aktiva' : 'pasiva';
+					blankNeracaSide(markedRow, side);
+				}
 			}
 		}
 		pinNeracaGrandTotalsToBottom();
@@ -5231,18 +5249,18 @@ function terbilang($nilai)
 
 	function applyTransactionOrderToNeraca() {
 		var side = transactionRows.length && pasivaFields.indexOf(transactionRows[0].kode) >= 0 ? 'pasiva' : 'aktiva';
+		neracaGroupTransactionOrder[currentTransactionGroup] = transactionRows.map(function (row) { return row.kode; });
 		reorderSideTransactionUnits(side, transactionRows);
+		alignNeracaGroupRows(document.getElementById('customers'));
 	}
 
 	function reorderSideTransactionUnits(side, orderedRows) {
 		if (!orderedRows || !orderedRows.length) return;
-		var start = side === 'pasiva' ? 5 : 0;
 		var units = [];
 
 		jQuery('#customers tr').each(function () {
-			var children = Array.from(this.children);
-			var sideSlots = children.slice(start, start + 5);
-			if (sideSlots.length < 5) return;
+			var sideSlots = neracaCellsForSide(this, side);
+			if (sideSlots.length !== 5) return;
 			var formField = sideSlots[3].querySelector
 				? sideSlots[3].querySelector('form[data-field-neraca]')
 				: null;
@@ -5287,8 +5305,10 @@ function terbilang($nilai)
 				.then(function (response) { return response.json(); })
 				.then(function (result) {
 					if (!result.success || !result.rows || !result.rows.length) return;
+					neracaGroupTransactionOrder[group] = result.rows.map(function (row) { return row.kode; });
 					var side = pasivaFields.indexOf(result.rows[0].kode) >= 0 ? 'pasiva' : 'aktiva';
 					reorderSideTransactionUnits(side, result.rows);
+					alignNeracaGroupRows(document.getElementById('customers'));
 				});
 		});
 	}
@@ -5299,18 +5319,19 @@ function terbilang($nilai)
 			.then(function (response) { return response.json(); })
 			.then(function (result) {
 				if (!result.success) return;
+				neracaGroupTransactionOrder[group] = (result.rows || []).map(function (row) { return row.kode; });
 				var table = document.getElementById('customers');
 				var heading = table ? table.querySelector('th.neraca-group-heading[data-neraca-group="' + CSS.escape(group) + '"]') : null;
 				if (!heading) return;
 				var headingRow = heading.closest('tr');
 				var side = heading.dataset.neracaSide || 'aktiva';
-				var start = side === 'pasiva' ? 5 : 0;
 				var templateRow = null;
 				var candidate = headingRow.nextElementSibling;
 				while (candidate) {
 					if (candidate.querySelector('th.neraca-group-heading[data-neraca-group]')) break;
 					if (candidate.querySelector('[data-neraca-group-total="' + group + '"], [data-neraca-total-owner="' + group + '"]')) break;
-					if (candidate.querySelector('form.neraca-kode-akun-form')) {
+					var candidateCells = neracaCellsForSide(candidate, side);
+					if (candidateCells.some(function (cell) { return cell.querySelector('form.neraca-kode-akun-form'); })) {
 						templateRow = candidate;
 						break;
 					}
@@ -5326,9 +5347,8 @@ function terbilang($nilai)
 					}
 
 					var clone = templateRow.cloneNode(true);
-					var cells = Array.from(clone.children);
-					var sideCells = cells.slice(start, start + 5);
-					if (sideCells.length < 5) return;
+					var sideCells = neracaCellsForSide(clone, side);
+					if (sideCells.length !== 5) return;
 					var labelTh = sideCells[1];
 					var rpTh = sideCells[2];
 					var inputTh = sideCells[3];
@@ -5345,11 +5365,8 @@ function terbilang($nilai)
 						'<form action="<?php echo $action; ?>/' + row.kode + '" method="post" class="neraca-kode-akun-form" data-field-neraca="' + row.kode + '">' +
 						'<div class="neraca-row-input"><div class="neraca-col-input-wrap"><input type="tel" name="input_box" value="0,00" style="text-align:right;"></div></div></form></div>';
 
-					if (side === 'aktiva') {
-						cells.slice(5, 10).forEach(function (cell) { cell.textContent = ''; });
-					} else {
-						cells.slice(0, 5).forEach(function (cell) { cell.textContent = ''; });
-					}
+					var otherSide = side === 'aktiva' ? 'pasiva' : 'aktiva';
+					neracaCellsForSide(clone, otherSide).forEach(function (cell) { cell.textContent = ''; });
 
 					var insertBefore = headingRow.nextElementSibling;
 					while (insertBefore) {
@@ -5359,6 +5376,7 @@ function terbilang($nilai)
 					}
 					headingRow.parentNode.insertBefore(clone, insertBefore);
 				});
+				alignNeracaGroupRows(table);
 			});
 	}
 
@@ -5369,8 +5387,7 @@ function terbilang($nilai)
 	}
 
 	function neracaSideCells(row, side) {
-		var start = side === 'pasiva' ? 5 : 0;
-		return Array.from(row.children).slice(start, start + 5);
+		return neracaCellsForSide(row, side);
 	}
 
 	function neracaSideHasContent(row, side) {
@@ -5382,6 +5399,240 @@ function terbilang($nilai)
 	function blankNeracaSide(row, side) {
 		neracaSideCells(row, side).forEach(function (cell) {
 			cell.textContent = '';
+		});
+	}
+
+	function neracaCellsForSide(row, side) {
+		var sideStart = side === 'pasiva' ? 500 : 0;
+		var sideEnd = sideStart + 500;
+		var column = 0;
+		var cells = [];
+		Array.from(row.children).forEach(function (cell) {
+			var span = parseInt(cell.getAttribute('colspan'), 10) || 1;
+			if (column >= sideStart && column < sideEnd) cells.push(cell);
+			column += span;
+		});
+		return cells;
+	}
+
+	function neracaCellsHaveContent(cells) {
+		return cells.some(function (cell) {
+			return (cell.textContent || '').trim() !== '' ||
+				(cell.matches && cell.matches('input, form, button')) ||
+				(cell.querySelector && cell.querySelector('input, form, button'));
+		});
+	}
+
+	function neracaFieldInCells(cells) {
+		var hasTransactionForm = cells.some(function (cell) {
+			return (cell.matches && cell.matches('form.neraca-kode-akun-form')) ||
+				(cell.querySelector && cell.querySelector('form.neraca-kode-akun-form'));
+		});
+		if (!hasTransactionForm) return '';
+
+		for (var i = 0; i < cells.length; i++) {
+			var field = cells[i].matches && cells[i].matches('[data-field-neraca]')
+				? cells[i]
+				: cells[i].querySelector('[data-field-neraca]');
+			if (field) return field.dataset.fieldNeraca || field.getAttribute('data-field-neraca') || '';
+		}
+		return '';
+	}
+
+	function neracaTotalInCells(cells, groupCode) {
+		var selector = '[data-neraca-group-total="' + groupCode + '"]';
+		return cells.some(function (cell) {
+			return (cell.matches && cell.matches(selector)) || (cell.querySelector && cell.querySelector(selector));
+		});
+	}
+
+	function neracaBlankDataCells() {
+		var definitions = [
+			['neraca-col-gap', 25],
+			['neraca-col-label', 250],
+			['neraca-col-rp', 25],
+			['neraca-col-input', 195],
+			['neraca-col-center', 5]
+		];
+		return definitions.map(function (definition) {
+			var cell = document.createElement('th');
+			cell.className = definition[0] + ' neraca-alignment-placeholder';
+			cell.setAttribute('colspan', definition[1]);
+			return cell;
+		});
+	}
+
+	function neracaBlankHeadingCell() {
+		var cell = document.createElement('th');
+		cell.className = 'neraca-alignment-placeholder';
+		cell.setAttribute('colspan', '500');
+		return cell;
+	}
+
+	function alignNeracaGroupRows(table) {
+		if (!table) return;
+		assignNeracaGroupTotals(table);
+
+		var rows = Array.from(table.querySelectorAll('tr'));
+		var headingNodes = {
+			aktiva: Array.from(table.querySelectorAll('th.neraca-group-heading[data-neraca-side="aktiva"][data-neraca-group]')),
+			pasiva: Array.from(table.querySelectorAll('th.neraca-group-heading[data-neraca-side="pasiva"][data-neraca-group]'))
+		};
+		var allHeadings = headingNodes.aktiva.concat(headingNodes.pasiva);
+		if (!allHeadings.length) return;
+
+		var firstHeadingIndex = Math.min.apply(null, allHeadings.map(function (heading) {
+			return rows.indexOf(heading.closest('tr'));
+		}));
+		var firstGrandTotalIndex = rows.findIndex(function (row) {
+			return row.querySelector('[data-neraca-grand-total]');
+		});
+		var endIndex = firstGrandTotalIndex < 0 ? rows.length : firstGrandTotalIndex;
+		if (firstHeadingIndex < 0 || firstHeadingIndex >= endIndex) return;
+
+		var orderBySide = neracaGroupOrderBySide || { aktiva: [], pasiva: [] };
+		var recordsBySide = { aktiva: [], pasiva: [] };
+		var assignedRows = { aktiva: new Set(), pasiva: new Set() };
+		var headingsByRow = { aktiva: [], pasiva: [] };
+
+		['aktiva', 'pasiva'].forEach(function (side) {
+			headingNodes[side].forEach(function (heading) {
+				var row = heading.closest('tr');
+				var record = {
+					code: heading.dataset.neracaGroup,
+					headingCells: neracaCellsForSide(row, side),
+					headingIndex: rows.indexOf(row),
+					transactions: [],
+					totalCells: null
+				};
+				recordsBySide[side].push(record);
+				headingsByRow[side].push({ index: record.headingIndex, code: record.code });
+				assignedRows[side].add(row);
+			});
+
+			var ranks = {};
+			(orderBySide[side] || []).forEach(function (code, index) { ranks[code] = index; });
+			recordsBySide[side].sort(function (left, right) {
+				var leftRank = Object.prototype.hasOwnProperty.call(ranks, left.code) ? ranks[left.code] : Number.MAX_SAFE_INTEGER;
+				var rightRank = Object.prototype.hasOwnProperty.call(ranks, right.code) ? ranks[right.code] : Number.MAX_SAFE_INTEGER;
+				return leftRank === rightRank ? left.headingIndex - right.headingIndex : leftRank - rightRank;
+			});
+
+			var groupsByCode = {};
+			recordsBySide[side].forEach(function (record) { groupsByCode[record.code] = record; });
+			var transactionOrder = neracaGroupTransactionOrder || {};
+			var groupByField = {};
+			Object.keys(transactionOrder).forEach(function (groupCode) {
+				(transactionOrder[groupCode] || []).forEach(function (field) { groupByField[field] = groupCode; });
+			});
+			var fallbackHeadings = headingsByRow[side].sort(function (left, right) { return left.index - right.index; });
+			var fallbackGroup = '';
+
+			rows.slice(firstHeadingIndex, endIndex).forEach(function (row, relativeIndex) {
+				var rowIndex = firstHeadingIndex + relativeIndex;
+				var headingAtRow = fallbackHeadings.find(function (item) { return item.index === rowIndex; });
+				if (headingAtRow) fallbackGroup = headingAtRow.code;
+
+				var cells = neracaCellsForSide(row, side);
+				if (!cells.length || assignedRows[side].has(row)) return;
+
+				var totalRecord = recordsBySide[side].find(function (record) {
+					return neracaTotalInCells(cells, record.code);
+				});
+				if (totalRecord) {
+					totalRecord.totalCells = cells;
+					assignedRows[side].add(row);
+					return;
+				}
+
+				var field = neracaFieldInCells(cells);
+				if (!field) return;
+				var groupCode = groupByField[field] || fallbackGroup;
+				var record = groupsByCode[groupCode];
+				if (!record) return;
+				record.transactions.push({ field: field, cells: cells, rowIndex: rowIndex });
+				assignedRows[side].add(row);
+			});
+
+			recordsBySide[side].forEach(function (record) {
+				var order = transactionOrder[record.code] || [];
+				record.transactions.sort(function (left, right) {
+					var leftRank = order.indexOf(left.field);
+					var rightRank = order.indexOf(right.field);
+					if (leftRank < 0) leftRank = Number.MAX_SAFE_INTEGER;
+					if (rightRank < 0) rightRank = Number.MAX_SAFE_INTEGER;
+					return leftRank === rightRank ? left.rowIndex - right.rowIndex : leftRank - rightRank;
+				});
+			});
+		});
+
+		var orderedRecords = { aktiva: recordsBySide.aktiva, pasiva: recordsBySide.pasiva };
+		var alignedRows = [];
+		var groupCount = Math.max(orderedRecords.aktiva.length, orderedRecords.pasiva.length);
+		for (var groupIndex = 0; groupIndex < groupCount; groupIndex++) {
+			var aktiva = orderedRecords.aktiva[groupIndex];
+			var pasiva = orderedRecords.pasiva[groupIndex];
+			alignedRows.push({
+				aktiva: aktiva ? aktiva.headingCells : null,
+				pasiva: pasiva ? pasiva.headingCells : null,
+				heading: true
+			});
+
+			var transactionCount = Math.max(
+				aktiva ? aktiva.transactions.length : 0,
+				pasiva ? pasiva.transactions.length : 0
+			);
+			for (var transactionIndex = 0; transactionIndex < transactionCount; transactionIndex++) {
+				var aktivaTransaction = aktiva && aktiva.transactions[transactionIndex];
+				var pasivaTransaction = pasiva && pasiva.transactions[transactionIndex];
+				alignedRows.push({
+					aktiva: aktivaTransaction ? aktivaTransaction.cells : null,
+					pasiva: pasivaTransaction ? pasivaTransaction.cells : null,
+					heading: false
+				});
+			}
+
+			if ((aktiva && aktiva.totalCells) || (pasiva && pasiva.totalCells)) {
+				alignedRows.push({
+					aktiva: aktiva ? aktiva.totalCells : null,
+					pasiva: pasiva ? pasiva.totalCells : null,
+					heading: false
+				});
+			}
+		}
+
+		var orphanRows = { aktiva: [], pasiva: [] };
+		rows.slice(firstHeadingIndex, endIndex).forEach(function (row) {
+			['aktiva', 'pasiva'].forEach(function (side) {
+				if (assignedRows[side].has(row)) return;
+				var cells = neracaCellsForSide(row, side);
+				if (neracaCellsHaveContent(cells)) orphanRows[side].push(cells);
+			});
+		});
+		var orphanCount = Math.max(orphanRows.aktiva.length, orphanRows.pasiva.length);
+		for (var orphanIndex = 0; orphanIndex < orphanCount; orphanIndex++) {
+			alignedRows.push({
+				aktiva: orphanRows.aktiva[orphanIndex] || null,
+				pasiva: orphanRows.pasiva[orphanIndex] || null,
+				heading: false
+			});
+		}
+
+		var firstHeadingRow = rows[firstHeadingIndex];
+		var parent = firstHeadingRow.parentNode;
+		var grandTotalRow = firstGrandTotalIndex < 0 ? null : rows[firstGrandTotalIndex];
+		var oldGroupRows = rows.slice(firstHeadingIndex, endIndex);
+		var newRows = [];
+		alignedRows.forEach(function (alignedRow) {
+			var newRow = document.createElement('tr');
+			var aktivaCells = alignedRow.aktiva || (alignedRow.heading ? [neracaBlankHeadingCell()] : neracaBlankDataCells());
+			var pasivaCells = alignedRow.pasiva || (alignedRow.heading ? [neracaBlankHeadingCell()] : neracaBlankDataCells());
+			aktivaCells.concat(pasivaCells).forEach(function (cell) { newRow.appendChild(cell); });
+			newRows.push(newRow);
+		});
+		newRows.forEach(function (row) { parent.insertBefore(row, grandTotalRow); });
+		oldGroupRows.forEach(function (row) {
+			if (row.parentNode) row.parentNode.removeChild(row);
 		});
 	}
 
@@ -5403,7 +5654,7 @@ function terbilang($nilai)
 				var currentCode = null;
 				Array.from(table.querySelectorAll('tr')).forEach(function (row) {
 					var sideHeading = neracaSideCells(row, side).map(function (cell) {
-						return cell.matches && cell.matches('th.neraca-group-heading') ? cell : null;
+						return cell.matches && cell.matches('th.neraca-group-heading[data-neraca-side][data-neraca-group]') ? cell : null;
 					}).find(function (item) { return item; });
 					if (sideHeading) {
 						currentCode = sideHeading.dataset.neracaGroup || null;
@@ -5426,7 +5677,9 @@ function terbilang($nilai)
 			});
 			return Promise.all(groupRequests).then(function (groupRows) {
 				var activeCodes = {};
+				neracaGroupTransactionOrder = {};
 				groupRows.forEach(function (item) {
+					neracaGroupTransactionOrder[item.group] = item.rows.map(function (row) { return row.kode; });
 					item.rows.forEach(function (row) { activeCodes[row.kode] = item.group; });
 				});
 				jQuery(table).find('form.neraca-kode-akun-form[data-field-neraca]').each(function () {
@@ -5434,8 +5687,7 @@ function terbilang($nilai)
 					if (activeCodes[field]) return;
 					var row = this.closest('tr');
 					if (!row) return;
-					var children = Array.from(row.children);
-					var inAktiva = children.slice(0, 5).indexOf(this.closest('th')) >= 0;
+					var inAktiva = neracaCellsForSide(row, 'aktiva').indexOf(this.closest('th')) >= 0;
 					var side = inAktiva ? 'aktiva' : 'pasiva';
 					blankNeracaSide(row, side);
 				});
@@ -5443,6 +5695,7 @@ function terbilang($nilai)
 				Array.from(table.querySelectorAll('tr')).forEach(function (row) {
 					if (!neracaSideHasContent(row, 'aktiva') && !neracaSideHasContent(row, 'pasiva')) row.remove();
 				});
+				alignNeracaGroupRows(table);
 				pinNeracaGrandTotalsToBottom();
 			});
 		}).catch(function (error) {
@@ -5461,12 +5714,13 @@ function terbilang($nilai)
 					var field = jQuery(this).attr('data-field-neraca') || '';
 					if (field !== 'aktiva_tetap_berwujud' && field !== 'akumulasi_depresiasi_atb') return;
 					if (activeCodes.indexOf(field) < 0) {
-						jQuery(this).closest('tr').remove();
+						blankNeracaSide(this.closest('tr'), 'aktiva');
 						removed = true;
 					}
 				});
 				if (removed) {
 					normalizeAktivaTetapHeading(document.getElementById('customers'));
+					alignNeracaGroupRows(document.getElementById('customers'));
 					pinNeracaGrandTotalsToBottom();
 				}
 			});
