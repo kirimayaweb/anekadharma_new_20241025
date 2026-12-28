@@ -113,9 +113,9 @@ class Cek_user_login extends CI_Controller
                 'login_groups' => array_reverse($groups),
                 'access_history_rows' => $this->_decorate_access_history_rows(
                     $this->db
-                        ->select('accessed_at, request_uri, ip_address, browser, browser_version, os, device_type, device_name, username_entered, access_user, access_user_name, action, attempt_status, suspicious_reason')
+                        ->select('accessed_at, accessed_at_local, created_at, request_uri, ip_address, browser, browser_version, os, device_type, device_name, username_entered, access_user, access_user_name, action, attempt_status, suspicious_reason')
                         ->where_in('action', array('page_access', 'login_attempt', 'forgot_attempt'))
-                        ->order_by('accessed_at', 'DESC')
+                        ->order_by("CASE WHEN accessed_at IS NULL OR accessed_at = '0000-00-00 00:00:00' THEN created_at ELSE accessed_at END", 'DESC', FALSE)
                         ->order_by('id', 'DESC')
                         ->limit(1000)
                         ->get('check_history_akses_login')
@@ -212,6 +212,7 @@ class Cek_user_login extends CI_Controller
     {
         $decorated = array();
         foreach ($rows as $row) {
+            $accessed_at_timestamp = $this->_access_history_timestamp($row);
             $status = (string) $row->attempt_status;
             $event = 'Akses halaman';
             if ($row->action === 'login_attempt') {
@@ -265,10 +266,10 @@ class Cek_user_login extends CI_Controller
             }
 
             $decorated[] = array(
-                'accessed_at' => $row->accessed_at
-                    ? date('d-m-Y H:i:s', strtotime($row->accessed_at))
+                'accessed_at' => $accessed_at_timestamp !== false
+                    ? date('d-m-Y H:i:s', $accessed_at_timestamp)
                     : '-',
-                'accessed_at_sort' => $row->accessed_at ? strtotime($row->accessed_at) : 0,
+                'accessed_at_sort' => $accessed_at_timestamp !== false ? $accessed_at_timestamp : 0,
                 'event' => $event,
                 'request_uri' => (string) $row->request_uri,
                 'user' => $user !== '' ? $user : '-',
@@ -280,5 +281,26 @@ class Cek_user_login extends CI_Controller
             );
         }
         return $decorated;
+    }
+
+    private function _access_history_timestamp($row)
+    {
+        foreach (array('accessed_at', 'accessed_at_local', 'created_at') as $field) {
+            if (!isset($row->$field)) {
+                continue;
+            }
+
+            $value = trim((string) $row->$field);
+            if ($value === '' || strpos($value, '0000-00-00') === 0) {
+                continue;
+            }
+
+            $timestamp = strtotime($value);
+            if ($timestamp !== false && $timestamp > 0) {
+                return $timestamp;
+            }
+        }
+
+        return false;
     }
 }

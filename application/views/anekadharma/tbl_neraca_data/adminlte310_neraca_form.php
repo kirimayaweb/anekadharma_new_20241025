@@ -4362,6 +4362,8 @@ function terbilang($nilai)
 					if (!result.success) throw new Error(result.message || 'Gagal mengubah kelompok.');
 					row.nama = nama;
 					renderRows();
+					jQuery('#customers th.neraca-group-heading[data-neraca-group="' + row.kode + '"] strong').text(nama);
+					reconcileConfiguredNeraca();
 					document.getElementById('neracaKelompokStatus').textContent = 'Kelompok transaksi berhasil diubah.';
 				})
 				.catch(function (error) { document.getElementById('neracaKelompokStatus').textContent = error.message; });
@@ -4376,6 +4378,7 @@ function terbilang($nilai)
 				if (!result.success) throw new Error(result.message || 'Gagal menghapus kelompok.');
 				rows = rows.filter(function (item) { return item.id != row.id; });
 				renderRows();
+				reconcileConfiguredNeraca();
 				document.getElementById('neracaKelompokStatus').textContent = 'Kelompok transaksi berhasil dihapus.';
 			})
 			.catch(function (error) { document.getElementById('neracaKelompokStatus').textContent = error.message; });
@@ -4411,6 +4414,7 @@ function terbilang($nilai)
 		assignNeracaGroupTotals(table);
 		normalizeNeracaGroupTotalRows(table);
 		normalizeAktivaGroupSequence(table);
+		normalizeAktivaTetapHeading(table);
 		normalizeUtangLancarTotalRow(table);
 		normalizeUtangJangkaPanjangRows(table);
 		normalizeModalLabaDitahanTotalRows(table);
@@ -4666,6 +4670,24 @@ function terbilang($nilai)
 			if (!$unitRow.prev().is($anchor)) $anchor.after($unitRow.detach());
 			$anchor = $unitRow;
 		});
+	}
+
+	function normalizeAktivaTetapHeading(table) {
+		var $heading = jQuery(table).find('th.neraca-group-heading[data-neraca-side="aktiva"][data-neraca-group="aktiva_tetap"]').first();
+		if (!$heading.length) return;
+		var $headingRow = $heading.closest('tr');
+		var $first = jQuery(table).find('form[data-field-neraca="aktiva_tetap_berwujud"], [data-field-neraca="aktiva_tetap_berwujud"]').first().closest('tr');
+		var $second = jQuery(table).find('form[data-field-neraca="akumulasi_depresiasi_atb"], [data-field-neraca="akumulasi_depresiasi_atb"]').first().closest('tr');
+		var $total = jQuery(table).find('tr').has('[data-neraca-group-total="aktiva_tetap"]').first();
+		var $afterTotalAktivaLancar = jQuery(table).find('tr').has('[data-neraca-group-total="aktiva_lancar"]').first();
+		if (!$first.length || !$second.length || !$total.length) return;
+
+		if (!$headingRow.prev().is($afterTotalAktivaLancar)) {
+			$afterTotalAktivaLancar.after($headingRow.detach());
+		}
+		if (!$first.prev().is($headingRow)) $headingRow.after($first.detach());
+		if (!$second.prev().is($first)) $first.after($second.detach());
+		if (!$total.prev().is($second)) $second.after($total.detach());
 	}
 
 	function normalizeUtangLancarTotalRow(table) {
@@ -4947,7 +4969,9 @@ function terbilang($nilai)
 						.then(function (result) {
 							if (!result.success) throw new Error(result.message || 'Gagal mengubah transaksi.');
 							row.nama = input.value.trim();
+							syncTransactionNameToTable(row.kode, row.nama);
 							renderTransactionRows();
+							reconcileConfiguredNeraca();
 						})
 						.catch(function (error) { document.getElementById('neracaTransaksiStatus').textContent = error.message; });
 				});
@@ -4962,12 +4986,56 @@ function terbilang($nilai)
 					.then(function (result) {
 						if (!result.success) throw new Error(result.message || 'Gagal menghapus transaksi.');
 						transactionRows = transactionRows.filter(function (item) { return item.id != row.id; });
+						removeTransactionRowFromTable(row.kode);
 						renderTransactionRows();
+						reconcileConfiguredNeraca();
 					});
 			});
 			tbody.appendChild(tr);
 		});
 		refreshTransactionTotal();
+	}
+
+	function syncTransactionNameToTable(field, nama) {
+		if (!field) return;
+		var form = document.querySelector('form.neraca-kode-akun-form[data-field-neraca="' + field + '"]');
+		var labelTh = null;
+		if (form) {
+			var inputTh = form.closest('th');
+			labelTh = findNeracaLabelForInput(inputTh);
+		} else {
+			labelTh = document.querySelector('#customers th.neraca-col-label[data-field-neraca="' + field + '"], #customers [data-field-neraca="' + field + '"].neraca-col-label');
+		}
+		if (!labelTh) return;
+		var labelText = labelTh.querySelector('.neraca-label-text');
+		if (labelText) labelText.textContent = nama;
+		else labelTh.textContent = nama;
+	}
+
+	function findNeracaLabelForInput(inputTh) {
+		if (!inputTh) return null;
+		var rp = inputTh.previousElementSibling;
+		if (rp) {
+			var label = rp.previousElementSibling;
+			if (label && (label.classList.contains('neraca-col-label') || label.getAttribute('colspan') === '250')) return label;
+		}
+		var row = inputTh.closest('tr');
+		return row ? row.querySelector('th.neraca-col-label') : null;
+	}
+
+	function removeTransactionRowFromTable(field) {
+		if (!field) return;
+		var form = document.querySelector('form.neraca-kode-akun-form[data-field-neraca="' + field + '"]');
+		var row = form ? form.closest('tr') : null;
+		if (row) row.remove();
+		else {
+			var marked = document.querySelector('#customers [data-field-neraca="' + field + '"]');
+			if (marked) {
+				var markedRow = marked.closest('tr');
+				if (markedRow) markedRow.remove();
+			}
+		}
+		pinNeracaGrandTotalsToBottom();
 	}
 
 	function readTransactionNominal(field) {
@@ -5156,6 +5224,7 @@ function terbilang($nilai)
 				if (!result.success) throw new Error(result.message || 'Gagal menyimpan posisi.');
 				renderTransactionRows();
 				applyTransactionOrderToNeraca();
+				reconcileConfiguredNeraca();
 			})
 			.catch(function (error) { document.getElementById('neracaTransaksiStatus').textContent = error.message; });
 	}
@@ -5224,6 +5293,185 @@ function terbilang($nilai)
 		});
 	}
 
+	function syncConfiguredTransactionsToTable(group) {
+		if (!group) return;
+		fetch('<?php echo site_url("Tbl_neraca_data/ajax_neraca_transaksi"); ?>/' + encodeURIComponent(group))
+			.then(function (response) { return response.json(); })
+			.then(function (result) {
+				if (!result.success) return;
+				var table = document.getElementById('customers');
+				var heading = table ? table.querySelector('th.neraca-group-heading[data-neraca-group="' + CSS.escape(group) + '"]') : null;
+				if (!heading) return;
+				var headingRow = heading.closest('tr');
+				var side = heading.dataset.neracaSide || 'aktiva';
+				var start = side === 'pasiva' ? 5 : 0;
+				var templateRow = null;
+				var candidate = headingRow.nextElementSibling;
+				while (candidate) {
+					if (candidate.querySelector('th.neraca-group-heading[data-neraca-group]')) break;
+					if (candidate.querySelector('[data-neraca-group-total="' + group + '"], [data-neraca-total-owner="' + group + '"]')) break;
+					if (candidate.querySelector('form.neraca-kode-akun-form')) {
+						templateRow = candidate;
+						break;
+					}
+					candidate = candidate.nextElementSibling;
+				}
+				if (!templateRow) return;
+
+				(result.rows || []).forEach(function (row) {
+					var existingForm = table.querySelector('form.neraca-kode-akun-form[data-field-neraca="' + row.kode + '"]');
+					if (existingForm) {
+						syncTransactionNameToTable(row.kode, row.nama);
+						return;
+					}
+
+					var clone = templateRow.cloneNode(true);
+					var cells = Array.from(clone.children);
+					var sideCells = cells.slice(start, start + 5);
+					if (sideCells.length < 5) return;
+					var labelTh = sideCells[1];
+					var rpTh = sideCells[2];
+					var inputTh = sideCells[3];
+					var form = inputTh.querySelector('form.neraca-kode-akun-form');
+					if (!form) return;
+
+					labelTh.textContent = row.nama || row.kode;
+					labelTh.setAttribute('data-field-neraca', row.kode);
+					rpTh.textContent = 'Rp.';
+					inputTh.innerHTML =
+						'<div class="neraca-field-block" data-field-neraca="' + row.kode + '">' +
+						'<div class="neraca-row-calc"><div class="neraca-col-nominal"><span class="neraca-calc-display" data-field-neraca="' + row.kode + '">0,00</span></div>' +
+						'<div class="neraca-col-calc-save"><button type="submit" class="btn btn-success btn-xs neraca-3d-button">Gunakan</button></div></div>' +
+						'<form action="<?php echo $action; ?>/' + row.kode + '" method="post" class="neraca-kode-akun-form" data-field-neraca="' + row.kode + '">' +
+						'<div class="neraca-row-input"><div class="neraca-col-input-wrap"><input type="tel" name="input_box" value="0,00" style="text-align:right;"></div></div></form></div>';
+
+					if (side === 'aktiva') {
+						cells.slice(5, 10).forEach(function (cell) { cell.textContent = ''; });
+					} else {
+						cells.slice(0, 5).forEach(function (cell) { cell.textContent = ''; });
+					}
+
+					var insertBefore = headingRow.nextElementSibling;
+					while (insertBefore) {
+						if (insertBefore.querySelector('th.neraca-group-heading[data-neraca-group]')) break;
+						if (insertBefore.querySelector('[data-neraca-group-total="' + group + '"], [data-neraca-total-owner="' + group + '"]')) break;
+						insertBefore = insertBefore.nextElementSibling;
+					}
+					headingRow.parentNode.insertBefore(clone, insertBefore);
+				});
+			});
+	}
+
+	function syncAllConfiguredTransactionsToTable() {
+		jQuery('#customers th.neraca-group-heading[data-neraca-group]').each(function () {
+			syncConfiguredTransactionsToTable(this.dataset.neracaGroup);
+		});
+	}
+
+	function neracaSideCells(row, side) {
+		var start = side === 'pasiva' ? 5 : 0;
+		return Array.from(row.children).slice(start, start + 5);
+	}
+
+	function neracaSideHasContent(row, side) {
+		return neracaSideCells(row, side).some(function (cell) {
+			return (cell.textContent || '').trim() !== '' || cell.querySelector('form, input, button, th.neraca-group-heading');
+		});
+	}
+
+	function blankNeracaSide(row, side) {
+		neracaSideCells(row, side).forEach(function (cell) {
+			cell.textContent = '';
+		});
+	}
+
+	function reconcileConfiguredNeraca() {
+		var table = document.getElementById('customers');
+		if (!table) return;
+		var base = '<?php echo site_url("Tbl_neraca_data/ajax_neraca_kelompok"); ?>';
+		Promise.all(['aktiva', 'pasiva'].map(function (side) {
+			return fetch(base + '/' + encodeURIComponent(side)).then(function (response) { return response.json(); });
+		})).then(function (responses) {
+			var activeGroups = { aktiva: {}, pasiva: {} };
+			responses.forEach(function (result, index) {
+				var side = index === 0 ? 'aktiva' : 'pasiva';
+				if (!result.success) return;
+				(result.rows || []).forEach(function (row) { activeGroups[side][row.kode] = true; });
+			});
+
+			['aktiva', 'pasiva'].forEach(function (side) {
+				var currentCode = null;
+				Array.from(table.querySelectorAll('tr')).forEach(function (row) {
+					var sideHeading = neracaSideCells(row, side).map(function (cell) {
+						return cell.matches && cell.matches('th.neraca-group-heading') ? cell : null;
+					}).find(function (item) { return item; });
+					if (sideHeading) {
+						currentCode = sideHeading.dataset.neracaGroup || null;
+						if (!activeGroups[side][currentCode]) blankNeracaSide(row, side);
+					}
+					if (currentCode && !activeGroups[side][currentCode]) {
+						blankNeracaSide(row, side);
+					}
+				});
+			});
+
+			var sides = ['aktiva', 'pasiva'];
+			var groupRequests = [];
+			sides.forEach(function (side) {
+				Object.keys(activeGroups[side]).forEach(function (group) {
+					groupRequests.push(fetch('<?php echo site_url("Tbl_neraca_data/ajax_neraca_transaksi"); ?>/' + encodeURIComponent(group))
+						.then(function (response) { return response.json(); })
+						.then(function (result) { return { group: group, rows: result.success ? (result.rows || []) : [] }; }));
+				});
+			});
+			return Promise.all(groupRequests).then(function (groupRows) {
+				var activeCodes = {};
+				groupRows.forEach(function (item) {
+					item.rows.forEach(function (row) { activeCodes[row.kode] = item.group; });
+				});
+				jQuery(table).find('form.neraca-kode-akun-form[data-field-neraca]').each(function () {
+					var field = jQuery(this).attr('data-field-neraca') || '';
+					if (activeCodes[field]) return;
+					var row = this.closest('tr');
+					if (!row) return;
+					var children = Array.from(row.children);
+					var inAktiva = children.slice(0, 5).indexOf(this.closest('th')) >= 0;
+					var side = inAktiva ? 'aktiva' : 'pasiva';
+					blankNeracaSide(row, side);
+				});
+
+				Array.from(table.querySelectorAll('tr')).forEach(function (row) {
+					if (!neracaSideHasContent(row, 'aktiva') && !neracaSideHasContent(row, 'pasiva')) row.remove();
+				});
+				pinNeracaGrandTotalsToBottom();
+			});
+		}).catch(function (error) {
+			console.error('Gagal sinkronisasi pengaturan neraca:', error);
+		});
+	}
+
+	function removeDeletedAktivaTetapRows() {
+		fetch('<?php echo site_url("Tbl_neraca_data/ajax_neraca_transaksi"); ?>/aktiva_tetap')
+			.then(function (response) { return response.json(); })
+			.then(function (result) {
+				if (!result.success) return;
+				var activeCodes = (result.rows || []).map(function (row) { return row.kode; });
+				var removed = false;
+				jQuery('#customers form.neraca-kode-akun-form').each(function () {
+					var field = jQuery(this).attr('data-field-neraca') || '';
+					if (field !== 'aktiva_tetap_berwujud' && field !== 'akumulasi_depresiasi_atb') return;
+					if (activeCodes.indexOf(field) < 0) {
+						jQuery(this).closest('tr').remove();
+						removed = true;
+					}
+				});
+				if (removed) {
+					normalizeAktivaTetapHeading(document.getElementById('customers'));
+					pinNeracaGrandTotalsToBottom();
+				}
+			});
+	}
+
 	function loadInitialGroupOrders() {
 		var sides = ['pasiva', 'aktiva'];
 		var chain = Promise.resolve();
@@ -5254,12 +5502,17 @@ function terbilang($nilai)
 
 	jQuery(window).on('load', function () {
 		setTimeout(loadInitialGroupOrders, 50);
+		setTimeout(removeDeletedAktivaTetapRows, 120);
+		setTimeout(syncAllConfiguredTransactionsToTable, 180);
+		setTimeout(reconcileConfiguredNeraca, 650);
 		setTimeout(function () { pinNeracaGrandTotalsToBottom(); }, 300);
 		setTimeout(function () { removeStrayPasivaTotalBelowModalHeading(document.getElementById('customers')); }, 350);
 		setTimeout(function () { normalizeUtangLancarTotalRow(document.getElementById('customers')); }, 375);
+		setTimeout(function () { normalizeAktivaTetapHeading(document.getElementById('customers')); }, 385);
 		setTimeout(function () { normalizeUtangJangkaPanjangRows(document.getElementById('customers')); }, 400);
 		setTimeout(function () { normalizeModalLabaDitahanTotalRows(document.getElementById('customers')); }, 450);
 		setTimeout(function () { normalizeAktivaGroupSequence(document.getElementById('customers')); }, 500);
+		setTimeout(function () { normalizeAktivaTetapHeading(document.getElementById('customers')); }, 550);
 	});
 
 	document.getElementById('neracaTransaksiTambah').addEventListener('click', function () {
@@ -5280,6 +5533,8 @@ function terbilang($nilai)
 				document.getElementById('neracaTransaksiKodeBaru').value = '';
 				document.getElementById('neracaTransaksiNamaBaru').value = '';
 				openTransactionModal(currentTransactionGroup);
+				syncConfiguredTransactionsToTable(currentTransactionGroup);
+				reconcileConfiguredNeraca();
 			})
 			.catch(function (error) { document.getElementById('neracaTransaksiStatus').textContent = error.message; });
 	});

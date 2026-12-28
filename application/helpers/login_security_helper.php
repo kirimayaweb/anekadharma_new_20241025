@@ -103,6 +103,18 @@ function login_access_table_ensure()
                 return false;
             }
         }
+        if (!in_array('accessed_at_local', $column, true)) {
+            if (!$CI->db->query("ALTER TABLE `{$table}` ADD COLUMN `accessed_at_local` VARCHAR(40) NOT NULL DEFAULT '' AFTER `accessed_at`")) {
+                log_message('error', 'Gagal menambahkan kolom accessed_at_local pada ' . $table . '.');
+                return false;
+            }
+        }
+        if (!in_array('created_at', $column, true)) {
+            if (!$CI->db->query("ALTER TABLE `{$table}` ADD COLUMN `created_at` DATETIME NULL DEFAULT NULL")) {
+                log_message('error', 'Gagal menambahkan kolom created_at pada ' . $table . '.');
+                return false;
+            }
+        }
         $ensured = true;
         return true;
     }
