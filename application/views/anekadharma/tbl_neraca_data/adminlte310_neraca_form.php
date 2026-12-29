@@ -103,7 +103,7 @@
 				display: none;
 				margin-top: 3px;
 				color: #dc3545;
-				font-size: 0.216rem;
+				font-size: 0.44rem;
 				font-weight: 700;
 				letter-spacing: .2px;
 				animation: neracaBalanceBlink 1s steps(1, end) infinite;
@@ -1099,6 +1099,16 @@
 			#customers.neraca-form-table tr:has([data-neraca-grand-total]) > th.neraca-col-input input[type="tel"] {
 				width: 100% !important;
 				border: 2px solid #767676 !important;
+			}
+
+			#customers.neraca-form-table tr:has([data-neraca-grand-total]) > th {
+				font-size: 1.1rem !important;
+			}
+
+			#customers.neraca-form-table #neraca-total-aktiva,
+			#customers.neraca-form-table #neraca-total-pasiva {
+				font-size: 1.1rem !important;
+				font-weight: 700 !important;
 			}
 
 			#customers.neraca-form-table {

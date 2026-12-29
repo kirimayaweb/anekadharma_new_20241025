@@ -37,8 +37,8 @@ class Cek_user_login extends CI_Controller
                 'device_too_fast',
                 'dangerous_long_input',
             ))
-            ->order_by('accessed_at', 'ASC')
-            ->order_by('id', 'ASC')
+            ->order_by('accessed_at', 'DESC')
+            ->order_by('id', 'DESC')
             ->get('check_history_akses_login')
             ->result();
 
@@ -53,8 +53,7 @@ class Cek_user_login extends CI_Controller
             }
         }
 
-        $groups = array();
-        $current = null;
+        $login_attempts = array();
         foreach ($rows as $row) {
             $device_key = $this->_device_key($row);
             if ($row->attempt_status === 'login_success') {
@@ -65,53 +64,28 @@ class Cek_user_login extends CI_Controller
                 $outcome = 'failed';
             }
 
-            if ($current === null
-                || $current['device_key'] !== $device_key
-                || $current['outcome'] !== $outcome
-            ) {
-                if ($current !== null) {
-                    $groups[] = $current;
-                }
-
-                $current = array(
-                    'device_key' => $device_key,
-                    'device_token' => (string) $row->device_token,
-                    'device_name' => trim((string) $row->device_name),
-                    'device_type' => (string) $row->device_type,
-                    'browser' => (string) $row->browser,
-                    'browser_version' => (string) $row->browser_version,
-                    'os' => (string) $row->os,
-                    'platform' => (string) $row->platform,
-                    'ip_address' => (string) $row->ip_address,
-                    'outcome' => $outcome,
-                    'count' => 0,
-                    'success_total' => $success_by_device[$device_key],
-                    'reset_status' => (string) $row->reset_status,
-                    'first_at' => (string) $row->accessed_at,
-                    'last_at' => (string) $row->accessed_at,
-                    'usernames' => array(),
-                );
-            }
-
-            $current['count']++;
-            $current['last_at'] = (string) $row->accessed_at;
-            if (login_reset_status_is_reset($row->reset_status)) {
-                $current['reset_status'] = $row->reset_status;
-            }
-            $username = trim((string) $row->username_entered);
-            if ($username !== '' && !in_array($username, $current['usernames'], true)) {
-                $current['usernames'][] = $username;
-            }
-        }
-        if ($current !== null) {
-            $groups[] = $current;
+            $login_attempts[] = array(
+                'device_token' => (string) $row->device_token,
+                'device_name' => trim((string) $row->device_name),
+                'device_type' => (string) $row->device_type,
+                'browser' => (string) $row->browser,
+                'browser_version' => (string) $row->browser_version,
+                'os' => (string) $row->os,
+                'platform' => (string) $row->platform,
+                'ip_address' => (string) $row->ip_address,
+                'outcome' => $outcome,
+                'success_total' => $success_by_device[$device_key],
+                'reset_status' => (string) $row->reset_status,
+                'accessed_at' => (string) $row->accessed_at,
+                'username' => trim((string) $row->username_entered),
+            );
         }
 
         $this->template->load(
             'anekadharma/adminlte310_anekadharma_topnav_aside',
             'anekadharma/cek_user_login/adminlte310_cek_user_login',
             array(
-                'login_groups' => array_reverse($groups),
+                'login_attempts' => $login_attempts,
                 'access_history_rows' => $this->_decorate_access_history_rows(
                     $this->db
                         ->select('accessed_at, accessed_at_local, created_at, request_uri, ip_address, browser, browser_version, os, device_type, device_name, username_entered, access_user, access_user_name, action, attempt_status, suspicious_reason')

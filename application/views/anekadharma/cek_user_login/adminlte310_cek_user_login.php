@@ -482,20 +482,18 @@
 
         <div class="card card-primary">
             <div class="card-header">
-                <h3 class="card-title"><i class="fa fa-history"></i> Riwayat Login Berurutan Per Device</h3>
+                <h3 class="card-title"><i class="fa fa-history"></i> Riwayat Login Per Device</h3>
             </div>
             <div class="card-body cek-login-history-body">
-                <table class="table table-bordered table-striped table-hover cek-login-history-table" id="tbl-cek-user-login" aria-label="Riwayat login berurutan per perangkat">
+                <table class="table table-bordered table-striped table-hover cek-login-history-table" id="tbl-cek-user-login" aria-label="Riwayat setiap percobaan login per perangkat">
                     <thead>
                         <tr>
                             <th>No</th>
-                            <th>Waktu Pertama</th>
-                            <th>Waktu Terakhir</th>
+                            <th>Waktu Login</th>
                             <th>Reset bisa login lagi</th>
                             <th>Nama Device</th>
                             <th>Hasil</th>
-                            <th>Jumlah Berurutan</th>
-                            <th>Pernah Login Berhasil</th>
+                            <th>Login Berhasil per Device</th>
                             <th>Username Dicoba</th>
                             <th>Device / Browser</th>
                             <th>IP Address</th>
@@ -503,25 +501,27 @@
                         </tr>
                     </thead>
                     <tbody>
-                        <?php if (empty($login_groups)) : ?>
+                        <?php if (empty($login_attempts)) : ?>
                             <tr>
-                                <td colspan="12" class="text-center text-muted">Belum ada riwayat login.</td>
+                                <td colspan="10" class="text-center text-muted">Belum ada riwayat login.</td>
                             </tr>
                         <?php else : ?>
-                            <?php $no = 1; foreach ($login_groups as $group) : ?>
+                            <?php $no = 1; foreach ($login_attempts as $attempt) : ?>
                                 <?php
-                                $is_failed = $group['outcome'] === 'failed';
-                                $device_label = $group['device_name'] !== '' ? $group['device_name'] : 'Device tanpa nama';
-                                $device_detail = trim($group['browser'] . ' ' . $group['browser_version'] . ' / ' . $group['os'] . ' / ' . $group['platform']);
-                                $reset_selected = login_reset_status_is_reset($group['reset_status']) ? 'reset' : '';
+                                $is_failed = $attempt['outcome'] === 'failed';
+                                $device_label = $attempt['device_name'] !== '' ? $attempt['device_name'] : 'Device tanpa nama';
+                                $device_detail = trim($attempt['browser'] . ' ' . $attempt['browser_version'] . ' / ' . $attempt['os'] . ' / ' . $attempt['platform']);
+                                $reset_selected = login_reset_status_is_reset($attempt['reset_status']) ? 'reset' : '';
+                                $login_timestamp = strtotime($attempt['accessed_at']);
                                 ?>
                                 <tr>
                                     <td><?php echo $no++; ?></td>
-                                    <td><?php echo $group['first_at'] ? html_escape(date('d-m-Y H:i:s', strtotime($group['first_at']))) : '-'; ?></td>
-                                    <td><?php echo $group['last_at'] ? html_escape(date('d-m-Y H:i:s', strtotime($group['last_at']))) : '-'; ?></td>
+                                    <td data-order="<?php echo $login_timestamp !== false ? (int) $login_timestamp : 0; ?>">
+                                        <?php echo $login_timestamp !== false ? html_escape(date('d-m-Y H:i:s', $login_timestamp)) : '-'; ?>
+                                    </td>
                                     <td class="text-center">
                                         <?php if ($is_failed) : ?>
-                                            <select class="form-control form-control-sm reset-login-device" data-device-token="<?php echo html_escape($group['device_token']); ?>">
+                                            <select class="form-control form-control-sm reset-login-device" data-device-token="<?php echo html_escape($attempt['device_token']); ?>">
                                                 <option value="">Pilih aksi</option>
                                                 <option value="reset" <?php echo $reset_selected === 'reset' ? 'selected' : ''; ?>>Reset bisa login lagi</option>
                                             </select>
@@ -531,7 +531,7 @@
                                     </td>
                                     <td><strong><?php echo html_escape($device_label); ?></strong></td>
                                     <td>
-                                        <?php if ($group['outcome'] === 'pending') : ?>
+                                        <?php if ($attempt['outcome'] === 'pending') : ?>
                                             <span class="badge badge-warning">Menunggu verifikasi</span>
                                         <?php elseif ($is_failed) : ?>
                                             <span class="badge badge-danger">Tidak berhasil</span>
@@ -539,13 +539,12 @@
                                             <span class="badge badge-success">Berhasil</span>
                                         <?php endif; ?>
                                     </td>
-                                    <td><?php echo (int) $group['count']; ?> kali</td>
-                                    <td><?php echo (int) $group['success_total']; ?> kali</td>
-                                    <td><?php echo empty($group['usernames']) ? '-' : html_escape(implode(', ', $group['usernames'])); ?></td>
+                                    <td><?php echo (int) $attempt['success_total']; ?> kali</td>
+                                    <td><?php echo $attempt['username'] !== '' ? html_escape($attempt['username']) : '-'; ?></td>
                                     <td>
-                                        <?php echo html_escape($device_detail !== '' ? $device_detail : $group['device_type']); ?>
+                                        <?php echo html_escape($device_detail !== '' ? $device_detail : $attempt['device_type']); ?>
                                     </td>
-                                    <td><?php echo html_escape($group['ip_address'] ?: '-'); ?></td>
+                                    <td><?php echo html_escape($attempt['ip_address'] ?: '-'); ?></td>
                                     <td>
                                         <?php if ($reset_selected === 'reset') : ?>
                                             <span class="badge badge-warning">Sudah direset</span>
@@ -632,7 +631,7 @@
 
         if ($table.length && !$.fn.DataTable.isDataTable($table[0])) {
             $table.DataTable({
-                order: [[0, 'asc']],
+                order: [[1, 'desc'], [0, 'asc']],
                 pageLength: 25,
                 lengthMenu: [25, 50, 100],
                 autoWidth: false,
@@ -644,15 +643,18 @@
                 },
                 columnDefs: [
                     { className: 'dtr-control', responsivePriority: 1, targets: 0 },
-                    { responsivePriority: 2, targets: [1, 2] },
-                    { responsivePriority: 3, targets: [4, 5] },
-                    { responsivePriority: 4, targets: [3, 8] },
-                    { responsivePriority: 5, targets: 9 },
-                    { responsivePriority: 6, targets: [6, 10] },
-                    { responsivePriority: 8, targets: [7, 11] }
+                    { responsivePriority: 2, targets: 1 },
+                    { responsivePriority: 3, targets: [3, 4] },
+                    { responsivePriority: 4, targets: [2, 6] },
+                    { responsivePriority: 5, targets: 7 },
+                    { responsivePriority: 6, targets: [5, 8] },
+                    { responsivePriority: 8, targets: 9 }
                 ],
                 language: language
             });
+        }
+        if ($table.length) {
+            $table.DataTable().order([[1, 'desc'], [0, 'asc']]).draw();
         }
 
         var $accessTable = $('#tbl-access-history');
