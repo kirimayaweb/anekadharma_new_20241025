@@ -1129,6 +1129,13 @@
 			#customers.neraca-form-table #neraca-total-pasiva {
 				font-size: 1.1rem !important;
 				font-weight: 700 !important;
+				color: #dc3545 !important;
+			}
+
+			#customers.neraca-form-table input[id^="total_"],
+			#customers.neraca-form-table #TOTAL_Utang_Lancar_dan_jangka_panjang,
+			#customers.neraca-form-table input[data-neraca-group-total-value] {
+				color: #356f9f !important;
 			}
 
 			#customers.neraca-form-table {
