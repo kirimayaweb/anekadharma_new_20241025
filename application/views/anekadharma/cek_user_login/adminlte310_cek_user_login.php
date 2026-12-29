@@ -671,7 +671,7 @@
                     }
                 },
                 columnDefs: [
-                    { className: 'dtr-control', responsivePriority: 1, targets: 0 },
+                    { type: 'num', className: 'dtr-control', responsivePriority: 1, targets: 0 },
                     { responsivePriority: 2, targets: 4 },
                     { responsivePriority: 3, targets: 1 },
                     { responsivePriority: 4, targets: 2 },
