@@ -104,9 +104,10 @@
 		var commaIndex = originalValue.indexOf(',');
 		var integerPart = commaIndex >= 0 ? originalValue.slice(0, commaIndex) : originalValue;
 		var decimalPart = commaIndex >= 0 ? originalValue.slice(commaIndex + 1) : '';
+		var negativeSign = integerPart.charAt(0) === '-' ? '-' : '';
 		var integerDigits = integerPart.replace(/\D/g, '');
 		var decimalDigits = decimalPart.replace(/\D/g, '').slice(0, 2);
-		var formattedValue = integerDigits.replace(/\B(?=(\d{3})+(?!\d))/g, '.') +
+		var formattedValue = negativeSign + integerDigits.replace(/\B(?=(\d{3})+(?!\d))/g, '.') +
 			(commaIndex >= 0 ? ',' + decimalDigits : '');
 
 		if (formattedValue === originalValue) {
@@ -137,7 +138,7 @@
 			}
 
 			var integerDigitsBefore = prefix.replace(/\D/g, '').length;
-			var position = 0;
+			var position = prefix.charAt(0) === '-' ? 1 : 0;
 			while (position < formattedValue.length && integerDigitsBefore > 0) {
 				if (/\d/.test(formattedValue.charAt(position))) {
 					integerDigitsBefore--;
