@@ -681,6 +681,9 @@
                 })
             });
         }
+        if ($accessTable.length) {
+            $accessTable.DataTable().order([[0, 'desc']]).draw();
+        }
     }
 
     $(document).on('change', '.reset-login-device', function () {

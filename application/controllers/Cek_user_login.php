@@ -32,6 +32,7 @@ class Cek_user_login extends CI_Controller
                 'login_mfa_pending',
                 'login_mfa_failed',
                 'login_rate_limited',
+                'login_csrf_failed',
                 'device_blocked_24h',
                 'device_too_fast',
                 'dangerous_long_input',
@@ -240,6 +241,12 @@ class Cek_user_login extends CI_Controller
                 $badge = 'info';
             } elseif ($status === 'forgot_failed') {
                 $result = 'Permintaan gagal';
+                $badge = 'danger';
+            } elseif ($status === 'forgot_rate_limited') {
+                $result = 'Batas permintaan terlampaui';
+                $badge = 'danger';
+            } elseif ($status === 'forgot_csrf_failed') {
+                $result = 'Sesi form tidak valid';
                 $badge = 'danger';
             } elseif ($status === 'device_blocked_24h') {
                 $result = 'Perangkat diblokir';

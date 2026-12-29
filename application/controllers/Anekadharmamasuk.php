@@ -60,6 +60,7 @@ class Anekadharmamasuk extends CI_Controller
         }
        
         if (!$this->_guard_post_with_csrf()) {
+            login_access_log('login_attempt', '', '', 'login_csrf_failed', 'Token CSRF login tidak valid atau form kedaluwarsa');
             return;
         }
         
@@ -214,6 +215,7 @@ class Anekadharmamasuk extends CI_Controller
     function sendwhatsappnumber()
     {
         if (!$this->_guard_post_with_csrf('Anekadharmamasuk/forgotpassword')) {
+            login_access_log('forgot_attempt', '', '', 'forgot_csrf_failed', 'Token CSRF lupa password tidak valid atau form kedaluwarsa');
             return;
         }
 
@@ -230,6 +232,7 @@ class Anekadharmamasuk extends CI_Controller
         $whatsappnumber = login_sanitize_whatsapp($whatsapp_identity);
 
         if (!login_rate_limit_check('forgot', $whatsapp_identity)) {
+            login_access_log('forgot_attempt', $whatsapp_identity, '', 'forgot_rate_limited', 'Permintaan lupa password melewati batas rate limit');
             $this->session->set_flashdata('status_login', login_rate_limit_lockout_message('forgot', $whatsapp_identity));
             redirect('Anekadharmamasuk/forgotpassword');
             return;

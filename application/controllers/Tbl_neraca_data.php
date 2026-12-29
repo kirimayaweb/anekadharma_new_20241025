@@ -1538,13 +1538,39 @@ class Tbl_neraca_data extends CI_Controller
 		}
 
 		$this->_ensure_neraca_kelompok_table();
+		$this->db->where('sisi', $sisi);
+		if ((int) $this->input->get('include_inactive') !== 1) {
+			$this->db->where('aktif', 1);
+		}
 		$rows = $this->db
-			->where('sisi', $sisi)
-			->where('aktif', 1)
 			->order_by('posisi', 'ASC')
 			->get('sys_neraca_kelompok_transaksi')
 			->result_array();
 		echo json_encode(array('success' => true, 'rows' => $rows));
+	}
+
+	public function ajax_neraca_kelompok_status_update()
+	{
+		header('Content-Type: application/json; charset=utf-8');
+		$id = (int) $this->input->post('id');
+		$aktif = $this->input->post('aktif');
+		if ($id <= 0 || !in_array((string) $aktif, array('0', '1'), true)) {
+			echo json_encode(array('success' => false, 'message' => 'Status kelompok tidak valid.'));
+			return;
+		}
+
+		$this->_ensure_neraca_kelompok_table();
+		$group = $this->db->where('id', $id)->get('sys_neraca_kelompok_transaksi')->row();
+		if (!$group) {
+			echo json_encode(array('success' => false, 'message' => 'Kelompok transaksi tidak ditemukan.'));
+			return;
+		}
+		$updated = $this->db->where('id', $id)->update('sys_neraca_kelompok_transaksi', array('aktif' => (int) $aktif));
+		if (!$updated) {
+			echo json_encode(array('success' => false, 'message' => 'Status kelompok gagal disimpan.'));
+			return;
+		}
+		echo json_encode(array('success' => true));
 	}
 
 	public function ajax_neraca_kelompok_update()
@@ -1632,8 +1658,36 @@ class Tbl_neraca_data extends CI_Controller
 			return;
 		}
 		$this->_ensure_neraca_transaksi_table();
-		$rows = $this->db->where('kelompok_kode', $kelompok)->where('aktif', 1)->order_by('posisi', 'ASC')->get('sys_neraca_transaksi')->result_array();
+		$this->db->where('kelompok_kode', $kelompok);
+		if ((int) $this->input->get('include_inactive') !== 1) {
+			$this->db->where('aktif', 1);
+		}
+		$rows = $this->db->order_by('posisi', 'ASC')->get('sys_neraca_transaksi')->result_array();
 		echo json_encode(array('success' => true, 'rows' => $rows));
+	}
+
+	public function ajax_neraca_transaksi_status_update()
+	{
+		header('Content-Type: application/json; charset=utf-8');
+		$id = (int) $this->input->post('id');
+		$aktif = $this->input->post('aktif');
+		if ($id <= 0 || !in_array((string) $aktif, array('0', '1'), true)) {
+			echo json_encode(array('success' => false, 'message' => 'Status transaksi tidak valid.'));
+			return;
+		}
+
+		$this->_ensure_neraca_transaksi_table();
+		$transaction = $this->db->where('id', $id)->get('sys_neraca_transaksi')->row();
+		if (!$transaction) {
+			echo json_encode(array('success' => false, 'message' => 'Transaksi tidak ditemukan.'));
+			return;
+		}
+		$updated = $this->db->where('id', $id)->update('sys_neraca_transaksi', array('aktif' => (int) $aktif));
+		if (!$updated) {
+			echo json_encode(array('success' => false, 'message' => 'Status transaksi gagal disimpan.'));
+			return;
+		}
+		echo json_encode(array('success' => true));
 	}
 
 	public function ajax_neraca_transaksi_update()
@@ -1664,6 +1718,53 @@ class Tbl_neraca_data extends CI_Controller
 		$this->_ensure_neraca_transaksi_table();
 		$this->db->where('id', $id)->update('sys_neraca_transaksi', array('nama' => $nama));
 		echo json_encode(array('success' => true));
+	}
+
+	public function ajax_neraca_transaksi_manual_update()
+	{
+		header('Content-Type: application/json; charset=utf-8');
+		$transaction_id = (int) $this->input->post('transaction_id');
+		$record_id = (int) $this->input->post('record_id');
+		$nominal = trim((string) $this->input->post('nominal'));
+		if ($transaction_id <= 0 || $record_id <= 0) {
+			echo json_encode(array('success' => false, 'message' => 'Transaksi atau data periode tidak valid.'));
+			return;
+		}
+
+		$this->_ensure_neraca_transaksi_table();
+		$transaction = $this->db->where('id', $transaction_id)->get('sys_neraca_transaksi')->row();
+		if (!$transaction || !$this->db->field_exists($transaction->kode, 'tbl_neraca_data')) {
+			echo json_encode(array('success' => false, 'message' => 'Field nominal transaksi tidak tersedia.'));
+			return;
+		}
+		$record = $this->db->where('id', $record_id)->get('tbl_neraca_data')->row();
+		if (!$record) {
+			echo json_encode(array('success' => false, 'message' => 'Data neraca periode ini belum tersimpan.'));
+			return;
+		}
+
+		$normalized_nominal = str_replace('.', '', str_replace(' ', '', $nominal));
+		$normalized_nominal = str_replace(',', '.', $normalized_nominal);
+		if ($normalized_nominal === '') {
+			$normalized_nominal = '0';
+		}
+		if (!preg_match('/^-?\d+(?:\.\d+)?$/', $normalized_nominal)) {
+			echo json_encode(array('success' => false, 'message' => 'Nominal transaksi tidak valid.'));
+			return;
+		}
+
+		$updated = $this->db->where('id', $record_id)->update('tbl_neraca_data', array($transaction->kode => $normalized_nominal));
+		if (!$updated) {
+			echo json_encode(array('success' => false, 'message' => 'Nominal transaksi gagal disimpan.'));
+			return;
+		}
+
+		echo json_encode(array(
+			'success' => true,
+			'field' => $transaction->kode,
+			'nominal' => (float) $normalized_nominal,
+			'nominal_formatted' => number_format((float) $normalized_nominal, 2, ',', '.'),
+		));
 	}
 
 	public function ajax_neraca_transaksi_add()

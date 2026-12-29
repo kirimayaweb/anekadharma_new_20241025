@@ -204,8 +204,11 @@ function tbl_neraca_data_compute_cetak_excel_rows($data)
 
 function tbl_neraca_data_compute_configured_cetak_rows($data, $groups, $transactions_by_group)
 {
-	if (!is_array($groups) || !count($groups)) {
-		return tbl_neraca_data_compute_cetak_excel_rows($data);
+	if (!is_array($groups)) {
+		$groups = array();
+	}
+	if (!is_array($transactions_by_group)) {
+		$transactions_by_group = array();
 	}
 
 	$groups_by_side = array('aktiva' => array(), 'pasiva' => array());
@@ -289,13 +292,13 @@ function tbl_neraca_data_compute_configured_cetak_rows($data, $groups, $transact
 	};
 	$group_total_caption = function ($group) use ($group_total_captions) {
 		$code = is_array($group) ? $group['kode'] : $group->kode;
-		if (!array_key_exists($code, $group_total_captions)) {
-			return '';
-		}
 		$caption = is_array($group)
 			? (isset($group['total_caption']) ? trim($group['total_caption']) : '')
 			: (isset($group->total_caption) ? trim($group->total_caption) : '');
-		return $caption !== '' ? $caption : $group_total_captions[$code];
+		if ($caption !== '') {
+			return $caption;
+		}
+		return isset($group_total_captions[$code]) ? $group_total_captions[$code] : '';
 	};
 	$group_total_value = function ($group) use ($group_code, $group_totals, $debt_total) {
 		$code = $group_code($group);
@@ -359,7 +362,8 @@ function tbl_neraca_data_compute_configured_cetak_rows($data, $groups, $transact
 	}
 
 	$aktiva_total = 0.0;
-	foreach (array('aktiva_lancar', 'aktiva_tetap', 'aktiva_tetap_tidak_berwujud', 'aktiva_lain_lain') as $code) {
+	foreach ($groups_by_side['aktiva'] as $group) {
+		$code = is_array($group) ? $group['kode'] : $group->kode;
 		$aktiva_total += isset($group_totals[$code]) ? $group_totals[$code] : 0.0;
 	}
 	$modal_total = isset($group_totals['modal_dan_laba_ditahan']) ? $group_totals['modal_dan_laba_ditahan'] : 0.0;
