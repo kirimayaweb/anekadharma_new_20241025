@@ -421,9 +421,11 @@
 
 			$form.empty();
 			if (!$simpanBtn.length) {
-				$simpanBtn = $('<button type="submit" class="btn btn-success btn-xs">Gunakan</button>');
+				$simpanBtn = $('<button type="submit" class="btn btn-primary btn-xs">Gunakan</button>');
 			}
-			$simpanBtn.text('Gunakan').removeAttr('style').addClass('neraca-3d-button');
+			$simpanBtn.text('Gunakan').removeAttr('style')
+				.removeClass('btn-success btn-secondary')
+				.addClass('btn-primary neraca-3d-button neraca-use-button');
 
 			$form.append(buildNeracaRowInput($input));
 			var $rowCalc = buildNeracaRowCalc($calcSpan);

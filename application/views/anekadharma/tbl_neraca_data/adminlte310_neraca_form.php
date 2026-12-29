@@ -701,6 +701,21 @@
 					0 5px 9px rgba(0,0,0,.20);
 			}
 
+			.neraca-form-fullpage .neraca-use-button,
+			#customers .neraca-use-button {
+				background-color: #174a72 !important;
+				background-image: linear-gradient(180deg, #28638f 0%, #174a72 58%, #123955 100%) !important;
+				border-color: #123955 !important;
+				color: #fff !important;
+			}
+
+			.neraca-form-fullpage .neraca-use-button:hover,
+			#customers .neraca-use-button:hover {
+				background-color: #205a85 !important;
+				background-image: linear-gradient(180deg, #3477a7 0%, #205a85 58%, #174566 100%) !important;
+				color: #fff !important;
+			}
+
 			@media (max-width: 767.98px) {
 				#modalNeracaKelompok {
 					padding-left: 0 !important;
@@ -5693,7 +5708,7 @@ function terbilang($nilai)
 					inputTh.innerHTML =
 						'<div class="neraca-field-block" data-field-neraca="' + row.kode + '">' +
 						'<div class="neraca-row-calc"><div class="neraca-col-nominal"><span class="neraca-calc-display" data-field-neraca="' + row.kode + '">0,00</span></div>' +
-						'<div class="neraca-col-calc-save"><button type="submit" class="btn btn-success btn-xs neraca-3d-button">Gunakan</button></div></div>' +
+						'<div class="neraca-col-calc-save"><button type="submit" class="btn btn-primary btn-xs neraca-3d-button neraca-use-button">Gunakan</button></div></div>' +
 						'<form action="<?php echo $action; ?>/' + row.kode + '" method="post" class="neraca-kode-akun-form" data-field-neraca="' + row.kode + '">' +
 						'<div class="neraca-row-input"><div class="neraca-col-input-wrap"><input type="tel" name="input_box" value="0,00" style="text-align:right;"></div></div></form></div>';
 
