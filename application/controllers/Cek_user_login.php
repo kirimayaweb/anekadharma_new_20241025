@@ -90,7 +90,15 @@ class Cek_user_login extends CI_Controller
                     $this->db
                         ->select('accessed_at, accessed_at_local, created_at, request_uri, ip_address, browser, browser_version, os, device_type, device_name, username_entered, access_user, access_user_name, action, attempt_status, suspicious_reason')
                         ->where_in('action', array('page_access', 'login_attempt', 'forgot_attempt'))
-                        ->order_by("CASE WHEN accessed_at IS NULL OR accessed_at = '0000-00-00 00:00:00' THEN created_at ELSE accessed_at END", 'DESC', FALSE)
+                        ->order_by(
+                            "CASE
+                                WHEN accessed_at IS NOT NULL AND accessed_at <> '' AND accessed_at <> '0000-00-00 00:00:00' THEN accessed_at
+                                WHEN accessed_at_local IS NOT NULL AND accessed_at_local <> '' THEN STR_TO_DATE(REPLACE(LEFT(accessed_at_local, 19), 'T', ' '), '%Y-%m-%d %H:%i:%s')
+                                ELSE created_at
+                            END",
+                            'DESC',
+                            FALSE
+                        )
                         ->order_by('id', 'DESC')
                         ->limit(1000)
                         ->get('check_history_akses_login')
