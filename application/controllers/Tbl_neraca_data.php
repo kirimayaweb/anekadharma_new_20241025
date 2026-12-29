@@ -1767,6 +1767,63 @@ class Tbl_neraca_data extends CI_Controller
 		));
 	}
 
+	public function ajax_neraca_nominal_update_before_print()
+	{
+		header('Content-Type: application/json; charset=utf-8');
+		$record_id = (int) $this->input->post('record_id');
+		$fields = $this->input->post('fields');
+		if ($record_id <= 0 || !is_array($fields)) {
+			echo json_encode(array('success' => false, 'message' => 'Data neraca untuk dicetak tidak valid.'));
+			return;
+		}
+
+		$this->_ensure_neraca_transaksi_table();
+		$record = $this->db->where('id', $record_id)->get('tbl_neraca_data')->row();
+		if (!$record) {
+			echo json_encode(array('success' => false, 'message' => 'Data neraca periode ini tidak ditemukan.'));
+			return;
+		}
+
+		$known_transactions = $this->db->select('kode')->get('sys_neraca_transaksi')->result();
+		$allowed_fields = array();
+		foreach ($known_transactions as $transaction) {
+			$allowed_fields[$transaction->kode] = true;
+		}
+
+		$updates = array();
+		foreach ($fields as $field => $nominal) {
+			$field = (string) $field;
+			if (!isset($allowed_fields[$field]) || !$this->db->field_exists($field, 'tbl_neraca_data')) {
+				echo json_encode(array('success' => false, 'message' => 'Field nominal transaksi tidak tersedia: ' . $field));
+				return;
+			}
+
+			$normalized_nominal = str_replace('.', '', str_replace(' ', '', trim((string) $nominal)));
+			$normalized_nominal = str_replace(',', '.', $normalized_nominal);
+			if ($normalized_nominal === '') {
+				$normalized_nominal = '0';
+			}
+			if (!preg_match('/^-?\d+(?:\.\d+)?$/', $normalized_nominal)) {
+				echo json_encode(array('success' => false, 'message' => 'Nominal transaksi tidak valid: ' . $field));
+				return;
+			}
+			$updates[$field] = $normalized_nominal;
+		}
+
+		if (count($updates) > 0) {
+			$this->db->trans_begin();
+			$updated = $this->db->where('id', $record_id)->update('tbl_neraca_data', $updates);
+			if (!$updated || !$this->db->trans_status()) {
+				$this->db->trans_rollback();
+				echo json_encode(array('success' => false, 'message' => 'Nominal neraca gagal disimpan sebelum dicetak.'));
+				return;
+			}
+			$this->db->trans_commit();
+		}
+
+		echo json_encode(array('success' => true));
+	}
+
 	public function ajax_neraca_transaksi_add()
 	{
 		header('Content-Type: application/json; charset=utf-8');

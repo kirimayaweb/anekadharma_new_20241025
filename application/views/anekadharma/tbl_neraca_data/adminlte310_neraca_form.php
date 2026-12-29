@@ -3578,7 +3578,7 @@ echo number_format(isset($data_tbl_neraca_data->aset_lain_lain) ? $data_tbl_nera
 						$this->load->helper('dashboard_laporan_publish');
 						if (!empty($bulan_transaksi) && (int) $bulan_transaksi > 0 && dashboard_laporan_is_published($this, 'neraca', $tahun_neraca, $bulan_transaksi)) {
 					?>
-						<a href="<?php echo site_url('tbl_neraca_data/neraca_cetak/' . $tahun_neraca . '/' . $bulan_transaksi)
+						<a id="neraca-cetak-pdf" href="<?php echo site_url('tbl_neraca_data/neraca_cetak/' . $tahun_neraca . '/' . $bulan_transaksi)
 									?>" class="btn btn-success" target="_blank">Cetak Neraca (PDF)</a>
 					<?php
 						}
@@ -6286,6 +6286,54 @@ function terbilang($nilai)
 			jQuery(document).on('input change', '#total_aktiva_lancar, #total_aktiva_tetap, #total_aktiva_tetap_tidak_berwujud, #total_aktiva_lain_lain, #total_utang_lancar, #TOTAL_Utang_Lancar_dan_jangka_panjang, #total_modal_dan_laba_ditahan', recalculateStandaloneGrandTotals);
 			jQuery(window).on('load', checkNeracaBalance);
 	});
+
+	var cetakNeracaButton = document.getElementById('neraca-cetak-pdf');
+	if (cetakNeracaButton) {
+		cetakNeracaButton.addEventListener('click', function (event) {
+			event.preventDefault();
+			if (cetakNeracaButton.dataset.saving === 'true') return;
+
+			var printWindow = window.open('', '_blank');
+			if (!printWindow) {
+				window.alert('Izinkan pop-up untuk membuka halaman cetak neraca.');
+				return;
+			}
+			printWindow.document.write('<!doctype html><title>Menyimpan neraca</title><p>Menyimpan perubahan neraca sebelum dicetak...</p>');
+			printWindow.document.close();
+
+			var fields = {};
+			document.querySelectorAll('#customers form.neraca-kode-akun-form[data-field-neraca]').forEach(function (form) {
+				var input = form.querySelector('input[name="input_box"]');
+				var field = form.dataset.fieldNeraca || '';
+				if (field && input) fields[field] = input.value;
+			});
+			var formData = new FormData();
+			formData.append('record_id', String(neracaFormRecordId));
+			Object.keys(fields).forEach(function (field) {
+				formData.append('fields[' + field + ']', fields[field]);
+			});
+
+			cetakNeracaButton.dataset.saving = 'true';
+			cetakNeracaButton.classList.add('disabled');
+			fetch('<?php echo site_url("Tbl_neraca_data/ajax_neraca_nominal_update_before_print"); ?>', {
+				method: 'POST',
+				body: formData
+			})
+				.then(function (response) { return response.json(); })
+				.then(function (result) {
+					if (!result.success) throw new Error(result.message || 'Gagal menyimpan nominal neraca.');
+					printWindow.location.href = cetakNeracaButton.href;
+				})
+				.catch(function (error) {
+					printWindow.close();
+					window.alert(error.message);
+				})
+				.finally(function () {
+					delete cetakNeracaButton.dataset.saving;
+					cetakNeracaButton.classList.remove('disabled');
+				});
+		});
+	}
 
 	setupTransactionTriggers();
 }());
