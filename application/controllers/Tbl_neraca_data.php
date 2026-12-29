@@ -1231,6 +1231,9 @@ class Tbl_neraca_data extends CI_Controller
 			dashboard_laporan_require_published_or_deny($this, 'neraca', $Get_tahun, $Get_bulan);
 		}
 
+		$this->_ensure_neraca_kelompok_table();
+		$this->_ensure_neraca_transaksi_table();
+
 		if ($Get_bulan) {
 			$sql = "SELECT * FROM `tbl_neraca_data` WHERE `tahun_transaksi`='$Get_tahun' And `bulan_transaksi`='$Get_bulan' ";
 			$data_detail = $this->db->query($sql)->row();
@@ -1244,9 +1247,8 @@ class Tbl_neraca_data extends CI_Controller
 			show_error('Data neraca tidak ditemukan.', 404);
 			return;
 		}
+		$this->_populate_neraca_transaction_nominals($data_detail);
 
-		$this->_ensure_neraca_kelompok_table();
-		$this->_ensure_neraca_transaksi_table();
 		$neraca_kelompok_transaksi = $this->db
 			->where('aktif', 1)
 			->order_by('sisi', 'ASC')
@@ -1472,10 +1474,12 @@ class Tbl_neraca_data extends CI_Controller
 		}
 	}
 
-	private function _ensure_neraca_transaksi_table()
+	private function _ensure_neraca_transaksi_table($json_response = false)
 	{
 		if (!$this->db->table_exists('sys_neraca_transaksi')) {
-			$this->db->query("
+			$db_debug = $this->db->db_debug;
+			$this->db->db_debug = false;
+			$created = $this->db->query("
 				CREATE TABLE sys_neraca_transaksi (
 					id INT UNSIGNED NOT NULL AUTO_INCREMENT,
 					sisi VARCHAR(10) NOT NULL,
@@ -1488,6 +1492,14 @@ class Tbl_neraca_data extends CI_Controller
 					UNIQUE KEY uniq_neraca_transaksi (kelompok_kode, kode)
 				) ENGINE=InnoDB DEFAULT CHARSET=utf8
 			");
+			$this->db->db_debug = $db_debug;
+			if ($created === false && !$this->db->table_exists('sys_neraca_transaksi')) {
+				$this->_neraca_transaction_setup_failure('Tabel konfigurasi transaksi neraca tidak dapat disiapkan.', $json_response);
+				return false;
+			}
+		}
+		if (!$this->_ensure_neraca_transaction_nominal_table($json_response)) {
+			return false;
 		}
 
 		$defaults = array(
@@ -1517,6 +1529,127 @@ class Tbl_neraca_data extends CI_Controller
 				}
 			}
 		}
+
+		if ($this->db->table_exists('tbl_neraca_data')) {
+			$transactions = $this->db->get('sys_neraca_transaksi')->result();
+			foreach ($transactions as $transaction) {
+				$field = trim((string) $transaction->kode);
+				if (!$this->_is_valid_neraca_transaction_field($field)) {
+					$field = 'neraca_transaksi_' . (int) $transaction->id;
+					$conflict = $this->db
+						->where('kode', $field)
+						->where('id !=', (int) $transaction->id)
+						->count_all_results('sys_neraca_transaksi');
+					if ($conflict > 0 || !$this->_ensure_neraca_transaction_value_field($field)) {
+						$this->_neraca_transaction_setup_failure('Kode field untuk transaksi neraca tidak dapat disiapkan.', $json_response);
+						return false;
+					}
+					if (!$this->db->where('id', (int) $transaction->id)->update('sys_neraca_transaksi', array('kode' => $field))) {
+						$this->_neraca_transaction_setup_failure('Kode transaksi neraca gagal diperbarui.', $json_response);
+						return false;
+					}
+				}
+			}
+		}
+		return true;
+	}
+
+	private function _ensure_neraca_transaction_nominal_table($json_response = false)
+	{
+		if ($this->db->table_exists('sys_neraca_transaksi_nominal')) {
+			return true;
+		}
+
+		$db_debug = $this->db->db_debug;
+		$this->db->db_debug = false;
+		$created = $this->db->query("
+			CREATE TABLE sys_neraca_transaksi_nominal (
+				record_id INT UNSIGNED NOT NULL,
+				transaction_id INT UNSIGNED NOT NULL,
+				nominal DECIMAL(20,2) NOT NULL DEFAULT 0,
+				PRIMARY KEY (record_id, transaction_id),
+				KEY idx_neraca_transaksi_nominal_transaction (transaction_id)
+			) ENGINE=InnoDB DEFAULT CHARSET=utf8
+		");
+		$this->db->db_debug = $db_debug;
+		if ($created === false && !$this->db->table_exists('sys_neraca_transaksi_nominal')) {
+			$this->_neraca_transaction_setup_failure('Tabel nominal transaksi neraca tidak dapat disiapkan.', $json_response);
+			return false;
+		}
+		return true;
+	}
+
+	private function _neraca_transaction_setup_failure($message, $json_response)
+	{
+		if ($json_response) {
+			$this->output->set_status_header(500);
+			echo json_encode(array('success' => false, 'message' => $message));
+			return;
+		}
+		show_error($message, 500);
+	}
+
+	private function _save_neraca_transaction_nominal($record_id, $transaction, $nominal)
+	{
+		if ($this->db->field_exists($transaction->kode, 'tbl_neraca_data')) {
+			return $this->db
+				->where('id', (int) $record_id)
+				->update('tbl_neraca_data', array($transaction->kode => $nominal));
+		}
+
+		$db_debug = $this->db->db_debug;
+		$this->db->db_debug = false;
+		$saved = $this->db->query(
+			'INSERT INTO sys_neraca_transaksi_nominal (record_id, transaction_id, nominal) VALUES (?, ?, ?) '
+				. 'ON DUPLICATE KEY UPDATE nominal = VALUES(nominal)',
+			array((int) $record_id, (int) $transaction->id, $nominal)
+		);
+		$this->db->db_debug = $db_debug;
+		return $saved !== false;
+	}
+
+	private function _populate_neraca_transaction_nominals($record)
+	{
+		if (!$record || !isset($record->id) || !$this->db->table_exists('sys_neraca_transaksi_nominal')) {
+			return;
+		}
+		$nominals = $this->db
+			->select('transaksi.kode, nominal.nominal')
+			->from('sys_neraca_transaksi_nominal AS nominal')
+			->join('sys_neraca_transaksi AS transaksi', 'transaksi.id = nominal.transaction_id')
+			->where('nominal.record_id', (int) $record->id)
+			->get()
+			->result();
+		foreach ($nominals as $value) {
+			if (!isset($record->{$value->kode})) {
+				$record->{$value->kode} = (float) $value->nominal;
+			}
+		}
+	}
+
+	private function _is_valid_neraca_transaction_field($field)
+	{
+		return preg_match('/^[A-Za-z][A-Za-z0-9_]{0,63}$/', $field) === 1
+			&& !in_array(strtolower($field), array('id', 'uuid_data_neraca', 'tahun_transaksi', 'bulan_transaksi'), true);
+	}
+
+	private function _ensure_neraca_transaction_value_field($field)
+	{
+		if (!$this->_is_valid_neraca_transaction_field($field) || !$this->db->table_exists('tbl_neraca_data')) {
+			return false;
+		}
+		if ($this->db->field_exists($field, 'tbl_neraca_data')) {
+			return true;
+		}
+
+		$table = $this->db->protect_identifiers('tbl_neraca_data');
+		$db_debug = $this->db->db_debug;
+		$this->db->db_debug = false;
+		$result = $this->db->query(
+			'ALTER TABLE ' . $table . ' ADD `' . $field . '` DECIMAL(20,2) NOT NULL DEFAULT 0'
+		);
+		$this->db->db_debug = $db_debug;
+		return $result !== false && $this->db->field_exists($field, 'tbl_neraca_data');
 	}
 
 	public function ajax_neraca_kelompok_caption_update()
@@ -1662,12 +1795,36 @@ class Tbl_neraca_data extends CI_Controller
 			echo json_encode(array('success' => false, 'message' => 'Kelompok tidak valid.'));
 			return;
 		}
-		$this->_ensure_neraca_transaksi_table();
+		if (!$this->_ensure_neraca_transaksi_table(true)) {
+			return;
+		}
 		$this->db->where('kelompok_kode', $kelompok);
 		if ((int) $this->input->get('include_inactive') !== 1) {
 			$this->db->where('aktif', 1);
 		}
 		$rows = $this->db->order_by('posisi', 'ASC')->get('sys_neraca_transaksi')->result_array();
+		$record_id = (int) $this->input->get('record_id');
+		$record = $record_id > 0
+			? $this->db->where('id', $record_id)->get('tbl_neraca_data')->row()
+			: null;
+		$stored_nominals = array();
+		if ($record && $this->db->table_exists('sys_neraca_transaksi_nominal')) {
+			$values = $this->db
+				->where('record_id', $record_id)
+				->get('sys_neraca_transaksi_nominal')
+				->result();
+			foreach ($values as $value) {
+				$stored_nominals[(int) $value->transaction_id] = (float) $value->nominal;
+			}
+		}
+		foreach ($rows as &$transaction) {
+			$field = $transaction['kode'];
+			$value = $record && isset($record->$field)
+				? (float) $record->$field
+				: (isset($stored_nominals[(int) $transaction['id']]) ? $stored_nominals[(int) $transaction['id']] : 0);
+			$transaction['nominal'] = number_format($value, 2, ',', '.');
+		}
+		unset($transaction);
 		echo json_encode(array('success' => true, 'rows' => $rows));
 	}
 
@@ -1681,7 +1838,9 @@ class Tbl_neraca_data extends CI_Controller
 			return;
 		}
 
-		$this->_ensure_neraca_transaksi_table();
+		if (!$this->_ensure_neraca_transaksi_table(true)) {
+			return;
+		}
 		$transaction = $this->db->where('id', $id)->get('sys_neraca_transaksi')->row();
 		if (!$transaction) {
 			echo json_encode(array('success' => false, 'message' => 'Transaksi tidak ditemukan.'));
@@ -1704,7 +1863,9 @@ class Tbl_neraca_data extends CI_Controller
 			echo json_encode(array('success' => false, 'message' => 'Data posisi tidak valid.'));
 			return;
 		}
-		$this->_ensure_neraca_transaksi_table();
+		if (!$this->_ensure_neraca_transaksi_table(true)) {
+			return;
+		}
 		foreach ($order as $posisi => $kode) {
 			$this->db->where('kelompok_kode', $kelompok)->where('kode', (string) $kode)->update('sys_neraca_transaksi', array('posisi' => (int) $posisi + 1));
 		}
@@ -1720,8 +1881,27 @@ class Tbl_neraca_data extends CI_Controller
 			echo json_encode(array('success' => false, 'message' => 'Data transaksi tidak valid.'));
 			return;
 		}
-		$this->_ensure_neraca_transaksi_table();
-		$this->db->where('id', $id)->update('sys_neraca_transaksi', array('nama' => $nama));
+		if (!$this->_ensure_neraca_transaksi_table(true)) {
+			return;
+		}
+		$transaction = $this->db->where('id', $id)->get('sys_neraca_transaksi')->row();
+		if (!$transaction) {
+			echo json_encode(array('success' => false, 'message' => 'Transaksi tidak ditemukan.'));
+			return;
+		}
+		$duplicate = $this->db
+			->where('kelompok_kode', $transaction->kelompok_kode)
+			->where('nama', $nama)
+			->where('id !=', $id)
+			->count_all_results('sys_neraca_transaksi');
+		if ($duplicate > 0) {
+			echo json_encode(array('success' => false, 'message' => 'Nama transaksi sudah digunakan dalam kelompok ini.'));
+			return;
+		}
+		if (!$this->db->where('id', $id)->update('sys_neraca_transaksi', array('nama' => $nama))) {
+			echo json_encode(array('success' => false, 'message' => 'Nama transaksi gagal disimpan.'));
+			return;
+		}
 		echo json_encode(array('success' => true));
 	}
 
@@ -1743,10 +1923,12 @@ class Tbl_neraca_data extends CI_Controller
 			return;
 		}
 
-		$this->_ensure_neraca_transaksi_table();
+		if (!$this->_ensure_neraca_transaksi_table(true)) {
+			return;
+		}
 		$transaction = $this->db->where('id', $transaction_id)->get('sys_neraca_transaksi')->row();
-		if (!$transaction || !$this->db->field_exists($transaction->kode, 'tbl_neraca_data')) {
-			echo json_encode(array('success' => false, 'message' => 'Field nominal transaksi tidak tersedia.'));
+		if (!$transaction) {
+			echo json_encode(array('success' => false, 'message' => 'Transaksi tidak ditemukan.'));
 			return;
 		}
 		$record = $this->db->where('id', $record_id)->get('tbl_neraca_data')->row();
@@ -1765,7 +1947,7 @@ class Tbl_neraca_data extends CI_Controller
 			return;
 		}
 
-		$updated = $this->db->where('id', $record_id)->update('tbl_neraca_data', array($transaction->kode => $normalized_nominal));
+		$updated = $this->_save_neraca_transaction_nominal($record_id, $transaction, $normalized_nominal);
 		if (!$updated) {
 			echo json_encode(array('success' => false, 'message' => 'Nominal transaksi gagal disimpan.'));
 			return;
@@ -1792,28 +1974,50 @@ class Tbl_neraca_data extends CI_Controller
 		$record_id = (int) $this->input->post('record_id');
 		$fields = $this->input->post('fields');
 		if ($record_id <= 0 || !is_array($fields)) {
-			echo json_encode(array('success' => false, 'message' => 'Data neraca untuk dicetak tidak valid.'));
+			echo json_encode(array('success' => false, 'message' => 'Data nominal neraca tidak valid.'));
 			return;
 		}
 
-		$this->_ensure_neraca_transaksi_table();
+		$legacy_field_map = array();
+		if ($this->db->table_exists('sys_neraca_transaksi')) {
+			foreach ($fields as $field => $nominal) {
+				$field = (string) $field;
+				if ($this->_is_valid_neraca_transaction_field($field)) {
+					continue;
+				}
+				$legacy_transaction = $this->db->where('kode', $field)->get('sys_neraca_transaksi')->row();
+				if ($legacy_transaction) {
+					$legacy_field_map[$field] = 'neraca_transaksi_' . (int) $legacy_transaction->id;
+				}
+			}
+		}
+
+		if (!$this->_ensure_neraca_transaksi_table(true)) {
+			return;
+		}
 		$record = $this->db->where('id', $record_id)->get('tbl_neraca_data')->row();
 		if (!$record) {
 			echo json_encode(array('success' => false, 'message' => 'Data neraca periode ini tidak ditemukan.'));
 			return;
 		}
 
-		$known_transactions = $this->db->select('kode')->get('sys_neraca_transaksi')->result();
+		$known_transactions = $this->db->select('id, kode')->get('sys_neraca_transaksi')->result();
 		$allowed_fields = array();
+		$transactions_by_id = array();
 		foreach ($known_transactions as $transaction) {
-			$allowed_fields[$transaction->kode] = true;
+			$allowed_fields[$transaction->kode] = (int) $transaction->id;
+			$transactions_by_id[(int) $transaction->id] = $transaction;
 		}
 
 		$updates = array();
+		$nominal_updates = array();
 		foreach ($fields as $field => $nominal) {
 			$field = (string) $field;
-			if (!isset($allowed_fields[$field]) || !$this->db->field_exists($field, 'tbl_neraca_data')) {
-				echo json_encode(array('success' => false, 'message' => 'Field nominal transaksi tidak tersedia: ' . $field));
+			if (isset($legacy_field_map[$field])) {
+				$field = $legacy_field_map[$field];
+			}
+			if (!isset($allowed_fields[$field])) {
+				echo json_encode(array('success' => false, 'message' => 'Transaksi tidak tersedia: ' . $field));
 				return;
 			}
 
@@ -1826,15 +2030,29 @@ class Tbl_neraca_data extends CI_Controller
 				echo json_encode(array('success' => false, 'message' => 'Nominal transaksi tidak valid: ' . $field));
 				return;
 			}
-			$updates[$field] = $normalized_nominal;
+			if ($this->db->field_exists($field, 'tbl_neraca_data')) {
+				$updates[$field] = $normalized_nominal;
+			} else {
+				$nominal_updates[$allowed_fields[$field]] = $normalized_nominal;
+			}
 		}
 
-		if (count($updates) > 0) {
+		if (count($updates) > 0 || count($nominal_updates) > 0) {
 			$this->db->trans_begin();
-			$updated = $this->db->where('id', $record_id)->update('tbl_neraca_data', $updates);
+			$updated = count($updates) === 0
+				|| $this->db->where('id', $record_id)->update('tbl_neraca_data', $updates);
+			foreach ($nominal_updates as $transaction_id => $normalized_nominal) {
+				$transaction = isset($transactions_by_id[(int) $transaction_id])
+					? $transactions_by_id[(int) $transaction_id]
+					: null;
+				if (!$transaction || !$this->_save_neraca_transaction_nominal($record_id, $transaction, $normalized_nominal)) {
+					$updated = false;
+					break;
+				}
+			}
 			if (!$updated || !$this->db->trans_status()) {
 				$this->db->trans_rollback();
-				echo json_encode(array('success' => false, 'message' => 'Nominal neraca gagal disimpan sebelum dicetak.'));
+				echo json_encode(array('success' => false, 'message' => 'Nominal neraca gagal disimpan.'));
 				return;
 			}
 			$this->db->trans_commit();
@@ -1843,20 +2061,48 @@ class Tbl_neraca_data extends CI_Controller
 		echo json_encode(array('success' => true));
 	}
 
+	public function ajax_neraca_nominal_update_before_print()
+	{
+		return $this->ajax_neraca_nominal_update();
+	}
+
 	public function ajax_neraca_transaksi_add()
 	{
 		header('Content-Type: application/json; charset=utf-8');
 		$kelompok = strtolower(trim((string) $this->input->post('kelompok')));
-		$kode = trim((string) $this->input->post('kode'));
 		$nama = trim((string) $this->input->post('nama'));
-		if ($kelompok === '' || $kode === '' || $nama === '') {
-			echo json_encode(array('success' => false, 'message' => 'Kelompok, kode, atau nama transaksi tidak valid.'));
+		if ($kelompok === '' || $nama === '') {
+			echo json_encode(array('success' => false, 'message' => 'Kelompok dan nama transaksi wajib diisi.'));
 			return;
 		}
-		$this->_ensure_neraca_transaksi_table();
+		if (!$this->_ensure_neraca_transaksi_table(true)) {
+			return;
+		}
 		$group = $this->db->where('kode', $kelompok)->get('sys_neraca_kelompok_transaksi')->row();
 		if (!$group) {
 			echo json_encode(array('success' => false, 'message' => 'Kelompok transaksi tidak ditemukan.'));
+			return;
+		}
+		$duplicate = $this->db
+			->where('kelompok_kode', $kelompok)
+			->where('nama', $nama)
+			->count_all_results('sys_neraca_transaksi');
+		if ($duplicate > 0) {
+			echo json_encode(array('success' => false, 'message' => 'Nama transaksi sudah digunakan dalam kelompok ini.'));
+			return;
+		}
+
+		$kode = '';
+		for ($attempt = 0; $attempt < 5; $attempt++) {
+			$candidate = 'neraca_transaksi_' . str_replace('.', '', uniqid('', true));
+			$code_exists = $this->db->where('kode', $candidate)->count_all_results('sys_neraca_transaksi');
+			if ($code_exists === 0 && !$this->db->field_exists($candidate, 'tbl_neraca_data')) {
+				$kode = $candidate;
+				break;
+			}
+		}
+		if ($kode === '') {
+			echo json_encode(array('success' => false, 'message' => 'Kode transaksi gagal dibuat.'));
 			return;
 		}
 		$row = $this->db->select_max('posisi')->where('kelompok_kode', $kelompok)->get('sys_neraca_transaksi')->row();
@@ -1868,6 +2114,10 @@ class Tbl_neraca_data extends CI_Controller
 			'posisi' => (int) (($row ? $row->posisi : 0) + 1),
 			'aktif' => 1,
 		));
+		if (!$this->db->affected_rows()) {
+			echo json_encode(array('success' => false, 'message' => 'Transaksi gagal disimpan.'));
+			return;
+		}
 		echo json_encode(array('success' => true));
 	}
 
@@ -1962,7 +2212,9 @@ class Tbl_neraca_data extends CI_Controller
 			echo json_encode(array('success' => false, 'message' => 'Transaksi tidak valid.'));
 			return;
 		}
-		$this->_ensure_neraca_transaksi_table();
+		if (!$this->_ensure_neraca_transaksi_table(true)) {
+			return;
+		}
 		$this->db->where('id', $id)->update('sys_neraca_transaksi', array('aktif' => 0));
 		echo json_encode(array('success' => true));
 	}

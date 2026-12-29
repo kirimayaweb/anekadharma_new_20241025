@@ -426,7 +426,7 @@
 
 			#modalNeracaTransaksi .neraca-transaksi-toolbar {
 				display: grid;
-				grid-template-columns: 1fr 1fr auto;
+				grid-template-columns: 1fr auto;
 				gap: 8px;
 				margin-bottom: 14px;
 			}
@@ -537,6 +537,11 @@
 			#modalNeracaTransaksi .neraca-transaksi-actions .btn,
 			#modalNeracaTransaksi .neraca-order-btn {
 				margin: 1px;
+			}
+
+			#modalNeracaTransaksi .neraca-transaksi-name,
+			#modalNeracaTransaksi .neraca-transaksi-manual {
+				cursor: text;
 			}
 
 			#modalNeracaTransaksi #neracaTransaksiTotalTable {
@@ -4220,7 +4225,6 @@ function terbilang($nilai)
 			</div>
 			<div class="modal-body">
 				<div class="neraca-transaksi-toolbar">
-					<input type="text" class="form-control" id="neracaTransaksiKodeBaru" maxlength="64" placeholder="Kode field Neraca">
 					<input type="text" class="form-control" id="neracaTransaksiNamaBaru" maxlength="100" placeholder="Nama transaksi baru">
 					<button type="button" class="btn btn-success neraca-3d-button" id="neracaTransaksiTambah">Tambah Transaksi</button>
 				</div>
@@ -4402,7 +4406,23 @@ function terbilang($nilai)
 	function postAction(url, data) {
 		var formData = new FormData();
 		Object.keys(data).forEach(function (key) { formData.append(key, data[key]); });
-		return fetch(url, { method: 'POST', body: formData }).then(function (response) { return response.json(); });
+		return fetch(url, { method: 'POST', body: formData }).then(parseNeracaJsonResponse);
+	}
+
+	function parseNeracaJsonResponse(response) {
+		return response.text().then(function (body) {
+			var result;
+			try {
+				result = JSON.parse(body.replace(/^\uFEFF/, ''));
+			} catch (error) {
+				var detail = body.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+				throw new Error('Respons server bukan JSON (HTTP ' + response.status + '). ' + detail.slice(0, 180));
+			}
+			if (!response.ok && result.success !== false) {
+				throw new Error(result.message || 'Permintaan gagal (HTTP ' + response.status + ').');
+			}
+			return result;
+		});
 	}
 
 	function updateGroupStatus(row, aktif) {
@@ -4936,8 +4956,9 @@ function terbilang($nilai)
 		document.getElementById('modalNeracaTransaksiLabel').textContent = 'Pengaturan Transaksi - ' +
 			(document.querySelector('#customers th[data-neraca-group="' + group + '"] strong')?.textContent || group);
 		document.getElementById('neracaTransaksiStatus').textContent = 'Memuat...';
-		fetch('<?php echo site_url("Tbl_neraca_data/ajax_neraca_transaksi"); ?>/' + encodeURIComponent(group) + '?include_inactive=1')
-			.then(function (response) { return response.json(); })
+		fetch('<?php echo site_url("Tbl_neraca_data/ajax_neraca_transaksi"); ?>/' + encodeURIComponent(group) +
+			'?include_inactive=1&record_id=' + encodeURIComponent(neracaFormRecordId))
+			.then(parseNeracaJsonResponse)
 			.then(function (result) {
 				if (!result.success) throw new Error(result.message || 'Gagal memuat transaksi.');
 				transactionRows = result.rows || [];
@@ -4952,7 +4973,7 @@ function terbilang($nilai)
 		var heading = document.querySelector('#customers th[data-neraca-group="' + currentTransactionGroup + '"]');
 		var side = heading && heading.dataset.neracaSide ? heading.dataset.neracaSide : 'aktiva';
 		fetch('<?php echo site_url("Tbl_neraca_data/ajax_neraca_kelompok"); ?>/' + encodeURIComponent(side))
-			.then(function (response) { return response.json(); })
+			.then(parseNeracaJsonResponse)
 			.then(function (result) {
 				if (!result.success) return;
 				var group = (result.rows || []).find(function (row) { return row.kode === currentTransactionGroup; });
@@ -5050,122 +5071,163 @@ function terbilang($nilai)
 				updateTransactionStatus(row, activeToggle.checked ? 1 : 0);
 			});
 			var nominal = readTransactionNominal(row.kode);
+			if (row.nominal !== undefined && row.nominal !== null) nominal.manual = row.nominal;
 			tr.querySelector('.neraca-transaksi-app').textContent = nominal.app;
 			tr.querySelector('.neraca-transaksi-manual').textContent = nominal.manual;
 			tr.querySelector('.neraca-detail-button').addEventListener('click', function () { openTransactionDetail(row.kode); });
 			tr.querySelector('.transaksi-up')?.addEventListener('click', function () { moveTransaction(index, index - 1); });
 			tr.querySelector('.transaksi-down')?.addEventListener('click', function () { moveTransaction(index, index + 1); });
-			tr.querySelector('.transaksi-edit').addEventListener('click', function () {
-				var actions = tr.querySelector('.neraca-transaksi-actions');
-				var nameCell = tr.querySelector('.neraca-transaksi-name');
-				var manualCell = tr.querySelector('.neraca-transaksi-manual');
-				if (tr.classList.contains('neraca-transaction-editing')) {
-					renderTransactionRows();
-					return;
+			var nameCell = tr.querySelector('.neraca-transaksi-name');
+			var manualCell = tr.querySelector('.neraca-transaksi-manual');
+			var editButton = tr.querySelector('.transaksi-edit');
+
+			function setInlineEditing(editing) {
+				tr.classList.toggle('neraca-transaction-editing', editing);
+				editButton.textContent = editing ? 'Selesai' : 'Ubah';
+				editButton.classList.toggle('btn-danger', editing);
+				editButton.classList.toggle('btn-warning', !editing);
+			}
+
+			function beginInlineEdit(field) {
+				if (tr.classList.contains('neraca-transaction-editing')) return;
+				if (field === 'manual' && Number(row.aktif) !== 1) return;
+
+				var cell = field === 'name' ? nameCell : manualCell;
+				var savedValue = field === 'name' ? row.nama : nominal.manual;
+				var input = document.createElement('input');
+				var saving = false;
+				input.type = 'text';
+				input.className = 'form-control form-control-sm ' +
+					(field === 'name' ? 'neraca-transaction-name-input' : 'neraca-transaction-manual-input');
+				if (field === 'name') {
+					input.maxLength = 100;
+				} else {
+					input.inputMode = 'decimal';
+				}
+				input.value = savedValue;
+				cell.textContent = '';
+				cell.appendChild(input);
+				setInlineEditing(true);
+
+				if (field === 'manual') {
+					input.addEventListener('input', function () {
+						formatModalNominalInput(input);
+					});
 				}
 
-				tr.classList.add('neraca-transaction-editing');
-				actions.querySelector('.transaksi-edit').textContent = 'Selesai';
-				nameCell.innerHTML = '<input type="text" class="form-control form-control-sm neraca-transaction-name-input" maxlength="100">';
-				var nameInput = nameCell.querySelector('input');
-				nameInput.value = row.nama;
-				manualCell.innerHTML = '<input type="text" class="form-control form-control-sm neraca-transaction-manual-input" inputmode="decimal">';
-				var manualInput = manualCell.querySelector('input');
-				var savedManual = nominal.manual;
-				manualInput.value = savedManual;
-				if (Number(row.aktif) !== 1) {
-					manualInput.disabled = true;
-					manualInput.title = 'Aktifkan transaksi untuk mengubah nominal manual.';
-				}
-				manualInput.addEventListener('input', function () {
-					formatModalNominalInput(manualInput);
+				input.addEventListener('keydown', function (event) {
+					if (event.key === 'Enter') {
+						event.preventDefault();
+						input.blur();
+					}
 				});
-
-				function bindAutoSave(input, save) {
-					input.addEventListener('keydown', function (event) {
-						if (event.key === 'Enter') {
-							event.preventDefault();
-							input.blur();
+				input.addEventListener('blur', function () {
+					if (saving) return;
+					var value;
+					var saveRequest;
+					if (field === 'name') {
+						value = input.value.trim();
+						if (!value) {
+							document.getElementById('neracaTransaksiStatus').textContent = 'Nama transaksi tidak boleh kosong.';
+							cell.textContent = row.nama;
+							setInlineEditing(false);
+							return;
 						}
-					});
-					input.addEventListener('blur', save);
-				}
-
-				bindAutoSave(nameInput, function () {
-					var nama = nameInput.value.trim();
-					if (!nama) {
-						nameInput.value = row.nama;
-						document.getElementById('neracaTransaksiStatus').textContent = 'Nama transaksi tidak boleh kosong.';
-						return;
-					}
-					if (nama === row.nama) return;
-					postAction('<?php echo site_url("Tbl_neraca_data/ajax_neraca_transaksi_edit"); ?>', {
-						id: row.id,
-						nama: nama
-					}).then(function (result) {
-						if (!result.success) throw new Error(result.message || 'Gagal mengubah transaksi.');
-						row.nama = nama;
-						syncTransactionNameToTable(row.kode, row.nama);
-						document.getElementById('neracaTransaksiStatus').textContent = 'Nama transaksi berhasil disimpan.';
-					}).catch(function (error) {
-						nameInput.value = row.nama;
-						document.getElementById('neracaTransaksiStatus').textContent = error.message;
-					});
-				});
-
-				bindAutoSave(manualInput, function () {
-					if (manualInput.disabled) return;
-					var rawNominal = manualInput.value.trim().replace(/\s/g, '');
-					if (rawNominal === '') rawNominal = '0';
-					if (!/^-?[\d.]+(?:,\d{0,2})?$/.test(rawNominal)) {
-						manualInput.value = savedManual;
-						document.getElementById('neracaTransaksiStatus').textContent = 'Nominal manual tidak valid.';
-						return;
-					}
-					var normalizedNominal = rawNominal.replace(/\./g, '').replace(',', '.');
-					if (!/^-?\d+(?:\.\d{0,2})?$/.test(normalizedNominal)) {
-						manualInput.value = savedManual;
-						document.getElementById('neracaTransaksiStatus').textContent = 'Nominal manual tidak valid.';
-						return;
-					}
-					var formattedNominal = formatModalNominal(parseFloat(normalizedNominal));
-					manualInput.value = formattedNominal;
-					if (formattedNominal === savedManual) return;
-					if (!neracaFormRecordId) {
-						manualInput.value = savedManual;
-						document.getElementById('neracaTransaksiStatus').textContent = 'Simpan data neraca terlebih dahulu sebelum mengubah nominal manual.';
-						return;
-					}
-					var formData = new FormData();
-					formData.append('transaction_id', row.id);
-					formData.append('record_id', neracaFormRecordId);
-					formData.append('nominal', formattedNominal);
-					fetch('<?php echo site_url("Tbl_neraca_data/ajax_neraca_transaksi_manual_update"); ?>', {
-						method: 'POST',
-						body: formData
-					}).then(function (response) { return response.json(); })
-						.then(function (result) {
+						if (value === row.nama) {
+							cell.textContent = row.nama;
+							setInlineEditing(false);
+							return;
+						}
+						saveRequest = postAction('<?php echo site_url("Tbl_neraca_data/ajax_neraca_transaksi_edit"); ?>', {
+							id: row.id,
+							nama: value
+						}).then(function (result) {
+							if (!result.success) throw new Error(result.message || 'Gagal mengubah transaksi.');
+							row.nama = value;
+							cell.textContent = value;
+							syncTransactionNameToTable(row.kode, value);
+						});
+					} else {
+						var rawNominal = input.value.trim().replace(/\s/g, '') || '0';
+						if (!/^-?[\d.]+(?:,\d{0,2})?$/.test(rawNominal)) {
+							document.getElementById('neracaTransaksiStatus').textContent = 'Nominal manual tidak valid.';
+							cell.textContent = savedValue;
+							setInlineEditing(false);
+							return;
+						}
+						var normalizedNominal = rawNominal.replace(/\./g, '').replace(',', '.');
+						if (!/^-?\d+(?:\.\d{0,2})?$/.test(normalizedNominal)) {
+							document.getElementById('neracaTransaksiStatus').textContent = 'Nominal manual tidak valid.';
+							cell.textContent = savedValue;
+							setInlineEditing(false);
+							return;
+						}
+						value = formatModalNominal(parseFloat(normalizedNominal));
+						if (value === savedValue) {
+							cell.textContent = savedValue;
+							setInlineEditing(false);
+							return;
+						}
+						if (!neracaFormRecordId) {
+							document.getElementById('neracaTransaksiStatus').textContent = 'Simpan data neraca terlebih dahulu sebelum mengubah nominal manual.';
+							cell.textContent = savedValue;
+							setInlineEditing(false);
+							return;
+						}
+						var formData = new FormData();
+						formData.append('transaction_id', row.id);
+						formData.append('record_id', neracaFormRecordId);
+						formData.append('nominal', value);
+						saveRequest = fetch('<?php echo site_url("Tbl_neraca_data/ajax_neraca_transaksi_manual_update"); ?>', {
+							method: 'POST',
+							body: formData
+						}).then(parseNeracaJsonResponse).then(function (result) {
 							if (!result.success) throw new Error(result.message || 'Gagal menyimpan nominal manual.');
-							savedManual = result.nominal_formatted;
-							manualInput.value = savedManual;
-							manualCell.dataset.manualValue = savedManual;
+							value = result.nominal_formatted;
+							cell.textContent = value;
+							cell.dataset.manualValue = value;
 							var fieldForm = Array.from(document.querySelectorAll('#customers form.neraca-kode-akun-form[data-field-neraca]'))
 								.find(function (form) { return form.dataset.fieldNeraca === row.kode; });
 							var fieldInput = fieldForm ? fieldForm.querySelector('input[name="input_box"]') : null;
 							if (fieldInput) {
-								fieldInput.value = savedManual;
+								fieldInput.value = value;
+								fieldInput.defaultValue = value;
 								fieldInput.dispatchEvent(new Event('input', { bubbles: true }));
 							}
-							row.manual = savedManual;
+							row.manual = value;
 							refreshTransactionTotal();
 							recalculateNeracaTotals();
-							document.getElementById('neracaTransaksiStatus').textContent = 'Nominal manual berhasil disimpan.';
-						}).catch(function (error) {
-							manualInput.value = savedManual;
-							document.getElementById('neracaTransaksiStatus').textContent = error.message;
 						});
+					}
+
+					saving = true;
+					saveRequest.then(function () {
+						document.getElementById('neracaTransaksiStatus').textContent =
+							field === 'name' ? 'Nama transaksi berhasil disimpan.' : 'Nominal manual berhasil disimpan.';
+					}).catch(function (error) {
+						document.getElementById('neracaTransaksiStatus').textContent = error.message;
+						cell.textContent = savedValue;
+					}).then(function () {
+						setInlineEditing(false);
+					});
 				});
-				nameInput.focus();
+				input.focus();
+				input.select();
+			}
+
+			nameCell.title = 'Klik untuk mengubah nama transaksi';
+			nameCell.addEventListener('click', function () { beginInlineEdit('name'); });
+			manualCell.title = Number(row.aktif) === 1
+				? 'Klik untuk mengubah nominal manual'
+				: 'Aktifkan transaksi untuk mengubah nominal manual.';
+			manualCell.addEventListener('click', function () { beginInlineEdit('manual'); });
+			editButton.addEventListener('click', function () {
+				if (tr.classList.contains('neraca-transaction-editing')) {
+					var input = tr.querySelector('.neraca-transaction-name-input, .neraca-transaction-manual-input');
+					if (input) input.blur();
+					return;
+				}
+				beginInlineEdit('name');
 			});
 			tr.querySelector('.transaksi-delete').addEventListener('click', function () {
 				if (!window.confirm('Hapus transaksi "' + row.nama + '" dari neraca? Transaksi akan dinonaktifkan dan tetap tersimpan.')) return;
@@ -5484,7 +5546,7 @@ function terbilang($nilai)
 		formData.append('kelompok', currentTransactionGroup);
 		transactionRows.forEach(function (row) { formData.append('order[]', row.kode); });
 		fetch('<?php echo site_url("Tbl_neraca_data/ajax_neraca_transaksi_update"); ?>', { method: 'POST', body: formData })
-			.then(function (response) { return response.json(); })
+			.then(parseNeracaJsonResponse)
 			.then(function (result) {
 				if (!result.success) throw new Error(result.message || 'Gagal menyimpan posisi.');
 				renderTransactionRows();
@@ -5554,7 +5616,7 @@ function terbilang($nilai)
 			if (!group) return;
 			var side = this.dataset.neracaSide || 'aktiva';
 			fetch('<?php echo site_url("Tbl_neraca_data/ajax_neraca_transaksi"); ?>/' + encodeURIComponent(group))
-				.then(function (response) { return response.json(); })
+				.then(parseNeracaJsonResponse)
 				.then(function (result) {
 					if (!result.success || !result.rows || !result.rows.length) return;
 					neracaGroupTransactionOrder[group] = result.rows.map(function (row) { return row.kode; });
@@ -5651,9 +5713,9 @@ function terbilang($nilai)
 	}
 
 	function syncConfiguredTransactionsToTable(group) {
-		if (!group) return;
-		fetch('<?php echo site_url("Tbl_neraca_data/ajax_neraca_transaksi"); ?>/' + encodeURIComponent(group))
-			.then(function (response) { return response.json(); })
+		if (!group) return Promise.resolve();
+		return fetch('<?php echo site_url("Tbl_neraca_data/ajax_neraca_transaksi"); ?>/' + encodeURIComponent(group) + '?record_id=' + encodeURIComponent(neracaFormRecordId))
+			.then(parseNeracaJsonResponse)
 			.then(function (result) {
 				if (!result.success) return;
 				neracaGroupTransactionOrder[group] = (result.rows || []).map(function (row) { return row.kode; });
@@ -5711,6 +5773,11 @@ function terbilang($nilai)
 						'<div class="neraca-col-calc-save"><button type="submit" class="btn btn-primary btn-xs neraca-3d-button neraca-use-button">Gunakan</button></div></div>' +
 						'<form action="<?php echo $action; ?>/' + row.kode + '" method="post" class="neraca-kode-akun-form" data-field-neraca="' + row.kode + '">' +
 						'<div class="neraca-row-input"><div class="neraca-col-input-wrap"><input type="tel" name="input_box" value="0,00" style="text-align:right;"></div></div></form></div>';
+					var transactionInput = inputTh.querySelector('form.neraca-kode-akun-form input[name="input_box"]');
+					if (transactionInput) {
+						transactionInput.value = row.nominal || '0,00';
+						transactionInput.defaultValue = transactionInput.value;
+					}
 
 					var otherSide = side === 'aktiva' ? 'pasiva' : 'aktiva';
 					neracaCellsForSide(clone, otherSide).forEach(function (cell) { cell.textContent = ''; });
@@ -6128,28 +6195,74 @@ function terbilang($nilai)
 		setTimeout(function () { normalizeAktivaTetapHeading(document.getElementById('customers')); }, 550);
 	});
 
-	document.getElementById('neracaTransaksiTambah').addEventListener('click', function () {
-		var kode = document.getElementById('neracaTransaksiKodeBaru').value.trim();
-		var nama = document.getElementById('neracaTransaksiNamaBaru').value.trim();
-		if (!kode || !nama) {
-			document.getElementById('neracaTransaksiStatus').textContent = 'Kode field dan nama transaksi wajib diisi.';
-			return;
+	var neracaTransaksiNamaBaru = document.getElementById('neracaTransaksiNamaBaru');
+	var neracaTransaksiTambah = document.getElementById('neracaTransaksiTambah');
+	var neracaTransaksiTambahSedangDiproses = false;
+
+	function tambahNeracaTransaksiBaru() {
+		var nama = neracaTransaksiNamaBaru.value.trim();
+		if (!nama) {
+			return Promise.resolve();
 		}
+		if (neracaTransaksiTambahSedangDiproses) return Promise.resolve();
+		neracaTransaksiTambahSedangDiproses = true;
+		neracaTransaksiTambah.disabled = true;
+		document.getElementById('neracaTransaksiStatus').textContent = 'Menyimpan transaksi...';
 		var formData = new FormData();
 		formData.append('kelompok', currentTransactionGroup);
-		formData.append('kode', kode);
 		formData.append('nama', nama);
-		fetch('<?php echo site_url("Tbl_neraca_data/ajax_neraca_transaksi_add"); ?>', { method: 'POST', body: formData })
-			.then(function (response) { return response.json(); })
+		return fetch('<?php echo site_url("Tbl_neraca_data/ajax_neraca_transaksi_add"); ?>', { method: 'POST', body: formData })
+			.then(parseNeracaJsonResponse)
 			.then(function (result) {
 				if (!result.success) throw new Error(result.message || 'Gagal menambah transaksi.');
-				document.getElementById('neracaTransaksiKodeBaru').value = '';
-				document.getElementById('neracaTransaksiNamaBaru').value = '';
-				openTransactionModal(currentTransactionGroup);
-				syncConfiguredTransactionsToTable(currentTransactionGroup);
-				reconcileConfiguredNeraca();
+				neracaTransaksiNamaBaru.value = '';
+				var group = currentTransactionGroup;
+				return syncConfiguredTransactionsToTable(group).catch(function (error) {
+					document.getElementById('neracaTransaksiStatus').textContent = error.message;
+				}).then(function () {
+					reconcileConfiguredNeraca();
+					openTransactionModal(group);
+					if (typeof Swal !== 'undefined') {
+						Swal.fire({
+							icon: 'success',
+							title: 'Transaksi berhasil ditambahkan',
+							text: nama,
+							timer: 1000,
+							timerProgressBar: true,
+							confirmButtonText: 'OK',
+							didOpen: function () {
+								var container = document.querySelector('.swal2-container');
+								if (container) container.style.zIndex = '2000';
+							}
+						});
+					}
+				});
 			})
-			.catch(function (error) { document.getElementById('neracaTransaksiStatus').textContent = error.message; });
+			.catch(function (error) {
+				document.getElementById('neracaTransaksiStatus').textContent = error.message;
+			})
+			.then(function () {
+				neracaTransaksiTambahSedangDiproses = false;
+				neracaTransaksiTambah.disabled = false;
+			});
+	}
+
+	neracaTransaksiTambah.addEventListener('click', function () {
+		if (!neracaTransaksiNamaBaru.value.trim()) {
+			document.getElementById('neracaTransaksiStatus').textContent = 'Nama transaksi wajib diisi.';
+			neracaTransaksiNamaBaru.focus();
+			return;
+		}
+		tambahNeracaTransaksiBaru();
+	});
+	neracaTransaksiNamaBaru.addEventListener('keydown', function (event) {
+		if (event.key === 'Enter') {
+			event.preventDefault();
+			tambahNeracaTransaksiBaru();
+		}
+	});
+	neracaTransaksiNamaBaru.addEventListener('blur', function () {
+		tambahNeracaTransaksiBaru();
 	});
 
 	function parseNeracaNominal(value) {
@@ -6366,7 +6479,7 @@ function terbilang($nilai)
 			body: formData,
 			keepalive: true
 		})
-			.then(function (response) { return response.json(); })
+			.then(parseNeracaJsonResponse)
 			.then(function (result) {
 				if (!result.success) throw new Error(result.message || 'Gagal menyimpan nominal transaksi.');
 				saveSucceeded = true;
