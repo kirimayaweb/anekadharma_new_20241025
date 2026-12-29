@@ -761,6 +761,11 @@ class Tbl_neraca_data extends CI_Controller
 
 	public function update_neraca_data($Get_id_RECORD = null, $data_name = null)
 	{
+		$this->load->helper('dashboard');
+		if (!dashboard_user_can_update_laporan_bulanan($this)) {
+			show_error('Akses ditolak.', 403);
+			return;
+		}
 
 		// $data_name = str_replace('.', '', $this->input->post('input_box', TRUE));
 		// print_r($data_name);
@@ -1723,6 +1728,13 @@ class Tbl_neraca_data extends CI_Controller
 	public function ajax_neraca_transaksi_manual_update()
 	{
 		header('Content-Type: application/json; charset=utf-8');
+		$this->load->helper('dashboard');
+		if (!dashboard_user_can_update_laporan_bulanan($this)) {
+			$this->output->set_status_header(403);
+			echo json_encode(array('success' => false, 'message' => 'Akses ditolak.'));
+			return;
+		}
+
 		$transaction_id = (int) $this->input->post('transaction_id');
 		$record_id = (int) $this->input->post('record_id');
 		$nominal = trim((string) $this->input->post('nominal'));
@@ -1767,9 +1779,16 @@ class Tbl_neraca_data extends CI_Controller
 		));
 	}
 
-	public function ajax_neraca_nominal_update_before_print()
+	public function ajax_neraca_nominal_update()
 	{
 		header('Content-Type: application/json; charset=utf-8');
+		$this->load->helper('dashboard');
+		if (!dashboard_user_can_update_laporan_bulanan($this)) {
+			$this->output->set_status_header(403);
+			echo json_encode(array('success' => false, 'message' => 'Akses ditolak.'));
+			return;
+		}
+
 		$record_id = (int) $this->input->post('record_id');
 		$fields = $this->input->post('fields');
 		if ($record_id <= 0 || !is_array($fields)) {

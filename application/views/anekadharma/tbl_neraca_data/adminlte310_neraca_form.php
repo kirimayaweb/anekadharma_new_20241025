@@ -4893,6 +4893,7 @@ function terbilang($nilai)
 	var currentTransactionGroup = '';
 	var transactionRows = [];
 	var neracaFormRecordId = <?php echo isset($data_tbl_neraca_data->id) ? (int) $data_tbl_neraca_data->id : 0; ?>;
+	var neracaCanUpdate = <?php echo !empty($neraca_can_publish) ? 'true' : 'false'; ?>;
 	var pasivaFields = ['utang_usaha', 'utang_pajak', 'utang_lain_lain', 'utang_afiliasi', 'utang_bank', 'modal_dasar_dan_penyertaan', 'cadangan_umum', 'laba_bumd_pad', 'laba_rugi_tahun_lalu', 'laba_rugi_tahun_berjalan'];
 	var neracaGroupOrderBySide = { aktiva: [], pasiva: [] };
 	var neracaGroupTransactionOrder = {};
@@ -6287,8 +6288,149 @@ function terbilang($nilai)
 			jQuery(window).on('load', checkNeracaBalance);
 	});
 
+	var neracaNominalSaveStates = Object.create(null);
+
+	function getNeracaNominalSaveState(input) {
+		var field = input.closest('form.neraca-kode-akun-form').dataset.fieldNeraca || '';
+		if (!neracaNominalSaveStates[field]) {
+			neracaNominalSaveStates[field] = {
+				savedValue: input.defaultValue !== undefined ? input.defaultValue.trim() : input.value.trim(),
+				timer: null,
+				promise: null
+			};
+		}
+		return neracaNominalSaveStates[field];
+	}
+
+	function setNeracaNominalSaveStatus(message, isError) {
+		var status = document.getElementById('neracaNominalSaveStatus');
+		if (!status) {
+			status = document.createElement('div');
+			status.id = 'neracaNominalSaveStatus';
+			status.setAttribute('role', 'status');
+			status.setAttribute('aria-live', 'polite');
+			status.className = 'small text-muted';
+			var table = document.getElementById('customers');
+			if (table && table.parentNode) table.parentNode.insertBefore(status, table);
+		}
+		status.textContent = message;
+		status.className = isError ? 'small text-danger' : 'small text-muted';
+		if (isError) status.setAttribute('role', 'alert');
+	}
+
+	function saveNeracaNominalInput(input) {
+		var form = input.closest('form.neraca-kode-akun-form[data-field-neraca]');
+		if (!form || !neracaCanUpdate) return Promise.resolve();
+
+		var field = form.dataset.fieldNeraca || '';
+		var state = getNeracaNominalSaveState(input);
+		if (state.timer) {
+			window.clearTimeout(state.timer);
+			state.timer = null;
+		}
+
+		var value = input.value.trim();
+		if (state.promise) {
+			return state.promise.then(function () { return saveNeracaNominalInput(input); });
+		}
+		if (value === state.savedValue) return Promise.resolve();
+		if (!neracaFormRecordId) {
+			var missingRecordError = new Error('Simpan data neraca terlebih dahulu sebelum mengubah nominal.');
+			setNeracaNominalSaveStatus(missingRecordError.message, true);
+			return Promise.reject(missingRecordError);
+		}
+
+		var formData = new FormData();
+		formData.append('record_id', String(neracaFormRecordId));
+		formData.append('fields[' + field + ']', value);
+		setNeracaNominalSaveStatus('Menyimpan perubahan nominal...', false);
+
+		var saveSucceeded = false;
+		var request = fetch('<?php echo site_url("Tbl_neraca_data/ajax_neraca_nominal_update"); ?>', {
+			method: 'POST',
+			body: formData,
+			keepalive: true
+		})
+			.then(function (response) { return response.json(); })
+			.then(function (result) {
+				if (!result.success) throw new Error(result.message || 'Gagal menyimpan nominal transaksi.');
+				saveSucceeded = true;
+				state.savedValue = value;
+				input.dataset.neracaSavedValue = value;
+				setNeracaNominalSaveStatus('Perubahan nominal tersimpan.', false);
+			})
+			.catch(function (error) {
+				setNeracaNominalSaveStatus(error.message, true);
+				throw error;
+			});
+		state.promise = request;
+		return request.then(function () {
+			state.promise = null;
+			if (saveSucceeded && input.value.trim() !== state.savedValue) {
+				return saveNeracaNominalInput(input);
+			}
+		}, function (error) {
+			state.promise = null;
+			throw error;
+		});
+	}
+
+	function saveNeracaNominalInputWithStatus(input) {
+		saveNeracaNominalInput(input).catch(function (error) {
+			setNeracaNominalSaveStatus(error.message, true);
+		});
+	}
+
+	if (!neracaCanUpdate) {
+		document.querySelectorAll('#customers form.neraca-kode-akun-form input[name="input_box"]').forEach(function (input) {
+			input.readOnly = true;
+		});
+		document.querySelectorAll('#customers .neraca-field-block button[type="submit"]').forEach(function (button) {
+			button.disabled = true;
+		});
+	} else {
+		document.addEventListener('input', function (event) {
+			var input = event.target;
+			if (!input.matches || !input.matches('#customers form.neraca-kode-akun-form input[name="input_box"]')) return;
+			var state = getNeracaNominalSaveState(input);
+			if (state.timer) window.clearTimeout(state.timer);
+			state.timer = window.setTimeout(function () {
+				state.timer = null;
+				saveNeracaNominalInputWithStatus(input);
+			}, 600);
+		});
+
+		document.addEventListener('focusout', function (event) {
+			var input = event.target;
+			if (!input.matches || !input.matches('#customers form.neraca-kode-akun-form input[name="input_box"]')) return;
+			var block = input.closest('.neraca-field-block');
+			if (block && event.relatedTarget && block.querySelector('button[type="submit"]') === event.relatedTarget) return;
+			saveNeracaNominalInputWithStatus(input);
+		});
+
+		document.addEventListener('keydown', function (event) {
+			var input = event.target;
+			if (event.key !== 'Enter' || !input.matches ||
+				!input.matches('#customers form.neraca-kode-akun-form input[name="input_box"]')) return;
+			event.preventDefault();
+			saveNeracaNominalInputWithStatus(input);
+		});
+
+		window.addEventListener('beforeunload', function (event) {
+			var hasUnsavedNominal = Array.from(document.querySelectorAll('#customers form.neraca-kode-akun-form input[name="input_box"]'))
+				.some(function (input) {
+					var state = getNeracaNominalSaveState(input);
+					return !!state.timer || !!state.promise || input.value.trim() !== state.savedValue;
+				});
+			if (hasUnsavedNominal) {
+				event.preventDefault();
+				event.returnValue = '';
+			}
+		});
+	}
+
 	var cetakNeracaButton = document.getElementById('neraca-cetak-pdf');
-	if (cetakNeracaButton) {
+	if (cetakNeracaButton && neracaCanUpdate) {
 		cetakNeracaButton.addEventListener('click', function (event) {
 			event.preventDefault();
 			if (cetakNeracaButton.dataset.saving === 'true') return;
@@ -6301,27 +6443,12 @@ function terbilang($nilai)
 			printWindow.document.write('<!doctype html><title>Menyimpan neraca</title><p>Menyimpan perubahan neraca sebelum dicetak...</p>');
 			printWindow.document.close();
 
-			var fields = {};
-			document.querySelectorAll('#customers form.neraca-kode-akun-form[data-field-neraca]').forEach(function (form) {
-				var input = form.querySelector('input[name="input_box"]');
-				var field = form.dataset.fieldNeraca || '';
-				if (field && input) fields[field] = input.value;
-			});
-			var formData = new FormData();
-			formData.append('record_id', String(neracaFormRecordId));
-			Object.keys(fields).forEach(function (field) {
-				formData.append('fields[' + field + ']', fields[field]);
-			});
-
 			cetakNeracaButton.dataset.saving = 'true';
 			cetakNeracaButton.classList.add('disabled');
-			fetch('<?php echo site_url("Tbl_neraca_data/ajax_neraca_nominal_update_before_print"); ?>', {
-				method: 'POST',
-				body: formData
-			})
-				.then(function (response) { return response.json(); })
-				.then(function (result) {
-					if (!result.success) throw new Error(result.message || 'Gagal menyimpan nominal neraca.');
+			var saveRequests = Array.from(document.querySelectorAll('#customers form.neraca-kode-akun-form[data-field-neraca] input[name="input_box"]'))
+				.map(function (input) { return saveNeracaNominalInput(input); });
+			Promise.all(saveRequests)
+				.then(function () {
 					printWindow.location.href = cetakNeracaButton.href;
 				})
 				.catch(function (error) {
