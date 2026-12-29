@@ -1129,6 +1129,11 @@
 			#customers.neraca-form-table #neraca-total-pasiva {
 				font-size: 1.1rem !important;
 				font-weight: 700 !important;
+				color: #212529 !important;
+			}
+
+			#customers.neraca-form-table th.neraca-total-mismatch #neraca-total-aktiva,
+			#customers.neraca-form-table th.neraca-total-mismatch #neraca-total-pasiva {
 				color: #dc3545 !important;
 			}
 
