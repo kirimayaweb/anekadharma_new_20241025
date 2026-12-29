@@ -333,7 +333,11 @@ if ($bulan_neraca > 0) {
 	$teks_periode = 'Per Tanggal 31 Desember ' . $tahun_neraca;
 }
 
-$tableRows = tbl_neraca_data_compute_cetak_excel_rows($data_tbl_neraca_data);
+$tableRows = tbl_neraca_data_compute_configured_cetak_rows(
+	$data_tbl_neraca_data,
+	isset($neraca_kelompok_transaksi) ? $neraca_kelompok_transaksi : array(),
+	isset($neraca_transaksi_by_kelompok) ? $neraca_transaksi_by_kelompok : array()
+);
 
 $boldLabels = array(
 	'AKTIVA',
@@ -455,8 +459,8 @@ $pasivaDataIdx = 0;
 			$pasivaAmount = array_key_exists('pasiva_amount', $item) ? $item['pasiva_amount'] : null;
 			$bold = !empty($item['bold']);
 			$indentMid = !empty($item['indent_mid']);
-			$highlightAktiva = $isHighlightAktiva($aktivaLabel);
-			$highlightPasiva = $isHighlightPasiva($pasivaLabel);
+			$highlightAktiva = !empty($item['highlight_aktiva']) || $isHighlightAktiva($aktivaLabel);
+			$highlightPasiva = !empty($item['highlight_pasiva']) || $isHighlightPasiva($pasivaLabel);
 			$isGrandTotal = ($aktivaLabel === 'TOTAL AKTIVA' || $pasivaLabel === 'TOTAL PASIVA');
 			$isDataDetail = ($type === 'data' && !$bold && !$highlightAktiva && !$highlightPasiva && !$isGrandTotal);
 

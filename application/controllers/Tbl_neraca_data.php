@@ -1240,6 +1240,30 @@ class Tbl_neraca_data extends CI_Controller
 			return;
 		}
 
+		$this->_ensure_neraca_kelompok_table();
+		$this->_ensure_neraca_transaksi_table();
+		$neraca_kelompok_transaksi = $this->db
+			->where('aktif', 1)
+			->order_by('sisi', 'ASC')
+			->order_by('posisi', 'ASC')
+			->get('sys_neraca_kelompok_transaksi')
+			->result();
+		$neraca_transaksi_by_kelompok = array();
+		foreach ($neraca_kelompok_transaksi as $group) {
+			$neraca_transaksi_by_kelompok[$group->kode] = array();
+		}
+		$neraca_transaksi = $this->db
+			->where('aktif', 1)
+			->order_by('kelompok_kode', 'ASC')
+			->order_by('posisi', 'ASC')
+			->get('sys_neraca_transaksi')
+			->result();
+		foreach ($neraca_transaksi as $transaction) {
+			if (isset($neraca_transaksi_by_kelompok[$transaction->kelompok_kode])) {
+				$neraca_transaksi_by_kelompok[$transaction->kelompok_kode][] = $transaction;
+			}
+		}
+
 		$format = strtolower(trim((string) $this->input->get('format')));
 		if ($format === 'excel') {
 			$this->load->helper('tbl_neraca_data_cetak');
@@ -1247,7 +1271,14 @@ class Tbl_neraca_data extends CI_Controller
 				show_error('Helper cetak Excel neraca tidak ditemukan.', 500);
 				return;
 			}
-			tbl_neraca_data_export_excel_cetak_output($this, $Get_tahun, $Get_bulan, $data_detail);
+			tbl_neraca_data_export_excel_cetak_output(
+				$this,
+				$Get_tahun,
+				$Get_bulan,
+				$data_detail,
+				$neraca_kelompok_transaksi,
+				$neraca_transaksi_by_kelompok
+			);
 			return;
 		}
 
@@ -1255,6 +1286,8 @@ class Tbl_neraca_data extends CI_Controller
 			'data_tbl_neraca_data' => $data_detail,
 			'tahun_neraca' => $data_detail->tahun_transaksi,
 			'bulan_neraca' => $data_detail->bulan_transaksi,
+			'neraca_kelompok_transaksi' => $neraca_kelompok_transaksi,
+			'neraca_transaksi_by_kelompok' => $neraca_transaksi_by_kelompok,
 		);
 
 		$this->load->helper('tbl_neraca_data_cetak');

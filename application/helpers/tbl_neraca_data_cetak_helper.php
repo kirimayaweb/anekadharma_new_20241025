@@ -202,6 +202,181 @@ function tbl_neraca_data_compute_cetak_excel_rows($data)
 	return $rows;
 }
 
+function tbl_neraca_data_compute_configured_cetak_rows($data, $groups, $transactions_by_group)
+{
+	if (!is_array($groups) || !count($groups)) {
+		return tbl_neraca_data_compute_cetak_excel_rows($data);
+	}
+
+	$groups_by_side = array('aktiva' => array(), 'pasiva' => array());
+	$group_totals = array();
+	$group_total_captions = array(
+		'aktiva_lancar' => 'Total Aktiva Lancar',
+		'aktiva_tetap' => 'Total Aktiva Tetap Bersih',
+		'aktiva_tetap_tidak_berwujud' => 'Total Aktiva Tetap Bersih',
+		'aktiva_lain_lain' => 'Total Aktiva Lain-Lain',
+		'utang_lancar' => 'Utang Lancar XX',
+		'utang_jangka_panjang' => 'Total Utang',
+		'modal_dan_laba_ditahan' => 'Total Modal dan Laba Ditahan',
+	);
+	$field_value = function ($field) use ($data) {
+		$value = tbl_neraca_cetak_field_value($data, $field);
+		return $value !== null ? $value : 0.0;
+	};
+
+	foreach ($groups as $group) {
+		$side = is_array($group) ? (isset($group['sisi']) ? $group['sisi'] : '') : (isset($group->sisi) ? $group->sisi : '');
+		$code = is_array($group) ? (isset($group['kode']) ? $group['kode'] : '') : (isset($group->kode) ? $group->kode : '');
+		if (!isset($groups_by_side[$side]) || $code === '') {
+			continue;
+		}
+		$groups_by_side[$side][] = $group;
+		$group_totals[$code] = 0.0;
+	}
+
+	foreach ($groups_by_side as $side_groups) {
+		foreach ($side_groups as $group) {
+			$code = is_array($group) ? $group['kode'] : $group->kode;
+			$transactions = isset($transactions_by_group[$code]) ? $transactions_by_group[$code] : array();
+			foreach ($transactions as $transaction) {
+				$field = is_array($transaction)
+					? (isset($transaction['kode']) ? $transaction['kode'] : '')
+					: (isset($transaction->kode) ? $transaction->kode : '');
+				if ($field === '') {
+					continue;
+				}
+				$amount = $field_value($field);
+				if ($field === 'akumulasi_depresiasi_atb' || $field === 'akumulasi_depresiasi_attb') {
+					$amount = -$amount;
+				}
+				$group_totals[$code] += $amount;
+			}
+		}
+	}
+
+	$debt_total = 0.0;
+	foreach ($groups_by_side['pasiva'] as $group) {
+		$code = is_array($group) ? $group['kode'] : $group->kode;
+		if ($code !== 'modal_dan_laba_ditahan') {
+			$debt_total += isset($group_totals[$code]) ? $group_totals[$code] : 0.0;
+		}
+	}
+
+	$push = function ($type, $aktiva_label = '', $aktiva_amount = null, $pasiva_label = '', $pasiva_amount = null, $bold = false, $extra = array()) {
+		return array_merge(array(
+			'type' => $type,
+			'aktiva_label' => $aktiva_label,
+			'aktiva_amount' => $aktiva_amount,
+			'pasiva_label' => $pasiva_label,
+			'pasiva_amount' => $pasiva_amount,
+			'bold' => $bold,
+		), $extra);
+	};
+	$group_code = function ($group) {
+		return is_array($group) ? $group['kode'] : $group->kode;
+	};
+	$group_name = function ($group) {
+		return is_array($group) ? $group['nama'] : $group->nama;
+	};
+	$transaction_code = function ($transaction) {
+		return is_array($transaction) ? $transaction['kode'] : $transaction->kode;
+	};
+	$transaction_name = function ($transaction) use ($transaction_code) {
+		$name = is_array($transaction)
+			? (isset($transaction['nama']) ? $transaction['nama'] : '')
+			: (isset($transaction->nama) ? $transaction->nama : '');
+		return $name !== '' ? $name : $transaction_code($transaction);
+	};
+	$group_total_caption = function ($group) use ($group_total_captions) {
+		$code = is_array($group) ? $group['kode'] : $group->kode;
+		if (!array_key_exists($code, $group_total_captions)) {
+			return '';
+		}
+		$caption = is_array($group)
+			? (isset($group['total_caption']) ? trim($group['total_caption']) : '')
+			: (isset($group->total_caption) ? trim($group->total_caption) : '');
+		return $caption !== '' ? $caption : $group_total_captions[$code];
+	};
+	$group_total_value = function ($group) use ($group_code, $group_totals, $debt_total) {
+		$code = $group_code($group);
+		return $code === 'utang_jangka_panjang'
+			? $debt_total
+			: (isset($group_totals[$code]) ? $group_totals[$code] : 0.0);
+	};
+
+	$rows = array();
+	$rows[] = $push('section', 'AKTIVA', '', 'PASIVA', '');
+	$group_count = max(count($groups_by_side['aktiva']), count($groups_by_side['pasiva']));
+	for ($group_index = 0; $group_index < $group_count; $group_index++) {
+		$aktiva_group = isset($groups_by_side['aktiva'][$group_index]) ? $groups_by_side['aktiva'][$group_index] : null;
+		$pasiva_group = isset($groups_by_side['pasiva'][$group_index]) ? $groups_by_side['pasiva'][$group_index] : null;
+		$rows[] = $push(
+			'subsection',
+			$aktiva_group ? $group_name($aktiva_group) : '',
+			'',
+			$pasiva_group ? $group_name($pasiva_group) : '',
+			''
+		);
+
+		$aktiva_transactions = $aktiva_group && isset($transactions_by_group[$group_code($aktiva_group)])
+			? $transactions_by_group[$group_code($aktiva_group)]
+			: array();
+		$pasiva_transactions = $pasiva_group && isset($transactions_by_group[$group_code($pasiva_group)])
+			? $transactions_by_group[$group_code($pasiva_group)]
+			: array();
+		$transaction_count = max(count($aktiva_transactions), count($pasiva_transactions));
+		for ($transaction_index = 0; $transaction_index < $transaction_count; $transaction_index++) {
+			$aktiva_transaction = isset($aktiva_transactions[$transaction_index]) ? $aktiva_transactions[$transaction_index] : null;
+			$pasiva_transaction = isset($pasiva_transactions[$transaction_index]) ? $pasiva_transactions[$transaction_index] : null;
+			$rows[] = $push(
+				'data',
+				$aktiva_transaction ? $transaction_name($aktiva_transaction) : '',
+				$aktiva_transaction ? $field_value($transaction_code($aktiva_transaction)) : null,
+				$pasiva_transaction ? $transaction_name($pasiva_transaction) : '',
+				$pasiva_transaction ? $field_value($transaction_code($pasiva_transaction)) : null
+			);
+		}
+
+		$aktiva_total_caption = $aktiva_group ? $group_total_caption($aktiva_group) : '';
+		$pasiva_total_caption = $pasiva_group ? $group_total_caption($pasiva_group) : '';
+		if ($aktiva_total_caption !== '' || $pasiva_total_caption !== '') {
+			$aktiva_total = $aktiva_total_caption !== '';
+			$pasiva_total = $pasiva_total_caption !== '';
+			$rows[] = $push(
+				'data',
+				$aktiva_total ? $aktiva_total_caption : '',
+				$aktiva_total ? $group_total_value($aktiva_group) : null,
+				$pasiva_total ? $pasiva_total_caption : '',
+				$pasiva_total ? $group_total_value($pasiva_group) : null,
+				true,
+				array(
+					'highlight_aktiva' => $aktiva_total,
+					'highlight_pasiva' => $pasiva_total,
+					'indent_mid' => $aktiva_group && $group_code($aktiva_group) === 'aktiva_tetap_tidak_berwujud',
+				)
+			);
+		}
+	}
+
+	$aktiva_total = 0.0;
+	foreach (array('aktiva_lancar', 'aktiva_tetap', 'aktiva_tetap_tidak_berwujud', 'aktiva_lain_lain') as $code) {
+		$aktiva_total += isset($group_totals[$code]) ? $group_totals[$code] : 0.0;
+	}
+	$modal_total = isset($group_totals['modal_dan_laba_ditahan']) ? $group_totals['modal_dan_laba_ditahan'] : 0.0;
+	$pasiva_total = $debt_total + $modal_total;
+	$rows[] = $push(
+		'data',
+		'TOTAL AKTIVA',
+		$aktiva_total,
+		'TOTAL PASIVA',
+		$pasiva_total,
+		true,
+		array('highlight_aktiva' => true, 'highlight_pasiva' => true)
+	);
+
+	return $rows;
+}
+
 function tbl_neraca_cetak_excel_write_kop_surat($year, $month)
 {
 	$year = (int) $year;
@@ -241,7 +416,7 @@ function tbl_neraca_cetak_excel_write_footer($rowNum, $month, $year)
 	);
 }
 
-function tbl_neraca_data_export_excel_cetak_output($CI, $year, $month, $data_detail)
+function tbl_neraca_data_export_excel_cetak_output($CI, $year, $month, $data_detail, $groups = array(), $transactions_by_group = array())
 {
 	@set_time_limit(600);
 	$CI->load->helper('exportexcel');
@@ -266,7 +441,7 @@ function tbl_neraca_data_export_excel_cetak_output($CI, $year, $month, $data_det
 	tbl_neraca_cetak_excel_write_kop_surat($year, $month);
 
 	$rowNum = 5;
-	$tableRows = tbl_neraca_data_compute_cetak_excel_rows($data_detail);
+	$tableRows = tbl_neraca_data_compute_configured_cetak_rows($data_detail, $groups, $transactions_by_group);
 	foreach ($tableRows as $item) {
 		$type = isset($item['type']) ? $item['type'] : 'data';
 		if ($type === 'section' || $type === 'subsection') {

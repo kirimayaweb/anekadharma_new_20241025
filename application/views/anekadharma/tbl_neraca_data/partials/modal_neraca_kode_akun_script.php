@@ -99,6 +99,60 @@
 		return parts.join(',');
 	}
 
+	function formatNeracaNominalInput(input) {
+		var originalValue = input.value || '';
+		var commaIndex = originalValue.indexOf(',');
+		var integerPart = commaIndex >= 0 ? originalValue.slice(0, commaIndex) : originalValue;
+		var decimalPart = commaIndex >= 0 ? originalValue.slice(commaIndex + 1) : '';
+		var integerDigits = integerPart.replace(/\D/g, '');
+		var decimalDigits = decimalPart.replace(/\D/g, '').slice(0, 2);
+		var formattedValue = integerDigits.replace(/\B(?=(\d{3})+(?!\d))/g, '.') +
+			(commaIndex >= 0 ? ',' + decimalDigits : '');
+
+		if (formattedValue === originalValue) {
+			return;
+		}
+
+		var hasSelection = document.activeElement === input &&
+			typeof input.selectionStart === 'number' &&
+			typeof input.selectionEnd === 'number';
+		var selectionStart = hasSelection ? input.selectionStart : 0;
+		var selectionEnd = hasSelection ? input.selectionEnd : 0;
+		var startPrefix = originalValue.slice(0, selectionStart);
+		var endPrefix = originalValue.slice(0, selectionEnd);
+
+		function mapCaretPosition(prefix) {
+			var prefixCommaIndex = prefix.indexOf(',');
+			if (prefixCommaIndex >= 0) {
+				var decimalPosition = formattedValue.indexOf(',') + 1;
+				var decimalDigitsBefore = prefix.slice(prefixCommaIndex + 1).replace(/\D/g, '').length;
+				var decimalDigitsSeen = 0;
+				while (decimalPosition < formattedValue.length && decimalDigitsSeen < decimalDigitsBefore) {
+					if (/\d/.test(formattedValue.charAt(decimalPosition))) {
+						decimalDigitsSeen++;
+					}
+					decimalPosition++;
+				}
+				return decimalPosition;
+			}
+
+			var integerDigitsBefore = prefix.replace(/\D/g, '').length;
+			var position = 0;
+			while (position < formattedValue.length && integerDigitsBefore > 0) {
+				if (/\d/.test(formattedValue.charAt(position))) {
+					integerDigitsBefore--;
+				}
+				position++;
+			}
+			return position;
+		}
+
+		input.value = formattedValue;
+		if (hasSelection && typeof input.setSelectionRange === 'function') {
+			input.setSelectionRange(mapCaretPosition(startPrefix), mapCaretPosition(endPrefix));
+		}
+	}
+
 	function destroyDtTable(selector) {
 		if (!$.fn.DataTable) {
 			return;
@@ -638,6 +692,7 @@
 					'font-size': '0.86rem',
 					'font-weight': 'bold'
 				});
+			formatNeracaNominalInput(this);
 		});
 	}
 
@@ -652,6 +707,10 @@
 			e.stopPropagation();
 			window.neracaOpenSettingKodeAkun(this);
 			return false;
+		});
+
+		$(document).on('input change', 'form.neraca-kode-akun-form input[name="input_box"]', function() {
+			formatNeracaNominalInput(this);
 		});
 
 		$(document).on('input change', 'form.neraca-kode-akun-form input[name="input_box"]', function() {

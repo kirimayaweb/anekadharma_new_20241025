@@ -1092,6 +1092,12 @@
 				text-align: right !important;
 			}
 
+			#customers.neraca-form-table tr:has([data-neraca-group-total]) > th.neraca-col-input input[type="tel"],
+			#customers.neraca-form-table tr:has([data-neraca-grand-total]) > th.neraca-col-input input[type="tel"] {
+				width: 100% !important;
+				border: 2px solid #767676 !important;
+			}
+
 			#customers.neraca-form-table {
 				border: 1px solid #777 !important;
 			}
@@ -1168,6 +1174,7 @@
 								<th class="neraca-report-title" style="border: 1px solid black;  border-top:none;border-bottom:none;border-right:none;border-left:none;  border-collapse: collapse; font-size:1vw;text-align:center; width: 1000px;" colspan="1000">
 									<strong>PERUMDA ANEKA DHARMA KABUPATEN BANTUL</strong>
 								</th>
+
 							</tr>
 
 							<tr>
@@ -1702,7 +1709,7 @@
 																																																																?>" width: 50px; /> -->
 
 
-												<input type="tel" pattern="[0-9(,)]{15}" name="input_box" id="total_modal_dan_laba_ditahan" onchange="setTwoNumberDecimal" min="0" max="10" step="0,25" value="<?php 
+												<input type="tel" pattern="[0-9(,)]{15}" name="input_box" id="uang_muka_pajak" onchange="setTwoNumberDecimal" min="0" max="10" step="0,25" value="<?php
 																																															// echo str_replace('.', ',', $data_tbl_neraca_data->uang_muka_pajak);
 
 																																															echo number_format($data_tbl_neraca_data->uang_muka_pajak, 2, ',', '.');
@@ -2032,6 +2039,24 @@
 
 							</tr>
 
+							<tr>
+								<th class="neraca-col-gap neraca-alignment-placeholder" colspan="25"></th>
+								<th class="neraca-col-label neraca-alignment-placeholder" colspan="250"></th>
+								<th class="neraca-col-rp neraca-alignment-placeholder" colspan="25"></th>
+								<th class="neraca-col-input neraca-alignment-placeholder" colspan="195"></th>
+								<th class="neraca-col-center" colspan="5"></th>
+
+								<th class="neraca-col-gap" colspan="25"></th>
+								<th data-neraca-group-total="utang_jangka_panjang" data-neraca-total-owner="utang_jangka_panjang" class="neraca-col-label neraca-group-total-label" colspan="250">Total Utang</th>
+								<th class="neraca-col-rp" colspan="25">Rp.</th>
+								<th class="neraca-col-input" colspan="195">
+									<input type="tel" name="input_box" id="TOTAL_Utang_Lancar_dan_jangka_panjang" value="<?php
+										echo number_format($TOTAL_UTANG_LANCAR_PLUS_AFILIASI, 2, ',', '.');
+									?>" style="font-size:1.1vw;font-weight:bold;text-align:right;color:red;" disabled />
+								</th>
+								<th class="neraca-col-center" colspan="5"></th>
+							</tr>
+
 
 
 
@@ -2064,16 +2089,10 @@
 								<!-- PASIVA  -->
 
 
-								<th style="font-size:0.550em; text-align:left; width: 10px;border: 1px solid black;border-top:none;border-bottom:none;  border-right:none;  border-collapse: collapse;" colspan="25" class="neraca-col-gap"></th>
-
-								<th style="font-size: 0.550em;text-align:left; width: 300px;border: 1px solid black;border-top:none;border-bottom:none;  border-right:none;border-left:none;  border-collapse: collapse;" colspan="250" class="neraca-col-label neraca-group-total-label">Total Utang</th>
-
-								<th style="font-size:0.550em; text-align:left; width: 20px;border: 1px solid black; border-top:none;border-bottom:none; border-right:none;border-left:none;  border-collapse: collapse;" colspan="25" class="neraca-col-rp">Rp.</th>
-
-								<th style="font-size:0.550em; text-align:right; border-top:none;border-bottom:none; width: 150px;border: 1px solid black;border-top:none;border-bottom:none;  border-right:none;border-left:none;  border-collapse: collapse;" colspan="195" class="neraca-col-input">
-									<input type="tel" pattern="[0-9(,)]{15}" name="input_box" id="TOTAL_Utang_Lancar_dan_jangka_panjang" onchange="setTwoNumberDecimal" min="0" max="10" step="0,25" value="<?php echo number_format($TOTAL_UTANG_LANCAR_PLUS_AFILIASI, 2, ',', '.'); ?>" style="font-size:1.1vw;font-weight: bold;text-align:right;color:red;" />
-								</th>
-
+								<th class="neraca-col-gap neraca-alignment-placeholder" colspan="25"></th>
+								<th class="neraca-col-label neraca-alignment-placeholder" colspan="250"></th>
+								<th class="neraca-col-rp neraca-alignment-placeholder" colspan="25"></th>
+								<th class="neraca-col-input neraca-alignment-placeholder" colspan="195"></th>
 								<th style="font-size:0.550em; text-align:left; width: 20px;border: 1px solid black;  border-left:none; border-top:none;border-bottom:none; border-collapse: collapse;" colspan="5" class="neraca-col-center"></th>
 
 							</tr>
@@ -5697,6 +5716,7 @@ function terbilang($nilai)
 				});
 				alignNeracaGroupRows(table);
 				pinNeracaGrandTotalsToBottom();
+				recalculateNeracaTotals();
 			});
 		}).catch(function (error) {
 			console.error('Gagal sinkronisasi pengaturan neraca:', error);
@@ -5736,6 +5756,13 @@ function terbilang($nilai)
 					.then(function (result) {
 						if (!result.success || !result.rows) return;
 						result.rows.forEach(function (row) {
+							var heading = Array.from(document.querySelectorAll('#customers th.neraca-group-heading[data-neraca-side][data-neraca-group]'))
+								.find(function (item) {
+									return item.dataset.neracaSide === side && item.dataset.neracaGroup === row.kode;
+								});
+							var headingLabel = heading ? heading.querySelector('strong') : null;
+							if (headingLabel) headingLabel.textContent = row.nama;
+
 							var totalLabel = document.querySelector('#customers th[data-neraca-group-total="' + row.kode + '"]');
 							if (totalLabel) {
 								var caption = row.total_caption;
@@ -5812,6 +5839,80 @@ function terbilang($nilai)
 			return input ? parseNeracaNominal(input.value) : 0;
 	}
 
+	function recalculateConfiguredNeracaGroupTotals() {
+			var table = document.getElementById('customers');
+			if (!table) return;
+			var groupCodes = Object.keys(neracaGroupTransactionOrder || {});
+			var groupByField = {};
+			var groupTotals = {};
+			groupCodes.forEach(function (groupCode) {
+				groupTotals[groupCode] = 0;
+				(neracaGroupTransactionOrder[groupCode] || []).forEach(function (field) {
+					groupByField[field] = groupCode;
+				});
+			});
+
+			['aktiva', 'pasiva'].forEach(function (side) {
+				var currentGroup = '';
+				Array.from(table.querySelectorAll('tr')).forEach(function (row) {
+					var cells = neracaCellsForSide(row, side);
+					var heading = cells.find(function (cell) {
+						return cell.matches && cell.matches('th.neraca-group-heading[data-neraca-side][data-neraca-group]');
+					});
+					if (heading) currentGroup = heading.dataset.neracaGroup || '';
+					if (!currentGroup) return;
+
+					groupTotals[currentGroup] = groupTotals[currentGroup] || 0;
+					cells.forEach(function (cell) {
+						Array.from(cell.querySelectorAll('form.neraca-kode-akun-form[data-field-neraca]')).forEach(function (form) {
+							var field = form.dataset.fieldNeraca || '';
+							if (field && !groupByField[field]) groupByField[field] = currentGroup;
+						});
+					});
+				});
+			});
+
+			var countedFields = {};
+			table.querySelectorAll('form.neraca-kode-akun-form[data-field-neraca]').forEach(function (form) {
+				var field = form.dataset.fieldNeraca || '';
+				var groupCode = groupByField[field];
+				var input = form.querySelector('input[name="input_box"]');
+				if (!groupCode || !input || countedFields[field]) return;
+				countedFields[field] = true;
+
+				var amount = parseNeracaNominal(input.value);
+				if (/^akumulasi_depresiasi_(atb|attb)$/.test(field)) amount = -amount;
+				groupTotals[groupCode] += amount;
+			});
+
+			var subtotalInputIds = {
+				aktiva_lancar: 'total_aktiva_lancar',
+				aktiva_tetap: 'total_aktiva_tetap',
+				aktiva_tetap_tidak_berwujud: 'total_aktiva_tetap_tidak_berwujud',
+				aktiva_lain_lain: 'total_aktiva_lain_lain',
+				utang_lancar: 'total_utang_lancar',
+				modal_dan_laba_ditahan: 'total_modal_dan_laba_ditahan'
+			};
+			Object.keys(subtotalInputIds).forEach(function (groupCode) {
+				if (!Object.prototype.hasOwnProperty.call(groupTotals, groupCode)) return;
+				var input = document.getElementById(subtotalInputIds[groupCode]);
+				if (input) input.value = formatNeracaNominal(groupTotals[groupCode]);
+			});
+
+			var pasivaGroups = (neracaGroupOrderBySide.pasiva || []).slice();
+			if (!pasivaGroups.length) {
+				pasivaGroups = Array.from(table.querySelectorAll('th.neraca-group-heading[data-neraca-side="pasiva"][data-neraca-group]'))
+					.map(function (heading) { return heading.dataset.neracaGroup; });
+			}
+			var debtTotal = pasivaGroups.reduce(function (total, groupCode) {
+				return groupCode === 'modal_dan_laba_ditahan'
+					? total
+					: total + (groupTotals[groupCode] || 0);
+			}, 0);
+			var debtInput = document.getElementById('TOTAL_Utang_Lancar_dan_jangka_panjang');
+			if (debtInput) debtInput.value = formatNeracaNominal(debtTotal);
+	}
+
 	function recalculateStandaloneGrandTotals() {
 			var aktivaTotal =
 				readNeracaInput('total_aktiva_lancar') +
@@ -5829,6 +5930,11 @@ function terbilang($nilai)
 			checkNeracaBalance();
 	}
 
+	function recalculateNeracaTotals() {
+			recalculateConfiguredNeracaGroupTotals();
+			recalculateStandaloneGrandTotals();
+	}
+
 	function checkNeracaBalance() {
 			var aktivaInput = document.getElementById('neraca-total-aktiva');
 			var pasivaInput = document.getElementById('neraca-total-pasiva');
@@ -5842,9 +5948,10 @@ function terbilang($nilai)
 	}
 
 	jQuery(document).ready(function () {
-		recalculateStandaloneGrandTotals();
+		recalculateNeracaTotals();
 			jQuery(document).on('input change', '#neraca-total-aktiva, #neraca-total-pasiva', checkNeracaBalance);
-		jQuery(document).on('input change', 'form.neraca-kode-akun-form input[name="input_box"], #total_aktiva_lancar, #total_aktiva_tetap, #total_aktiva_tetap_tidak_berwujud, #total_aktiva_lain_lain, #total_utang_lancar, #total_modal_dan_laba_ditahan', recalculateStandaloneGrandTotals);
+			jQuery(document).on('input change', 'form.neraca-kode-akun-form input[name="input_box"]', recalculateNeracaTotals);
+			jQuery(document).on('input change', '#total_aktiva_lancar, #total_aktiva_tetap, #total_aktiva_tetap_tidak_berwujud, #total_aktiva_lain_lain, #total_utang_lancar, #TOTAL_Utang_Lancar_dan_jangka_panjang, #total_modal_dan_laba_ditahan', recalculateStandaloneGrandTotals);
 			jQuery(window).on('load', checkNeracaBalance);
 	});
 
