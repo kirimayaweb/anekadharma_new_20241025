@@ -154,6 +154,25 @@
             menu.classList.toggle('show', open);
             dropdownLink.setAttribute('aria-expanded', open ? 'true' : 'false');
         });
+
+        document.addEventListener('click', function (event) {
+            var clickedSubmenu = event.target.closest
+                ? event.target.closest('#navbarCollapse .dropdown-menu')
+                : null;
+            if (clickedSubmenu) {
+                return;
+            }
+
+            Array.prototype.forEach.call(target.querySelectorAll('.nav-item.dropdown.show'), function (item) {
+                item.classList.remove('show');
+            });
+            Array.prototype.forEach.call(target.querySelectorAll('.dropdown-menu.show'), function (menu) {
+                menu.classList.remove('show');
+            });
+            Array.prototype.forEach.call(target.querySelectorAll('[data-toggle="dropdown"]'), function (link) {
+                link.setAttribute('aria-expanded', 'false');
+            });
+        });
     }
 
     if (document.readyState === 'loading') {
