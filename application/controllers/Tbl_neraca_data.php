@@ -1352,6 +1352,28 @@ class Tbl_neraca_data extends CI_Controller
 			$neraca_saldo_map,
 			$neraca_settings_by_field
 		);
+		if (!$this->_ensure_neraca_page_reference_table()) {
+			show_error('Tabel referensi halaman transaksi neraca tidak dapat disiapkan.', 500);
+			return;
+		}
+		$reference_record_id = isset($data['data_tbl_neraca_data']->id)
+			? (int) $data['data_tbl_neraca_data']->id
+			: 0;
+		$page_references = $reference_record_id > 0
+			? $this->db
+				->select('page_ref.total, transaksi.kode')
+				->from('sys_neraca_transaksi_page_reference AS page_ref')
+				->join('sys_neraca_transaksi AS transaksi', 'transaksi.id = page_ref.transaction_id')
+				->where('page_ref.record_id', $reference_record_id)
+				->where('page_ref.is_active', 1)
+				->get()
+				->result()
+			: array();
+		$data['neraca_page_reference_active_fields'] = array();
+		foreach ($page_references as $page_reference) {
+			$data['neraca_system_totals'][(string) $page_reference->kode] = (float) $page_reference->total;
+			$data['neraca_page_reference_active_fields'][(string) $page_reference->kode] = true;
+		}
 		$data['neraca_kode_akun_settings'] = $neraca_settings_by_field;
 		$data['neraca_kode_akun_saldo_by_kode'] = array();
 		foreach ($neraca_saldo_map['rows_by_kode'] as $kode_akun => $saldo_row) {
@@ -2201,6 +2223,250 @@ class Tbl_neraca_data extends CI_Controller
 			'success' => !empty($result['ok']),
 			'tables' => isset($result['tables']) ? $result['tables'] : array(),
 			'message' => isset($result['message']) ? $result['message'] : '',
+		));
+	}
+
+	private function _ensure_neraca_page_reference_table()
+	{
+		if (!$this->db->table_exists('sys_neraca_transaksi_page_reference')) {
+			$db_debug = $this->db->db_debug;
+			$this->db->db_debug = false;
+			$created = $this->db->query("
+				CREATE TABLE sys_neraca_transaksi_page_reference (
+					record_id INT UNSIGNED NOT NULL,
+					transaction_id INT UNSIGNED NOT NULL,
+					page_url VARCHAR(2048) NOT NULL,
+					table_title VARCHAR(255) NOT NULL DEFAULT '',
+					table_data LONGTEXT NOT NULL,
+					selected_column SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+					total DECIMAL(20,2) NOT NULL DEFAULT 0,
+					is_active TINYINT(1) NOT NULL DEFAULT 0,
+					date_update DATETIME NOT NULL,
+					PRIMARY KEY (record_id, transaction_id),
+					KEY idx_neraca_page_reference_transaction (transaction_id)
+				) ENGINE=InnoDB DEFAULT CHARSET=utf8
+			");
+			$this->db->db_debug = $db_debug;
+			if ($created === false && !$this->db->table_exists('sys_neraca_transaksi_page_reference')) {
+				return false;
+			}
+		}
+		if (!$this->db->field_exists('is_active', 'sys_neraca_transaksi_page_reference')) {
+			$db_debug = $this->db->db_debug;
+			$this->db->db_debug = false;
+			$added = $this->db->query("ALTER TABLE sys_neraca_transaksi_page_reference ADD is_active TINYINT(1) NOT NULL DEFAULT 0");
+			$this->db->db_debug = $db_debug;
+			return $added !== false || $this->db->field_exists('is_active', 'sys_neraca_transaksi_page_reference');
+		}
+		return true;
+	}
+
+	private function _neraca_page_reference_context($json_response = true)
+	{
+		$transaction_id = (int) $this->input->post('transaction_id');
+		if ($transaction_id <= 0) {
+			$transaction_id = (int) $this->input->get('transaction_id');
+		}
+		$record_id = (int) $this->input->post('record_id');
+		if ($record_id <= 0) {
+			$record_id = (int) $this->input->get('record_id');
+		}
+		if (!$this->_ensure_neraca_transaksi_table($json_response)) {
+			return false;
+		}
+		if (!$this->_ensure_neraca_page_reference_table()) {
+			if ($json_response) {
+				$this->output->set_status_header(500);
+				echo json_encode(array('success' => false, 'message' => 'Tabel referensi halaman transaksi tidak dapat disiapkan.'));
+			}
+			return false;
+		}
+		$transaction = $this->db->where('id', $transaction_id)->get('sys_neraca_transaksi')->row();
+		$record = $record_id > 0
+			? $this->db->where('id', $record_id)->get('tbl_neraca_data')->row()
+			: null;
+		if (!$transaction || !$record) {
+			echo json_encode(array('success' => false, 'message' => 'Transaksi tidak ditemukan atau data neraca periode ini belum tersimpan.'));
+			return false;
+		}
+		return array('transaction' => $transaction, 'record' => $record);
+	}
+
+	public function ajax_neraca_page_reference_get()
+	{
+		header('Content-Type: application/json; charset=utf-8');
+		$context = $this->_neraca_page_reference_context();
+		if (!$context) return;
+		$row = $this->db
+			->where('record_id', (int) $context['record']->id)
+			->where('transaction_id', (int) $context['transaction']->id)
+			->get('sys_neraca_transaksi_page_reference')
+			->row();
+		$data = $row ? json_decode($row->table_data, true) : null;
+		echo json_encode(array(
+			'success' => true,
+			'reference' => $row ? array(
+				'page_url' => $row->page_url,
+				'table_title' => $row->table_title,
+				'columns' => is_array($data) && isset($data['columns']) ? $data['columns'] : array(),
+				'rows' => is_array($data) && isset($data['rows']) ? $data['rows'] : array(),
+				'selected_column' => (int) $row->selected_column,
+				'total' => (float) $row->total,
+				'total_formatted' => number_format((float) $row->total, 2, ',', '.'),
+				'is_active' => (int) $row->is_active === 1,
+			) : null,
+		));
+	}
+
+	public function ajax_neraca_page_reference_deactivate()
+	{
+		header('Content-Type: application/json; charset=utf-8');
+		$context = $this->_neraca_page_reference_context();
+		if (!$context) return;
+		$updated = $this->db
+			->where('record_id', (int) $context['record']->id)
+			->where('transaction_id', (int) $context['transaction']->id)
+			->update('sys_neraca_transaksi_page_reference', array('is_active' => 0));
+		if ($updated === false) {
+			$this->output->set_status_header(500);
+			echo json_encode(array('success' => false, 'message' => 'Sumber referensi halaman gagal dinonaktifkan.'));
+			return;
+		}
+		echo json_encode(array('success' => true));
+	}
+
+	private function _neraca_page_reference_parse_nominal($value)
+	{
+		$value = trim((string) $value);
+		if ($value === '') return null;
+		$negative = strpos($value, '(') !== false && strpos($value, ')') !== false;
+		$value = preg_replace('/[^0-9,\\.\\-]/', '', $value);
+		if ($value === '' || !preg_match('/^-?[0-9.,]+$/', $value)) return null;
+		$comma = strrpos($value, ',');
+		$dot = strrpos($value, '.');
+		if ($comma !== false && $dot !== false) {
+			if ($comma > $dot) {
+				$value = str_replace('.', '', $value);
+				$value = str_replace(',', '.', $value);
+			} else {
+				$value = str_replace(',', '', $value);
+			}
+		} elseif ($comma !== false) {
+			$decimals = strlen($value) - $comma - 1;
+			$value = $decimals > 0 && $decimals <= 2
+				? str_replace(',', '.', str_replace('.', '', $value))
+				: str_replace(',', '', $value);
+		} elseif ($dot !== false) {
+			$decimals = strlen($value) - $dot - 1;
+			if ($decimals === 0 || $decimals > 2) {
+				$value = str_replace('.', '', $value);
+			}
+		}
+		if (!is_numeric($value)) return null;
+		$number = (float) $value;
+		return $negative ? -abs($number) : $number;
+	}
+
+	public function ajax_neraca_page_reference_save()
+	{
+		header('Content-Type: application/json; charset=utf-8');
+		$context = $this->_neraca_page_reference_context();
+		if (!$context) return;
+
+		$page_url = trim((string) $this->input->post('page_url'));
+		if (strlen($page_url) > 2048 || substr($page_url, 0, 1) !== '/'
+			|| substr($page_url, 0, 2) === '//' || strpos($page_url, '\\') !== false
+			|| preg_match('/[\\x00-\\x1F\\x7F]/', $page_url)
+			|| preg_match('#(?:^|/)\\.\\.(?:/|$)#', parse_url($page_url, PHP_URL_PATH))) {
+			echo json_encode(array('success' => false, 'message' => 'Alamat harus berupa halaman satu-origin di dalam aplikasi.'));
+			return;
+		}
+		$columns = json_decode((string) $this->input->post('columns'), true);
+		$rows = json_decode((string) $this->input->post('rows'), true);
+		$column = (int) $this->input->post('selected_column');
+		$title = trim((string) $this->input->post('table_title'));
+		if (!is_array($columns) || count($columns) < 1 || count($columns) > 100
+			|| !is_array($rows) || count($rows) > 5000
+			|| $column < 0 || $column >= count($columns)) {
+			echo json_encode(array('success' => false, 'message' => 'Struktur tabel atau kolom nominal tidak valid.'));
+			return;
+		}
+
+		$clean_columns = array();
+		foreach ($columns as $cell) {
+			if (!is_scalar($cell) || strlen((string) $cell) > 512) {
+				echo json_encode(array('success' => false, 'message' => 'Header tabel tidak valid.'));
+				return;
+			}
+			$clean_columns[] = trim((string) $cell);
+		}
+		$clean_rows = array();
+		$total = 0.0;
+		foreach ($rows as $row) {
+			if (!is_array($row) || count($row) !== count($clean_columns)) {
+				echo json_encode(array('success' => false, 'message' => 'Baris tabel tidak sesuai dengan jumlah kolom.'));
+				return;
+			}
+			$clean_row = array();
+			foreach ($row as $cell) {
+				if (!is_scalar($cell) || strlen((string) $cell) > 2048) {
+					echo json_encode(array('success' => false, 'message' => 'Isi tabel terlalu panjang atau tidak valid.'));
+					return;
+				}
+				$clean_row[] = trim((string) $cell);
+			}
+			$label = strtolower(implode(' ', array_slice($clean_row, 0, max(1, $column))));
+			if (preg_match('/\\b(subtotal|total)\\b/', $label)) {
+				$clean_rows[] = $clean_row;
+				continue;
+			}
+			$nominal = $this->_neraca_page_reference_parse_nominal($clean_row[$column]);
+			if ($nominal !== null) $total += $nominal;
+			$clean_rows[] = $clean_row;
+		}
+		$encoded_data = json_encode(array('columns' => $clean_columns, 'rows' => $clean_rows));
+		if ($encoded_data === false || strlen($encoded_data) > 1048576) {
+			echo json_encode(array('success' => false, 'message' => 'Data tabel melebihi batas penyimpanan 1 MB.'));
+			return;
+		}
+		$values = array(
+			'record_id' => (int) $context['record']->id,
+			'transaction_id' => (int) $context['transaction']->id,
+			'page_url' => $page_url,
+			'table_title' => substr($title, 0, 255),
+			'table_data' => $encoded_data,
+			'selected_column' => $column,
+			'date_update' => date('Y-m-d H:i:s'),
+		);
+		$activate = (int) $this->input->post('activate') === 1;
+		$existing = $this->db
+			->where('record_id', (int) $context['record']->id)
+			->where('transaction_id', (int) $context['transaction']->id)
+			->get('sys_neraca_transaksi_page_reference')
+			->row();
+		if ($existing) {
+			if ($activate) {
+				$values['total'] = number_format($total, 2, '.', '');
+				$values['is_active'] = 1;
+			}
+			$saved = $this->db
+				->where('record_id', (int) $context['record']->id)
+				->where('transaction_id', (int) $context['transaction']->id)
+				->update('sys_neraca_transaksi_page_reference', $values);
+		} else {
+			$values['total'] = number_format($total, 2, '.', '');
+			$values['is_active'] = $activate ? 1 : 0;
+			$saved = $this->db->insert('sys_neraca_transaksi_page_reference', $values);
+		}
+		if (!$saved) {
+			$this->output->set_status_header(500);
+			echo json_encode(array('success' => false, 'message' => 'Data referensi halaman gagal disimpan.'));
+			return;
+		}
+		echo json_encode(array(
+			'success' => true,
+			'total' => round($total, 2),
+			'total_formatted' => number_format($total, 2, ',', '.'),
 		));
 	}
 

@@ -134,6 +134,22 @@
             }
 
             var open = !parent.classList.contains('show');
+            if (open) {
+                Array.prototype.forEach.call(target.querySelectorAll('.navbar-nav > .nav-item.dropdown.show'), function (openParent) {
+                    if (openParent === parent) {
+                        return;
+                    }
+
+                    openParent.classList.remove('show');
+                    Array.prototype.forEach.call(openParent.querySelectorAll('.dropdown-menu.show, .nav-item.dropdown.show'), function (item) {
+                        item.classList.remove('show');
+                    });
+                    Array.prototype.forEach.call(openParent.querySelectorAll('[data-toggle="dropdown"]'), function (link) {
+                        link.setAttribute('aria-expanded', 'false');
+                    });
+                });
+            }
+
             parent.classList.toggle('show', open);
             menu.classList.toggle('show', open);
             dropdownLink.setAttribute('aria-expanded', open ? 'true' : 'false');
