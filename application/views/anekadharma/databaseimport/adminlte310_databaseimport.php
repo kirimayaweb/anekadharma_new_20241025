@@ -25,6 +25,72 @@
                         Setiap ZIP kecil dari proses backup akan dibaca dan urutannya diproses otomatis.
                     </div>
 
+                    <div class="card card-outline card-info">
+                        <div class="card-header">
+                            <h4 class="card-title"><i class="fas fa-cloud-download-alt"></i> Sinkronkan data dari server live</h4>
+                        </div>
+                        <div class="card-body">
+                            <p>
+                                Record yang identik dilewati; record yang berubah diperbarui, record baru ditambahkan,
+                                dan record lokal dalam rentang terpilih yang tidak ada di live dihapus.
+                                Tabel yang hanya ada di lokal tetap dipertahankan. Database live hanya dibaca.
+                            </p>
+                            <div class="form-group">
+                                <label for="syncRange"><strong>Rentang record yang diperbarui</strong></label>
+                                <select id="syncRange" class="form-control">
+                                    <option value="last_day">1 hari terakhir (24 jam)</option>
+                                    <option value="last_7_days">7 hari terakhir</option>
+                                    <option value="this_month">Bulan ini</option>
+                                    <option value="all">Semua record</option>
+                                </select>
+                                <small class="text-muted">
+                                    Zona waktu Asia/Jakarta. Kolom DATE memakai hari kalender; DATETIME/TIMESTAMP memakai rentang waktu berjalan.
+                                    Tabel tanpa key unik mengganti isi dalam cakupan karena record tidak dapat dicocokkan satu per satu.
+                                    Untuk hasil konsisten, jalankan saat data live tidak sedang berubah; perubahan jumlah record selama proses akan dilaporkan.
+                                </small>
+                            </div>
+                            <?php if (!empty($live_sync_configured)): ?>
+                                <div class="form-group">
+                                    <label for="liveTable"><strong>Tabel pada server live</strong></label>
+                                    <select id="liveTable" class="form-control">
+                                        <option value="">Memuat daftar tabel dari server live...</option>
+                                    </select>
+                                </div>
+                                <div class="form-group" id="singleDateColumnGroup">
+                                    <label for="singleDateColumn"><strong>Kolom tanggal untuk tabel terpilih</strong></label>
+                                    <select id="singleDateColumn" class="form-control">
+                                        <option value="">Pilih tabel terlebih dahulu</option>
+                                    </select>
+                                </div>
+                                <button type="button" id="btnSyncLiveTable" class="btn btn-info" disabled>
+                                    <i class="fas fa-sync-alt"></i> Update tabel lokal terpilih
+                                </button>
+                                <div class="form-group mt-4" id="bulkDateMappingGroup">
+                                    <label><strong>Kolom tanggal per tabel untuk update semua tabel</strong></label>
+                                    <div class="table-responsive">
+                                        <table class="table table-sm table-bordered">
+                                            <thead>
+                                                <tr><th>Tabel live</th><th>Kolom tanggal</th></tr>
+                                            </thead>
+                                            <tbody id="bulkDateMapping"></tbody>
+                                        </table>
+                                    </div>
+                                    <small class="text-muted">Tabel tanpa kolom tanggal akan dilewati untuk rentang terbatas. Tabel dengan beberapa kolom tanggal memerlukan pilihan.</small>
+                                </div>
+                                <button type="button" id="btnSyncAllTables" class="btn btn-warning" disabled>
+                                    <i class="fas fa-database"></i> Update seluruh tabel lokal
+                                </button>
+                                <div id="liveSyncStatus" class="mt-3" role="status"></div>
+                            <?php else: ?>
+                                <div class="alert alert-warning mb-0">
+                                    Sinkronisasi belum dikonfigurasi. Atur <code>ANEKA_DB_SYNC_URL</code> dan
+                                    token bersama <code>ANEKA_DB_SYNC_TOKEN</code> (minimal 32 karakter) pada
+                                    aplikasi lokal dan server live.
+                                </div>
+                            <?php endif; ?>
+                        </div>
+                    </div>
+
                     <div id="importAlert" class="alert" style="display:none;"></div>
 
                     <form id="databaseImportForm">
@@ -73,6 +139,7 @@
                             <small class="text-muted">
                                 Pilih folder yang berisi file SQL/ZIP hasil backup, atau pilih berkas manual.
                                 Urutan import disusun otomatis berdasarkan nama file.
+                                Jika tidak memilih file, tombol di bawah akan memperbarui database lokal dari server live sesuai rentang yang dipilih.
                             </small>
                         </div>
 
@@ -86,7 +153,7 @@
                         </div>
 
                         <button type="submit" id="btnImportDatabase" class="btn btn-danger btn-lg">
-                            <i class="fas fa-file-import"></i> Proses Import Database
+                            <i class="fas fa-file-import"></i> Import Database / Update lokal
                         </button>
                     </form>
 
@@ -112,6 +179,316 @@
 
 <script>
 (function () {
+    var tableSelect = document.getElementById('liveTable');
+    var syncButton = document.getElementById('btnSyncLiveTable');
+    var syncAllButton = document.getElementById('btnSyncAllTables');
+    var syncStatus = document.getElementById('liveSyncStatus');
+    var syncRange = document.getElementById('syncRange');
+    var singleDateColumn = document.getElementById('singleDateColumn');
+    var singleDateColumnGroup = document.getElementById('singleDateColumnGroup');
+    var bulkDateMappingGroup = document.getElementById('bulkDateMappingGroup');
+    var bulkDateMapping = document.getElementById('bulkDateMapping');
+    if (!tableSelect || !syncButton || !syncStatus) {
+        return;
+    }
+    var sourceTables = [];
+    var isBusy = false;
+
+    function setSyncStatus(type, message) {
+        syncStatus.className = message ? 'alert alert-' + type + ' mt-3' : 'mt-3';
+        syncStatus.textContent = message;
+    }
+
+    function updateControls() {
+        var table = sourceTables.find(function (item) {
+            return item.name === tableSelect.value;
+        });
+        var needsDate = syncRange.value !== 'all';
+        singleDateColumnGroup.style.display = needsDate ? 'block' : 'none';
+        bulkDateMappingGroup.style.display = needsDate ? 'block' : 'none';
+        singleDateColumn.disabled = !needsDate || !table || isBusy;
+        syncButton.disabled = isBusy || !table || (needsDate && !singleDateColumn.value);
+        syncAllButton.disabled = isBusy || sourceTables.length === 0;
+        syncRange.disabled = isBusy;
+        tableSelect.disabled = isBusy;
+    }
+
+    function populateDateSelect(select, columns, placeholder, autoSelectSingle) {
+        select.innerHTML = '';
+        var option = document.createElement('option');
+        option.value = '';
+        option.textContent = placeholder;
+        select.appendChild(option);
+
+        (columns || []).forEach(function (column) {
+            var columnOption = document.createElement('option');
+            columnOption.value = column;
+            columnOption.textContent = column;
+            select.appendChild(columnOption);
+        });
+        if (autoSelectSingle && columns && columns.length === 1) {
+            select.value = columns[0];
+        }
+    }
+
+    function renderBulkDateMapping() {
+        bulkDateMapping.innerHTML = '';
+        sourceTables.forEach(function (table) {
+            var row = document.createElement('tr');
+            var nameCell = document.createElement('td');
+            var dateCell = document.createElement('td');
+            nameCell.textContent = table.name;
+
+            if (!table.date_columns || table.date_columns.length === 0) {
+                dateCell.textContent = 'Dilewati (tidak ada kolom tanggal)';
+                dateCell.className = 'text-muted';
+            } else {
+                var select = document.createElement('select');
+                select.className = 'form-control form-control-sm';
+                select.dataset.tableName = table.name;
+                populateDateSelect(
+                    select,
+                    table.date_columns,
+                    table.date_columns.length === 1 ? table.date_columns[0] : 'Pilih kolom tanggal',
+                    true
+                );
+                dateCell.appendChild(select);
+            }
+
+            row.appendChild(nameCell);
+            row.appendChild(dateCell);
+            bulkDateMapping.appendChild(row);
+        });
+    }
+
+    async function readJson(response) {
+        var data;
+        try {
+            data = await response.json();
+        } catch (error) {
+            throw new Error('Server lokal mengirim respons yang tidak valid.');
+        }
+        if (!response.ok || !data.success) {
+            throw new Error(data.message || 'Permintaan sinkronisasi gagal.');
+        }
+        return data;
+    }
+
+    function refreshSingleDateColumn() {
+        var table = sourceTables.find(function (item) {
+            return item.name === tableSelect.value;
+        });
+        populateDateSelect(
+            singleDateColumn,
+            table ? table.date_columns : [],
+            table && table.date_columns && table.date_columns.length === 0
+                ? 'Tabel ini tidak memiliki kolom tanggal'
+                : 'Pilih kolom tanggal',
+            true
+        );
+        updateControls();
+    }
+
+    fetch(<?php echo json_encode(site_url('databaseimport/source_tables')); ?>, {
+        credentials: 'same-origin'
+    })
+        .then(readJson)
+        .then(function (data) {
+            sourceTables = data.tables || [];
+            tableSelect.innerHTML = '';
+            var placeholder = document.createElement('option');
+            placeholder.value = '';
+            placeholder.textContent = 'Pilih tabel dari ' + (data.database || 'server live');
+            tableSelect.appendChild(placeholder);
+
+            sourceTables.forEach(function (table) {
+                var option = document.createElement('option');
+                option.value = table.name;
+                option.textContent = table.name + ' (' + Number(table.row_count || 0).toLocaleString() + ' baris)';
+                tableSelect.appendChild(option);
+            });
+            if (sourceTables.length === 0) {
+                placeholder.textContent = 'Tidak ada tabel pada server live';
+            }
+            renderBulkDateMapping();
+            refreshSingleDateColumn();
+        })
+        .catch(function (error) {
+            tableSelect.innerHTML = '';
+            var failedOption = document.createElement('option');
+            failedOption.value = '';
+            failedOption.textContent = 'Gagal memuat daftar tabel';
+            tableSelect.appendChild(failedOption);
+            syncAllButton.disabled = true;
+            setSyncStatus('danger', error.message);
+        });
+
+    tableSelect.addEventListener('change', refreshSingleDateColumn);
+    syncRange.addEventListener('change', updateControls);
+
+    syncButton.addEventListener('click', async function () {
+        var table = tableSelect.value;
+        if (!table) {
+            setSyncStatus('warning', 'Pilih tabel yang akan disinkronkan.');
+            return;
+        }
+        if (syncRange.value !== 'all' && !singleDateColumn.value) {
+            setSyncStatus('warning', 'Pilih kolom tanggal untuk tabel yang dipilih.');
+            return;
+        }
+        var rangeLabel = syncRange.options[syncRange.selectedIndex].textContent;
+        if (!window.confirm(
+            'Rekonsiliasi tabel "' + table + '" untuk cakupan "' + rangeLabel + '". '
+            + 'Record identik dilewati; record lokal dalam cakupan yang tidak ada di live dihapus. '
+            + 'Database live tidak diubah. Lanjutkan?'
+        )) {
+            return;
+        }
+
+        isBusy = true;
+        updateControls();
+        setSyncStatus('info', 'Merekonsiliasi tabel "' + table + '" untuk ' + rangeLabel + '. Mohon tunggu...');
+        try {
+            var formData = new FormData();
+            formData.append('table', table);
+            formData.append('sync_range', syncRange.value);
+            formData.append('date_column', singleDateColumn.value);
+            var response = await fetch(<?php echo json_encode(site_url('databaseimport/sync_table')); ?>, {
+                method: 'POST',
+                body: formData,
+                credentials: 'same-origin'
+            });
+            var result = await readJson(response);
+            setSyncStatus(
+                'success',
+                result.message + ' Rentang: ' + rangeLabel + '; database lokal: ' + result.database
+                    + '; record live: ' + Number(result.row_count).toLocaleString()
+                    + '; ditambah: ' + result.inserted
+                    + '; diubah: ' + result.updated
+                    + '; dihapus: ' + result.deleted
+                    + '; identik/dilewati: ' + result.unchanged + '.'
+            );
+        } catch (error) {
+            setSyncStatus('danger', error.message);
+        } finally {
+            isBusy = false;
+            updateControls();
+        }
+    });
+
+    if (syncAllButton) {
+        syncAllButton.addEventListener('click', async function () {
+            var range = syncRange.value;
+            var dateColumns = {};
+            if (range !== 'all') {
+                var missingSelection = false;
+                var mappingSelects = bulkDateMapping.querySelectorAll('select[data-table-name]');
+                Array.prototype.forEach.call(mappingSelects, function (select) {
+                    if (!select.value) {
+                        missingSelection = true;
+                    } else {
+                        dateColumns[select.dataset.tableName] = select.value;
+                    }
+                });
+                if (missingSelection) {
+                    setSyncStatus('warning', 'Pilih kolom tanggal untuk setiap tabel bertanggal sebelum menjalankan update semua.');
+                    return;
+                }
+            }
+            var rangeLabel = syncRange.options[syncRange.selectedIndex].textContent;
+            if (!window.confirm(
+                'Rekonsiliasi semua tabel server live untuk cakupan "' + rangeLabel + '". '
+                + 'Record identik dilewati; record lokal dalam cakupan yang tidak ada di live dihapus. '
+                + 'Tabel tanpa kolom tanggal akan dilewati untuk rentang terbatas. '
+                + 'Tabel yang hanya ada di lokal tetap ada. Database live tidak diubah. Lanjutkan?'
+            )) {
+                return;
+            }
+
+            isBusy = true;
+            updateControls();
+            setSyncStatus('info', 'Merekonsiliasi semua tabel lokal untuk ' + rangeLabel + '. Jangan tutup halaman ini...');
+            try {
+                var formData = new FormData();
+                formData.append('sync_range', range);
+                formData.append('date_columns', JSON.stringify(dateColumns));
+                var response = await fetch(<?php echo json_encode(site_url('databaseimport/sync_all')); ?>, {
+                    method: 'POST',
+                    body: formData,
+                    credentials: 'same-origin'
+                });
+                var result;
+                try {
+                    result = await response.json();
+                } catch (error) {
+                    throw new Error('Server lokal mengirim respons yang tidak valid.');
+                }
+                if (!response.ok) {
+                    throw new Error(result.message || 'Update seluruh database lokal gagal.');
+                }
+
+                var updatedCount = (result.updated || []).length;
+                var failed = result.failed || [];
+                var skipped = result.skipped || [];
+                var summary = (result.message || 'Update selesai.')
+                    + ' Rentang: ' + rangeLabel + '.'
+                    + ' Database lokal: ' + (result.database || '')
+                    + ' Tabel berhasil: ' + updatedCount + '; gagal: ' + failed.length
+                    + '; dilewati: ' + skipped.length + '.';
+                setSyncStatus(failed.length > 0 ? 'warning' : (skipped.length > 0 ? 'info' : 'success'), summary);
+
+                if (updatedCount > 0) {
+                    var completed = document.createElement('details');
+                    completed.className = 'mt-2';
+                    var completedSummary = document.createElement('summary');
+                    completedSummary.textContent = 'Tabel berhasil diperbarui (' + updatedCount + ')';
+                    completed.appendChild(completedSummary);
+                    var completedList = document.createElement('ul');
+                    completedList.className = 'mb-0';
+                    result.updated.forEach(function (item) {
+                        var entry = document.createElement('li');
+                        entry.textContent = item.table
+                            + ' — tambah ' + item.inserted
+                            + ', ubah ' + item.updated
+                            + ', hapus ' + item.deleted
+                            + ', identik/dilewati ' + item.unchanged + '.';
+                        completedList.appendChild(entry);
+                    });
+                    completed.appendChild(completedList);
+                    syncStatus.appendChild(completed);
+                }
+
+                if (failed.length > 0) {
+                    var list = document.createElement('ul');
+                    list.className = 'mb-0 mt-2';
+                    failed.forEach(function (item) {
+                        var entry = document.createElement('li');
+                        entry.textContent = item.table + ': ' + item.message;
+                        list.appendChild(entry);
+                    });
+                    syncStatus.appendChild(list);
+                }
+                if (skipped.length > 0) {
+                    var skippedList = document.createElement('ul');
+                    skippedList.className = 'mb-0 mt-2';
+                    skipped.forEach(function (item) {
+                        var entry = document.createElement('li');
+                        entry.textContent = item.table + ': ' + item.message;
+                        skippedList.appendChild(entry);
+                    });
+                    syncStatus.appendChild(skippedList);
+                }
+            } catch (error) {
+                setSyncStatus('danger', error.message || 'Update seluruh database lokal gagal.');
+            } finally {
+                isBusy = false;
+                updateControls();
+            }
+        });
+    }
+})();
+
+(function () {
     var form = document.getElementById('databaseImportForm');
     var btn = document.getElementById('btnImportDatabase');
     var progress = document.getElementById('importProgress');
@@ -125,6 +502,8 @@
     var folderName = '';
     var isRunning = false;
     var checkNotificationClosed = false;
+    var liveSyncConfigured = <?php echo !empty($live_sync_configured) ? 'true' : 'false'; ?>;
+    var configuredDatabase = <?php echo json_encode((string) $database_name); ?>;
 
     function showAlert(type, message) {
         alertBox.className = 'alert alert-' + type;
@@ -294,7 +673,26 @@
         }
 
         if (selectedFiles.length === 0) {
-            showAlert('danger', 'Pilih folder atau file .sql/.zip terlebih dahulu.');
+            if (!liveSyncConfigured) {
+                showAlert(
+                    'warning',
+                    'Sinkronisasi server live belum dikonfigurasi. Atur ANEKA_DB_SYNC_URL dan ANEKA_DB_SYNC_TOKEN pada aplikasi lokal dan server live.'
+                );
+                return;
+            }
+            if (document.getElementById('targetDatabase').value.trim() !== configuredDatabase) {
+                showAlert(
+                    'warning',
+                    'Update server live hanya menulis database yang sedang digunakan aplikasi lokal: ' + configuredDatabase + '.'
+                );
+                return;
+            }
+            var syncAllButton = document.getElementById('btnSyncAllTables');
+            if (!syncAllButton || syncAllButton.disabled) {
+                showAlert('warning', 'Daftar tabel live belum siap. Tunggu hingga daftar tabel selesai dimuat.');
+                return;
+            }
+            syncAllButton.click();
             return;
         }
 

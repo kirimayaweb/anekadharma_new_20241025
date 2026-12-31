@@ -605,6 +605,21 @@ function login_is_local_host()
     return in_array($host, (array) $skip, true);
 }
 
+function login_is_local_request()
+{
+    $remote_address = isset($_SERVER['REMOTE_ADDR']) ? strtolower(trim((string) $_SERVER['REMOTE_ADDR'])) : '';
+    $host = isset($_SERVER['HTTP_HOST']) ? strtolower(trim((string) $_SERVER['HTTP_HOST'])) : '';
+    $server_name = isset($_SERVER['SERVER_NAME']) ? strtolower(trim((string) $_SERVER['SERVER_NAME'])) : '';
+    $host_name = preg_replace('/:\d+$/', '', $host);
+    $server_name = preg_replace('/:\d+$/', '', $server_name);
+
+    $local_addresses = array('127.0.0.1', '::1', '0:0:0:0:0:0:0:1');
+    $local_hosts = array('localhost', '127.0.0.1', '::1');
+
+    return in_array($remote_address, $local_addresses, true)
+        && (in_array($host_name, $local_hosts, true) || in_array($server_name, $local_hosts, true));
+}
+
 function login_force_https_if_required()
 {
     if (!login_security_cfg('login_force_https', false)) {

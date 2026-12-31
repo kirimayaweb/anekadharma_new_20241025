@@ -6,13 +6,36 @@ class Backupdatabasepertabel extends CI_Controller
     public function __construct()
     {
         parent::__construct();
-        is_login();
-        if (!$this->_has_backup_access()) {
-            racode_show_auth_forbidden(
-                'Akses ditolak. Fitur backup hanya tersedia untuk role admin/administrator atau akun yang diizinkan.'
-            );
+        $this->config->load('database_sync', true);
+
+        if (!$this->_is_sync_api_request()) {
+            is_login();
+            if (!$this->_has_backup_access()) {
+                racode_show_auth_forbidden(
+                    'Akses ditolak. Fitur backup hanya tersedia untuk role admin/administrator atau akun yang diizinkan.'
+                );
+            }
         }
         $this->load->model('Backupdatabasepertabel_model', 'backup_model');
+    }
+
+    private function _is_sync_api_request()
+    {
+        return in_array(
+            $this->router->fetch_method(),
+            array('sync_tables', 'sync_export_sql', 'sync_count'),
+            true
+        );
+    }
+
+    private function _is_sync_api_authorized()
+    {
+        $token = trim((string) $this->config->item('database_sync_token', 'database_sync'));
+        $request_token = trim((string) $this->input->get_request_header('X-Database-Sync-Token'));
+
+        return strlen($token) >= 32
+            && $request_token !== ''
+            && hash_equals($token, $request_token);
     }
 
     private function _has_backup_access()
@@ -69,12 +92,216 @@ class Backupdatabasepertabel extends CI_Controller
 
     public function get_tables()
     {
+        $tables = $this->backup_model->get_database_tables();
+        if (!is_array($tables)) {
+            $this->_json_response(array('success' => false, 'message' => 'Gagal membaca daftar tabel database.'), 500);
+            return;
+        }
         $this->_json_response(array(
             'success' => true,
             'database' => $this->db->database,
             'chunk_size' => Backupdatabasepertabel_model::CHUNK_SIZE,
-            'tables' => $this->backup_model->get_database_tables(),
+            'tables' => $tables,
         ));
+    }
+
+    public function sync_tables()
+    {
+        if (!$this->_is_sync_api_authorized()) {
+            $this->_json_response(array('success' => false, 'message' => 'Akses sinkronisasi ditolak.'), 403);
+            return;
+        }
+        if ($this->input->method(true) !== 'GET') {
+            $this->_json_response(array('success' => false, 'message' => 'Method not allowed.'), 405);
+            return;
+        }
+
+        $tables = $this->backup_model->get_database_tables(true, true);
+        if (!is_array($tables)) {
+            $this->_json_response(array('success' => false, 'message' => 'Gagal membaca daftar tabel live.'), 500);
+            return;
+        }
+        $this->_json_response(array(
+            'success' => true,
+            'database' => $this->db->database,
+            'tables' => $tables,
+        ));
+    }
+
+    public function sync_export_sql()
+    {
+        if (!$this->_is_sync_api_authorized()) {
+            $this->_json_response(array('success' => false, 'message' => 'Akses sinkronisasi ditolak.'), 403);
+            return;
+        }
+        if ($this->input->method(true) !== 'GET') {
+            $this->_json_response(array('success' => false, 'message' => 'Method not allowed.'), 405);
+            return;
+        }
+
+        $table = $this->input->get('table', true);
+        $offset = $this->input->get('offset');
+        if (!is_string($table) || $table === '' || !is_numeric($offset) || (int) $offset < 0) {
+            $this->_json_response(array('success' => false, 'message' => 'Parameter tabel atau offset tidak valid.'), 400);
+            return;
+        }
+        if (!$this->db->table_exists($table)) {
+            $this->_json_response(array('success' => false, 'message' => 'Tabel tidak ditemukan.'), 404);
+            return;
+        }
+
+        $where_sql = '';
+        $filter_error = $this->_get_sync_filter(
+            $table,
+            $this->input->get('date_column', true),
+            $this->input->get('start_at', true),
+            $this->input->get('end_at', true),
+            $where_sql
+        );
+        if ($filter_error !== null) {
+            $this->_json_response(array('success' => false, 'message' => $filter_error), 400);
+            return;
+        }
+        $output_table = $this->input->get('output_table', true);
+        if (!is_string($output_table) || !preg_match('/^[A-Za-z0-9_$-]{1,64}$/', $output_table)) {
+            $this->_json_response(array('success' => false, 'message' => 'Nama tabel sementara tidak valid.'), 400);
+            return;
+        }
+        $include_structure = $this->input->get('include_structure');
+        if ($include_structure === null) {
+            $include_structure = '1';
+        }
+        if (!in_array((string) $include_structure, array('0', '1'), true)) {
+            $this->_json_response(array('success' => false, 'message' => 'Mode struktur tabel tidak valid.'), 400);
+            return;
+        }
+
+        $chunk_size = $this->backup_model->get_export_chunk_size($table);
+        $columns = $this->backup_model->get_table_columns($table);
+        if (!is_array($columns)) {
+            $this->_json_response(array('success' => false, 'message' => 'Gagal membaca struktur tabel live.'), 500);
+            return;
+        }
+        $sync_key = $this->backup_model->get_sync_key($table, $columns);
+        if (!is_array($sync_key)) {
+            $this->_json_response(array('success' => false, 'message' => 'Gagal membaca key unik tabel live.'), 500);
+            return;
+        }
+        $sql = $this->backup_model->export_table_chunk(
+            $table,
+            (int) $offset,
+            $chunk_size,
+            $where_sql,
+            $output_table,
+            $include_structure === '1',
+            $sync_key
+        );
+        if ($sql === false) {
+            $this->_json_response(array('success' => false, 'message' => 'Gagal mengekspor tabel.'), 500);
+            return;
+        }
+
+        $this->_json_response(array(
+            'success' => true,
+            'table' => $table,
+            'offset' => (int) $offset,
+            'chunk_size' => $chunk_size,
+            'sql_base64' => base64_encode($sql),
+        ));
+    }
+
+    public function sync_count()
+    {
+        if (!$this->_is_sync_api_authorized()) {
+            $this->_json_response(array('success' => false, 'message' => 'Akses sinkronisasi ditolak.'), 403);
+            return;
+        }
+        if ($this->input->method(true) !== 'GET') {
+            $this->_json_response(array('success' => false, 'message' => 'Method not allowed.'), 405);
+            return;
+        }
+
+        $table = $this->input->get('table', true);
+        if (!is_string($table) || $table === '' || !$this->db->table_exists($table)) {
+            $this->_json_response(array('success' => false, 'message' => 'Tabel tidak ditemukan.'), 404);
+            return;
+        }
+
+        $where_sql = '';
+        $filter_error = $this->_get_sync_filter(
+            $table,
+            $this->input->get('date_column', true),
+            $this->input->get('start_at', true),
+            $this->input->get('end_at', true),
+            $where_sql
+        );
+        if ($filter_error !== null) {
+            $this->_json_response(array('success' => false, 'message' => $filter_error), 400);
+            return;
+        }
+
+        $sql = 'SELECT COUNT(*) AS cnt FROM ' . $this->db->protect_identifiers($table);
+        if ($where_sql !== '') {
+            $sql .= ' WHERE ' . $where_sql;
+        }
+        $count_query = $this->db->query($sql);
+        if (!$count_query) {
+            $this->_json_response(array('success' => false, 'message' => 'Gagal menghitung record tabel live.'), 500);
+            return;
+        }
+        $row = $count_query->row();
+        if (!$row) {
+            $this->_json_response(array('success' => false, 'message' => 'Gagal menghitung record tabel live.'), 500);
+            return;
+        }
+        $this->_json_response(array(
+            'success' => true,
+            'table' => $table,
+            'row_count' => (int) $row->cnt,
+        ));
+    }
+
+    private function _get_sync_filter($table, $date_column, $start_at, $end_at, &$where_sql)
+    {
+        $has_filter = $date_column !== null || $start_at !== null || $end_at !== null;
+        if (!$has_filter) {
+            $where_sql = '';
+            return null;
+        }
+        if (!is_string($date_column) || $date_column === ''
+            || !is_string($start_at) || !is_string($end_at)
+            || !preg_match('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/', $start_at)
+            || !preg_match('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/', $end_at)
+            || $start_at >= $end_at
+        ) {
+            return 'Filter tanggal sinkronisasi tidak valid.';
+        }
+
+        $columns = $this->backup_model->get_table_columns($table);
+        if (!is_array($columns)) {
+            return 'Gagal membaca struktur kolom tabel live.';
+        }
+        $is_date_column = false;
+        foreach ($columns as $column) {
+            if ($column['name'] === $date_column
+                && preg_match('/^(date|datetime|timestamp)(\b|\(|$)/', strtolower($column['type']))
+            ) {
+                $is_date_column = true;
+                break;
+            }
+        }
+        if (!$is_date_column) {
+            return 'Kolom tanggal tidak ditemukan atau bukan kolom DATE/DATETIME/TIMESTAMP.';
+        }
+        if (!$this->db->query("SET time_zone = '+07:00'")) {
+            return 'Gagal mengatur zona waktu koneksi live ke Asia/Jakarta.';
+        }
+
+        $where_sql = $this->db->escape_identifiers($date_column)
+            . ' >= ' . $this->db->escape($start_at)
+            . ' AND ' . $this->db->escape_identifiers($date_column)
+            . ' < ' . $this->db->escape($end_at);
+        return null;
     }
 
     public function export_sql()

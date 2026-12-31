@@ -688,6 +688,7 @@ scratch. This page gets rid of all links and provides the needed markup only.
             $id_user_active = (int) ($this->session->userdata('sess_iduser')
               ?: $this->session->userdata('id_users'));
             $is_restricted_cashier = login_is_restricted_cashier_level($id_user_level_active);
+            $is_local_request = login_is_local_request();
             ?>
             <?php if (!$is_restricted_cashier) : ?>
             <li class="nav-item nav-publikasi-wrap">
@@ -717,6 +718,16 @@ scratch. This page gets rid of all links and provides the needed markup only.
                 ->result();
             }
             foreach ($parent_menus as $menu) {
+              $parent_menu_name = preg_replace(
+                '/[^a-z0-9]/',
+                '',
+                strtolower(trim((string) $menu->name))
+              );
+              $is_setting_parent = in_array(
+                $parent_menu_name,
+                array('setting', 'settings', 'pengaturan'),
+                true
+              );
               $topnav_submenus = hak_akses_topnav_submenu_rows(
                 $this,
                 (int) $menu->id,
@@ -748,6 +759,40 @@ scratch. This page gets rid of all links and provides the needed markup only.
                         $detail_menu_name = 'Buku Bank';
                         $detail_menu_link = '/Bukubank';
                       }
+                      $normalized_detail_name = preg_replace(
+                        '/[^a-z0-9]/',
+                        '',
+                        strtolower($detail_menu_name)
+                      );
+                      $normalized_detail_link = strtolower($detail_menu_link);
+                      $is_backup_database_menu = $is_setting_parent
+                        && (
+                          strpos($normalized_detail_name, 'backupdatabase') === 0
+                          || strpos($normalized_detail_link, 'backupdatabasepertabel') !== false
+                        );
+                      if ($is_backup_database_menu) :
+                    ?>
+                      <li>
+                        <?php if ($is_local_request) : ?>
+                          <span class="dropdown-item disabled" aria-disabled="true" tabindex="-1">Backup Database</span>
+                        <?php else : ?>
+                          <a tabindex="-1"
+                            href="<?php echo base_url() ?>index.php<?php echo htmlspecialchars($detail_menu_link, ENT_QUOTES, 'UTF-8'); ?>"
+                            class="dropdown-item">Backup Database</a>
+                        <?php endif; ?>
+                        <ul class="list-unstyled mb-1 ml-3 pl-2 border-left">
+                          <li>
+                            <?php if ($is_local_request) : ?>
+                              <a href="<?php echo site_url('databaseimport'); ?>" class="dropdown-item">Import dan update local</a>
+                            <?php else : ?>
+                              <span class="dropdown-item disabled" aria-disabled="true" tabindex="-1">Import dan update local</span>
+                            <?php endif; ?>
+                          </li>
+                        </ul>
+                      </li>
+                    <?php
+                        continue;
+                      endif;
                     ?>
 
                       <li>

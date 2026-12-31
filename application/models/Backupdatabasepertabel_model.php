@@ -9,7 +9,14 @@ class Backupdatabasepertabel_model extends CI_Model
     public function __construct()
     {
         parent::__construct();
-        $this->ensure_table();
+        $CI =& get_instance();
+        if (!in_array(
+            $CI->router->fetch_method(),
+            array('sync_tables', 'sync_export_sql', 'sync_count'),
+            true
+        )) {
+            $this->ensure_table();
+        }
     }
 
     public function ensure_table()
@@ -59,25 +66,54 @@ class Backupdatabasepertabel_model extends CI_Model
         return $this->db->get()->result();
     }
 
-    public function get_database_tables()
+    public function get_database_tables($include_backup_log = false, $for_sync = false)
     {
         $db_name = $this->db->database;
-        $query = $this->db->query('SHOW TABLES');
+        $query = $this->db->query($for_sync ? 'SHOW FULL TABLES' : 'SHOW TABLES');
+        if (!$query) {
+            return false;
+        }
         $tables = array();
 
         foreach ($query->result_array() as $row) {
             $table = array_values($row)[0];
-            if ($table === $this->table) {
+            if ($for_sync && isset($row['Table_type']) && strtoupper($row['Table_type']) === 'VIEW') {
                 continue;
             }
-            $count_row = $this->db->query('SELECT COUNT(*) AS cnt FROM ' . $this->db->protect_identifiers($table))->row();
+            if (!$include_backup_log && $table === $this->table) {
+                continue;
+            }
+            $count_query = $this->db->query(
+                'SELECT COUNT(*) AS cnt FROM ' . $this->db->protect_identifiers($table)
+            );
+            if (!$count_query) {
+                return false;
+            }
+            $count_row = $count_query->row();
             $row_count = $count_row ? (int) $count_row->cnt : 0;
             $chunk_size = $this->get_export_chunk_size($table);
+            $columns = $this->get_table_columns($table);
+            if (!is_array($columns)) {
+                return false;
+            }
+            $date_columns = array();
+            foreach ($columns as $column) {
+                if (preg_match('/^(date|datetime|timestamp)(\b|\(|$)/', strtolower($column['type']))) {
+                    $date_columns[] = $column['name'];
+                }
+            }
+            $sync_key = $this->get_sync_key($table, $columns);
+            if (!is_array($sync_key)) {
+                return false;
+            }
             $tables[] = array(
                 'name' => $table,
                 'row_count' => $row_count,
                 'chunk_size' => $chunk_size,
                 'chunk_count' => max(1, (int) ceil($row_count / $chunk_size)),
+                'date_columns' => $date_columns,
+                'sync_key' => $sync_key,
+                'columns' => $columns,
             );
         }
 
@@ -86,6 +122,81 @@ class Backupdatabasepertabel_model extends CI_Model
         });
 
         return $tables;
+    }
+
+    public function get_table_columns($table)
+    {
+        if (!$this->db->table_exists($table)) {
+            return array();
+        }
+
+        $query = $this->db->query(
+            'SHOW COLUMNS FROM ' . $this->db->protect_identifiers($table)
+        );
+        if (!$query) {
+            return false;
+        }
+        $columns = array();
+        foreach ($query->result_array() as $column) {
+            $columns[] = array(
+                'name' => $column['Field'],
+                'type' => $column['Type'],
+                'collation' => $column['Collation'],
+                'null' => $column['Null'],
+                'key' => $column['Key'],
+                'default' => $column['Default'],
+                'extra' => $column['Extra'],
+            );
+        }
+
+        return $columns;
+    }
+
+    public function get_sync_key($table, array $columns)
+    {
+        $indexes = $this->db->query(
+            'SHOW INDEX FROM ' . $this->db->protect_identifiers($table)
+        );
+        if (!$indexes) {
+            return false;
+        }
+
+        $keys = array();
+        foreach ($indexes->result_array() as $index) {
+            if ((int) $index['Non_unique'] !== 0 || empty($index['Column_name'])) {
+                continue;
+            }
+            $name = $index['Key_name'];
+            $keys[$name][(int) $index['Seq_in_index']] = $index['Column_name'];
+        }
+        foreach ($keys as &$key_columns) {
+            ksort($key_columns);
+            $key_columns = array_values($key_columns);
+        }
+        unset($key_columns);
+
+        if (isset($keys['PRIMARY'])) {
+            return $keys['PRIMARY'];
+        }
+
+        $column_nullability = array();
+        foreach ($columns as $column) {
+            $column_nullability[$column['name']] = $column['null'];
+        }
+        foreach ($keys as $key_columns) {
+            $is_non_nullable = true;
+            foreach ($key_columns as $name) {
+                if (!isset($column_nullability[$name]) || $column_nullability[$name] !== 'NO') {
+                    $is_non_nullable = false;
+                    break;
+                }
+            }
+            if ($is_non_nullable) {
+                return $key_columns;
+            }
+        }
+
+        return array();
     }
 
     public function get_export_chunk_size($table)
@@ -120,12 +231,22 @@ class Backupdatabasepertabel_model extends CI_Model
         return $table . '_' . ((int) $offset + 1) . '.sql';
     }
 
-    public function export_table_chunk($table, $offset = 0, $limit = null)
+    public function export_table_chunk(
+        $table,
+        $offset = 0,
+        $limit = null,
+        $where_sql = '',
+        $output_table = null,
+        $include_structure = true,
+        array $order_by = array()
+    )
     {
         $offset = (int) $offset;
         $limit = $limit === null ? self::CHUNK_SIZE : (int) $limit;
-        $include_structure = ($offset === 0);
+        $include_structure = $include_structure && ($offset === 0);
         $newline = "\n";
+        $output_table = $output_table === null ? $table : $output_table;
+        $output_identifier = $this->db->escape_identifiers($output_table);
 
         if (!$this->db->table_exists($table)) {
             return false;
@@ -160,18 +281,44 @@ class Backupdatabasepertabel_model extends CI_Model
                 }
             }
 
-            $output .= 'DROP TABLE IF EXISTS ' . $this->db->protect_identifiers($table) . ';' . $newline . $newline;
+            $create_sql = preg_replace(
+                '/^CREATE TABLE\s+(`(?:``|[^`])*`|[^\s(]+)/i',
+                'CREATE TABLE ' . $output_identifier,
+                $create_sql,
+                1
+            );
+            if ($create_sql === null) {
+                return false;
+            }
+
+            $output .= 'DROP TABLE IF EXISTS ' . $output_identifier . ';' . $newline . $newline;
             $output .= $create_sql . ';' . $newline . $newline;
         }
 
-        $data_query = $this->db->query(
-            'SELECT * FROM ' . $this->db->protect_identifiers($table)
-            . ' LIMIT ' . $limit . ' OFFSET ' . $offset
-        );
+        $select_sql = 'SELECT * FROM ' . $this->db->protect_identifiers($table);
+        if ($where_sql !== '') {
+            $select_sql .= ' WHERE ' . $where_sql;
+        }
+        if (!empty($order_by)) {
+            $select_sql .= ' ORDER BY ' . implode(', ', array_map(array($this->db, 'escape_identifiers'), $order_by));
+        }
+        $select_sql .= ' LIMIT ' . $limit . ' OFFSET ' . $offset;
+        $data_query = $this->db->query($select_sql);
 
         if ($data_query && $data_query->num_rows() > 0) {
             $field_str = '';
             $is_int = array();
+            $include_field = array();
+            $table_columns = $this->get_table_columns($table);
+            if (!is_array($table_columns)) {
+                return false;
+            }
+            $generated_columns = array();
+            foreach ($table_columns as $column) {
+                if (preg_match('/\b(VIRTUAL|STORED)\s+GENERATED\b/i', $column['extra'])) {
+                    $generated_columns[$column['name']] = true;
+                }
+            }
             $i = 0;
 
             while ($field = $data_query->result_id->fetch_field()) {
@@ -180,25 +327,29 @@ class Backupdatabasepertabel_model extends CI_Model
                     array('tinyint', 'smallint', 'mediumint', 'int', 'bigint'),
                     true
                 );
-                $field_str .= $this->db->escape_identifiers($field->name) . ', ';
+                $include_field[$i] = !isset($generated_columns[$field->name]);
+                if ($include_field[$i]) {
+                    $field_str .= $this->db->escape_identifiers($field->name) . ', ';
+                }
                 $i++;
             }
             $field_str = preg_replace('/, $/', '', $field_str);
 
             foreach ($data_query->result_array() as $row) {
                 $val_str = '';
-                $j = 0;
-                foreach ($row as $v) {
+                foreach ($row as $j => $v) {
+                    if (empty($include_field[$j])) {
+                        continue;
+                    }
                     if ($v === null) {
                         $val_str .= 'NULL';
                     } else {
                         $val_str .= ($is_int[$j] === false) ? $this->db->escape($v) : $v;
                     }
                     $val_str .= ', ';
-                    $j++;
                 }
                 $val_str = preg_replace('/, $/', '', $val_str);
-                $output .= 'INSERT INTO ' . $this->db->protect_identifiers($table)
+                $output .= 'INSERT INTO ' . $output_identifier
                     . ' (' . $field_str . ') VALUES (' . $val_str . ');' . $newline;
             }
             $output .= $newline;
