@@ -6316,8 +6316,7 @@ class Persediaan extends CI_Controller
 	public function excel_generate_rekap_pembelian_bulanan()
 	{
 		if (!$this->persediaan_user_can_generate()) {
-			show_error('Akses ditolak. Hanya untuk admin.', 403);
-			return;
+			racode_show_auth_forbidden('Akses ditolak. Hanya untuk admin.');
 		}
 
 		$tahun = trim((string) $this->input->get_post('tahun', TRUE));
@@ -6396,8 +6395,7 @@ class Persediaan extends CI_Controller
 	public function excel_generate_rekap_pembelian_barang_total()
 	{
 		if (!$this->persediaan_user_can_generate()) {
-			show_error('Akses ditolak. Hanya untuk admin.', 403);
-			return;
+			racode_show_auth_forbidden('Akses ditolak. Hanya untuk admin.');
 		}
 
 		$bulan = trim((string) $this->input->get_post('bulan', TRUE));
@@ -12304,8 +12302,7 @@ class Persediaan extends CI_Controller
 		$this->load->helper(array('exportexcel', 'pembelian_persediaan', 'persediaan_display'));
 
 		if (!$this->persediaan_user_can_generate()) {
-			show_error(strip_tags($this->persediaan_restricted_access_message('Export Excel verifikasi proses')), 403);
-			return;
+			racode_show_auth_forbidden(strip_tags($this->persediaan_restricted_access_message('Export Excel verifikasi proses')));
 		}
 
 		$bulan = trim((string) $this->input->post('bulan', TRUE));
@@ -12709,8 +12706,7 @@ class Persediaan extends CI_Controller
 		$this->load->helper(array('exportexcel', 'pembelian_persediaan', 'persediaan_display'));
 
 		if (!$this->persediaan_user_can_generate()) {
-			show_error(strip_tags($this->persediaan_restricted_access_message('Export Excel ringkasan generate')), 403);
-			return;
+			racode_show_auth_forbidden(strip_tags($this->persediaan_restricted_access_message('Export Excel ringkasan generate')));
 		}
 
 		$bulan = trim((string) $this->input->post('bulan', TRUE));
@@ -12741,8 +12737,7 @@ class Persediaan extends CI_Controller
 		$this->load->helper(array('exportexcel', 'pembelian_persediaan', 'persediaan_display'));
 
 		if (!$this->persediaan_user_can_generate()) {
-			show_error(strip_tags($this->persediaan_restricted_access_message('Export Excel generate')), 403);
-			return;
+			racode_show_auth_forbidden(strip_tags($this->persediaan_restricted_access_message('Export Excel generate')));
 		}
 
 		$bulan = trim((string) $this->input->post('bulan', TRUE));
@@ -12782,8 +12777,7 @@ class Persediaan extends CI_Controller
 		$this->load->helper(array('exportexcel', 'pembelian_persediaan', 'persediaan_display'));
 
 		if (!$this->persediaan_user_can_generate()) {
-			show_error(strip_tags($this->persediaan_restricted_access_message('Export Excel rekonsiliasi transaksi')), 403);
-			return;
+			racode_show_auth_forbidden(strip_tags($this->persediaan_restricted_access_message('Export Excel rekonsiliasi transaksi')));
 		}
 
 		$bulan = trim((string) $this->input->post('bulan', TRUE));
@@ -13600,8 +13594,7 @@ class Persediaan extends CI_Controller
 	{
 		$this->load->helper(array('exportexcel', 'pembelian_persediaan', 'persediaan_display'));
 		if (!$this->persediaan_user_can_view_compare_results()) {
-			show_error(strip_tags($this->persediaan_restricted_access_message('Export Excel Compare Penjualan per Unit')), 403);
-			return;
+			racode_show_auth_forbidden(strip_tags($this->persediaan_restricted_access_message('Export Excel Compare Penjualan per Unit')));
 		}
 
 		$bulan = trim((string) $this->input->post('bulan', TRUE));
@@ -13642,8 +13635,7 @@ class Persediaan extends CI_Controller
 		$this->load->helper(array('exportexcel', 'pembelian_persediaan', 'persediaan_display'));
 
 		if (!$this->persediaan_user_can_view_compare_results()) {
-			show_error(strip_tags($this->persediaan_restricted_access_message('Export Excel Cek Data')), 403);
-			return;
+			racode_show_auth_forbidden(strip_tags($this->persediaan_restricted_access_message('Export Excel Cek Data')));
 		}
 
 		$bulan = trim((string) $this->input->post('bulan', TRUE));
@@ -13678,8 +13670,7 @@ class Persediaan extends CI_Controller
 		$this->load->helper(array('exportexcel', 'pembelian_persediaan', 'persediaan_display'));
 
 		if (!$this->persediaan_user_can_compare()) {
-			show_error(strip_tags($this->persediaan_restricted_access_message('Export Excel compare')), 403);
-			return;
+			racode_show_auth_forbidden(strip_tags($this->persediaan_restricted_access_message('Export Excel compare')));
 		}
 
 		$bulan = trim((string) $this->input->post('bulan', TRUE));
@@ -13729,8 +13720,7 @@ class Persediaan extends CI_Controller
 		$this->load->helper(array('exportexcel', 'pembelian_persediaan', 'persediaan_display'));
 
 		if (!$this->persediaan_user_can_compare()) {
-			show_error(strip_tags($this->persediaan_restricted_access_message('Export Excel ALL compare')), 403);
-			return;
+			racode_show_auth_forbidden(strip_tags($this->persediaan_restricted_access_message('Export Excel ALL compare')));
 		}
 
 		$bulan = trim((string) $this->input->post('bulan', TRUE));
@@ -15458,8 +15448,7 @@ class Persediaan extends CI_Controller
 	public function excel_draft_bulan_referensi()
 	{
 		if (!$this->persediaan_user_can_generate()) {
-			show_error($this->persediaan_restricted_access_message('Export draft persediaan'), 403);
-			return;
+			racode_show_auth_forbidden($this->persediaan_restricted_access_message('Export draft persediaan'));
 		}
 
 		$bulan_target = trim((string) $this->input->post('bulan_persediaan', TRUE));
@@ -15842,8 +15831,7 @@ class Persediaan extends CI_Controller
 		@ini_set('memory_limit', '256M');
 
 		if (!$this->persediaan_user_can_generate()) {
-			show_error('Akses ditolak. Hanya untuk admin.', 403);
-			return;
+			racode_show_auth_forbidden('Akses ditolak. Hanya untuk admin.');
 		}
 
 		$this->load->helper('persediaan_perbaikan_indexes');

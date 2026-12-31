@@ -542,6 +542,13 @@ class Anekadharmamasuk extends CI_Controller
         redirect('Anekadharmamasuk');
     }
 
+    public function unknown_url()
+    {
+        $this->session->sess_destroy();
+        redirect('Anekadharmamasuk');
+        exit;
+    }
+
     protected function _verify_user_password($plain, $stored, $table = 'tbl_user')
     {
         $plain = (string) $plain;

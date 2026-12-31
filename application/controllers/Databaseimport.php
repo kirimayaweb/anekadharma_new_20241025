@@ -12,8 +12,7 @@ class Databaseimport extends CI_Controller
             $user_level = $this->session->userdata('id_user_level');
         }
         if (login_is_restricted_cashier_level($user_level)) {
-            show_error('Level kasir tidak memiliki akses ke fitur import database.', 403);
-            return;
+            racode_show_auth_forbidden('Level kasir tidak memiliki akses ke fitur import database.');
         }
 
         if (!$this->_is_local_request()) {

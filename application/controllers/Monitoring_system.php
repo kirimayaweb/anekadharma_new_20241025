@@ -11,10 +11,8 @@ class Monitoring_system extends CI_Controller
         $this->load->model('Monitoring_system_model');
 
         if (!monitoring_is_viewer_allowed()) {
-            show_error(
-                'Halaman monitoring hanya dapat diakses oleh admin.id@gmail.com dan iwanesia.id@gmail.com.',
-                403,
-                'Akses Ditolak'
+            racode_show_auth_forbidden(
+                'Halaman monitoring hanya dapat diakses oleh admin.id@gmail.com dan iwanesia.id@gmail.com.'
             );
         }
     }

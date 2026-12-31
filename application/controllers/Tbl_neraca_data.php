@@ -626,6 +626,11 @@ class Tbl_neraca_data extends CI_Controller
 	// public function neraca_form($uuid_data_neraca = null)
 	public function neraca_form($Get_tahun = null, $Get_bulan = null)
 	{
+		if (!$this->_is_valid_report_period($Get_tahun, $Get_bulan)) {
+			show_error('Periode neraca tidak valid.', 400);
+			return;
+		}
+		$Get_tahun = (int) $Get_tahun;
 
 		// // print_r($uuid_data_neraca);
 		// // die;
@@ -645,8 +650,10 @@ class Tbl_neraca_data extends CI_Controller
 			// Neraca bulanan
 			// print_r("Bulanan");
 			// print_r("<br/>");
-			$sql = "SELECT * FROM `tbl_neraca_data` WHERE `tahun_transaksi`='$Get_tahun' And `bulan_transaksi`='$Get_bulan' ";
-			$GET_tbl_neraca_data_RECORD = $this->db->query($sql);
+			$GET_tbl_neraca_data_RECORD = $this->db
+				->where('tahun_transaksi', $Get_tahun)
+				->where('bulan_transaksi', (int) $Get_bulan)
+				->get('tbl_neraca_data');
 
 
 			if ($GET_tbl_neraca_data_RECORD->num_rows() > 0) {
@@ -676,9 +683,10 @@ class Tbl_neraca_data extends CI_Controller
 			// print_r("Tahunan");
 			// print_r("<br/>");
 
-			$sql = "SELECT * FROM `tbl_neraca_data` WHERE `tahun_transaksi`='$Get_tahun' And `bulan_transaksi`='' ";
-
-			$GET_tbl_neraca_data_RECORD = $this->db->query($sql);
+			$GET_tbl_neraca_data_RECORD = $this->db
+				->where('tahun_transaksi', $Get_tahun)
+				->where('bulan_transaksi', '')
+				->get('tbl_neraca_data');
 
 
 
@@ -733,11 +741,21 @@ class Tbl_neraca_data extends CI_Controller
 
 	public function publish_neraca($Get_tahun = null, $Get_bulan = null)
 	{
+		if ($this->input->method(true) !== 'POST') {
+			show_error('Method tidak diizinkan.', 405);
+			return;
+		}
+		if (!$this->_is_valid_report_period($Get_tahun, $Get_bulan)) {
+			show_error('Periode neraca tidak valid.', 400);
+			return;
+		}
+		$Get_tahun = (int) $Get_tahun;
+		$Get_bulan = (int) $Get_bulan;
+
 		$this->load->helper(array('dashboard', 'dashboard_laporan_publish'));
 
 		if (!dashboard_user_can_update_laporan_bulanan($this)) {
-			show_error('Akses ditolak.', 403);
-			return;
+			racode_show_auth_forbidden('Akses ditolak.');
 		}
 
 		if (!(int) $Get_bulan) {
@@ -761,10 +779,21 @@ class Tbl_neraca_data extends CI_Controller
 
 	public function update_neraca_data($Get_id_RECORD = null, $data_name = null)
 	{
+		if ($this->input->method(true) !== 'POST') {
+			show_error('Method tidak diizinkan.', 405);
+			return;
+		}
+		if (!$this->_is_valid_neraca_record_id($Get_id_RECORD)) {
+			show_error('ID data neraca tidak valid.', 400);
+			return;
+		}
+		if (!$this->_is_valid_neraca_field($data_name)) {
+			show_error('Field neraca tidak valid.', 400);
+			return;
+		}
 		$this->load->helper('dashboard');
 		if (!dashboard_user_can_update_laporan_bulanan($this)) {
-			show_error('Akses ditolak.', 403);
-			return;
+			racode_show_auth_forbidden('Akses ditolak.');
 		}
 
 		// $data_name = str_replace('.', '', $this->input->post('input_box', TRUE));
@@ -788,14 +817,14 @@ class Tbl_neraca_data extends CI_Controller
 		// print_r("<br/>");
 		// die;
 
-		$sql = "SELECT * FROM `tbl_neraca_data` WHERE `id`='$Get_id_RECORD'";
-
-		$GET_tbl_neraca_data_RECORD = $this->db->query($sql);
+		$GET_tbl_neraca_data_RECORD = $this->db
+			->get_where('tbl_neraca_data', array('id' => (int) $Get_id_RECORD));
+		$record = $GET_tbl_neraca_data_RECORD->row();
 
 		// print_r($GET_tbl_neraca_data_RECORD->row());
 		// die;
 
-		if ($GET_tbl_neraca_data_RECORD->num_rows() > 0) {
+		if ($record) {
 
 
 			$data_input_box = str_replace('.', '', $this->input->post('input_box', TRUE));
@@ -816,51 +845,33 @@ class Tbl_neraca_data extends CI_Controller
 			// print_r($data);
 			// die;
 
-			$this->Tbl_neraca_data_model->update($Get_id_RECORD, $data);
+			$this->Tbl_neraca_data_model->update((int) $Get_id_RECORD, $data);
 		}
 
-
-		// Kembali ke form neraca
-		$sql = "SELECT * FROM `tbl_neraca_data` WHERE `id`='$Get_id_RECORD' ";
-
-		$GET_tbl_neraca_data_RECORD = $this->db->query($sql);
-
-		// print_r($GET_tbl_neraca_data_RECORD->row());
-		// die;
-
-
-
-		if ($GET_tbl_neraca_data_RECORD->num_rows() > 0) {
-			$data = array(
-				'button' => 'Update',
-				'action' => site_url('Tbl_neraca_data/update_neraca_data/'  . $Get_id_RECORD),
-				'id' => set_value('id'),
-				// 'data_detail' => $data_detail,
-				'data_tbl_neraca_data' => $GET_tbl_neraca_data_RECORD->row(),
-				'uuid_data_neraca' => $GET_tbl_neraca_data_RECORD->row()->uuid_data_neraca,
-				'tahun_neraca' => $GET_tbl_neraca_data_RECORD->row()->tahun_transaksi,
-				'bulan_transaksi' => $GET_tbl_neraca_data_RECORD->row()->bulan_transaksi,
-			);
-		} else {
-			$data = array(
-				'button' => 'Simpan',
-				'action' => site_url('Tbl_neraca_data/create_action_neraca_NEW/' . $GET_tbl_neraca_data_RECORD->row()->tahun_transaksi . '/' . $GET_tbl_neraca_data_RECORD->row()->bulan_transaksi),
-				'id' => set_value('id'),
-				// 'data_detail' => $data_detail,
-				// 'uuid_data_neraca' => "",
-				'tahun_neraca' => $GET_tbl_neraca_data_RECORD->row()->tahun_transaksi,
-				'bulan_transaksi' => $GET_tbl_neraca_data_RECORD->row()->bulan_transaksi,
-			);
+		if (!$record) {
+			show_404();
+			return;
 		}
 
-
-		// $this->template->load('anekadharma/adminlte310_anekadharma_topnav_aside', 'anekadharma/tbl_neraca_data/adminlte310_neraca_form', $data);
-
-		redirect(site_url('Tbl_neraca_data/neraca_form/' . $GET_tbl_neraca_data_RECORD->row()->tahun_transaksi . '/' . $GET_tbl_neraca_data_RECORD->row()->bulan_transaksi));
+		redirect(site_url('Tbl_neraca_data/neraca_form/' . $record->tahun_transaksi . '/' . $record->bulan_transaksi));
 	}
 
 	public function create_action_neraca_NEW($Get_tahun = null, $Get_bulan = null, $data_name = null)
 	{
+		if ($this->input->method(true) !== 'POST') {
+			show_error('Method tidak diizinkan.', 405);
+			return;
+		}
+		if (!$this->_is_valid_report_period($Get_tahun, $Get_bulan)) {
+			show_error('Periode neraca tidak valid.', 400);
+			return;
+		}
+		if (!$this->_is_valid_neraca_field($data_name)) {
+			show_error('Field neraca tidak valid.', 400);
+			return;
+		}
+		$Get_tahun = (int) $Get_tahun;
+
 		// print_r("create_action_neraca_NEW");
 		// print_r("<br/>");
 		// print_r($Get_tahun);
@@ -875,12 +886,16 @@ class Tbl_neraca_data extends CI_Controller
 
 
 		if ($Get_bulan) {
-			$sql = "SELECT * FROM `tbl_neraca_data` WHERE `tahun_transaksi`='$Get_tahun' And `bulan_transaksi`='$Get_bulan' ";
-			$GET_tbl_neraca_data_RECORD = $this->db->query($sql);
+			$GET_tbl_neraca_data_RECORD = $this->db
+				->where('tahun_transaksi', $Get_tahun)
+				->where('bulan_transaksi', (int) $Get_bulan)
+				->get('tbl_neraca_data');
 		} else {
 			$Get_bulan = 0;
-			$sql = "SELECT * FROM `tbl_neraca_data` WHERE `tahun_transaksi`='$Get_tahun' And `bulan_transaksi`='$Get_bulan' ";
-			$GET_tbl_neraca_data_RECORD = $this->db->query($sql);
+			$GET_tbl_neraca_data_RECORD = $this->db
+				->where('tahun_transaksi', $Get_tahun)
+				->where('bulan_transaksi', $Get_bulan)
+				->get('tbl_neraca_data');
 		}
 
 
@@ -933,6 +948,21 @@ class Tbl_neraca_data extends CI_Controller
 	}
 	public function create_action_neraca_NEW_TAHUN($Get_tahun = null, $data_name = null)
 	{
+		if ($this->input->method(true) !== 'POST') {
+			show_error('Method tidak diizinkan.', 405);
+			return;
+		}
+		if (!$this->_is_valid_report_period($Get_tahun, null)) {
+			show_error('Tahun neraca tidak valid.', 400);
+			return;
+		}
+		if (!$this->_is_valid_neraca_field($data_name)) {
+			show_error('Field neraca tidak valid.', 400);
+			return;
+		}
+		$Get_tahun = (int) $Get_tahun;
+		$Get_bulan = 0;
+
 		// print_r("create_action_neraca_NEW");
 		// print_r("<br/>");
 		// print_r($Get_tahun);
@@ -946,14 +976,10 @@ class Tbl_neraca_data extends CI_Controller
 		// CEK JIKA BELUM ADA RECORD PADA TAHUN DAN BULAN YANG TERPILIH , MAKA BUAT 1 RECORD BARU
 
 
-		if ($Get_bulan) {
-			$sql = "SELECT * FROM `tbl_neraca_data` WHERE `tahun_transaksi`='$Get_tahun' And `bulan_transaksi`='$Get_bulan' ";
-			$GET_tbl_neraca_data_RECORD = $this->db->query($sql);
-		} else {
-			$Get_bulan = 0;
-			$sql = "SELECT * FROM `tbl_neraca_data` WHERE `tahun_transaksi`='$Get_tahun' And `bulan_transaksi`='$Get_bulan' ";
-			$GET_tbl_neraca_data_RECORD = $this->db->query($sql);
-		}
+		$GET_tbl_neraca_data_RECORD = $this->db
+			->where('tahun_transaksi', $Get_tahun)
+			->where('bulan_transaksi', $Get_bulan)
+			->get('tbl_neraca_data');
 
 
 		if ($GET_tbl_neraca_data_RECORD->num_rows() > 0) {
@@ -1225,6 +1251,11 @@ class Tbl_neraca_data extends CI_Controller
 
 	public function neraca_cetak($Get_tahun = null, $Get_bulan = null)
 	{
+		if (!$this->_is_valid_report_period($Get_tahun, $Get_bulan)) {
+			show_error('Periode neraca tidak valid.', 400);
+			return;
+		}
+		$Get_tahun = (int) $Get_tahun;
 
 		if ($Get_bulan && (int) $Get_bulan > 0) {
 			$this->load->helper('dashboard_laporan_publish');
@@ -1235,12 +1266,18 @@ class Tbl_neraca_data extends CI_Controller
 		$this->_ensure_neraca_transaksi_table();
 
 		if ($Get_bulan) {
-			$sql = "SELECT * FROM `tbl_neraca_data` WHERE `tahun_transaksi`='$Get_tahun' And `bulan_transaksi`='$Get_bulan' ";
-			$data_detail = $this->db->query($sql)->row();
+			$data_detail = $this->db
+				->where('tahun_transaksi', $Get_tahun)
+				->where('bulan_transaksi', (int) $Get_bulan)
+				->get('tbl_neraca_data')
+				->row();
 		} else {
 			$Get_bulan = 0;
-			$sql = "SELECT * FROM `tbl_neraca_data` WHERE `tahun_transaksi`='$Get_tahun' And `bulan_transaksi`='$Get_bulan' ";
-			$data_detail = $this->db->query($sql)->row();
+			$data_detail = $this->db
+				->where('tahun_transaksi', $Get_tahun)
+				->where('bulan_transaksi', $Get_bulan)
+				->get('tbl_neraca_data')
+				->row();
 		}
 
 		if (!$data_detail) {
@@ -1315,11 +1352,41 @@ class Tbl_neraca_data extends CI_Controller
 
 	public function neraca_cetak_excel($Get_tahun = null, $Get_bulan = null)
 	{
+		if (!$this->_is_valid_report_period($Get_tahun, $Get_bulan)) {
+			show_error('Periode neraca tidak valid.', 400);
+			return;
+		}
+
 		$url = 'Tbl_neraca_data/neraca_cetak/' . $Get_tahun;
 		if ($Get_bulan !== null && $Get_bulan !== '') {
 			$url .= '/' . $Get_bulan;
 		}
 		redirect(site_url($url . '?format=excel'));
+	}
+
+	private function _is_valid_report_period($year, $month)
+	{
+		if (!preg_match('/^\d{4}$/D', (string) $year)) {
+			return false;
+		}
+
+		if ($month === null || $month === '') {
+			return true;
+		}
+
+		return preg_match('/^(?:0|0?[1-9]|1[0-2])$/D', (string) $month) === 1;
+	}
+
+	private function _is_valid_neraca_record_id($id)
+	{
+		return ctype_digit((string) $id) && (int) $id > 0;
+	}
+
+	private function _is_valid_neraca_field($field)
+	{
+		$this->load->helper('neraca_kode_akun');
+		return is_string($field)
+			&& array_key_exists($field, neraca_field_labels());
 	}
 
 	private function _load_neraca_form_view($data)

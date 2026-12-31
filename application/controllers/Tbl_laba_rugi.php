@@ -90,6 +90,11 @@ class Tbl_laba_rugi extends CI_Controller
 
     public function labarugi_form($Get_tahun = null, $Get_bulan = null)
     {
+        if (!$this->_is_valid_report_period($Get_tahun, $Get_bulan)) {
+            show_error('Periode laba rugi tidak valid.', 400);
+            return;
+        }
+        $Get_tahun = (int) $Get_tahun;
 
         // $angka = 778899991234.5678;
 
@@ -117,8 +122,10 @@ class Tbl_laba_rugi extends CI_Controller
             // Neraca bulanan
             // print_r("Bulanan");
             // print_r("<br/>");
-            $sql = "SELECT * FROM `tbl_laba_rugi` WHERE `tahun_transaksi`='$Get_tahun' And `bulan_transaksi`='$Get_bulan' ";
-            $GET_tbl_laba_rugi_RECORD = $this->db->query($sql);
+            $GET_tbl_laba_rugi_RECORD = $this->db
+                ->where('tahun_transaksi', $Get_tahun)
+                ->where('bulan_transaksi', (int) $Get_bulan)
+                ->get('tbl_laba_rugi');
 
 
             if ($GET_tbl_laba_rugi_RECORD->num_rows() > 0) {
@@ -148,9 +155,10 @@ class Tbl_laba_rugi extends CI_Controller
             // print_r("Tahunan");
             // print_r("<br/>");
 
-            $sql = "SELECT * FROM `tbl_laba_rugi` WHERE `tahun_transaksi`='$Get_tahun' And `bulan_transaksi`='0' ";
-
-            $GET_tbl_laba_rugi_RECORD = $this->db->query($sql);
+            $GET_tbl_laba_rugi_RECORD = $this->db
+                ->where('tahun_transaksi', $Get_tahun)
+                ->where('bulan_transaksi', 0)
+                ->get('tbl_laba_rugi');
 
             // print_r("GET_tbl_laba_rugi_RECORD");
             // print_r("<br/>");
@@ -270,8 +278,7 @@ class Tbl_laba_rugi extends CI_Controller
         $this->load->helper('dashboard');
         $level = dashboard_session_user_level($this);
         if (!in_array($level, array(1, 2, 9, 99), true)) {
-            show_error('Akses ditolak.', 403);
-            return;
+            racode_show_auth_forbidden('Akses ditolak.');
         }
 
         header('Content-Type: text/plain; charset=utf-8');
@@ -774,6 +781,10 @@ class Tbl_laba_rugi extends CI_Controller
     {
         $this->load->helper(array('laba_rugi_detail', 'laba_rugi_keterangan', 'laba_rugi_unit_publish', 'laba_rugi_unit_merge', 'laba_rugi_unit_tab_sync', 'laba_rugi_cetak_unit', 'dashboard_laporan_publish'));
 
+        if (!$this->_is_valid_report_period($Get_tahun, $Get_bulan)) {
+            show_error('Periode laba rugi tidak valid.', 400);
+            return;
+        }
         $Get_tahun = (int) $Get_tahun;
         $Get_bulan = (int) $Get_bulan;
         $jenis_tab = trim((string) $jenis_tab);
@@ -1168,12 +1179,22 @@ class Tbl_laba_rugi extends CI_Controller
 
     public function publish_labarugi($Get_tahun = null, $Get_bulan = null)
     {
+        if ($this->input->method(true) !== 'POST') {
+            show_error('Method tidak diizinkan.', 405);
+            return;
+        }
+        if (!$this->_is_valid_report_period($Get_tahun, $Get_bulan)) {
+            show_error('Periode laba rugi tidak valid.', 400);
+            return;
+        }
+        $Get_tahun = (int) $Get_tahun;
+        $Get_bulan = (int) $Get_bulan;
+
         $this->load->helper(array('dashboard', 'dashboard_laporan_publish'));
 
         $level = dashboard_session_user_level($this);
         if (!in_array($level, array(1, 2, 9, 99), true)) {
-            show_error('Akses ditolak.', 403);
-            return;
+            racode_show_auth_forbidden('Akses ditolak.');
         }
 
         if (!(int) $Get_bulan) {
@@ -1199,6 +1220,20 @@ class Tbl_laba_rugi extends CI_Controller
 
     public function create_action_labarugi_NEW($Get_tahun = null, $Get_bulan = null, $data_name = null)
     {
+        if ($this->input->method(true) !== 'POST') {
+            show_error('Method tidak diizinkan.', 405);
+            return;
+        }
+        if (!$this->_is_valid_report_period($Get_tahun, $Get_bulan)) {
+            show_error('Periode laba rugi tidak valid.', 400);
+            return;
+        }
+        if (!$this->_is_valid_labarugi_field($data_name)) {
+            show_error('Field laba rugi tidak valid.', 400);
+            return;
+        }
+        $Get_tahun = (int) $Get_tahun;
+
         // print_r("create_action_labarugi_NEW");
         // print_r("<br/>");
         // print_r($Get_tahun);
@@ -1216,12 +1251,16 @@ class Tbl_laba_rugi extends CI_Controller
 
 
         if ($Get_bulan) {
-            $sql = "SELECT * FROM `tbl_laba_rugi` WHERE `tahun_transaksi`='$Get_tahun' And `bulan_transaksi`='$Get_bulan' ";
-            $GET_tbl_laba_rugi_RECORD = $this->db->query($sql);
+            $GET_tbl_laba_rugi_RECORD = $this->db
+                ->where('tahun_transaksi', $Get_tahun)
+                ->where('bulan_transaksi', (int) $Get_bulan)
+                ->get('tbl_laba_rugi');
         } else {
             $Get_bulan = 0;
-            $sql = "SELECT * FROM `tbl_laba_rugi` WHERE `tahun_transaksi`='$Get_tahun' And `bulan_transaksi`='$Get_bulan' ";
-            $GET_tbl_laba_rugi_RECORD = $this->db->query($sql);
+            $GET_tbl_laba_rugi_RECORD = $this->db
+                ->where('tahun_transaksi', $Get_tahun)
+                ->where('bulan_transaksi', $Get_bulan)
+                ->get('tbl_laba_rugi');
         }
 
 
@@ -1283,6 +1322,18 @@ class Tbl_laba_rugi extends CI_Controller
 
     public function update_labarugi_data($Get_id_RECORD = null, $data_name = null)
     {
+        if ($this->input->method(true) !== 'POST') {
+            show_error('Method tidak diizinkan.', 405);
+            return;
+        }
+        if (!$this->_is_valid_labarugi_record_id($Get_id_RECORD)) {
+            show_error('ID data laba rugi tidak valid.', 400);
+            return;
+        }
+        if (!$this->_is_valid_labarugi_field($data_name)) {
+            show_error('Field laba rugi tidak valid.', 400);
+            return;
+        }
 
         // $data_name = str_replace('.', '', $this->input->post('input_box', TRUE));
         // print_r($data_name);
@@ -1305,14 +1356,14 @@ class Tbl_laba_rugi extends CI_Controller
         // print_r("<br/>");
         // die;
 
-        $sql = "SELECT * FROM `tbl_laba_rugi` WHERE `id`='$Get_id_RECORD'";
-
-        $GET_tbl_laba_rugi_RECORD = $this->db->query($sql);
+        $GET_tbl_laba_rugi_RECORD = $this->db
+            ->get_where('tbl_laba_rugi', array('id' => (int) $Get_id_RECORD));
+        $record = $GET_tbl_laba_rugi_RECORD->row();
 
         // print_r($GET_tbl_laba_rugi_RECORD->row());
         // die;
 
-        if ($GET_tbl_laba_rugi_RECORD->num_rows() > 0) {
+        if ($record) {
 
             // print_r("ada record");
             // print_r("<br/>");
@@ -1338,57 +1389,16 @@ class Tbl_laba_rugi extends CI_Controller
             // print_r($data);
             // die;
 
-            $this->Tbl_laba_rugi_model->update($Get_id_RECORD, $data);
+            $this->Tbl_laba_rugi_model->update((int) $Get_id_RECORD, $data);
+        }
+
+        if (!$record) {
+            show_404();
+            return;
         }
 
 
-        // Kembali ke form neraca
-        $sql = "SELECT * FROM `tbl_laba_rugi` WHERE `id`='$Get_id_RECORD' ";
-
-        $GET_tbl_laba_rugi_RECORD = $this->db->query($sql);
-
-        // print_r($GET_tbl_laba_rugi_RECORD->row());
-        // die;
-
-
-
-        if ($GET_tbl_laba_rugi_RECORD->num_rows() > 0) {
-            $data = array(
-                'button' => 'Update',
-                'action' => site_url('Tbl_laba_rugi/update_labarugi_data/'  . $Get_id_RECORD),
-                'id' => set_value('id'),
-                // 'data_detail' => $data_detail,
-                'data_tbl_laba_rugi' => $GET_tbl_laba_rugi_RECORD->row(),
-                'uuid_data_laba_rugi' => $GET_tbl_laba_rugi_RECORD->row()->uuid_data_laba_rugi,
-                'tahun_neraca' => $GET_tbl_laba_rugi_RECORD->row()->tahun_transaksi,
-                'bulan_transaksi' => $GET_tbl_laba_rugi_RECORD->row()->bulan_transaksi,
-            );
-
-            // print_r($data);
-            // print_r("<br/>");
-            // die;
-
-        } else {
-            $data = array(
-                'button' => 'Simpan',
-                'action' => site_url('Tbl_laba_rugi/create_action_labarugi_NEW/' . $GET_tbl_laba_rugi_RECORD->row()->tahun_transaksi . '/' . $GET_tbl_laba_rugi_RECORD->row()->bulan_transaksi),
-                'id' => set_value('id'),
-                // 'data_detail' => $data_detail,
-                // 'uuid_data_laba_rugi' => "",
-                'tahun_neraca' => $GET_tbl_laba_rugi_RECORD->row()->tahun_transaksi,
-                'bulan_transaksi' => $GET_tbl_laba_rugi_RECORD->row()->bulan_transaksi,
-            );
-        }
-
-
-        // $this->template->load('anekadharma/adminlte310_anekadharma_topnav_aside', 'anekadharma/tbl_laba_rugi/adminlte310_labarugi_form', $data);
-
-        // print_r($GET_tbl_laba_rugi_RECORD->row()->tahun_transaksi);
-        // print_r("<br/>");
-        // print_r($GET_tbl_laba_rugi_RECORD->row()->bulan_transaksi);
-        // print_r("<br/>");
-        // die;
-        redirect(site_url('Tbl_laba_rugi/labarugi_form/' . $GET_tbl_laba_rugi_RECORD->row()->tahun_transaksi . '/' . $GET_tbl_laba_rugi_RECORD->row()->bulan_transaksi));
+        redirect(site_url('Tbl_laba_rugi/labarugi_form/' . $record->tahun_transaksi . '/' . $record->bulan_transaksi));
     }
 
 
@@ -1443,6 +1453,11 @@ class Tbl_laba_rugi extends CI_Controller
 
     public function labarugi($Get_tahun = null, $Get_bulan = null)
     {
+        if (!$this->_is_valid_report_period($Get_tahun, $Get_bulan)) {
+            show_error('Periode laba rugi tidak valid.', 400);
+            return;
+        }
+        $Get_tahun = (int) $Get_tahun;
 
 
 
@@ -1450,8 +1465,10 @@ class Tbl_laba_rugi extends CI_Controller
             // Neraca bulanan
             // print_r("Bulanan");
             // print_r("<br/>");
-            $sql = "SELECT * FROM `tbl_laba_rugi` WHERE `tahun_transaksi`='$Get_tahun' And `bulan_transaksi`='$Get_bulan' ";
-            $GET_tbl_laba_rugi_RECORD = $this->db->query($sql);
+            $GET_tbl_laba_rugi_RECORD = $this->db
+                ->where('tahun_transaksi', $Get_tahun)
+                ->where('bulan_transaksi', (int) $Get_bulan)
+                ->get('tbl_laba_rugi');
 
 
             if ($GET_tbl_laba_rugi_RECORD->num_rows() > 0) {
@@ -1481,9 +1498,10 @@ class Tbl_laba_rugi extends CI_Controller
             // print_r("Tahunan");
             // print_r("<br/>");
 
-            $sql = "SELECT * FROM `tbl_laba_rugi` WHERE `tahun_transaksi`='$Get_tahun' And `bulan_transaksi`='' ";
-
-            $GET_tbl_laba_rugi_RECORD = $this->db->query($sql);
+            $GET_tbl_laba_rugi_RECORD = $this->db
+                ->where('tahun_transaksi', $Get_tahun)
+                ->where('bulan_transaksi', '')
+                ->get('tbl_laba_rugi');
 
 
 
@@ -1528,6 +1546,11 @@ class Tbl_laba_rugi extends CI_Controller
 
     public function labarugi_print($Get_tahun = null, $Get_bulan = null)
     {
+        if (!$this->_is_valid_report_period($Get_tahun, $Get_bulan)) {
+            show_error('Periode laba rugi tidak valid.', 400);
+            return;
+        }
+        $Get_tahun = (int) $Get_tahun;
 
         if ($Get_bulan && (int) $Get_bulan > 0) {
             $this->load->helper('dashboard_laporan_publish');
@@ -1535,13 +1558,24 @@ class Tbl_laba_rugi extends CI_Controller
         }
 
         if ($Get_bulan) {
-            $sql = "SELECT * FROM `tbl_laba_rugi` WHERE `tahun_transaksi`='$Get_tahun' And `bulan_transaksi`='$Get_bulan' ";
-            $data_detail = $this->db->query($sql)->row();
+            $data_detail = $this->db
+                ->where('tahun_transaksi', $Get_tahun)
+                ->where('bulan_transaksi', (int) $Get_bulan)
+                ->get('tbl_laba_rugi')
+                ->row();
         } else {
             $Get_bulan = 0;
-            $sql = "SELECT * FROM `tbl_laba_rugi` WHERE `tahun_transaksi`='$Get_tahun' And `bulan_transaksi`='$Get_bulan' ";
-            $data_detail = $this->db->query($sql)->row();
+            $data_detail = $this->db
+                ->where('tahun_transaksi', $Get_tahun)
+                ->where('bulan_transaksi', $Get_bulan)
+                ->get('tbl_laba_rugi')
+                ->row();
             // $Get_bulan=0;
+        }
+
+        if (!$data_detail) {
+            show_404();
+            return;
         }
 
         // print_r($data_detail);
@@ -1712,6 +1746,30 @@ class Tbl_laba_rugi extends CI_Controller
 
         $this->form_validation->set_rules('id', 'id', 'trim');
         $this->form_validation->set_error_delimiters('<span class="text-danger">', '</span>');
+    }
+
+    private function _is_valid_report_period($year, $month)
+    {
+        if (!preg_match('/^\d{4}$/D', (string) $year)) {
+            return false;
+        }
+
+        if ($month === null || $month === '') {
+            return true;
+        }
+
+        return preg_match('/^(?:0|0?[1-9]|1[0-2])$/D', (string) $month) === 1;
+    }
+
+    private function _is_valid_labarugi_record_id($id)
+    {
+        return ctype_digit((string) $id) && (int) $id > 0;
+    }
+
+    private function _is_valid_labarugi_field($field)
+    {
+        $this->load->helper('laba_rugi_utama');
+        return is_string($field) && labarugi_utama_is_editable_field($field);
     }
 }
 

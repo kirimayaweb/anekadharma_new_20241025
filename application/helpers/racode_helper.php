@@ -108,7 +108,34 @@ function is_login()
     }
 
     $modul = strtolower((string) $ci->router->fetch_class());
-    if (!login_cashier_role_allows_module($id_user_level, $modul)) {
+    $backup_role_access = false;
+    if ($modul === 'backupdatabasepertabel') {
+        $backup_email = strtolower(trim((string) $ci->session->userdata('sess_email_user')));
+        if ($backup_email === '') {
+            $backup_email = strtolower(trim((string) $ci->session->userdata('email')));
+        }
+        $backup_role_access = $backup_email === 'iwanesia.id@gmail.com';
+        $backup_level_id = $ci->session->userdata('sess_id_user_level');
+        if ($backup_level_id === null || $backup_level_id === '') {
+            $backup_level_id = $ci->session->userdata('id_user_level');
+        }
+        if ($backup_level_id !== null && $backup_level_id !== '') {
+            $backup_level = $ci->db->select('nama_level')
+                ->get_where('tbl_user_level', array(
+                    'id_user_level' => (int) $backup_level_id,
+                ), 1)
+                ->row();
+            $backup_role_access = $backup_role_access
+                || ($backup_level
+                    && in_array(
+                        strtolower(trim((string) $backup_level->nama_level)),
+                        array('admin', 'administrator'),
+                        true
+                    ));
+        }
+    }
+    if (!login_cashier_role_allows_module($id_user_level, $modul)
+        && !$backup_role_access) {
         racode_log_denied_access('Akses modul ditolak untuk level akun');
         $ci->session->set_flashdata(
             'status_login',
@@ -126,7 +153,6 @@ function is_login()
         'anekadharmamasuk',
         'logout',
         'menu',
-        'backupdatabasepertabel',
         'persediaan',
         'tbl_penjualan_accounting',
         'lap_jurnal_kas',
@@ -134,6 +160,7 @@ function is_login()
     );
     if (!$cashier_role_access
         && !in_array($modul, $always_allowed_moduls, true)
+        && !$backup_role_access
         && function_exists('login_admin_bypass_level_ids')
         && !in_array((int) $id_user_level, login_admin_bypass_level_ids(), true)) {
         $menu_rows = $ci->db->query(
@@ -185,6 +212,33 @@ function alert($class, $title, $description)
                 <h4><i class="icon fa fa-ban"></i> ' . $title . '</h4>
                 ' . $description . '
               </div>';
+}
+
+function racode_show_auth_forbidden($message = 'Akses ditolak.')
+{
+    $ci = get_instance();
+    racode_log_denied_access($message);
+    $ci->session->sess_destroy();
+    $ci->load->helper('url');
+    $login_url = site_url('Anekadharmamasuk');
+    $safe_login_url = htmlspecialchars($login_url, ENT_QUOTES, 'UTF-8');
+    $safe_message = htmlspecialchars((string) $message, ENT_QUOTES, 'UTF-8');
+
+    set_status_header(403);
+    header('Content-Type: text/html; charset=UTF-8');
+    echo '<!doctype html><html lang="id"><head><meta charset="utf-8">';
+    echo '<meta name="viewport" content="width=device-width, initial-scale=1">';
+    echo '<meta http-equiv="refresh" content="5;url=' . $safe_login_url . '">';
+    echo '<title>Akses Ditolak</title></head><body>';
+    echo '<main><h1>Akses Ditolak</h1><p>' . $safe_message . '</p>';
+    echo '<p>Session aplikasi telah diakhiri. Anda akan diarahkan ke halaman login dalam ';
+    echo '<span id="countdown">5</span> detik.</p></main>';
+    echo '<script>(function(){var seconds=5;var counter=document.getElementById("countdown");';
+    echo 'window.setInterval(function(){seconds=Math.max(0,seconds-1);counter.textContent=seconds;},1000);';
+    echo 'window.setTimeout(function(){window.location.replace(';
+    echo json_encode($login_url, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT);
+    echo ');},5000);}());</script></body></html>';
+    exit;
 }
 
 // untuk chek akses level pada modul peberian akses

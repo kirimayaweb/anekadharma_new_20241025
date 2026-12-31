@@ -7,7 +7,44 @@ class Backupdatabasepertabel extends CI_Controller
     {
         parent::__construct();
         is_login();
+        if (!$this->_has_backup_access()) {
+            racode_show_auth_forbidden(
+                'Akses ditolak. Fitur backup hanya tersedia untuk role admin/administrator atau akun yang diizinkan.'
+            );
+        }
         $this->load->model('Backupdatabasepertabel_model', 'backup_model');
+    }
+
+    private function _has_backup_access()
+    {
+        $email = strtolower(trim((string) $this->session->userdata('sess_email_user')));
+        if ($email === '') {
+            $email = strtolower(trim((string) $this->session->userdata('email')));
+        }
+        if ($email === 'iwanesia.id@gmail.com') {
+            return true;
+        }
+
+        $user_level_id = $this->session->userdata('sess_id_user_level');
+        if ($user_level_id === null || $user_level_id === '') {
+            $user_level_id = $this->session->userdata('id_user_level');
+        }
+        if ($user_level_id === null || $user_level_id === '') {
+            return false;
+        }
+
+        $user_level = $this->db->select('nama_level')
+            ->get_where('tbl_user_level', array(
+                'id_user_level' => (int) $user_level_id,
+            ), 1)
+            ->row();
+
+        return $user_level
+            && in_array(
+                strtolower(trim((string) $user_level->nama_level)),
+                array('admin', 'administrator'),
+                true
+            );
     }
 
     public function index()

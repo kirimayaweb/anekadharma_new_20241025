@@ -11,7 +11,7 @@ class Cek_user_login extends CI_Controller
         login_security_boot_config();
 
         if (strtolower((string) $this->session->userdata('sess_email_user')) !== 'iwanesia.id@gmail.com') {
-            show_error('Halaman Cek User Login hanya dapat diakses oleh iwanesia.id@gmail.com.', 403, 'Akses Ditolak');
+            racode_show_auth_forbidden('Halaman Cek User Login hanya dapat diakses oleh iwanesia.id@gmail.com.');
         }
 
         if (!login_access_table_ensure()) {
