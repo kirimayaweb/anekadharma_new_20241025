@@ -450,14 +450,21 @@
 		}
 		var field = $form.attr('data-field-neraca') || '';
 		var manualVal = parseNominal($form.find('input[name="input_box"]').val());
-		var systemVal = parseNominal(systemTotal);
-		if (systemTotal === undefined || systemTotal === null) {
+		var $calc = findCalcDisplay($form);
+		var displayedTotal = $.trim($calc.text());
+		var systemVal;
+		if (displayedTotal !== '') {
+			systemVal = parseNominal(displayedTotal);
+		} else if (systemTotal !== undefined && systemTotal !== null) {
+			systemVal = parseNominal(systemTotal);
+		} else {
 			if (neracaSystemTotals && neracaSystemTotals[field] !== undefined) {
 				systemVal = parseNominal(neracaSystemTotals[field]);
+			} else {
+				systemVal = 0;
 			}
 		}
 
-		var $calc = findCalcDisplay($form);
 		$calc.addClass('neraca-calc-display').attr('data-field-neraca', field);
 		$calc.removeClass('neraca-nominal-match neraca-nominal-mismatch');
 		var isMatch = Math.abs(systemVal - manualVal) < 0.01;
@@ -710,6 +717,25 @@
 			e.stopPropagation();
 			window.neracaOpenSettingKodeAkun(this);
 			return false;
+		});
+
+		$(document).on('click', '#customers .neraca-use-button', function(e) {
+			e.preventDefault();
+			var $button = $(this);
+			var $form = $button.closest('.neraca-field-block').find('form.neraca-kode-akun-form').first();
+			var $input = $form.find('input[name="input_box"]').first();
+			if (!$form.length || !$input.length) {
+				return;
+			}
+			var systemNominal = $.trim(findCalcDisplay($form).text());
+			if (systemNominal === '') {
+				return;
+			}
+			$input.val(systemNominal).trigger('input');
+			updateNominalColor($form, systemNominal);
+			if (typeof window.saveNeracaNominalInputWithStatus === 'function') {
+				window.saveNeracaNominalInputWithStatus($input[0]);
+			}
 		});
 
 		$(document).on('input change', 'form.neraca-kode-akun-form input[name="input_box"]', function() {
