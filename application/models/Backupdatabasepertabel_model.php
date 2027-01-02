@@ -4,6 +4,7 @@ defined('BASEPATH') or exit('No direct script access allowed');
 class Backupdatabasepertabel_model extends CI_Model
 {
     public $table = 'tbl_backup_database_log';
+    public $schedule_table = 'tbl_backup_database_schedule';
     const CHUNK_SIZE = 1000;
 
     public function __construct()
@@ -16,6 +17,7 @@ class Backupdatabasepertabel_model extends CI_Model
             true
         )) {
             $this->ensure_table();
+            $this->ensure_schedule_table();
         }
     }
 
@@ -46,6 +48,76 @@ class Backupdatabasepertabel_model extends CI_Model
         $this->db->query($sql);
     }
 
+    public function ensure_schedule_table()
+    {
+        if ($this->db->table_exists($this->schedule_table)) {
+            return;
+        }
+
+        $sql = "CREATE TABLE IF NOT EXISTS `{$this->schedule_table}` (
+            `config_id` tinyint(3) unsigned NOT NULL,
+            `enabled` tinyint(1) NOT NULL DEFAULT 0,
+            `backup_time` time NOT NULL DEFAULT '02:00:00',
+            `tables_json` longtext NOT NULL,
+            `last_run_date` date DEFAULT NULL,
+            `updated_at` datetime NOT NULL,
+            PRIMARY KEY (`config_id`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8";
+
+        $this->db->query($sql);
+        $this->db->query(
+            "INSERT IGNORE INTO `{$this->schedule_table}` "
+                . "(`config_id`, `enabled`, `backup_time`, `tables_json`, `updated_at`) "
+                . "VALUES (1, 0, '02:00:00', '[]', NOW())"
+        );
+    }
+
+    public function get_schedule()
+    {
+        $query = $this->db->get_where($this->schedule_table, array('config_id' => 1), 1);
+        $row = $query ? $query->row_array() : null;
+        if (!$row) {
+            return array(
+                'enabled' => false,
+                'backup_time' => '02:00',
+                'tables' => array(),
+                'last_run_date' => null,
+            );
+        }
+
+        $tables = json_decode($row['tables_json'], true);
+        return array(
+            'enabled' => (bool) $row['enabled'],
+            'backup_time' => substr($row['backup_time'], 0, 5),
+            'tables' => is_array($tables) ? $tables : array(),
+            'last_run_date' => $row['last_run_date'],
+        );
+    }
+
+    public function save_schedule($enabled, $backup_time, array $tables)
+    {
+        return $this->db->where('config_id', 1)->update($this->schedule_table, array(
+            'enabled' => $enabled ? 1 : 0,
+            'backup_time' => $backup_time . ':00',
+            'tables_json' => json_encode(array_values($tables)),
+            'updated_at' => date('Y-m-d H:i:s'),
+        ));
+    }
+
+    public function claim_schedule_run($run_date, $backup_time)
+    {
+        $this->db->where('config_id', 1);
+        $this->db->where('enabled', 1);
+        $this->db->where('backup_time', $backup_time . ':00');
+        $this->db->where(
+            '(last_run_date IS NULL OR last_run_date < ' . $this->db->escape($run_date) . ')',
+            null,
+            false
+        );
+        $this->db->update($this->schedule_table, array('last_run_date' => $run_date));
+        return $this->db->affected_rows() === 1;
+    }
+
     public function insert_log(array $data)
     {
         $this->db->insert($this->table, $data);
@@ -69,7 +141,7 @@ class Backupdatabasepertabel_model extends CI_Model
     public function get_database_tables($include_backup_log = false, $for_sync = false)
     {
         $db_name = $this->db->database;
-        $query = $this->db->query($for_sync ? 'SHOW FULL TABLES' : 'SHOW TABLES');
+        $query = $this->db->query('SHOW FULL TABLES');
         if (!$query) {
             return false;
         }
@@ -77,10 +149,12 @@ class Backupdatabasepertabel_model extends CI_Model
 
         foreach ($query->result_array() as $row) {
             $table = array_values($row)[0];
-            if ($for_sync && isset($row['Table_type']) && strtoupper($row['Table_type']) === 'VIEW') {
+            if (isset($row['Table_type']) && strtoupper($row['Table_type']) === 'VIEW') {
                 continue;
             }
-            if (!$include_backup_log && $table === $this->table) {
+            if ($table === $this->schedule_table
+                || (!$include_backup_log && $table === $this->table)
+            ) {
                 continue;
             }
             $count_query = $this->db->query(
@@ -121,6 +195,27 @@ class Backupdatabasepertabel_model extends CI_Model
             return strcmp($a['name'], $b['name']);
         });
 
+        return $tables;
+    }
+
+    public function get_backup_table_names()
+    {
+        $query = $this->db->query('SHOW FULL TABLES');
+        if (!$query) {
+            return false;
+        }
+
+        $tables = array();
+        foreach ($query->result_array() as $row) {
+            $table = array_values($row)[0];
+            if (isset($row['Table_type']) && strtoupper($row['Table_type']) !== 'BASE TABLE') {
+                continue;
+            }
+            if ($table === $this->table || $table === $this->schedule_table) {
+                continue;
+            }
+            $tables[] = $table;
+        }
         return $tables;
     }
 

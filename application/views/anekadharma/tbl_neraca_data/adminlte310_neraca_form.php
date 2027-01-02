@@ -599,9 +599,9 @@
 			}
 
 			#modalNeracaTransaksiDetail .modal-dialog {
-				max-width: 900px;
-				width: calc(100vw - 32px);
-				margin: 62px auto 20px;
+				max-width: none;
+				width: calc(100% - 10px);
+				margin: 62px 5px 20px;
 			}
 
 			#modalNeracaTransaksiDetail .modal-content {
@@ -609,6 +609,10 @@
 				border-radius: 12px;
 				box-shadow: 0 18px 50px rgba(0,0,0,.28);
 				max-height: calc(100vh - 82px);
+			}
+
+			#modalNeracaTransaksiDetail .modal-body {
+				overflow-y: auto;
 			}
 
 			#modalNeracaTransaksiDetail .neraca-detail-total {
@@ -627,9 +631,42 @@
 
 			#modalNeracaTransaksiDetail .neraca-detail-toolbar {
 				display: flex;
-				gap: 8px;
-				flex-wrap: wrap;
+				justify-content: center;
+				gap: 6px;
+				flex-wrap: nowrap;
+				overflow-x: auto;
 				margin-bottom: 12px;
+			}
+
+			#modalNeracaTransaksiDetail .neraca-source-choice {
+				display: inline-flex;
+				align-items: center;
+				gap: 6px;
+				flex: 0 0 auto;
+				cursor: pointer;
+				white-space: nowrap;
+			}
+
+			#modalNeracaTransaksiDetail .neraca-source-choice input {
+				margin: 0;
+				width: 1.3em;
+				height: 1.3em;
+				accent-color: #ff1744;
+				cursor: pointer;
+			}
+
+			@media (max-width: 767.98px) {
+				#modalNeracaTransaksiDetail .neraca-detail-toolbar {
+					justify-content: flex-start;
+				}
+			}
+
+			#modalNeracaTransaksiDetail .neraca-manual-table {
+				min-width: 900px;
+			}
+
+			#modalNeracaTransaksiDetail .neraca-manual-table input {
+				min-width: 105px;
 			}
 
 			#modalNeracaTransaksiReferensi {
@@ -4308,18 +4345,69 @@ function terbilang($nilai)
 			<div class="modal-body">
 				<div id="neracaDetailStatus" class="mb-2"></div>
 				<div class="neraca-detail-toolbar">
-					<button type="button" class="btn btn-warning" id="btnNeracaDetailSettingKodeAkun"><i class="fa fa-cog"></i> Setting Kode Akun</button>
-					<button type="button" class="btn btn-info" id="btnNeracaDetailReferensi"><i class="fa fa-table"></i> Referensi Tabel Data</button>
-					<button type="button" class="btn btn-success" id="btnNeracaDetailPageReference"><i class="fa fa-download"></i> Ambil Data dari Halaman Aplikasi</button>
+					<label class="btn btn-success neraca-source-choice">
+						<input type="checkbox" class="neraca-source-checkbox" id="btnNeracaDetailSettingKodeAkun" data-neraca-source="kode_akun">
+						<i class="fa fa-cog"></i> Setting Kode Akun
+					</label>
+					<label class="btn btn-secondary neraca-source-choice">
+						<input type="checkbox" class="neraca-source-checkbox" id="btnNeracaDetailReferensi" data-neraca-source="referensi_tabel">
+						<i class="fa fa-table"></i> Referensi Tabel Data
+					</label>
+					<label class="btn btn-secondary neraca-source-choice">
+						<input type="checkbox" class="neraca-source-checkbox" id="btnNeracaDetailPageReference" data-neraca-source="halaman_aplikasi">
+						<i class="fa fa-download"></i> Ambil Data dari Halaman Aplikasi
+					</label>
+					<label class="btn btn-secondary neraca-source-choice">
+						<input type="checkbox" class="neraca-source-checkbox" id="btnNeracaDetailManual" data-neraca-source="data_manual">
+						<i class="fa fa-pencil"></i> Data Manual
+					</label>
 				</div>
-				<div class="neraca-detail-source mb-3" id="neracaDetailSource"></div>
-				<div class="table-responsive">
-					<table class="table table-bordered table-sm">
-						<thead><tr><th style="width:140px;">Kode Akun</th><th>Nama Akun</th><th style="width:220px;text-align:right;">Nominal</th></tr></thead>
-						<tbody id="neracaDetailRows"></tbody>
-					</table>
+				<div id="neracaAccountDetailPanel">
+					<div class="neraca-detail-source mb-3" id="neracaDetailSource"></div>
+					<div class="table-responsive">
+						<table class="table table-bordered table-sm">
+							<thead><tr><th style="width:140px;">Kode Akun</th><th>Nama Akun</th><th style="width:220px;text-align:right;">Nominal</th></tr></thead>
+							<tbody id="neracaDetailRows"></tbody>
+						</table>
+					</div>
+					<div class="neraca-detail-total" id="neracaDetailTotal"></div>
 				</div>
-				<div class="neraca-detail-total" id="neracaDetailTotal"></div>
+				<div id="neracaManualDataPanel" style="display:none;">
+					<div class="d-flex justify-content-between align-items-center mb-2">
+						<strong>Input Data Manual Transaksi</strong>
+						<button type="button" class="btn btn-success btn-sm" id="btnNeracaManualAddRow"><i class="fa fa-plus"></i> Tambah Baris</button>
+					</div>
+					<div class="table-responsive">
+						<table class="table table-bordered table-sm neraca-manual-table">
+							<thead>
+								<tr>
+									<th>Tanggal *</th>
+									<th>Kode Transaksi</th>
+									<th>Nama Transaksi *</th>
+									<th class="text-right">Nominal Debet</th>
+									<th class="text-right">Nominal Kredit</th>
+									<th class="text-right">Saldo</th>
+									<th></th>
+								</tr>
+							</thead>
+							<tbody id="neracaManualDataRows"></tbody>
+							<tfoot>
+								<tr class="font-weight-bold">
+									<td colspan="3" class="text-right">Total</td>
+									<td class="text-right" id="neracaManualTotalDebet">0,00</td>
+									<td class="text-right" id="neracaManualTotalKredit">0,00</td>
+									<td class="text-right" id="neracaManualTotalSaldo">0,00</td>
+									<td></td>
+								</tr>
+							</tfoot>
+						</table>
+					</div>
+					<div id="neracaManualDataStatus" class="mb-2"></div>
+					<div class="text-right">
+						<button type="button" class="btn btn-secondary" id="btnNeracaManualBack">Kembali ke Detail</button>
+						<button type="button" class="btn btn-primary" id="btnNeracaManualSave"><i class="fa fa-save"></i> Simpan Data Manual</button>
+					</div>
+				</div>
 			</div>
 			<div class="modal-footer">
 				<button type="button" class="btn btn-secondary" data-dismiss="modal">Tutup</button>
@@ -5469,7 +5557,12 @@ function terbilang($nilai)
 	function openTransactionDetail(field, transactionId) {
 		currentDetailField = field;
 		if (transactionId) currentDetailTransactionId = Number(transactionId);
-		neracaPageReferenceActive = !!neracaPageReferenceActiveFields[field];
+		var detailTransactionId = currentDetailTransactionId;
+		var source = getNeracaTransactionSource(detailTransactionId, field);
+		neracaPageReferenceActive = source === 'halaman_aplikasi';
+		setNeracaSourceChoice(source);
+		document.getElementById('neracaAccountDetailPanel').style.display = '';
+		document.getElementById('neracaManualDataPanel').style.display = 'none';
 		jQuery('#modalNeracaTransaksi').modal('hide');
 		jQuery('#modalNeracaTransaksiDetail').modal('show');
 		positionTransactionDetailModal();
@@ -5482,6 +5575,7 @@ function terbilang($nilai)
 		fetch('<?php echo site_url("Tbl_neraca_data/ajax_neraca_transaksi_detail"); ?>/' + encodeURIComponent(field) + '?tahun=' + tahun + '&bulan=' + bulan)
 			.then(function (response) { return response.json(); })
 			.then(function (result) {
+				if (currentDetailTransactionId !== detailTransactionId || currentDetailField !== field) return;
 				if (!result.success) throw new Error(result.message || 'Gagal memuat detail.');
 				document.getElementById('modalNeracaTransaksiDetailLabel').textContent = 'Detail Nominal Aplikasi - ' + (result.label || field);
 				document.getElementById('neracaDetailSource').textContent =
@@ -5498,10 +5592,11 @@ function terbilang($nilai)
 					tbody.appendChild(tr);
 				});
 				document.getElementById('neracaDetailTotal').textContent = 'Total: ' + result.total_formatted;
-				if (!neracaPageReferenceActive) {
-					applyNeracaAppNominal(field, currentDetailTransactionId, result.total_formatted);
+				if (source !== 'halaman_aplikasi' && source !== 'data_manual') {
+					applyNeracaAppNominal(field, detailTransactionId, result.total_formatted);
 				}
 				document.getElementById('neracaDetailStatus').textContent = '';
+				if (getNeracaTransactionSource(detailTransactionId, field) === 'data_manual') openNeracaManualData();
 			})
 			.catch(function (error) { document.getElementById('neracaDetailStatus').textContent = error.message; });
 	}
@@ -5556,16 +5651,287 @@ function terbilang($nilai)
 	var neracaPageReferenceSaveQueue = Promise.resolve();
 	var neracaPageReferenceActive = false;
 	var neracaPageReferenceActiveFields = <?php echo json_encode(isset($neraca_page_reference_active_fields) ? $neraca_page_reference_active_fields : array()); ?>;
+	var neracaManualActiveFields = <?php echo json_encode(isset($neraca_manual_active_fields) ? $neraca_manual_active_fields : array()); ?>;
+	var neracaTransactionSources = <?php echo json_encode(isset($neraca_transaction_sources) ? $neraca_transaction_sources : array()); ?>;
 
-	document.getElementById('btnNeracaDetailPageReference').addEventListener('click', openNeracaPageReference);
+	function getNeracaTransactionSource(transactionId, field) {
+		if (neracaTransactionSources[transactionId]) return neracaTransactionSources[transactionId];
+		if (neracaManualActiveFields[field]) return 'data_manual';
+		if (neracaPageReferenceActiveFields[field]) return 'halaman_aplikasi';
+		return 'kode_akun';
+	}
+
+	function setNeracaSourceChoice(source) {
+		document.querySelectorAll('.neraca-source-checkbox').forEach(function (checkbox) {
+			var selected = checkbox.dataset.neracaSource === source;
+			checkbox.checked = selected;
+			var choice = checkbox.closest('.neraca-source-choice');
+			choice.classList.toggle('btn-success', selected);
+			choice.classList.toggle('btn-secondary', !selected);
+		});
+	}
+
+	function saveNeracaTransactionSource(source) {
+		var transactionId = currentDetailTransactionId;
+		var field = currentDetailField;
+		var formData = new FormData();
+		formData.append('transaction_id', transactionId);
+		formData.append('record_id', neracaFormRecordId);
+		formData.append('source', source);
+		return fetch('<?php echo site_url("Tbl_neraca_data/ajax_neraca_transaksi_source_update"); ?>', {
+			method: 'POST',
+			body: formData
+		}).then(parseNeracaJsonResponse).then(function (result) {
+			if (!result.success) throw new Error(result.message || 'Gagal menyimpan pilihan sumber transaksi.');
+			neracaTransactionSources[transactionId] = source;
+			neracaPageReferenceActiveFields[field] = source === 'halaman_aplikasi';
+			neracaManualActiveFields[field] = source === 'data_manual';
+			if (currentDetailTransactionId === transactionId && currentDetailField === field) {
+				neracaPageReferenceActive = source === 'halaman_aplikasi';
+				setNeracaSourceChoice(source);
+			}
+			return result;
+		});
+	}
+
+	function handleNeracaSourceChoiceChange(event) {
+		var checkbox = event.target;
+		if (!checkbox.classList.contains('neraca-source-checkbox') || !currentDetailField) return;
+		var source = checkbox.dataset.neracaSource;
+		var currentSource = getNeracaTransactionSource(currentDetailTransactionId, currentDetailField);
+		if (!checkbox.checked) {
+			setNeracaSourceChoice(currentSource);
+			if (source === currentSource) runNeracaSourceAction(currentSource);
+			return;
+		}
+		setNeracaSourceChoice(source);
+		runNeracaSourceAction(source);
+	}
+
+	function runNeracaSourceAction(source) {
+		if (source === 'halaman_aplikasi') {
+			openNeracaPageReference();
+			return;
+		}
+		if (source === 'kode_akun') {
+			openNeracaSettingKodeAkun();
+			return;
+		}
+		if (source === 'referensi_tabel') {
+			openNeracaTableReferences();
+			return;
+		}
+		var checkbox = document.querySelector('.neraca-source-checkbox[data-neraca-source="data_manual"]');
+		var transactionId = currentDetailTransactionId;
+		var field = currentDetailField;
+		checkbox.disabled = true;
+		saveNeracaTransactionSource('data_manual').then(function (result) {
+			if (currentDetailTransactionId === transactionId && currentDetailField === field) {
+				applyNeracaAppNominal(field, transactionId, result.nominal_formatted);
+				openNeracaManualData();
+			}
+		}).catch(function (error) {
+			if (currentDetailTransactionId === transactionId && currentDetailField === field) {
+				document.getElementById('neracaDetailStatus').textContent = error.message;
+				setNeracaSourceChoice(getNeracaTransactionSource(transactionId, field));
+			}
+		}).then(function () {
+			checkbox.disabled = false;
+		});
+	}
+
+	document.querySelectorAll('.neraca-source-checkbox').forEach(function (checkbox) {
+		checkbox.addEventListener('change', handleNeracaSourceChoiceChange);
+	});
+	document.getElementById('btnNeracaManualAddRow').addEventListener('click', function () {
+		appendNeracaManualRow();
+	});
+	document.getElementById('btnNeracaManualBack').addEventListener('click', function () {
+		document.getElementById('neracaManualDataPanel').style.display = 'none';
+		document.getElementById('neracaAccountDetailPanel').style.display = '';
+		document.getElementById('modalNeracaTransaksiDetailLabel').textContent =
+			'Detail Nominal Aplikasi - ' + currentDetailField.replace(/_/g, ' ');
+	});
+	document.getElementById('neracaManualDataRows').addEventListener('input', updateNeracaManualTotals);
+	document.getElementById('neracaManualDataRows').addEventListener('click', function (event) {
+		var button = event.target.closest('.neraca-manual-row-remove');
+		if (!button) return;
+		button.closest('tr').remove();
+		updateNeracaManualTotals();
+	});
 	jQuery('#modalNeracaPageReference').on('hidden.bs.modal', function () {
 		if (neracaPageReferenceProcessed) {
 			neracaPageReferenceProcessed = false;
 			neracaSkipNextDetailReturn = true;
 			jQuery('#modalNeracaTransaksiDetail').modal('hide');
 		} else {
+			setNeracaSourceChoice(getNeracaTransactionSource(currentDetailTransactionId, currentDetailField));
 			jQuery('#modalNeracaTransaksiDetail').modal('show');
 		}
+	});
+
+	function appendNeracaManualRow(data) {
+		var row = data || {};
+		var tr = document.createElement('tr');
+		tr.innerHTML = '<td><input type="date" class="form-control form-control-sm neraca-manual-date" required></td>' +
+			'<td><input type="text" class="form-control form-control-sm neraca-manual-code" maxlength="100"></td>' +
+			'<td><input type="text" class="form-control form-control-sm neraca-manual-name" maxlength="255" required></td>' +
+			'<td><input type="number" class="form-control form-control-sm text-right neraca-manual-debet" min="0" step="0.01"></td>' +
+			'<td><input type="number" class="form-control form-control-sm text-right neraca-manual-kredit" min="0" step="0.01"></td>' +
+			'<td class="text-right neraca-manual-saldo">0,00</td>' +
+			'<td class="text-center"><button type="button" class="btn btn-danger btn-sm neraca-manual-row-remove" aria-label="Hapus baris">&times;</button></td>';
+		tr.querySelector('.neraca-manual-date').value = row.tanggal || '';
+		tr.querySelector('.neraca-manual-code').value = row.kode_transaksi || '';
+		tr.querySelector('.neraca-manual-name').value = row.nama_transaksi || '';
+		tr.querySelector('.neraca-manual-debet').value = row.debet ? Number(row.debet) : '';
+		tr.querySelector('.neraca-manual-kredit').value = row.kredit ? Number(row.kredit) : '';
+		document.getElementById('neracaManualDataRows').appendChild(tr);
+		updateNeracaManualTotals();
+	}
+
+	function updateNeracaManualTotals() {
+		var totalDebet = 0;
+		var totalKredit = 0;
+		var runningSaldo = 0;
+		document.querySelectorAll('#neracaManualDataRows tr').forEach(function (tr) {
+			var debet = Number(tr.querySelector('.neraca-manual-debet').value) || 0;
+			var kredit = Number(tr.querySelector('.neraca-manual-kredit').value) || 0;
+			totalDebet += debet;
+			totalKredit += kredit;
+			runningSaldo += debet - kredit;
+			tr.querySelector('.neraca-manual-saldo').textContent = formatModalNominal(runningSaldo);
+		});
+		document.getElementById('neracaManualTotalDebet').textContent = formatModalNominal(totalDebet);
+		document.getElementById('neracaManualTotalKredit').textContent = formatModalNominal(totalKredit);
+		document.getElementById('neracaManualTotalSaldo').textContent = formatModalNominal(totalDebet - totalKredit);
+	}
+
+	function openNeracaManualData() {
+		if (!currentDetailTransactionId || !neracaFormRecordId) {
+			document.getElementById('neracaDetailStatus').textContent = 'Simpan data neraca terlebih dahulu sebelum mengisi data manual.';
+			return;
+		}
+		document.getElementById('neracaAccountDetailPanel').style.display = 'none';
+		document.getElementById('neracaManualDataPanel').style.display = '';
+		document.getElementById('modalNeracaTransaksiDetailLabel').textContent =
+			'Data Manual - ' + currentDetailField.replace(/_/g, ' ');
+		document.getElementById('neracaManualDataStatus').textContent = 'Memuat data manual...';
+		var formData = new FormData();
+		formData.append('transaction_id', currentDetailTransactionId);
+		formData.append('record_id', neracaFormRecordId);
+		fetch('<?php echo site_url("Tbl_neraca_data/ajax_neraca_transaksi_manual_get"); ?>', {
+			method: 'POST',
+			body: formData
+		}).then(parseNeracaJsonResponse).then(function (result) {
+			if (!result.success) throw new Error(result.message || 'Gagal memuat data manual.');
+			var tbody = document.getElementById('neracaManualDataRows');
+			tbody.innerHTML = '';
+			(result.rows || []).forEach(function (row) {
+				appendNeracaManualRow(row);
+			});
+			if (!result.rows || !result.rows.length) appendNeracaManualRow();
+			neracaManualActiveFields[currentDetailField] = !!result.is_active;
+			updateNeracaManualTotals();
+			document.getElementById('neracaManualDataStatus').textContent = 'Tabel data: ' + result.table_name;
+		}).catch(function (error) {
+			document.getElementById('neracaManualDataStatus').textContent = error.message;
+		});
+	}
+
+	document.getElementById('btnNeracaManualSave').addEventListener('click', function () {
+		var button = this;
+		if (button.disabled) return;
+		var rows = [];
+		var valid = true;
+		var message = '';
+		document.querySelectorAll('#neracaManualDataRows tr').forEach(function (tr) {
+			var tanggal = tr.querySelector('.neraca-manual-date').value;
+			var nama = tr.querySelector('.neraca-manual-name').value.trim();
+			var debetText = tr.querySelector('.neraca-manual-debet').value;
+			var kreditText = tr.querySelector('.neraca-manual-kredit').value;
+			var debet = debetText === '' ? 0 : Number(debetText);
+			var kredit = kreditText === '' ? 0 : Number(kreditText);
+			if (!tanggal || !nama) {
+				valid = false;
+				message = 'Tanggal dan nama transaksi wajib diisi.';
+				return;
+			}
+			if (!Number.isFinite(debet) || !Number.isFinite(kredit) || debet < 0 || kredit < 0 ||
+				((debet > 0) === (kredit > 0))) {
+				valid = false;
+				message = 'Isi debet atau kredit saja pada setiap baris; nilai harus positif dan tidak boleh keduanya terisi.';
+				return;
+			}
+			rows.push({
+				tanggal: tanggal,
+				kode_transaksi: tr.querySelector('.neraca-manual-code').value.trim(),
+				nama_transaksi: nama,
+				debet: debetText,
+				kredit: kreditText
+			});
+		});
+		if (!valid || !rows.length) {
+			document.getElementById('neracaManualDataStatus').textContent = message || 'Tambahkan minimal satu baris data manual.';
+			return;
+		}
+		button.disabled = true;
+		document.getElementById('neracaManualDataStatus').textContent = 'Menyimpan data manual...';
+		var formData = new FormData();
+		formData.append('transaction_id', currentDetailTransactionId);
+		formData.append('record_id', neracaFormRecordId);
+		formData.append('rows', JSON.stringify(rows));
+		fetch('<?php echo site_url("Tbl_neraca_data/ajax_neraca_transaksi_manual_save"); ?>', {
+			method: 'POST',
+			body: formData
+		}).then(parseNeracaJsonResponse).then(function (result) {
+			if (!result.success) throw new Error(result.message || 'Gagal menyimpan data manual.');
+			neracaManualActiveFields[currentDetailField] = true;
+			neracaPageReferenceActiveFields[currentDetailField] = false;
+			neracaTransactionSources[currentDetailTransactionId] = 'data_manual';
+			setNeracaSourceChoice('data_manual');
+			applyNeracaAppNominal(currentDetailField, currentDetailTransactionId, result.saldo_formatted);
+			document.getElementById('neracaDetailSource').textContent = 'Sumber: Data Manual';
+			document.getElementById('neracaManualDataStatus').textContent =
+				'Data manual tersimpan pada tabel ' + result.table_name +
+				'. Total Debet: ' + result.total_debet_formatted +
+				' | Total Kredit: ' + result.total_kredit_formatted +
+				' | Saldo: ' + result.saldo_formatted;
+			if (typeof Swal !== 'undefined' && typeof Swal.fire === 'function') {
+				return Swal.fire({
+					icon: 'success',
+					title: 'Data Manual Berhasil Disimpan',
+					text: 'Saldo transaksi: ' + result.saldo_formatted,
+					confirmButtonText: 'OK',
+					timer: 1000,
+					timerProgressBar: true,
+					didOpen: function () {
+						var container = document.querySelector('.swal2-container');
+						if (container) container.style.zIndex = '2000';
+					}
+				}).then(function () {
+					jQuery('#modalNeracaTransaksiDetail').modal('hide');
+				});
+			}
+			window.setTimeout(function () {
+				jQuery('#modalNeracaTransaksiDetail').modal('hide');
+			}, 1000);
+		}).catch(function (error) {
+			document.getElementById('neracaManualDataStatus').textContent = error.message;
+			if (typeof Swal !== 'undefined' && typeof Swal.fire === 'function') {
+				Swal.fire({
+					icon: 'error',
+					title: 'Data Manual Gagal Disimpan',
+					text: error.message,
+					confirmButtonText: 'Tutup',
+					didOpen: function () {
+						var container = document.querySelector('.swal2-container');
+						if (container) container.style.zIndex = '2000';
+					}
+				});
+			}
+		}).then(function () {
+			button.disabled = false;
+		});
 	});
 
 	function openNeracaPageReference() {
@@ -5785,6 +6151,9 @@ function terbilang($nilai)
 			if (activate) {
 				neracaPageReferenceActive = true;
 				neracaPageReferenceActiveFields[currentDetailField] = true;
+				neracaManualActiveFields[currentDetailField] = false;
+				neracaTransactionSources[currentDetailTransactionId] = 'halaman_aplikasi';
+				setNeracaSourceChoice('halaman_aplikasi');
 			}
 			return result;
 		});
@@ -5822,20 +6191,6 @@ function terbilang($nilai)
 		});
 	});
 
-	function deactivateNeracaPageReference() {
-		var formData = new FormData();
-		formData.append('transaction_id', currentDetailTransactionId);
-		formData.append('record_id', neracaFormRecordId);
-		return fetch('<?php echo site_url("Tbl_neraca_data/ajax_neraca_page_reference_deactivate"); ?>', {
-			method: 'POST',
-			body: formData
-		}).then(parseNeracaJsonResponse).then(function (result) {
-			if (!result.success) throw new Error(result.message || 'Gagal mengganti sumber nominal.');
-			neracaPageReferenceActive = false;
-			neracaPageReferenceActiveFields[currentDetailField] = false;
-		});
-	}
-
 	function applyNeracaAppNominal(field, transactionId, formatted) {
 		var form = document.querySelector('form.neraca-kode-akun-form[data-field-neraca="' + field + '"]');
 		var nominalCell = form ? form.closest('.neraca-col-input') : null;
@@ -5852,10 +6207,10 @@ function terbilang($nilai)
 		recalculateNeracaTotals();
 	}
 
-	function useNeracaAccountSource() {
+	function useNeracaAccountSource(source) {
 		var tahun = <?php echo (int) $tahun_neraca; ?>;
 		var bulan = <?php echo (int) $bulan_transaksi; ?>;
-		return deactivateNeracaPageReference().then(function () {
+		return saveNeracaTransactionSource(source).then(function () {
 			return fetch('<?php echo site_url("Tbl_neraca_data/ajax_neraca_transaksi_detail"); ?>/' +
 				encodeURIComponent(currentDetailField) + '?tahun=' + tahun + '&bulan=' + bulan)
 				.then(parseNeracaJsonResponse);
@@ -5866,11 +6221,11 @@ function terbilang($nilai)
 		});
 	}
 
-	document.getElementById('btnNeracaDetailSettingKodeAkun').addEventListener('click', function () {
+	function openNeracaSettingKodeAkun() {
 		if (!currentDetailField) return;
-		var button = this;
+		var button = document.getElementById('btnNeracaDetailSettingKodeAkun');
 		button.disabled = true;
-		useNeracaAccountSource().then(function () {
+		useNeracaAccountSource('kode_akun').then(function () {
 			window.neracaDetailReturningFromSetting = true;
 			jQuery('#modalNeracaTransaksiDetail').modal('hide');
 			setTimeout(function () {
@@ -5885,9 +6240,11 @@ function terbilang($nilai)
 			}, 150);
 		}).catch(function (error) {
 			document.getElementById('neracaDetailStatus').textContent = error.message;
+			setNeracaSourceChoice(getNeracaTransactionSource(currentDetailTransactionId, currentDetailField));
+		}).then(function () {
 			button.disabled = false;
 		});
-	});
+	}
 
 	jQuery(document).ready(function () {
 		jQuery('#modalNeracaKodeAkun').on('hidden.bs.modal', function () {
@@ -5899,18 +6256,19 @@ function terbilang($nilai)
 		});
 	});
 
-	document.getElementById('btnNeracaDetailReferensi').addEventListener('click', function () {
-		var button = this;
+	function openNeracaTableReferences() {
+		var button = document.getElementById('btnNeracaDetailReferensi');
 		button.disabled = true;
-		useNeracaAccountSource().then(function () {
+		useNeracaAccountSource('referensi_tabel').then(function () {
 			jQuery('#modalNeracaTransaksiReferensi').modal('show');
 			loadNeracaReferensiTables();
 		}).catch(function (error) {
 			document.getElementById('neracaDetailStatus').textContent = error.message;
+			setNeracaSourceChoice(getNeracaTransactionSource(currentDetailTransactionId, currentDetailField));
 		}).then(function () {
 			button.disabled = false;
 		});
-	});
+	}
 
 	function loadNeracaReferensiTables() {
 		document.getElementById('neracaReferensiStatus').textContent = 'Memuat tabel...';

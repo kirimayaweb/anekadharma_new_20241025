@@ -5,6 +5,8 @@ if (!defined('BASEPATH'))
 
 class Tbl_neraca_data extends CI_Controller
 {
+	private $neracaManualGroupIdCache = array();
+
 	function __construct()
 	{
 		parent::__construct();
@@ -1423,12 +1425,16 @@ class Tbl_neraca_data extends CI_Controller
 			show_error('Tabel referensi halaman transaksi neraca tidak dapat disiapkan.', 500);
 			return;
 		}
+		if (!$this->_ensure_neraca_transaksi_source_table()) {
+			show_error('Tabel pilihan sumber transaksi neraca tidak dapat disiapkan.', 500);
+			return;
+		}
 		$reference_record_id = isset($data['data_tbl_neraca_data']->id)
 			? (int) $data['data_tbl_neraca_data']->id
 			: 0;
 		$page_references = $reference_record_id > 0
 			? $this->db
-				->select('page_ref.total, transaksi.kode')
+				->select('page_ref.total, page_ref.transaction_id, transaksi.kode')
 				->from('sys_neraca_transaksi_page_reference AS page_ref')
 				->join('sys_neraca_transaksi AS transaksi', 'transaksi.id = page_ref.transaction_id')
 				->where('page_ref.record_id', $reference_record_id)
@@ -1436,10 +1442,52 @@ class Tbl_neraca_data extends CI_Controller
 				->get()
 				->result()
 			: array();
-		$data['neraca_page_reference_active_fields'] = array();
+		$page_reference_totals = array();
 		foreach ($page_references as $page_reference) {
-			$data['neraca_system_totals'][(string) $page_reference->kode] = (float) $page_reference->total;
-			$data['neraca_page_reference_active_fields'][(string) $page_reference->kode] = true;
+			$page_reference_totals[(int) $page_reference->transaction_id] = (float) $page_reference->total;
+		}
+		$manual_totals = $reference_record_id > 0
+			? $this->_neraca_transaksi_manual_totals($reference_record_id)
+			: array();
+		if ($manual_totals === false) {
+			show_error('Tabel data manual transaksi neraca tidak dapat dibaca.', 500);
+			return;
+		}
+		$stored_sources = array();
+		if ($reference_record_id > 0) {
+			$source_rows = $this->db
+				->where('record_id', $reference_record_id)
+				->get('sys_neraca_transaksi_source')
+				->result();
+			foreach ($source_rows as $source_row) {
+				$stored_sources[(int) $source_row->transaction_id] = (string) $source_row->sumber;
+			}
+		}
+		$data['neraca_transaction_sources'] = array();
+		$data['neraca_page_reference_active_fields'] = array();
+		$data['neraca_manual_active_fields'] = array();
+		$transactions = $this->db->get('sys_neraca_transaksi')->result();
+		$valid_sources = array('kode_akun', 'referensi_tabel', 'halaman_aplikasi', 'data_manual');
+		foreach ($transactions as $transaction) {
+			$transaction_id = (int) $transaction->id;
+			$field = (string) $transaction->kode;
+			$source = isset($stored_sources[$transaction_id]) && in_array($stored_sources[$transaction_id], $valid_sources, true)
+				? $stored_sources[$transaction_id]
+				: (isset($manual_totals[$transaction_id])
+					? 'data_manual'
+					: (isset($page_reference_totals[$transaction_id]) ? 'halaman_aplikasi' : 'kode_akun'));
+			$data['neraca_transaction_sources'][$transaction_id] = $source;
+			if ($source === 'halaman_aplikasi') {
+				$data['neraca_page_reference_active_fields'][$field] = true;
+				$data['neraca_system_totals'][$field] = isset($page_reference_totals[$transaction_id])
+					? (float) $page_reference_totals[$transaction_id]
+					: 0;
+			} elseif ($source === 'data_manual') {
+				$data['neraca_manual_active_fields'][$field] = true;
+				$data['neraca_system_totals'][$field] = isset($manual_totals[$transaction_id])
+					? (float) $manual_totals[$transaction_id]['saldo']
+					: 0;
+			}
 		}
 		$data['neraca_kode_akun_settings'] = $neraca_settings_by_field;
 		$data['neraca_kode_akun_saldo_by_kode'] = array();
@@ -1641,6 +1689,217 @@ class Tbl_neraca_data extends CI_Controller
 			}
 		}
 		return true;
+	}
+
+	private function _neraca_transaksi_manual_table_name($transaction)
+	{
+		if (!is_object($transaction) || !isset($transaction->id, $transaction->kelompok_kode, $transaction->sisi)) {
+			return false;
+		}
+		$group_key = (string) $transaction->sisi . '|' . (string) $transaction->kelompok_kode;
+		if (!array_key_exists($group_key, $this->neracaManualGroupIdCache)) {
+			$group = $this->db
+				->select('id')
+				->where('sisi', (string) $transaction->sisi)
+				->where('kode', (string) $transaction->kelompok_kode)
+				->get('sys_neraca_kelompok_transaksi')
+				->row();
+			$this->neracaManualGroupIdCache[$group_key] = $group ? (int) $group->id : 0;
+		}
+		$group_id = (int) $this->neracaManualGroupIdCache[$group_key];
+		$transaction_id = (int) $transaction->id;
+		if ($group_id <= 0 || $transaction_id <= 0) {
+			return false;
+		}
+		$table = 'sys_neraca_manual_g' . $group_id . '_t' . $transaction_id;
+		return preg_match('/^[A-Za-z0-9_]{1,64}$/D', $table) ? $table : false;
+	}
+
+	private function _ensure_neraca_transaksi_source_table()
+	{
+		if ($this->db->table_exists('sys_neraca_transaksi_source')) {
+			return true;
+		}
+		$db_debug = $this->db->db_debug;
+		$this->db->db_debug = false;
+		$created = $this->db->query("
+			CREATE TABLE sys_neraca_transaksi_source (
+				record_id INT UNSIGNED NOT NULL,
+				group_id INT UNSIGNED NOT NULL,
+				transaction_id INT UNSIGNED NOT NULL,
+				sumber VARCHAR(32) NOT NULL DEFAULT 'kode_akun',
+				date_update DATETIME NOT NULL,
+				PRIMARY KEY (record_id, transaction_id),
+				KEY idx_neraca_transaction_source (group_id, transaction_id)
+			) ENGINE=InnoDB DEFAULT CHARSET=utf8
+		");
+		$this->db->db_debug = $db_debug;
+		return $created !== false || $this->db->table_exists('sys_neraca_transaksi_source');
+	}
+
+	private function _save_neraca_transaksi_source($record_id, $transaction, $source)
+	{
+		$table_name = $this->_neraca_transaksi_manual_table_name($transaction);
+		if ($table_name === false || !$this->_ensure_neraca_transaksi_source_table()) {
+			return false;
+		}
+		$group_key = (string) $transaction->sisi . '|' . (string) $transaction->kelompok_kode;
+		return $this->db->query(
+			'INSERT INTO sys_neraca_transaksi_source (record_id, group_id, transaction_id, sumber, date_update) '
+				. 'VALUES (?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE '
+				. 'group_id = VALUES(group_id), sumber = VALUES(sumber), date_update = VALUES(date_update)',
+			array(
+				(int) $record_id,
+				(int) $this->neracaManualGroupIdCache[$group_key],
+				(int) $transaction->id,
+				(string) $source,
+				date('Y-m-d H:i:s'),
+			)
+		) !== false;
+	}
+
+	private function _ensure_neraca_transaksi_manual_table($transaction, $create_if_missing = true)
+	{
+		$table = $this->_neraca_transaksi_manual_table_name($transaction);
+		if ($table === false) {
+			return false;
+		}
+		if (!$this->db->table_exists($table)) {
+			if (!$create_if_missing) {
+				return null;
+			}
+			$group_key = (string) $transaction->sisi . '|' . (string) $transaction->kelompok_kode;
+			$group_id = (int) $this->neracaManualGroupIdCache[$group_key];
+			$db_debug = $this->db->db_debug;
+			$this->db->db_debug = false;
+			$created = $this->db->query("
+				CREATE TABLE `" . $table . "` (
+					record_id INT UNSIGNED NOT NULL,
+					group_id INT UNSIGNED NOT NULL,
+					transaction_id INT UNSIGNED NOT NULL,
+					row_no INT UNSIGNED NOT NULL,
+					tanggal DATE NOT NULL,
+					kode_transaksi VARCHAR(100) NOT NULL DEFAULT '',
+					nama_transaksi VARCHAR(255) NOT NULL,
+					debet DECIMAL(20,2) NOT NULL DEFAULT 0,
+					kredit DECIMAL(20,2) NOT NULL DEFAULT 0,
+					is_active TINYINT(1) NOT NULL DEFAULT 1,
+					PRIMARY KEY (record_id, row_no),
+					KEY idx_manual_transaction (record_id, group_id, transaction_id)
+				) ENGINE=InnoDB DEFAULT CHARSET=utf8
+			");
+			$this->db->db_debug = $db_debug;
+			if ($created === false && !$this->db->table_exists($table)) {
+				return false;
+			}
+		}
+		foreach (array('record_id', 'group_id', 'transaction_id', 'row_no', 'tanggal', 'kode_transaksi', 'nama_transaksi', 'debet', 'kredit', 'is_active') as $field) {
+			if (!$this->db->field_exists($field, $table)) {
+				return false;
+			}
+		}
+		$group_key = (string) $transaction->sisi . '|' . (string) $transaction->kelompok_kode;
+		$group_id = (int) $this->neracaManualGroupIdCache[$group_key];
+		$foreign_rows = $this->db->query(
+			'SELECT COUNT(*) AS total FROM `' . $table . '` WHERE group_id <> ? OR transaction_id <> ?',
+			array($group_id, (int) $transaction->id)
+		)->row();
+		if ($foreign_rows && (int) $foreign_rows->total > 0) {
+			return false;
+		}
+
+		if ($this->db->table_exists('sys_neraca_transaksi_manual')) {
+			$legacy_rows = $this->db
+				->select('record_id, row_no, tanggal, kode_transaksi, nama_transaksi, debet, kredit, is_active')
+				->where('transaction_id', (int) $transaction->id)
+				->order_by('record_id', 'ASC')
+				->order_by('row_no', 'ASC')
+				->get('sys_neraca_transaksi_manual')
+				->result_array();
+			$legacy_by_record = array();
+			foreach ($legacy_rows as $legacy_row) {
+				$legacy_by_record[(int) $legacy_row['record_id']][] = $legacy_row;
+			}
+			foreach ($legacy_by_record as $record_id => $record_rows) {
+				$existing_count = $this->db
+					->where('record_id', (int) $record_id)
+					->where('group_id', $group_id)
+					->where('transaction_id', (int) $transaction->id)
+					->count_all_results($table);
+				if ($existing_count > 0) {
+					continue;
+				}
+				$migration_rows = array();
+				foreach ($record_rows as $legacy_row) {
+					$migration_rows[] = array(
+						'record_id' => (int) $record_id,
+						'group_id' => $group_id,
+						'transaction_id' => (int) $transaction->id,
+						'row_no' => (int) $legacy_row['row_no'],
+						'tanggal' => $legacy_row['tanggal'],
+						'kode_transaksi' => $legacy_row['kode_transaksi'],
+						'nama_transaksi' => $legacy_row['nama_transaksi'],
+						'debet' => $legacy_row['debet'],
+						'kredit' => $legacy_row['kredit'],
+						'is_active' => (int) $legacy_row['is_active'],
+					);
+				}
+				if ($this->db->insert_batch($table, $migration_rows) === false) {
+					return false;
+				}
+			}
+		}
+		return $table;
+	}
+
+	private function _neraca_transaksi_manual_totals($record_id)
+	{
+		if ($this->db->table_exists('sys_neraca_transaksi_manual')) {
+			$legacy_transactions = $this->db
+				->distinct()
+				->select('transaction_id')
+				->where('record_id', (int) $record_id)
+				->get('sys_neraca_transaksi_manual')
+				->result();
+			foreach ($legacy_transactions as $legacy_transaction) {
+				$transaction = $this->db
+					->where('id', (int) $legacy_transaction->transaction_id)
+					->get('sys_neraca_transaksi')
+					->row();
+				if ($transaction && $this->_ensure_neraca_transaksi_manual_table($transaction, true) === false) {
+					return false;
+				}
+			}
+		}
+		$transactions = $this->db->get('sys_neraca_transaksi')->result();
+		$totals = array();
+		foreach ($transactions as $transaction) {
+			$table = $this->_ensure_neraca_transaksi_manual_table($transaction, false);
+			if ($table === false) {
+				return false;
+			}
+			if ($table === null) {
+				continue;
+			}
+			$row = $this->db
+				->select('SUM(debet) AS total_debet, SUM(kredit) AS total_kredit')
+				->where('record_id', (int) $record_id)
+				->where('group_id', (int) $this->neracaManualGroupIdCache[(string) $transaction->sisi . '|' . (string) $transaction->kelompok_kode])
+				->where('transaction_id', (int) $transaction->id)
+				->where('is_active', 1)
+				->get($table)
+				->row();
+			if ($row && $row->total_debet !== null) {
+				$debet = (float) $row->total_debet;
+				$kredit = (float) $row->total_kredit;
+				$totals[(int) $transaction->id] = array(
+					'debet' => $debet,
+					'kredit' => $kredit,
+					'saldo' => $debet - $kredit,
+				);
+			}
+		}
+		return $totals;
 	}
 
 	private function _ensure_neraca_transaction_nominal_table($json_response = false)
@@ -2356,7 +2615,19 @@ class Tbl_neraca_data extends CI_Controller
 			echo json_encode(array('success' => false, 'message' => 'Transaksi tidak ditemukan atau data neraca periode ini belum tersimpan.'));
 			return false;
 		}
-		return array('transaction' => $transaction, 'record' => $record);
+		if ($this->_neraca_transaksi_manual_table_name($transaction) === false) {
+			if ($json_response) {
+				$this->output->set_status_header(500);
+				echo json_encode(array('success' => false, 'message' => 'Kelompok transaksi tidak memiliki identitas tabel data manual yang valid.'));
+			}
+			return false;
+		}
+		$group_key = (string) $transaction->sisi . '|' . (string) $transaction->kelompok_kode;
+		return array(
+			'transaction' => $transaction,
+			'record' => $record,
+			'group_id' => (int) $this->neracaManualGroupIdCache[$group_key],
+		);
 	}
 
 	public function ajax_neraca_page_reference_get()
@@ -2506,11 +2777,21 @@ class Tbl_neraca_data extends CI_Controller
 			'date_update' => date('Y-m-d H:i:s'),
 		);
 		$activate = (int) $this->input->post('activate') === 1;
+		$manual_table = null;
+		if ($activate) {
+			$manual_table = $this->_ensure_neraca_transaksi_manual_table($context['transaction'], false);
+			if ($manual_table === false || !$this->_ensure_neraca_transaksi_source_table()) {
+				$this->output->set_status_header(500);
+				echo json_encode(array('success' => false, 'message' => 'Tabel sumber transaksi neraca tidak dapat disiapkan.'));
+				return;
+			}
+		}
 		$existing = $this->db
 			->where('record_id', (int) $context['record']->id)
 			->where('transaction_id', (int) $context['transaction']->id)
 			->get('sys_neraca_transaksi_page_reference')
 			->row();
+		$this->db->trans_begin();
 		if ($existing) {
 			if ($activate) {
 				$values['total'] = number_format($total, 2, '.', '');
@@ -2525,15 +2806,352 @@ class Tbl_neraca_data extends CI_Controller
 			$values['is_active'] = $activate ? 1 : 0;
 			$saved = $this->db->insert('sys_neraca_transaksi_page_reference', $values);
 		}
-		if (!$saved) {
+		$manual_deactivated = !$activate || $manual_table === null || $this->db
+			->where('record_id', (int) $context['record']->id)
+			->where('group_id', (int) $context['group_id'])
+			->where('transaction_id', (int) $context['transaction']->id)
+			->update($manual_table, array('is_active' => 0));
+		$source_saved = !$activate || $this->_save_neraca_transaksi_source(
+			(int) $context['record']->id,
+			$context['transaction'],
+			'halaman_aplikasi'
+		);
+		if (!$saved || !$manual_deactivated || !$source_saved || !$this->db->trans_status()) {
+			$this->db->trans_rollback();
 			$this->output->set_status_header(500);
 			echo json_encode(array('success' => false, 'message' => 'Data referensi halaman gagal disimpan.'));
 			return;
 		}
+		$this->db->trans_commit();
 		echo json_encode(array(
 			'success' => true,
 			'total' => round($total, 2),
 			'total_formatted' => number_format($total, 2, ',', '.'),
+		));
+	}
+
+	private function _neraca_transaksi_manual_context()
+	{
+		$transaction_id = (int) $this->input->post('transaction_id');
+		$record_id = (int) $this->input->post('record_id');
+		if ($transaction_id <= 0 || $record_id <= 0) {
+			echo json_encode(array('success' => false, 'message' => 'Transaksi atau data periode tidak valid.'));
+			return false;
+		}
+		if (!$this->_ensure_neraca_transaksi_table(true)) {
+			return false;
+		}
+		$transaction = $this->db->where('id', $transaction_id)->get('sys_neraca_transaksi')->row();
+		$record = $this->db->where('id', $record_id)->get('tbl_neraca_data')->row();
+		if (!$transaction || !$record) {
+			echo json_encode(array('success' => false, 'message' => 'Transaksi tidak ditemukan atau data neraca periode ini belum tersimpan.'));
+			return false;
+		}
+		$manual_table = $this->_ensure_neraca_transaksi_manual_table($transaction, true);
+		if ($manual_table === false || $manual_table === null) {
+			$this->output->set_status_header(500);
+			echo json_encode(array('success' => false, 'message' => 'Tabel data manual untuk transaksi ini tidak dapat disiapkan.'));
+			return false;
+		}
+		$group_key = (string) $transaction->sisi . '|' . (string) $transaction->kelompok_kode;
+		return array(
+			'transaction' => $transaction,
+			'record' => $record,
+			'group_id' => (int) $this->neracaManualGroupIdCache[$group_key],
+			'table_name' => $manual_table,
+		);
+	}
+
+	public function ajax_neraca_transaksi_source_update()
+	{
+		header('Content-Type: application/json; charset=utf-8');
+		$this->load->helper('dashboard');
+		if (!dashboard_user_can_update_laporan_bulanan($this)) {
+			$this->output->set_status_header(403);
+			echo json_encode(array('success' => false, 'message' => 'Akses ditolak.'));
+			return;
+		}
+		$transaction_id = (int) $this->input->post('transaction_id');
+		$record_id = (int) $this->input->post('record_id');
+		$source = trim((string) $this->input->post('source'));
+		if ($transaction_id <= 0 || $record_id <= 0
+			|| !in_array($source, array('kode_akun', 'referensi_tabel', 'halaman_aplikasi', 'data_manual'), true)) {
+			echo json_encode(array('success' => false, 'message' => 'Pilihan sumber atau transaksi tidak valid.'));
+			return;
+		}
+		if (!$this->_ensure_neraca_transaksi_table(true) || !$this->_ensure_neraca_page_reference_table()) {
+			$this->output->set_status_header(500);
+			echo json_encode(array('success' => false, 'message' => 'Tabel sumber transaksi neraca tidak dapat disiapkan.'));
+			return;
+		}
+		$transaction = $this->db->where('id', $transaction_id)->get('sys_neraca_transaksi')->row();
+		$record = $this->db->where('id', $record_id)->get('tbl_neraca_data')->row();
+		if (!$transaction || !$record) {
+			echo json_encode(array('success' => false, 'message' => 'Transaksi atau data periode tidak ditemukan.'));
+			return;
+		}
+		$table_name = $this->_neraca_transaksi_manual_table_name($transaction);
+		if ($table_name === false) {
+			$this->output->set_status_header(500);
+			echo json_encode(array('success' => false, 'message' => 'Identitas kelompok transaksi tidak valid.'));
+			return;
+		}
+		$manual_table = $this->_ensure_neraca_transaksi_manual_table(
+			$transaction,
+			$source === 'data_manual'
+		);
+		if ($manual_table === false) {
+			$this->output->set_status_header(500);
+			echo json_encode(array('success' => false, 'message' => 'Tabel data manual transaksi tidak valid.'));
+			return;
+		}
+		$page_reference = $this->db
+			->where('record_id', $record_id)
+			->where('transaction_id', $transaction_id)
+			->get('sys_neraca_transaksi_page_reference')
+			->row();
+		if ($source === 'halaman_aplikasi' && !$page_reference) {
+			echo json_encode(array('success' => false, 'message' => 'Atur dan proses data halaman aplikasi terlebih dahulu.'));
+			return;
+		}
+		$group_key = (string) $transaction->sisi . '|' . (string) $transaction->kelompok_kode;
+		$group_id = (int) $this->neracaManualGroupIdCache[$group_key];
+		$nominal = null;
+		$total_debet = 0.0;
+		$total_kredit = 0.0;
+		if ($source === 'halaman_aplikasi') {
+			$nominal = (float) $page_reference->total;
+		} elseif ($source === 'data_manual') {
+			$totals = $this->db
+				->select('SUM(debet) AS total_debet, SUM(kredit) AS total_kredit')
+				->where('record_id', $record_id)
+				->where('group_id', $group_id)
+				->where('transaction_id', $transaction_id)
+				->get($manual_table)
+				->row();
+			$total_debet = $totals && $totals->total_debet !== null ? (float) $totals->total_debet : 0.0;
+			$total_kredit = $totals && $totals->total_kredit !== null ? (float) $totals->total_kredit : 0.0;
+			$nominal = $total_debet - $total_kredit;
+		}
+		if (!$this->_ensure_neraca_transaksi_source_table()) {
+			$this->output->set_status_header(500);
+			echo json_encode(array('success' => false, 'message' => 'Tabel pilihan sumber transaksi neraca tidak dapat disiapkan.'));
+			return;
+		}
+
+		$this->db->trans_begin();
+		$page_updated = $this->db
+			->where('record_id', $record_id)
+			->where('transaction_id', $transaction_id)
+			->update('sys_neraca_transaksi_page_reference', array(
+				'is_active' => $source === 'halaman_aplikasi' ? 1 : 0,
+			));
+		$manual_updated = $manual_table === null || $this->db
+			->where('record_id', $record_id)
+			->where('group_id', $group_id)
+			->where('transaction_id', $transaction_id)
+			->update($manual_table, array('is_active' => $source === 'data_manual' ? 1 : 0));
+		$source_saved = $page_updated && $manual_updated
+			&& $this->_save_neraca_transaksi_source($record_id, $transaction, $source);
+		$nominal_saved = $source_saved && ($nominal === null
+			|| $this->_save_neraca_transaction_nominal(
+				$record_id,
+				$transaction,
+				number_format($nominal, 2, '.', '')
+			));
+		if (!$nominal_saved || !$this->db->trans_status()) {
+			$this->db->trans_rollback();
+			$this->output->set_status_header(500);
+			echo json_encode(array('success' => false, 'message' => 'Pilihan sumber transaksi gagal disimpan.'));
+			return;
+		}
+		$this->db->trans_commit();
+		$response = array('success' => true, 'source' => $source);
+		if ($nominal !== null) {
+			$response['nominal'] = $nominal;
+			$response['nominal_formatted'] = number_format($nominal, 2, ',', '.');
+		}
+		if ($source === 'data_manual') {
+			$response['table_name'] = $manual_table;
+			$response['total_debet_formatted'] = number_format($total_debet, 2, ',', '.');
+			$response['total_kredit_formatted'] = number_format($total_kredit, 2, ',', '.');
+		}
+		echo json_encode($response);
+	}
+
+	public function ajax_neraca_transaksi_manual_get()
+	{
+		header('Content-Type: application/json; charset=utf-8');
+		$context = $this->_neraca_transaksi_manual_context();
+		if (!$context) return;
+		$rows = $this->db
+			->where('record_id', (int) $context['record']->id)
+			->where('group_id', (int) $context['group_id'])
+			->where('transaction_id', (int) $context['transaction']->id)
+			->order_by('row_no', 'ASC')
+			->get($context['table_name'])
+			->result();
+		$details = array();
+		$is_active = false;
+		foreach ($rows as $row) {
+			$is_active = $is_active || (int) $row->is_active === 1;
+			$details[] = array(
+				'tanggal' => (string) $row->tanggal,
+				'kode_transaksi' => (string) $row->kode_transaksi,
+				'nama_transaksi' => (string) $row->nama_transaksi,
+				'debet' => (float) $row->debet,
+				'kredit' => (float) $row->kredit,
+			);
+		}
+		echo json_encode(array(
+			'success' => true,
+			'rows' => $details,
+			'is_active' => $is_active,
+			'table_name' => $context['table_name'],
+		));
+	}
+
+	public function ajax_neraca_transaksi_manual_deactivate()
+	{
+		header('Content-Type: application/json; charset=utf-8');
+		$this->load->helper('dashboard');
+		if (!dashboard_user_can_update_laporan_bulanan($this)) {
+			$this->output->set_status_header(403);
+			echo json_encode(array('success' => false, 'message' => 'Akses ditolak.'));
+			return;
+		}
+		$context = $this->_neraca_transaksi_manual_context();
+		if (!$context) return;
+		$updated = $this->db
+			->where('record_id', (int) $context['record']->id)
+			->where('group_id', (int) $context['group_id'])
+			->where('transaction_id', (int) $context['transaction']->id)
+			->update($context['table_name'], array('is_active' => 0));
+		if ($updated === false) {
+			$this->output->set_status_header(500);
+			echo json_encode(array('success' => false, 'message' => 'Sumber data manual gagal dinonaktifkan.'));
+			return;
+		}
+		echo json_encode(array('success' => true));
+	}
+
+	public function ajax_neraca_transaksi_manual_save()
+	{
+		header('Content-Type: application/json; charset=utf-8');
+		$this->load->helper('dashboard');
+		if (!dashboard_user_can_update_laporan_bulanan($this)) {
+			$this->output->set_status_header(403);
+			echo json_encode(array('success' => false, 'message' => 'Akses ditolak.'));
+			return;
+		}
+		$context = $this->_neraca_transaksi_manual_context();
+		if (!$context) return;
+
+		$input_rows = json_decode((string) $this->input->post('rows'), true);
+		if (!is_array($input_rows) || count($input_rows) < 1 || count($input_rows) > 1000) {
+			echo json_encode(array('success' => false, 'message' => 'Data manual harus berisi 1 sampai 1.000 baris.'));
+			return;
+		}
+		$rows = array();
+		$total_debet = 0.0;
+		$total_kredit = 0.0;
+		foreach ($input_rows as $row) {
+			if (!is_array($row)) {
+				echo json_encode(array('success' => false, 'message' => 'Format baris data manual tidak valid.'));
+				return;
+			}
+			foreach (array('tanggal', 'kode_transaksi', 'nama_transaksi', 'debet', 'kredit') as $required_key) {
+				if (isset($row[$required_key]) && !is_scalar($row[$required_key])) {
+					echo json_encode(array('success' => false, 'message' => 'Format nilai data manual tidak valid.'));
+					return;
+				}
+			}
+			$tanggal = isset($row['tanggal']) ? trim((string) $row['tanggal']) : '';
+			$kode = isset($row['kode_transaksi']) ? trim((string) $row['kode_transaksi']) : '';
+			$nama = isset($row['nama_transaksi']) ? trim((string) $row['nama_transaksi']) : '';
+			if (!preg_match('/^\d{4}-\d{2}-\d{2}$/D', $tanggal)
+				|| !checkdate((int) substr($tanggal, 5, 2), (int) substr($tanggal, 8, 2), (int) substr($tanggal, 0, 4))
+				|| $nama === '' || strlen($nama) > 255 || strlen($kode) > 100) {
+				echo json_encode(array('success' => false, 'message' => 'Tanggal dan nama transaksi wajib valid; kode transaksi maksimal 100 karakter.'));
+				return;
+			}
+			$debet_value = isset($row['debet']) ? trim((string) $row['debet']) : '';
+			$kredit_value = isset($row['kredit']) ? trim((string) $row['kredit']) : '';
+			$debet = $debet_value === '' ? 0.0 : $this->_neraca_page_reference_parse_nominal($debet_value);
+			$kredit = $kredit_value === '' ? 0.0 : $this->_neraca_page_reference_parse_nominal($kredit_value);
+			if ($debet === null || $kredit === null || $debet < 0 || $kredit < 0
+				|| $debet >= 1000000000000000000 || $kredit >= 1000000000000000000
+				|| (($debet > 0) === ($kredit > 0))) {
+				echo json_encode(array('success' => false, 'message' => 'Isi debet atau kredit saja pada setiap baris; nilai harus positif dan tidak boleh keduanya terisi.'));
+				return;
+			}
+			$debet = round($debet, 2);
+			$kredit = round($kredit, 2);
+			$total_debet += $debet;
+			$total_kredit += $kredit;
+			$rows[] = array(
+				'record_id' => (int) $context['record']->id,
+				'group_id' => (int) $context['group_id'],
+				'transaction_id' => (int) $context['transaction']->id,
+				'row_no' => count($rows) + 1,
+				'tanggal' => $tanggal,
+				'kode_transaksi' => $kode,
+				'nama_transaksi' => $nama,
+				'debet' => number_format($debet, 2, '.', ''),
+				'kredit' => number_format($kredit, 2, '.', ''),
+				'is_active' => 1,
+			);
+		}
+		$saldo = round($total_debet - $total_kredit, 2);
+
+		if (!$this->_ensure_neraca_page_reference_table()) {
+			$this->output->set_status_header(500);
+			echo json_encode(array('success' => false, 'message' => 'Tabel referensi halaman transaksi tidak dapat disiapkan.'));
+			return;
+		}
+		if (!$this->_ensure_neraca_transaksi_source_table()) {
+			$this->output->set_status_header(500);
+			echo json_encode(array('success' => false, 'message' => 'Tabel pilihan sumber transaksi neraca tidak dapat disiapkan.'));
+			return;
+		}
+		$this->db->trans_begin();
+		$deleted = $this->db
+			->where('record_id', (int) $context['record']->id)
+			->where('group_id', (int) $context['group_id'])
+			->where('transaction_id', (int) $context['transaction']->id)
+			->delete($context['table_name']);
+		$saved_rows = $deleted && $this->db->insert_batch($context['table_name'], $rows) !== false;
+		$deactivated_reference = $saved_rows && $this->db
+			->where('record_id', (int) $context['record']->id)
+			->where('transaction_id', (int) $context['transaction']->id)
+			->update('sys_neraca_transaksi_page_reference', array('is_active' => 0));
+		$saved_nominal = $deactivated_reference && $this->_save_neraca_transaction_nominal(
+			(int) $context['record']->id,
+			$context['transaction'],
+			number_format($saldo, 2, '.', '')
+		);
+		$source_saved = $saved_nominal && $this->_save_neraca_transaksi_source(
+			(int) $context['record']->id,
+			$context['transaction'],
+			'data_manual'
+		);
+		if (!$source_saved || !$this->db->trans_status()) {
+			$this->db->trans_rollback();
+			$this->output->set_status_header(500);
+			echo json_encode(array('success' => false, 'message' => 'Data manual gagal disimpan.'));
+			return;
+		}
+		$this->db->trans_commit();
+		echo json_encode(array(
+			'success' => true,
+			'field' => $context['transaction']->kode,
+			'table_name' => $context['table_name'],
+			'total_debet' => $total_debet,
+			'total_debet_formatted' => number_format($total_debet, 2, ',', '.'),
+			'total_kredit' => $total_kredit,
+			'total_kredit_formatted' => number_format($total_kredit, 2, ',', '.'),
+			'saldo' => $saldo,
+			'saldo_formatted' => number_format($saldo, 2, ',', '.'),
 		));
 	}
 

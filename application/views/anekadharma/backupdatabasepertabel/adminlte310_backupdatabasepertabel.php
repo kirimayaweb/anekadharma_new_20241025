@@ -23,6 +23,44 @@
                         <strong>Browser:</strong> Gunakan Chrome atau Edge agar pemilihan folder lokal berfungsi.
                     </div>
 
+                    <div class="card card-info">
+                        <div class="card-header">
+                            <h3 class="card-title"><i class="fas fa-clock"></i> Pengaturan Backup Otomatis</h3>
+                        </div>
+                        <div class="card-body">
+                            <div class="alert alert-warning">
+                                Cron server perlu dijalankan setiap menit. Sesuaikan lokasi PHP dan folder aplikasi dengan server:
+                                <br><code>* * * * * /usr/bin/php /path/ke/aplikasi/index.php Backupdatabasepertabel run_scheduled &gt;&gt; /path/ke/aplikasi/application/logs/backup_cron.log 2&gt;&amp;1</code>
+                                <br>Waktu backup mengikuti zona waktu PHP/server. Hasil SQL tersimpan di
+                                <code>application/cache/database_backups</code> dan tidak dapat diunduh langsung dari web.
+                            </div>
+                            <div class="form-row align-items-end">
+                                <div class="form-group col-md-4">
+                                    <label for="scheduleBackupTime">Waktu backup harian</label>
+                                    <input type="time" class="form-control" id="scheduleBackupTime" value="02:00">
+                                </div>
+                                <div class="form-group col-md-8">
+                                    <div class="custom-control custom-switch mb-2">
+                                        <input type="checkbox" class="custom-control-input" id="scheduleBackupEnabled">
+                                        <label class="custom-control-label" for="scheduleBackupEnabled">Aktifkan backup otomatis setiap hari</label>
+                                    </div>
+                                    <button type="button" id="btnSaveBackupSchedule" class="btn btn-primary">
+                                        <i class="fas fa-save"></i> Simpan Pengaturan
+                                    </button>
+                                    <span id="scheduleBackupStatus" class="ml-2 text-muted" role="status"></span>
+                                </div>
+                            </div>
+                            <div class="d-flex flex-wrap align-items-center mb-2">
+                                <strong class="mr-3">Tabel yang di-backup</strong>
+                                <button type="button" id="btnSelectAllScheduleTables" class="btn btn-sm btn-outline-secondary mr-2">Pilih semua</button>
+                                <button type="button" id="btnClearScheduleTables" class="btn btn-sm btn-outline-secondary">Kosongkan pilihan</button>
+                            </div>
+                            <div id="scheduleBackupTables" class="border rounded p-2" style="max-height:260px; overflow:auto;">
+                                <span class="text-muted">Memuat daftar tabel...</span>
+                            </div>
+                        </div>
+                    </div>
+
                     <div class="row mb-3 align-items-center">
                         <div class="col-md-8 d-flex flex-wrap align-items-center">
                             <button type="button" id="btnBackupDatabase" class="btn btn-danger btn-lg mr-3">
@@ -120,7 +158,9 @@
         getTables: <?php echo json_encode($api_get_tables); ?>,
         exportSql: <?php echo json_encode($api_export_sql); ?>,
         saveLog: <?php echo json_encode($api_save_log); ?>,
-        updateLog: <?php echo json_encode($api_update_log); ?>
+        updateLog: <?php echo json_encode($api_update_log); ?>,
+        getSchedule: <?php echo json_encode($api_get_schedule); ?>,
+        saveSchedule: <?php echo json_encode($api_save_schedule); ?>
     };
 
     var btn = document.getElementById('btnBackupDatabase');
@@ -130,6 +170,11 @@
     var progressDetail = document.getElementById('backupProgressDetail');
     var logBody = document.getElementById('backupLogBody');
     var isRunning = false;
+    var scheduleTables = document.getElementById('scheduleBackupTables');
+    var scheduleStatus = document.getElementById('scheduleBackupStatus');
+    var scheduleTime = document.getElementById('scheduleBackupTime');
+    var scheduleEnabled = document.getElementById('scheduleBackupEnabled');
+    var saveScheduleButton = document.getElementById('btnSaveBackupSchedule');
 
     function pad2(n) {
         return (n < 10 ? '0' : '') + n;
@@ -211,6 +256,86 @@
         }
         return data;
     }
+
+    async function loadScheduleSettings() {
+        try {
+            var response = await fetchJson(API.getSchedule);
+            var tables = response.tables || [];
+            var schedule = response.schedule || {};
+            var selected = {};
+            (schedule.tables || []).forEach(function (name) {
+                selected[name] = true;
+            });
+
+            scheduleTime.value = schedule.backup_time || '02:00';
+            scheduleEnabled.checked = !!schedule.enabled;
+            scheduleTables.textContent = '';
+            if (!tables.length) {
+                scheduleTables.textContent = 'Tidak ada tabel yang dapat dipilih.';
+                return;
+            }
+
+            tables.forEach(function (table) {
+                var wrapper = document.createElement('div');
+                wrapper.className = 'custom-control custom-checkbox d-inline-block mr-3 mb-1';
+                var checkbox = document.createElement('input');
+                checkbox.type = 'checkbox';
+                checkbox.className = 'custom-control-input schedule-backup-table';
+                checkbox.id = 'schedule-table-' + tables.indexOf(table);
+                checkbox.value = table.name;
+                checkbox.checked = !!selected[table.name];
+                var label = document.createElement('label');
+                label.className = 'custom-control-label';
+                label.htmlFor = checkbox.id;
+                label.textContent = table.name;
+                wrapper.appendChild(checkbox);
+                wrapper.appendChild(label);
+                scheduleTables.appendChild(wrapper);
+            });
+            scheduleStatus.textContent = schedule.last_run_date
+                ? 'Terakhir dijalankan: ' + schedule.last_run_date
+                : '';
+        } catch (err) {
+            scheduleTables.textContent = 'Gagal memuat pengaturan: ' + (err.message || 'Kesalahan server.');
+        }
+    }
+
+    document.getElementById('btnSelectAllScheduleTables').addEventListener('click', function () {
+        scheduleTables.querySelectorAll('.schedule-backup-table').forEach(function (checkbox) {
+            checkbox.checked = true;
+        });
+    });
+
+    document.getElementById('btnClearScheduleTables').addEventListener('click', function () {
+        scheduleTables.querySelectorAll('.schedule-backup-table').forEach(function (checkbox) {
+            checkbox.checked = false;
+        });
+    });
+
+    saveScheduleButton.addEventListener('click', async function () {
+        var selectedTables = [];
+        scheduleTables.querySelectorAll('.schedule-backup-table:checked').forEach(function (checkbox) {
+            selectedTables.push(checkbox.value);
+        });
+        saveScheduleButton.disabled = true;
+        scheduleStatus.textContent = 'Menyimpan...';
+        try {
+            var result = await fetchJson(API.saveSchedule, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    enabled: scheduleEnabled.checked,
+                    backup_time: scheduleTime.value,
+                    tables: selectedTables
+                })
+            });
+            scheduleStatus.textContent = result.message;
+        } catch (err) {
+            scheduleStatus.textContent = 'Gagal menyimpan: ' + (err.message || 'Kesalahan server.');
+        } finally {
+            saveScheduleButton.disabled = false;
+        }
+    });
 
     function getSelectedFormat() {
         var zipRadio = document.getElementById('formatZip');
@@ -514,5 +639,6 @@
     }
 
     btn.addEventListener('click', startBackup);
+    loadScheduleSettings();
 })();
 </script>

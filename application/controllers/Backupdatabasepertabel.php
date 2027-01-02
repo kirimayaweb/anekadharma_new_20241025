@@ -8,7 +8,7 @@ class Backupdatabasepertabel extends CI_Controller
         parent::__construct();
         $this->config->load('database_sync', true);
 
-        if (!$this->_is_sync_api_request()) {
+        if (!$this->_is_sync_api_request() && !$this->_is_cron_request()) {
             is_login();
             if (!$this->_has_backup_access()) {
                 racode_show_auth_forbidden(
@@ -26,6 +26,11 @@ class Backupdatabasepertabel extends CI_Controller
             array('sync_tables', 'sync_export_sql', 'sync_count'),
             true
         );
+    }
+
+    private function _is_cron_request()
+    {
+        return is_cli() && $this->router->fetch_method() === 'run_scheduled';
     }
 
     private function _is_sync_api_authorized()
@@ -81,6 +86,8 @@ class Backupdatabasepertabel extends CI_Controller
             'api_export_sql' => site_url('backupdatabasepertabel/export_sql'),
             'api_save_log' => site_url('backupdatabasepertabel/save_log'),
             'api_update_log' => site_url('backupdatabasepertabel/update_log'),
+            'api_get_schedule' => site_url('backupdatabasepertabel/get_schedule'),
+            'api_save_schedule' => site_url('backupdatabasepertabel/save_schedule'),
         );
 
         $this->template->load(
@@ -88,6 +95,236 @@ class Backupdatabasepertabel extends CI_Controller
             'anekadharma/backupdatabasepertabel/adminlte310_backupdatabasepertabel',
             $data
         );
+    }
+
+    public function get_schedule()
+    {
+        $tables = $this->backup_model->get_backup_table_names();
+        if (!is_array($tables)) {
+            $this->_json_response(array('success' => false, 'message' => 'Gagal membaca daftar tabel database.'), 500);
+            return;
+        }
+        $this->_json_response(array(
+            'success' => true,
+            'schedule' => $this->backup_model->get_schedule(),
+            'tables' => $tables,
+        ));
+    }
+
+    public function save_schedule()
+    {
+        if ($this->input->method(true) !== 'POST') {
+            $this->_json_response(array('success' => false, 'message' => 'Method not allowed.'), 405);
+            return;
+        }
+
+        $payload = json_decode(file_get_contents('php://input'), true);
+        if (!is_array($payload)) {
+            $payload = $this->input->post(null, true);
+        }
+
+        $enabled = isset($payload['enabled'])
+            && in_array($payload['enabled'], array(true, 1, '1', 'true'), true);
+        $backup_time = isset($payload['backup_time']) ? trim((string) $payload['backup_time']) : '';
+        if (!preg_match('/^(?:[01]\d|2[0-3]):[0-5]\d$/', $backup_time)) {
+            $this->_json_response(array('success' => false, 'message' => 'Waktu backup tidak valid.'), 400);
+            return;
+        }
+
+        $tables = isset($payload['tables']) ? $payload['tables'] : array();
+        if (!is_array($tables) || count($tables) > 1000) {
+            $this->_json_response(array('success' => false, 'message' => 'Daftar tabel tidak valid.'), 400);
+            return;
+        }
+
+        $available_tables = $this->backup_model->get_backup_table_names();
+        if (!is_array($available_tables)) {
+            $this->_json_response(array('success' => false, 'message' => 'Gagal membaca daftar tabel database.'), 500);
+            return;
+        }
+        $selected_tables = array();
+        foreach ($tables as $table) {
+            if (!is_string($table) || !in_array($table, $available_tables, true)
+                || $table === $this->backup_model->table
+            ) {
+                $this->_json_response(array('success' => false, 'message' => 'Pilihan tabel tidak valid.'), 400);
+                return;
+            }
+            if (!in_array($table, $selected_tables, true)) {
+                $selected_tables[] = $table;
+            }
+        }
+        if ($enabled && empty($selected_tables)) {
+            $this->_json_response(array('success' => false, 'message' => 'Pilih minimal satu tabel untuk backup terjadwal.'), 400);
+            return;
+        }
+
+        if (!$this->backup_model->save_schedule($enabled, $backup_time, $selected_tables)) {
+            $this->_json_response(array('success' => false, 'message' => 'Gagal menyimpan jadwal backup.'), 500);
+            return;
+        }
+
+        $this->_json_response(array(
+            'success' => true,
+            'message' => 'Jadwal backup berhasil disimpan.',
+            'schedule' => $this->backup_model->get_schedule(),
+        ));
+    }
+
+    public function run_scheduled()
+    {
+        if (!is_cli()) {
+            show_error('Perintah ini hanya dapat dijalankan melalui CLI.', 403);
+            return;
+        }
+
+        @set_time_limit(0);
+        @ini_set('memory_limit', '1024M');
+
+        $schedule = $this->backup_model->get_schedule();
+        $run_date = date('Y-m-d');
+        $run_time = date('H:i');
+        if (!$schedule['enabled']) {
+            echo "Backup terjadwal tidak aktif.\n";
+            return;
+        }
+        if ($schedule['backup_time'] !== $run_time) {
+            echo "Belum waktunya backup (" . $schedule['backup_time'] . ").\n";
+            return;
+        }
+        if (!$this->backup_model->claim_schedule_run($run_date, $run_time)) {
+            echo "Backup untuk jadwal hari ini sudah dijalankan.\n";
+            return;
+        }
+
+        $this->_run_scheduled_backup($schedule['tables']);
+    }
+
+    private function _run_scheduled_backup(array $tables)
+    {
+        $run_at = date('Ymd_His');
+        $folder_name = 'BD_anekadharma_' . $run_at;
+        $backup_root = APPPATH . 'cache' . DIRECTORY_SEPARATOR . 'database_backups';
+        $folder_path = $backup_root . DIRECTORY_SEPARATOR . $folder_name;
+        $log_id = $this->backup_model->insert_log(array(
+            'id_users' => null,
+            'user_name' => 'Cron Job',
+            'folder_name' => $folder_name,
+            'folder_path_label' => $folder_path,
+            'database_name' => $this->db->database,
+            'total_tables' => count($tables),
+            'total_files' => 0,
+            'status' => 'processing',
+            'note' => 'Backup terjadwal dimulai.',
+            'created_at' => date('Y-m-d H:i:s'),
+            'finished_at' => null,
+        ));
+        if (!$log_id) {
+            echo "Gagal mencatat proses backup pada riwayat.\n";
+            return;
+        }
+
+        if (!is_dir($backup_root) && !@mkdir($backup_root, 0700, true) && !is_dir($backup_root)) {
+            $this->_finish_scheduled_backup($log_id, 'failed', 0, 'Gagal membuat direktori backup.');
+            echo "Gagal membuat direktori backup: " . $backup_root . "\n";
+            return;
+        }
+        if (!@mkdir($folder_path, 0700) || !is_dir($folder_path)) {
+            $this->_finish_scheduled_backup($log_id, 'failed', 0, 'Gagal membuat folder backup.');
+            echo "Gagal membuat folder backup: " . $folder_path . "\n";
+            return;
+        }
+
+        if (empty($tables)) {
+            $this->_finish_scheduled_backup($log_id, 'failed', 0, 'Tidak ada tabel yang dipilih untuk backup.');
+            echo "Backup gagal: tidak ada tabel yang dipilih.\n";
+            return;
+        }
+
+        $available_tables = $this->backup_model->get_backup_table_names();
+        if (!is_array($available_tables)) {
+            $this->_finish_scheduled_backup($log_id, 'failed', 0, 'Gagal membaca daftar tabel database.');
+            echo "Backup gagal: tidak dapat membaca daftar tabel.\n";
+            return;
+        }
+        foreach ($tables as $table) {
+            if (!is_string($table) || $table === $this->backup_model->table
+                || !in_array($table, $available_tables, true)
+            ) {
+                $this->_finish_scheduled_backup($log_id, 'failed', 0, 'Tabel konfigurasi tidak valid atau sudah tidak ada: ' . (string) $table);
+                echo "Backup gagal: tabel konfigurasi tidak valid.\n";
+                return;
+            }
+        }
+
+        $total_files = 0;
+        foreach ($tables as $table) {
+            $count_query = $this->db->query(
+                'SELECT COUNT(*) AS cnt FROM ' . $this->db->protect_identifiers($table)
+            );
+            if (!$count_query || !$count_query->row()) {
+                $this->_finish_scheduled_backup($log_id, 'failed', $total_files, 'Gagal menghitung data tabel ' . $table . '.');
+                echo "Backup gagal: tidak dapat menghitung tabel " . $table . ".\n";
+                return;
+            }
+
+            $row_count = (int) $count_query->row()->cnt;
+            $chunk_size = $this->backup_model->get_export_chunk_size($table);
+            $file_path = $folder_path . DIRECTORY_SEPARATOR . $this->backup_model->chunk_filename($table, 0);
+            $handle = @fopen($file_path, 'wb');
+            if ($handle === false) {
+                $this->_finish_scheduled_backup($log_id, 'failed', $total_files, 'Gagal membuat file backup tabel ' . $table . '.');
+                echo "Backup gagal: tidak dapat membuat file untuk tabel " . $table . ".\n";
+                return;
+            }
+
+            $offset = 0;
+            do {
+                $sql = $this->backup_model->export_table_chunk($table, $offset, $chunk_size);
+                if ($sql === false || !$this->_write_backup_chunk($handle, $sql)) {
+                    fclose($handle);
+                    $this->_finish_scheduled_backup($log_id, 'failed', $total_files, 'Gagal mengekspor tabel ' . $table . '.');
+                    echo "Backup gagal saat mengekspor tabel " . $table . ".\n";
+                    return;
+                }
+                $offset += $chunk_size;
+            } while ($offset < $row_count);
+            fclose($handle);
+            $total_files++;
+            echo "Selesai: " . $table . "\n";
+        }
+
+        $this->_finish_scheduled_backup(
+            $log_id,
+            'completed',
+            $total_files,
+            'Backup terjadwal selesai.'
+        );
+        echo "Backup terjadwal selesai. Folder: " . $folder_path . "\n";
+    }
+
+    private function _write_backup_chunk($handle, $contents)
+    {
+        $length = strlen($contents);
+        $written = 0;
+        while ($written < $length) {
+            $result = fwrite($handle, substr($contents, $written));
+            if ($result === false || $result === 0) {
+                return false;
+            }
+            $written += $result;
+        }
+        return true;
+    }
+
+    private function _finish_scheduled_backup($log_id, $status, $total_files, $note)
+    {
+        $this->backup_model->update_log($log_id, array(
+            'status' => $status,
+            'total_files' => $total_files,
+            'note' => $note,
+            'finished_at' => date('Y-m-d H:i:s'),
+        ));
     }
 
     public function get_tables()
